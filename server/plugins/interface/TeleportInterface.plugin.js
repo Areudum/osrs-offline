@@ -6,6 +6,7 @@
  */
 const Layout = require("./teleportinterface/Layout.TeleportInterface");
 const Destinations = require("./teleportinterface/Destinations.TeleportInterface");
+const Skilling = require("./teleportinterface/Skilling.TeleportInterface");
 
 const { GROUP_ID, MAIN_MODAL_UID, COMPONENT, uid } = Layout;
 const { TAB, TAB_ORDER, TAB_LABELS } = Destinations;
@@ -87,7 +88,7 @@ function wildernessLine(entry) {
  */
 function panelText(player, entry, favouriteKeys) {
   // The Wilderness and kill-count lines fill from the top, so a missing one leaves no gap.
-  const [info = "", info2 = ""] = [wildernessLine(entry), killCountLine(player, entry)].filter(Boolean);
+  const [info = "", info2 = ""] = [Skilling.unlockLine(player, entry), wildernessLine(entry), killCountLine(player, entry)].filter(Boolean);
   return {
     title: entry.name,
     subtitle: entry.group ?? TAB_LABELS[entry.tabs[0]],
@@ -163,7 +164,7 @@ function go(player, entry, tile) {
 /** Where a destination lands now: its tile, or what its owning plugin answers for a live one. */
 function tileOf(player, entry) {
   if (!entry.live) return entry.tile;
-  const request = { player };
+  const request = { player, key: entry.key };
   pluginApi.emitCustomEvent(entry.live, request);
   return request.tile === undefined ? entry.tile : request.tile;
 }
@@ -183,6 +184,11 @@ function confirmWilderness(player, entry, tile, level) {
 
 function teleport(player, entry) {
   player.getPacketSender().sendInterfaceRemoval();
+  // A skilling teleport is bought once with coins before its first use.
+  if (!Skilling.isUnlocked(player, entry)) {
+    Skilling.offerUnlock(player, entry, () => teleport(player, entry));
+    return;
+  }
   const tile = tileOf(player, entry);
   if (!tile) {
     player.getPacketSender().sendMessage(entry.unavailable ?? "You can't teleport there right now.");
@@ -259,12 +265,14 @@ module.exports = {
     pluginApi = api;
     core = api.core;
     Destinations.init(api);
+    Skilling.init(api);
     api.registerCustomInterface(INTERFACE_DEFINITION);
     api.persistAttribute(FAVOURITES_ATTRIBUTE, []);
     api.persistAttribute(RECENT_ATTRIBUTE, []);
     api.persistAttribute(SKIP_WILDERNESS_WARNING_ATTRIBUTE, false);
     api.registerCommand("teleports", openTeleports, undefined, "Browse teleport destinations (Ctrl+;, optional search text, or 'last')");
     api.onCustomEvent("teleports:open", openTeleports);
+    api.onCustomEvent(Skilling.LIVE_EVENT, Skilling.landing);
     api.onInterfaceActionButton(TAB_UIDS, clickTab);
     api.onInterfaceActionButton(ROW_UIDS, clickRow);
     api.onInterfaceActionButton([uid(COMPONENT.TELEPORT_BUTTON), uid(COMPONENT.TELEPORT_LABEL)], clickTeleportButton);

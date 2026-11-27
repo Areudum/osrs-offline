@@ -6,6 +6,7 @@
  */
 const DATA = require("../data/teleports.json");
 const { generatedDestinations } = require("./Generated.TeleportInterface");
+const { skillingDestinations } = require("./Skilling.TeleportInterface");
 
 // Training and Monsters (built from world data) come first; the file's own tabs follow in this order.
 const TAB_SEQUENCE = ["training", "monsters", "bosses", "skilling", "places", "minigames", "wilderness", "saved", "all"];
@@ -19,7 +20,7 @@ const TAB = Object.fromEntries(TABS.map(({ key }) => [key.toUpperCase(), key]));
 const TAB_ORDER = TABS.map(({ key }) => key);
 const TAB_LABELS = Object.fromEntries(TABS.map(({ key, label }) => [key, label]));
 
-const DESTINATIONS = [...generatedDestinations(), ...DATA.destinations].map((entry, index) => ({
+const DESTINATIONS = [...generatedDestinations(), ...skillingDestinations(), ...DATA.destinations].map((entry, index) => ({
   ...entry,
   id: index + 1,
   tabs: [].concat(entry.tab),
