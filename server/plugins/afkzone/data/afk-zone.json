@@ -2,7 +2,7 @@
   "$comment": "The AFK zone (custom, after the August private server's area south of home): the fenced field south of Edgeville's south wall, east side open to the river. Its objects (fence, trees, rocks, furnace, anvil, range, crafting wheels, loom, stalls, bank chest, fountain) are map placements in data/definitions/object-spawns.json; its AFK Store keeper and item sacrifice druid stand by the gate as Edgeville hub NPCs ('exact' entries in plugins/world/data/edgeville-hub.json). The south row is left clear for firemaking. Inside the bounds nothing depletes, gathered items go to the bank, and each minute of training pays AFK points. 'npcs': spawned by this plugin; dummies never retaliate and are healed every tick.",
   "bounds": { "x": 3078, "y": 3449, "x2": 3100, "y2": 3462, "z": 0 },
   "arrival": { "x": 3080, "y": 3460, "z": 0 },
-  "afkPointsPerMinute": 10,
+  "afkPointsPerMinute": 1000,
   "activeWithinSeconds": 60,
   "npcs": [
     { "id": 2668, "name": "Combat dummy", "x": 3089, "y": 3461, "dummy": true },
