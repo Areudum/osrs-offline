@@ -457,6 +457,17 @@ function getMiningLevel(player) {
 }
 
 /**
+ * The level a requirement is checked against (a rock's, a tool's): the visible level, plus what
+ * content lowers requirements by ("skills:requirement-boost" { player, skill, boost }, a talent).
+ * Success rolls keep the visible level.
+ */
+function requirementLevel(player) {
+  const request = { player, skill: Skill.MINING, boost: 0 };
+  pluginApi?.emitCustomEvent?.("skills:requirement-boost", request);
+  return getMiningLevel(player) + Math.max(0, Math.floor(Number(request.boost) || 0));
+}
+
+/**
  * The level the success rolls use: the visible level, capped at 99, plus invisible boosts other plugins
  * add ("mining:level-boost", the celestial ring's +4, the Mining Guild's +7), which do count past 99 (Wiki "Skilling success
  * rate", Boosts over 99). Requirements still read the visible level.
@@ -537,7 +548,7 @@ function answerRollInterval(request) {
 }
 
 function findBestPickaxe(player) {
-  const miningLevel = getMiningLevel(player);
+  const miningLevel = requirementLevel(player);
   const weapon = player.getEquipment().getItems()[Equipment.WEAPON_SLOT];
   const weaponId = weapon ? weapon.getId() : -1;
 
@@ -733,7 +744,7 @@ function startMining(player, rockObject, rock, activeSessions) {
     return false;
   }
 
-  const miningLevel = getMiningLevel(player);
+  const miningLevel = requirementLevel(player);
   if (miningLevel < rock.level) {
     messageBox(player, `You need a Mining level of ${rock.level} to mine this rock.`);
     return false;
@@ -941,7 +952,7 @@ class MiningTask extends Task {
       }
 
       const pickaxe = findBestPickaxe(player);
-      if (!pickaxe || getMiningLevel(player) < state.rock.level
+      if (!pickaxe || requirementLevel(player) < state.rock.level
         || (state.rock.requiresBreathingFilter && !wearsBreathingFilter(player))) {
         stopMining(this.activeSessions, player);
         continue;

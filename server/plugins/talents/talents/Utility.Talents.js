@@ -14,7 +14,9 @@ const VAULTS = [
   { key: "treasure_goblins_vault", test: (name) => /^(coins|tokkul|platinum token|numulite|mark of grace)$/i.test(name) },
 ];
 
-const granting = new WeakSet(); // players getting (Un)Equilibrium's XP, so it brings no more
+const granting = new WeakSet();
+const TOLERANCE_TICKS = 1000; // OSRS's 10 minutes before aggressive monsters ignore you
+const onslaught = new WeakMap(); // player -> { key: the tolerance regions, since: process cycle tolerance began } // players getting (Un)Equilibrium's XP, so it brings no more
 
 /** Masterful Alchemist: the cast alchs this many more of the same item. */
 function alchemy({ player, itemId, coins }) {
@@ -125,6 +127,23 @@ function equilibrium({ player, skill, experience }) {
   }
 }
 
+/** Endless Onslaught: aggressive monsters stay aggressive that much longer after the usual 10 minutes. */
+function tolerance(event) {
+  const player = event.player;
+  const longer = T.value(player, "endless_onslaught");
+  if (longer <= 0 || event.override !== null && event.override !== undefined) return;
+  const state = player.getAggressionTolerance?.()?.state?.();
+  if (!state) return;
+  const key = JSON.stringify([state.older, state.newer]);
+  const now = T.core.World.getProcessCycle();
+  let entry = onslaught.get(player);
+  if (!entry || entry.key !== key) {
+    entry = { key, since: now };
+    onslaught.set(player, entry);
+  }
+  if (now - entry.since < (TOLERANCE_TICKS * longer) / 100) event.override = true;
+}
+
 module.exports = function attachUtility(pluginApi) {
   pluginApi.persistAttribute(GUARDIAN_ATTRIBUTE, 0);
   pluginApi.onCustomEvent("magic:alchemy-completed", alchemy);
@@ -136,4 +155,5 @@ module.exports = function attachUtility(pluginApi) {
   pluginApi.onCustomEvent("combat:consume-charge", charge);
   pluginApi.onPlayerBeforeDeath(guardianAngel);
   pluginApi.onExperienceGained(equilibrium);
+  pluginApi.onNpcAggressionTolerance(tolerance);
 };

@@ -91,7 +91,25 @@ function zealotPieces(player) {
 /** The altar keeps the bone, or failing that the Zealot's robes do (Wiki: two rolls). */
 function spared(player, altar) {
   if (Math.random() < (altar.spareChance ?? 0)) return "altar";
-  return Math.random() < zealotPieces(player) * DATA.zealot.chancePerPiece ? "robes" : null;
+  if (Math.random() < zealotPieces(player) * DATA.zealot.chancePerPiece) return "robes";
+  // Custom content may keep a bone too ("bone-altars:save-chance" { player, chance }, a talent).
+  const request = { player, chance: 0 };
+  api.emitCustomEvent("bone-altars:save-chance", request);
+  return Math.random() < (Number(request.chance) || 0) ? "robes" : null;
+}
+
+/**
+ * One offering action: a bone, then any extra bones custom content adds to the action
+ * ("bone-altars:extra-bones" { player, extra }, a talent), each its own offering.
+ */
+function offerAction(player, object, altar, boneId, bone, cost) {
+  if (!offer(player, object, altar, boneId, bone, cost)) return false;
+  const request = { player, extra: 0 };
+  api.emitCustomEvent("bone-altars:extra-bones", request);
+  for (let index = 0; index < Math.max(0, Math.floor(Number(request.extra) || 0)); index++) {
+    if (!offer(player, object, altar, boneId, bone, cost)) break;
+  }
+  return true;
 }
 
 /** The altar's tile nearest the player, where the captured offering graphic plays. */
@@ -164,7 +182,7 @@ function keepOffering(player, object, altar, boneId, bone, cost = 1) {
       if (!player.isRegistered() || player.getHitpoints() <= 0) return this.stop();
       if (this.levelUpPaused) return;
       if (++tick % interval !== 0) return;
-      if (!offer(player, object, altar, boneId, bone, cost)) this.stop();
+      if (!offerAction(player, object, altar, boneId, bone, cost)) this.stop();
     }
   })();
   offerings.set(player, task);
@@ -202,7 +220,7 @@ function startOffering(player, object, altar, itemId, offering = undefined) {
   keepOffering(player, object, altar, itemId, bone, cost);
   // Several uses in one tick each offered at once (N bones, N chaos altar saves, a tick): one offering a tick.
   if (lastOffering.get(player) === core.World.getProcessCycle()) return true;
-  if (!offer(player, object, altar, itemId, bone, cost)) stopOffering({ player });
+  if (!offerAction(player, object, altar, itemId, bone, cost)) stopOffering({ player });
   return true;
 }
 

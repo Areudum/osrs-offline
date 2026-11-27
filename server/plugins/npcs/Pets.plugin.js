@@ -2203,6 +2203,10 @@ function onSkill(player, skill, { petBase, petChance, rolls = 1, runeId, npcId, 
   }
   if (!(Number.isFinite(chance) && chance > 0)) return false;
   chance = Math.max(1, chance / skillingPetMultiplier());
+  // Custom content may make the pet likelier ("pets:chance" { player, skill, chance }, 1 in `chance`).
+  const request = { player, skill, chance };
+  pluginApi?.emitCustomEvent?.("pets:chance", request);
+  if (Number.isFinite(request.chance) && request.chance >= 1) chance = request.chance;
   let hit = false;
   for (let roll = 0; roll < Math.max(1, rolls | 0) && !hit; roll++) {
     hit = Math.random() < 1 / chance;

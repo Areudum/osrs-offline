@@ -114,7 +114,13 @@ export class NPCDeathTask extends Task {
         }
         this.npc.setDying(false);
         this.npc.setNpcTransformationId(-1);
-        const respawn = respawnTicks ?? this.npc.getDefinition().getRespawn();
+        let respawn = respawnTicks ?? this.npc.getDefinition().getRespawn();
+        if (respawn > 0) {
+            // Custom content may bring the npc back sooner ("npc:respawn-ticks" { npc, ticks }, a talent).
+            const request = { npc: this.npc, ticks: respawn };
+            PluginManager.emitCustomEvent("npc:respawn-ticks", request);
+            if (Number.isFinite(request.ticks)) respawn = Math.max(1, Math.trunc(request.ticks));
+        }
         if (!skipDefaultRespawn && respawn > 0) {
             TaskManager.submit(new NPCRespawnTask(this.npc, respawn));
         }

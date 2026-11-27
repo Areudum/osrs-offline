@@ -118,6 +118,22 @@ function answerUnfinished(request) {
   request.potion = recipe.productId;
 }
 
+/**
+ * "herblore:finished" `{ unfinishedId, player?, potion, level }`: the potion an unfinished potion
+ * most simply finishes into, its lowest-level recipe that player can make (a talent that skips a step).
+ */
+function answerFinished(request) {
+  index();
+  const unfinishedId = request?.unfinishedId;
+  const candidates = (recipesByIngredient.get(unfinishedId) ?? [])
+    .filter((recipe) => recipe.ingredients[0]?.id === unfinishedId && recipe.ingredients.length === 2)
+    .filter((recipe) => !request.player || ((recipe.level ?? 1) <= level(request.player) && (!recipe.unlock || unlocked(request.player, recipe.unlock))))
+    .sort((a, b) => (a.level ?? 1) - (b.level ?? 1));
+  if (!candidates.length) return;
+  request.potion = candidates[0].productId;
+  request.level = candidates[0].level ?? 1;
+}
+
 /** The Herblore level the skill checks: the current level, raised by content ("skills:level-boost", a league relic's invisible +12). */
 function level(player) {
   const request = { player, skill: core.Skill.HERBLORE, boost: 0 };
@@ -248,7 +264,7 @@ function takePlain(inventory, id, count) {
 
 module.exports = {
   MIX_ANIMATION, MIX_SOUND, PRESET_REFUSAL, restricted, plainAmount, takePlain,
-  init, gameval, herbFor, grindFor, recipesWith, repeatMessage, answerClean, answerUnfinished, answerHerbs, level, actionsPerCycle, questDone, unlocked, questStage, canUseHerblore,
+  init, gameval, herbFor, grindFor, recipesWith, repeatMessage, answerClean, answerUnfinished, answerFinished, answerHerbs, level, actionsPerCycle, questDone, unlocked, questStage, canUseHerblore,
   wearsHerbloreCape, spam, mesbox, animate, sound, addXp, run,
   get api() { return api; },
   get core() { return core; },

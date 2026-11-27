@@ -6,6 +6,8 @@
  *        with `player`, only one that player has been taught.
  *   api.emitCustomEvent("herblore:clean", { grimyId, clean: null })
  *     -> sets `clean` to the herb a grimy herb cleans into (Zahur).
+ *   api.emitCustomEvent("herblore:finished", { unfinishedId, player?, potion: null, level: null })
+ *     -> sets `potion` to the simplest potion the unfinished one finishes into (a talent).
  */
 const Common = require("./Common.Herblore");
 
@@ -13,5 +15,6 @@ module.exports = function attachEvents(api) {
   Common.init(api);
   api.onCustomEvent("herblore:clean", Common.answerClean);
   api.onCustomEvent("herblore:unfinished", Common.answerUnfinished);
+  api.onCustomEvent("herblore:finished", Common.answerFinished);
   api.onCustomEvent("herblore:herbs", Common.answerHerbs);
 };

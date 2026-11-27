@@ -610,6 +610,17 @@ function getFishingLevel(player) {
 }
 
 /**
+ * The level a requirement is checked against (a rock's, a tool's): the visible level, plus what
+ * content lowers requirements by ("skills:requirement-boost" { player, skill, boost }, a talent).
+ * Success rolls keep the visible level.
+ */
+function requirementLevel(player) {
+  const request = { player, skill: Skill.FISHING, boost: 0 };
+  pluginApi?.emitCustomEvent?.("skills:requirement-boost", request);
+  return getFishingLevel(player) + Math.max(0, Math.floor(Number(request.boost) || 0));
+}
+
+/**
  * The level catch rolls use. Wiki (Fishing Guild, citing Mod Ash): a visible level above
  * 99 counts as 99, and the guild adds an invisible +7 on top that never unlocks a fish.
  */
@@ -630,7 +641,7 @@ function questAllows(player, name) {
 
 /** The best variant of the tool the player can use, carried or wielded; null if none. */
 function findTool(player, tool) {
-  const level = getFishingLevel(player);
+  const level = requirementLevel(player);
   // Free worlds: a members tool (dragon, infernal or crystal harpoon) is no tool there, as Mining and Woodcutting rule.
   const usableHere = (id) => WorldDefinition.isMembersWorld() || CacheDefinitions.getItem(id)?.isMembers !== true;
   const has = (id) => (player.getInventory().contains(id) || player.getEquipment?.()?.contains(id)) && usableHere(id);
@@ -655,7 +666,7 @@ function catchInterval(player, tool) {
 /** The best fish the player can land with this tool (the tool lists them highest first); a table's roll on it. */
 function bestCatch(player, tool) {
   if (tool.table) return rollTable(tool.table);
-  const fish = tool.fish.find((candidate) => !candidate.junk && getFishingLevel(player) >= candidate.level && meetsLevels(player, candidate.requires));
+  const fish = tool.fish.find((candidate) => !candidate.junk && requirementLevel(player) >= candidate.level && meetsLevels(player, candidate.requires));
   return fish ? [fish] : [];
 }
 
@@ -799,7 +810,7 @@ function rollCatch(player, tool, random = Math.random, bonus = 100) {
   const caught = [];
   for (const fish of tool.fish) {
     if (!WorldDefinition.isMembersWorld() && CacheDefinitions.getItem(fish.id)?.isMembers === true) continue;
-    if (getFishingLevel(player) < fish.level || !meetsLevels(player, fish.requires)) {
+    if (requirementLevel(player) < fish.level || !meetsLevels(player, fish.requires)) {
       continue;
     }
     const charted = rollsFor(player, fish);

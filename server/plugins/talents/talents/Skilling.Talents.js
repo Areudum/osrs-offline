@@ -17,8 +17,19 @@ const SEREN_GIFT = 10;
 const SEREN_COOLDOWN_MS = 60_000;
 const BONE_PRAYER_EXTRA = "boner_boost";
 
+const FARM_INTERVAL_TICKS = 100; // a minute
+const BONFIRE_INTERVAL_TICKS = 4;
+const DEVOUT_SAVE_CHANCE = 0.15;
+const RESPAWN_NOW_ATTRIBUTE = "talents:respawn-now";
+const BOSS_HITPOINTS = 400; // Respawn Rush leaves out anything this tough: bosses
+const RUNES = [
+  ["AIR_RUNE", 1], ["MIND_RUNE", 2], ["WATER_RUNE", 5], ["EARTH_RUNE", 9], ["FIRE_RUNE", 14], ["BODY_RUNE", 20],
+  ["COSMIC_RUNE", 27], ["CHAOS_RUNE", 35], ["NATURE_RUNE", 44], ["LAW_RUNE", 54], ["DEATH_RUNE", 65], ["BLOOD_RUNE", 77],
+];
+
 let api;
 let groups;
+const bonfires = new WeakMap(); // player -> the bonfire task
 const regen = new WeakMap(); // player -> { hp: tenths owed, prayer: ticks counted }
 const serenAt = new WeakMap(); // player -> Date.now() of the last Spirit of Seren
 
@@ -301,6 +312,160 @@ function boneRestore(event) {
   if (extra > 0 && !event.crushed) event.restore = Math.max(0, Number(event.restore) || 0) + extra;
 }
 
+/** Gathering Prodigy: lower level requirements for rocks, trees, fishing spots and their tools. */
+function requirementBoost(request) {
+  if (skillGroups().gathering.has(request.skill)) request.boost = (request.boost | 0) + T.value(request.player, "gathering_prodigy");
+}
+
+/** Ingredient Saver I/II: a share of what a product used comes back (10%, or Ingredient Saver II's). */
+function savedShare(player) {
+  if (!T.chance(T.value(player, "ingredient_saver_1"))) return 0;
+  return (T.value(player, "ingredient_saver_2") || 10) / 100;
+}
+
+function share(amount, fraction) {
+  const exact = amount * fraction;
+  return Math.floor(exact) + (Math.random() < exact - Math.floor(exact) ? 1 : 0);
+}
+
+function producedSaver(event) {
+  const player = event.player;
+  if (player?.isPlayer?.() !== true || !skillGroups().production.has(event.skill)) return;
+  const inputs = Array.isArray(event.inputs)
+    ? event.inputs.map((input) => [input.itemId, input.amount])
+    : Array.isArray(event.materials) ? event.materials.map((pair) => (Array.isArray(pair) ? pair : [pair.id, pair.amount])) : [];
+  const units = inputs.reduce((total, [, amount]) => total + (Number(amount) || 0), 0);
+  if (units <= 1) return;
+  const fraction = savedShare(player);
+  if (fraction <= 0) return;
+  let kept = 0;
+  for (const [itemId, amount] of inputs) {
+    const back = share(Number(amount) || 0, fraction);
+    if (back > 0 && Number.isInteger(itemId)) kept += toInventory(player, itemId, back);
+  }
+  if (kept > 0) player.sendMessage("<col=ff981f>Ingredient Saver: you keep some of your materials.</col>");
+}
+
+function mixSaver(request) {
+  const units = (request.consume ?? []).reduce((total, item) => total + Math.max(0, item.count | 0), 0);
+  if (units <= 1) return;
+  const fraction = savedShare(request.player);
+  if (fraction <= 0) return;
+  for (const item of request.consume) if (item.count > 0) item.count -= Math.min(item.count, share(item.count, fraction));
+}
+
+/** Potion Perfection: herb into water makes the finished 3-dose potion at once. */
+function perfectPotion(request) {
+  const name = T.core.ItemDefinition.forId(request.productId)?.getName?.() ?? "";
+  if (!/\(unf\)$/i.test(name) || !T.chance(T.value(request.player, "potion_perfection"))) return;
+  const finished = { unfinishedId: request.productId, player: request.player, potion: null, level: null };
+  api.emitCustomEvent("herblore:finished", finished);
+  if (Number.isInteger(finished.potion)) request.productId = finished.potion;
+}
+
+/** Furious Farmer: every minute, this player's crops grow that much more. */
+function growCrops() {
+  for (const player of T.core.World.getPlayers()) {
+    const faster = T.value(player, "furious_farmer");
+    if (faster > 0) api.emitCustomEvent("farming:advance-time", { player, ms: (60_000 * faster) / 100, handledBy: [] });
+  }
+}
+
+function startFarming() {
+  const task = new T.core.Task(FARM_INTERVAL_TICKS);
+  task.execute = growCrops;
+  api.getTaskManager().submit(task);
+}
+
+/** Pointy Helmet: the slayer helmet's boost is stronger. */
+function helmetStrength(request) {
+  const field = request.kind === "damage" ? "dmg" : undefined;
+  const boost = T.value(request.player, "pointy_helmet", field);
+  if (boost > 0) request.scale *= 1 + boost / 100;
+}
+
+/** Streak Strength: slayer streak bonuses pay more. */
+function streakBonus(request) {
+  const boost = T.value(request.player, "streak_strength");
+  if (boost > 0 && request.multiplier > 1) request.multiplier = 1 + (request.multiplier - 1) * (1 + boost / 100);
+}
+
+/** Respawn Rush: a slain task monster (not a boss) may come straight back. */
+function rushRespawn({ killer, npc }) {
+  if (killer?.isPlayer?.() !== true || !npc || npc.getMaxHitpoints?.() >= BOSS_HITPOINTS) return;
+  if (!T.chance(T.value(killer, "respawn_rush"))) return;
+  const task = { player: killer, npc, npcId: npc.getId?.(), onTask: false };
+  api.emitCustomEvent("slayer:on-task", task);
+  if (task.onTask) npc.setAttribute?.(RESPAWN_NOW_ATTRIBUTE, true);
+}
+
+function respawnTicks(request) {
+  if (request.npc?.getAttribute?.(RESPAWN_NOW_ATTRIBUTE) !== true) return;
+  request.npc.setAttribute(RESPAWN_NOW_ATTRIBUTE, false);
+  request.ticks = 1;
+}
+
+/** Essence Enrichment: mined essence may come out as runes you could craft (no XP). */
+function enrich(request) {
+  const { player, itemId, amount } = request;
+  const { ItemIdentifiers, Skill } = T.core;
+  if (![ItemIdentifiers.RUNE_ESSENCE, ItemIdentifiers.PURE_ESSENCE].includes(itemId)) return;
+  if (!(amount > 0) || (request.stored ?? 0) >= amount || !T.chance(T.value(player, "essence_enrichment"))) return;
+  const level = player.getSkillManager().getMaxLevel(Skill.RUNECRAFTING);
+  const options = RUNES.filter(([, needed]) => needed <= level).map(([name]) => ItemIdentifiers[name]).filter(Number.isInteger);
+  if (!options.length) return;
+  const runeId = options[Math.floor(Math.random() * options.length)];
+  const left = amount - (request.stored ?? 0);
+  if (toInventory(player, runeId, left) > 0) request.stored = amount;
+}
+
+/** Devout: extra bones per altar offering, and at rank 5 a chance to keep each bone. */
+function extraBones(request) {
+  request.extra = (request.extra | 0) + T.value(request.player, "devout");
+}
+
+function keepBone(request) {
+  if (T.rank(request.player, "devout") >= 5) request.chance = Math.max(Number(request.chance) || 0, DEVOUT_SAVE_CHANCE);
+}
+
+/** Pet Chaser: skilling pets are likelier. */
+function petChance(request) {
+  const boost = T.value(request.player, "pet_chaser");
+  if (boost > 0 && request.chance > 1) request.chance = Math.max(1, request.chance / (1 + boost / 100));
+}
+
+/**
+ * Bonfires: logs used on a burning fire keep it going, burning the rest of that log in the
+ * backpack one by one for the Firemaking XP, until you move or run out.
+ */
+function feedFire(event) {
+  const { player, itemId } = event;
+  if (event.handled || T.value(player, "bonfires") <= 0) return;
+  const objectName = (event.definition ?? event.object?.getDefinition?.())?.getName?.() ?? "";
+  if (!/^fire$/i.test(objectName)) return;
+  const log = { logId: itemId, xp: null };
+  api.emitCustomEvent("firemaking:log-xp", log);
+  if (!log.xp) return;
+  event.handled = true;
+  bonfires.get(player)?.stop();
+  const start = player.getLocation();
+  const task = new T.core.Task(BONFIRE_INTERVAL_TICKS, player.getIndex(), true);
+  task.execute = () => {
+    const inventory = player.getInventory();
+    const here = player.getLocation();
+    if (!player.isRegistered() || here.getX() !== start.getX() || here.getY() !== start.getY() || !inventory.contains(itemId)) {
+      task.stop();
+      bonfires.delete(player);
+      return;
+    }
+    inventory.delete(itemId, 1);
+    giveXp(player, T.core.Skill.FIREMAKING, Number(log.xp));
+    player.getPacketSender().sendTypedMessage?.(T.core.ChatType.SPAM, "You add a log to the fire.");
+  };
+  bonfires.set(player, task);
+  api.getTaskManager().submit(task);
+}
+
 module.exports = function attachSkilling(pluginApi) {
   api = pluginApi;
   pluginApi.onCanGainExperience(xpBonus);
@@ -328,4 +493,18 @@ module.exports = function attachSkilling(pluginApi) {
   pluginApi.onCustomEvent("prayer:bury", buried);
   pluginApi.onCustomEvent("prayer:bone-restore", boneRestore);
   pluginApi.onServerStartup(startRegeneration);
+  pluginApi.onServerStartup(startFarming);
+  pluginApi.onCustomEvent("skills:requirement-boost", requirementBoost);
+  pluginApi.onCustomEvent("skills:produced", producedSaver);
+  pluginApi.onCustomEvent("herblore:mix", mixSaver);
+  pluginApi.onCustomEvent("herblore:mix", perfectPotion);
+  pluginApi.onCustomEvent("slayer:helmet-strength", helmetStrength);
+  pluginApi.onCustomEvent("slayer:streak-multiplier", streakBonus);
+  pluginApi.onNpcDeath(rushRespawn);
+  pluginApi.onCustomEvent("npc:respawn-ticks", respawnTicks);
+  pluginApi.onCustomEvent("storage:gather", enrich);
+  pluginApi.onCustomEvent("bone-altars:extra-bones", extraBones);
+  pluginApi.onCustomEvent("bone-altars:save-chance", keepBone);
+  pluginApi.onCustomEvent("pets:chance", petChance);
+  pluginApi.onItemOnObject(feedFire);
 };

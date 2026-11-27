@@ -412,6 +412,21 @@
    "icon": "poison"
   },
   {
+   "key": "devout",
+   "tree": "pvm",
+   "tier": 2,
+   "name": "Devout",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "text": "Offer +{v} extra bone(s) per altar action. At rank 5 each bone has a 15% chance to be saved.",
+   "icon": "bones"
+  },
+  {
    "key": "renewal",
    "tree": "pvm",
    "tier": 2,
@@ -887,6 +902,21 @@
    "icon": "hammer"
   },
   {
+   "key": "ingredient_saver_1",
+   "tree": "skilling",
+   "tier": 1,
+   "name": "Ingredient Saver (I)",
+   "values": [
+    10,
+    21,
+    33,
+    45,
+    60
+   ],
+   "text": "{v}% chance to save 10% of the ingredients when making something that uses more than one.",
+   "icon": "hammer"
+  },
+  {
    "key": "skilling_xp",
    "tree": "skilling",
    "tier": 2,
@@ -917,6 +947,21 @@
    "icon": "ore"
   },
   {
+   "key": "gathering_prodigy",
+   "tree": "skilling",
+   "tier": 2,
+   "name": "Gathering Prodigy",
+   "values": [
+    2,
+    4,
+    6,
+    8,
+    10
+   ],
+   "text": "Gathering level requirements are {v} lower.",
+   "icon": "ore"
+  },
+  {
    "key": "expedited_production",
    "tree": "skilling",
    "tier": 2,
@@ -944,6 +989,22 @@
     10
    ],
    "text": "Production level requirements are {v} lower.",
+   "icon": "hammer"
+  },
+  {
+   "key": "ingredient_saver_2",
+   "tree": "skilling",
+   "tier": 2,
+   "name": "Ingredient Saver (II)",
+   "values": [
+    17,
+    24,
+    31,
+    38,
+    45
+   ],
+   "text": "Ingredient Saver saves {v}% of the ingredients instead of 10%.",
+   "requires": "ingredient_saver_1",
    "icon": "hammer"
   },
   {
@@ -1156,6 +1217,36 @@
    "icon": "food"
   },
   {
+   "key": "furious_farmer",
+   "tree": "skilling",
+   "tier": 4,
+   "name": "Furious Farmer",
+   "values": [
+    10,
+    21,
+    33,
+    45,
+    60
+   ],
+   "text": "Crops grow {v}% faster.",
+   "icon": "seed"
+  },
+  {
+   "key": "potion_perfection",
+   "tree": "skilling",
+   "tier": 4,
+   "name": "Potion Perfection",
+   "values": [
+    5,
+    7,
+    9,
+    12,
+    15
+   ],
+   "text": "{v}% chance that adding a herb to water makes a 3-dose potion directly.",
+   "icon": "potion"
+  },
+  {
    "key": "task_treasure",
    "tree": "skilling",
    "tier": 4,
@@ -1169,6 +1260,69 @@
    ],
    "text": "+{v}% drop rates from your slayer task's monsters.",
    "icon": "slayer"
+  },
+  {
+   "key": "pointy_helmet",
+   "tree": "skilling",
+   "tier": 4,
+   "name": "Pointy Helmet",
+   "values": [
+    10,
+    14,
+    18,
+    24,
+    30
+   ],
+   "text": "Your slayer helmet's accuracy boost is {v}% stronger and its damage boost {dmg}% stronger.",
+   "dmg": [
+    5,
+    7,
+    9,
+    12,
+    15
+   ],
+   "icon": "slayer"
+  },
+  {
+   "key": "streak_strength",
+   "tree": "skilling",
+   "tier": 4,
+   "name": "Streak Strength",
+   "values": [
+    10,
+    21,
+    33,
+    45,
+    60
+   ],
+   "text": "+{v}% points from slayer task streaks.",
+   "icon": "slayer"
+  },
+  {
+   "key": "respawn_rush",
+   "tree": "skilling",
+   "tier": 4,
+   "name": "Respawn Rush",
+   "values": [
+    10,
+    14,
+    18,
+    24,
+    30
+   ],
+   "text": "{v}% chance that a slain task monster respawns at once (not bosses).",
+   "icon": "slayer"
+  },
+  {
+   "key": "bonfires",
+   "tree": "skilling",
+   "tier": 4,
+   "name": "Bonfires",
+   "values": [
+    1
+   ],
+   "text": "Add logs to a fire that's already burning.",
+   "icon": "fire"
   },
   {
    "key": "wisdom_of_seren",
@@ -1207,6 +1361,21 @@
     "wisdom_of_seren"
    ],
    "icon": "ore"
+  },
+  {
+   "key": "essence_enrichment",
+   "tree": "skilling",
+   "tier": 5,
+   "name": "Essence Enrichment",
+   "values": [
+    20,
+    40,
+    60,
+    80,
+    100
+   ],
+   "text": "{v}% chance that mined essence comes out as random runes (no XP).",
+   "icon": "rune"
   },
   {
    "key": "masterful_alchemist",
@@ -1362,6 +1531,36 @@
    ],
    "text": "Rings and amulets need {v} fewer levels.",
    "icon": "ring"
+  },
+  {
+   "key": "pet_chaser",
+   "tree": "utility",
+   "tier": 3,
+   "name": "Pet Chaser",
+   "values": [
+    2,
+    4,
+    6,
+    8,
+    10
+   ],
+   "text": "+{v}% chance to get pets.",
+   "icon": "pet"
+  },
+  {
+   "key": "endless_onslaught",
+   "tree": "utility",
+   "tier": 3,
+   "name": "Endless Onslaught",
+   "values": [
+    20,
+    40,
+    60,
+    80,
+    100
+   ],
+   "text": "Aggressive monsters stay aggressive {v}% longer.",
+   "icon": "sword"
   },
   {
    "key": "charged_preservation",

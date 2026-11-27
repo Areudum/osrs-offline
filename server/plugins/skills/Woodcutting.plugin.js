@@ -740,6 +740,17 @@ function getWoodcuttingLevel(player) {
   return player.getSkillManager().getCurrentLevel(Skill.WOODCUTTING);
 }
 
+/**
+ * The level a requirement is checked against (a rock's, a tool's): the visible level, plus what
+ * content lowers requirements by ("skills:requirement-boost" { player, skill, boost }, a talent).
+ * Success rolls keep the visible level.
+ */
+function requirementLevel(player) {
+  const request = { player, skill: Skill.WOODCUTTING, boost: 0 };
+  pluginApi?.emitCustomEvent?.("skills:requirement-boost", request);
+  return getWoodcuttingLevel(player) + Math.max(0, Math.floor(Number(request.boost) || 0));
+}
+
 function getEquippedWeaponId(player) {
   const equippedWeapon =
     player.getEquipment().getItems()[Equipment.WEAPON_SLOT];
@@ -749,7 +760,7 @@ function getEquippedWeaponId(player) {
 function canUseAxe(player, axe) {
   const skills = player.getSkillManager();
   return (
-    getWoodcuttingLevel(player) >= axe.requiredLevel &&
+    requirementLevel(player) >= axe.requiredLevel &&
     skills.getCurrentLevel(Skill.AGILITY) >= (axe.requiredAgility ?? 1) &&
     skills.getCurrentLevel(Skill.FIREMAKING) >= (axe.requiredFiremaking ?? 1)
   );
@@ -1321,7 +1332,7 @@ function startWoodcutting(player, treeObject, tree, activeSessions) {
     return false;
   }
 
-  const woodcuttingLevel = getWoodcuttingLevel(player);
+  const woodcuttingLevel = requirementLevel(player);
   if (woodcuttingLevel < tree.requiredLevel) {
     player.sendMessage(`You need a Woodcutting level of ${tree.requiredLevel} to chop down this tree.`);
     return false;
@@ -1425,7 +1436,7 @@ function processWoodcuttingTick(activeSessions, currentTick) {
       continue;
     }
 
-    const woodcuttingLevel = getWoodcuttingLevel(player);
+    const woodcuttingLevel = requirementLevel(player);
     if (woodcuttingLevel < axe.requiredLevel) {
       player.sendMessage(NO_AXE_MESSAGE);
       stopWoodcutting(activeSessions, player);

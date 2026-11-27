@@ -589,7 +589,10 @@ function complete(player, task) {
     return;
   }
   // Whole points, as the message shows them: a multiplier may be fractional (a league fragment's +10%).
-  const points = Math.floor(base * multiplier(streak) * reward.multiplier);
+  // Custom content may raise a streak bonus ("slayer:streak-multiplier" { player, streak, multiplier }, a talent).
+  const streakBonus = { player, streak, multiplier: multiplier(streak) };
+  api?.emitCustomEvent?.("slayer:streak-multiplier", streakBonus);
+  const points = Math.floor(base * (Number(streakBonus.multiplier) || 1) * reward.multiplier);
   grantPoints(player, points);
   player.sendMessage(fill(POINTS, { streak, points, total: State.varbit(player, "slayer_points") }));
 }

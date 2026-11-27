@@ -1471,7 +1471,7 @@ function advanceTime(event) {
     }
     seedlingDue.delete(player);
     refresh(player);
-    event.handledBy.push("Farming");
+    event.handledBy?.push("Farming");
 }
 function noteSeedling(player, at) {
     if (!tracked.has(player) || !Number.isFinite(at)) return;
@@ -1580,6 +1580,8 @@ function attach(api) {
     api.onCustomEvent("farming:use-water", useWater);
     api.onCustomEvent("magic:humidified", Services.humidified);
     api.onCustomEvent("agent:advance-time", advanceTime);
+    // Custom content grows this player's crops faster ("farming:advance-time" { player, ms }, a talent).
+    api.onCustomEvent("farming:advance-time", advanceTime);
     api.onCustomEvent("player:world-input", Hespori.hesporiInput);
     api.onCustomEvent("npc-dialogue:action", Hespori.reentryAction);
     api.onCustomEvent("npc-dialogue:action", Services.gardenerProtection);

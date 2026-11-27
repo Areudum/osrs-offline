@@ -224,28 +224,44 @@ function boostActive(player, style) {
   return onTask(player) && !salveApplies(player, style) && !superseded(player, style);
 }
 
-function boost(style) {
+/**
+ * The helmet's boost, numerator / denominator, made stronger by custom content
+ * ("slayer:helmet-strength" { player, style, kind: "accuracy" | "damage", scale }, a talent:
+ * scale 1.3 makes the 7/6 boost's extra 30% larger).
+ */
+function boosted(player, style, kind, value, numerator, denominator) {
+  const request = { player, style, kind, scale: 1 };
+  pluginApi?.emitCustomEvent?.("slayer:helmet-strength", request);
+  const scale = Number.isFinite(request.scale) && request.scale > 0 ? request.scale : 1;
+  // Integer maths at the normal strength, so 23/20 of 20 stays 23 (floating point would give 22).
+  if (scale === 1) return Math.floor((value * numerator) / denominator);
+  return Math.floor((value * (denominator + (numerator - denominator) * scale)) / denominator);
+}
+
+function boost(style, kind) {
   return (entity, value) => {
     if (!entity?.isPlayer?.() || !boostActive(entity.getAsPlayer(), style)) return value;
     return style === "melee"
-      ? Math.floor((value * MELEE_NUMERATOR) / MELEE_DENOMINATOR)
-      : Math.floor((value * IMBUED_NUMERATOR) / IMBUED_DENOMINATOR);
+      ? boosted(entity.getAsPlayer(), style, kind, value, MELEE_NUMERATOR, MELEE_DENOMINATOR)
+      : boosted(entity.getAsPlayer(), style, kind, value, IMBUED_NUMERATOR, IMBUED_DENOMINATOR);
   };
 }
 
-const meleeBoost = boost("melee");
-const rangedAccuracyBoost = boost("ranged");
-const magicBoost = boost("magic");
+const meleeBoost = boost("melee", "accuracy");
+const meleeDamageBoost = boost("melee", "damage");
+const rangedAccuracyBoost = boost("ranged", "accuracy");
+const magicBoost = boost("magic", "accuracy");
+const magicDamageBoost = boost("magic", "damage");
 
 /** Ranged damage: 23/20, plus what other gear adds to it (the dragon hunter crossbow's 5). */
 function rangedDamageBoost(entity, value) {
   if (entity?.isPlayer?.() && pluginApi.core?.WeaponProfiles?.usesMeleeStrength(entity.getAsPlayer())) {
-    return meleeBoost(entity, value);
+    return meleeDamageBoost(entity, value);
   }
   if (!entity?.isPlayer?.() || !boostActive(entity.getAsPlayer(), "ranged")) return value;
   const bonus = { player: entity.getAsPlayer(), numerator: IMBUED_NUMERATOR };
   pluginApi.emitCustomEvent("slayer:imbued-ranged-bonus", bonus);
-  return Math.floor((value * bonus.numerator) / IMBUED_DENOMINATOR);
+  return boosted(entity.getAsPlayer(), "ranged", "damage", value, bonus.numerator, IMBUED_DENOMINATOR);
 }
 
 /** "slayer:imbued-active": { player, style } -> active = true when the imbued boost applies. */
@@ -711,11 +727,11 @@ module.exports = {
       .filter(([plain]) => plain !== ItemIdentifiers.SLAYER_HELMET)
       .map(([plain, imbued]) => [imbued, plain]));
     api.registerMeleeAttackAccuracyModifier(meleeBoost);
-    api.registerMeleeHitModifier(meleeBoost);
+    api.registerMeleeHitModifier(meleeDamageBoost);
     api.registerRangedAttackAccuracyModifier(rangedAccuracyBoost);
     api.registerRangedHitModifier(rangedDamageBoost);
     api.registerMagicAttackAccuracyModifier(magicBoost);
-    api.registerMagicHitModifier(magicBoost);
+    api.registerMagicHitModifier(magicDamageBoost);
     api.onCustomEvent("slayer:imbued-active", imbuedActive);
     api.onCustomEvent("nightmare-zone:imbued", markNmzImbue);
     api.onItemOnItem(imbue, { noted: false });
