@@ -1185,7 +1185,9 @@ function houseTablet(request) {
   }
   const outside = request.option === "outside" || (request.option === "break" && !!saved.teleportOutside);
   request.destination = Estate.houseExit(saved);
-  request.onArrival = outside ? null : () => { teleportIntoHouse(player, saved.defaultBuildingMode); };
+  // `buildingMode` (optional): content may pick home or building mode instead of the house's default.
+  const buildingMode = typeof request.buildingMode === "boolean" ? request.buildingMode : saved.defaultBuildingMode;
+  request.onArrival = outside ? null : () => { teleportIntoHouse(player, buildingMode); };
 }
 
 /** The house's own spirit trees: the Spirit tree and the Spiritual fairy tree (superior garden). */

@@ -1,6 +1,9 @@
 {
-  "$comment": "The AFK zone (custom, after the August private server's area south of home): the fenced field south of Edgeville's south wall, east side open to the river, entered from Edgeville's road through an open three-tile gap in the north fence (x 3079-3081; the end of Edgeville's low stone wall that blocked it is removed). Its objects (fence, trees, rocks, furnace, anvil, range, crafting wheels, loom, stalls, bank chest, fountain) are map placements in data/definitions/object-spawns.json; its AFK Store keeper and item sacrifice druid stand either side of the entrance as Edgeville hub NPCs ('exact' entries in plugins/world/data/edgeville-hub.json). The south row is left clear for firemaking. Inside the bounds nothing depletes, gathered items go to the bank, and each minute of training pays AFK points. 'npcs': spawned by this plugin; dummies never retaliate and are healed every tick.",
-  "bounds": { "x": 3078, "y": 3449, "x2": 3100, "y2": 3462, "z": 0 },
+  "$comment": "The AFK zone (custom, after the August private server's area south of home): the fenced field south of Edgeville's south wall, east side open to the river, entered from Edgeville's road through an open three-tile gap in the north fence (x 3079-3081; the end of Edgeville's low stone wall that blocked it is removed). Its objects (fence, trees, rocks, furnace, anvil, range, crafting wheels, loom, stalls, bank chest, fountain) are map placements in data/definitions/object-spawns.json; its AFK Store keeper and item sacrifice druid stand either side of the entrance as Edgeville hub NPCs ('exact' entries in plugins/world/data/edgeville-hub.json). The south row is left clear for firemaking. Every skill but Agility, Farming and Slayer trains here from level 1: the south part (second bounds) adds pickpocket NPCs and four more stalls for Thieving, the Ourania altar for Runecrafting, a chaos altar for Prayer (plugins/skills/data/bone-altars.json), birds and chinchompas for Hunter, the AFK Supplies shop for production materials and a builder who takes you into your house for Construction. Inside the bounds nothing depletes, gathered items go to the bank, and each minute of training pays AFK points. 'npcs': spawned by this plugin (standing still unless 'wander' is set); dummies never retaliate and are healed every tick.",
+  "bounds": [
+    { "x": 3078, "y": 3449, "x2": 3100, "y2": 3462, "z": 0 },
+    { "x": 3086, "y": 3437, "x2": 3101, "y2": 3448, "z": 0 }
+  ],
   "arrival": { "x": 3080, "y": 3460, "z": 0 },
   "afkPointsPerMinute": 1000,
   "activeWithinSeconds": 60,
@@ -13,6 +16,19 @@
     { "id": 1526, "name": "Rod fishing spot (lure, bait)", "x": 3101, "y": 3457 },
     { "id": 1519, "name": "Fishing spot (cage, harpoon)", "x": 3101, "y": 3455 },
     { "id": 1520, "name": "Fishing spot (big net, harpoon)", "x": 3101, "y": 3452 },
-    { "id": 1542, "name": "Fishing spot (barbarian rod)", "x": 3101, "y": 3450 }
+    { "id": 1542, "name": "Fishing spot (barbarian rod)", "x": 3101, "y": 3450 },
+    { "id": 3106, "name": "Man (pickpocket 1)", "x": 3088, "y": 3447 },
+    { "id": 3114, "name": "Farmer (pickpocket 10)", "x": 3090, "y": 3447 },
+    { "id": 5730, "name": "Master Farmer (pickpocket 38)", "x": 3092, "y": 3447 },
+    { "id": 397, "name": "Guard (pickpocket 40)", "x": 3094, "y": 3447 },
+    { "id": 3297, "name": "Knight of Ardougne (pickpocket 55)", "x": 3096, "y": 3447 },
+    { "id": 3293, "name": "Paladin (pickpocket 70)", "x": 3098, "y": 3447 },
+    { "id": 3295, "name": "Hero (pickpocket 80)", "x": 3100, "y": 3447 },
+    { "id": 5549, "name": "Crimson swift (hunter 1)", "x": 3098, "y": 3439, "wander": 2 },
+    { "id": 5549, "name": "Crimson swift (hunter 1)", "x": 3100, "y": 3438, "wander": 2 },
+    { "id": 5552, "name": "Copper longtail (hunter 9)", "x": 3099, "y": 3440, "wander": 2 },
+    { "id": 5550, "name": "Cerulean twitch (hunter 11)", "x": 3097, "y": 3438, "wander": 2 },
+    { "id": 5548, "name": "Tropical wagtail (hunter 19)", "x": 3100, "y": 3440, "wander": 2 },
+    { "id": 2910, "name": "Chinchompa (hunter 53)", "x": 3096, "y": 3440, "wander": 2 }
   ]
 }

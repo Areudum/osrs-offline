@@ -8,7 +8,8 @@
 const DATA = require("./data/afk-zone.json");
 
 const TICKS_PER_MINUTE = 100;
-const NO_RETALIATE = "combat:no-retaliate"; // NPC flag the combat code reads (as house combat dummies use)
+const NO_RETALIATE = "combat:no-retaliate";
+const HOUSE_PRICE = 1000; // NPC flag the combat code reads (as house combat dummies use)
 let api;
 let zone;
 const lastXp = new WeakMap(); // player -> time of their last XP drop in the zone
@@ -18,7 +19,6 @@ const dummies = new WeakSet(); // the zone's training dummies
 const inZone = (player) => Boolean(zone) && player?.getArea?.() === zone;
 
 function createZone(pluginApi) {
-  const { x, y, x2, y2, z } = DATA.bounds;
   class AfkZone extends pluginApi.core.Area {
     process(mobile) {
       if (mobile?.isPlayer?.() === true) tickPlayer(mobile);
@@ -33,7 +33,7 @@ function createZone(pluginApi) {
       if (mobile?.isPlayer?.() === true) ticks.delete(mobile);
     }
   }
-  return new AfkZone([new pluginApi.core.Boundary(x, x2, y, y2, z)]);
+  return new AfkZone(DATA.bounds.map(({ x, y, x2, y2, z }) => new pluginApi.core.Boundary(x, x2, y, y2, z)));
 }
 
 /** A minute in the zone with XP in the last `activeWithinSeconds` pays the minute's AFK points. */
@@ -77,6 +77,45 @@ function neverDeplete(request) {
   if (inZone(request.player)) request.handled = true;
 }
 
+/**
+ * "afk-house:open" (the zone's builder, a hub NPC): your house, in home or building mode, for
+ * Construction. It is Teleport to House's own arrival ("construction:house-tablet").
+ */
+function houseMenu({ player }) {
+  const owned = { player, owns: false };
+  api.emitCustomEvent("construction:owns-house", owned);
+  if (!owned.owns) {
+    api.sendMultiChatboxPrompt(player, "You don't own a house yet.",
+      `Buy a house (${HOUSE_PRICE.toLocaleString()} coins)`, () => buyHouse(player),
+      "Cancel", () => {});
+    return;
+  }
+  api.sendMultiChatboxPrompt(player, "Construction",
+    "Go to my house", () => enterHouse(player, false),
+    "Go to my house (building mode)", () => enterHouse(player, true),
+    "Cancel", () => {});
+}
+
+/** A starter house, as an estate agent sells it (Wiki: 1,000 coins, in Rimmington). */
+function buyHouse(player) {
+  const inventory = player.getInventory();
+  if (inventory.getAmount(api.core.ItemIdentifiers.COINS) < HOUSE_PRICE) {
+    player.sendMessage(`You need ${HOUSE_PRICE.toLocaleString()} coins to buy a house.`);
+    return;
+  }
+  const grant = { player, granted: false };
+  api.emitCustomEvent("construction:grant-house", grant);
+  if (!grant.granted) return;
+  inventory.delete(api.core.ItemIdentifiers.COINS, HOUSE_PRICE);
+  player.sendMessage("You buy a house. Talk to me again to go there.");
+}
+
+function enterHouse(player, buildingMode) {
+  const request = { player, option: "inside", buildingMode, destination: null, onArrival: null };
+  api.emitCustomEvent("construction:house-tablet", request);
+  request.onArrival?.();
+}
+
 function goToZone({ player }) {
   const { x, y, z } = DATA.arrival;
   const destination = new api.core.Location(x, y, z);
@@ -94,7 +133,7 @@ function registerZone(pluginApi) {
 /** The zone's own NPCs (data `npcs`): training dummies and the river's fishing spots. */
 function spawnNpcs() {
   for (const entry of DATA.npcs ?? []) {
-    const npc = api.spawnNpc({ id: entry.id, x: entry.x, y: entry.y, z: entry.z ?? DATA.bounds.z, wanderRadius: 0 });
+    const npc = api.spawnNpc({ id: entry.id, x: entry.x, y: entry.y, z: entry.z ?? 0, wanderRadius: entry.wander ?? 0 });
     if (!npc) {
       api.log?.(`AfkZone: could not spawn ${entry.name} (${entry.id})`);
       continue;
@@ -121,6 +160,7 @@ module.exports = {
     pluginApi.onServerStartup(spawnNpcs);
     pluginApi.registerCommand("afk", goToZone, undefined, "Teleport to the AFK zone");
     pluginApi.onCustomEvent("afk-zone:teleport", goToZone);
+    pluginApi.onCustomEvent("afk-house:open", houseMenu);
     pluginApi.onExperienceGained(noteXp);
     pluginApi.onCustomEvent("storage:gather", bankGathered);
     pluginApi.onCustomEvent("storage:room", bankRoom);
