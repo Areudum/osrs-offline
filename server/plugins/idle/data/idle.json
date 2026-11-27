@@ -1,0 +1,10 @@
+{
+  "$comment": "Idle mode (custom, not OSRS): what you were training when you logged out keeps going while you're away. Rates are measured from your own play, then scaled by `rate`.",
+  "rate": 0.5,
+  "capHours": 12,
+  "minimumSessionMinutes": 2,
+  "sessionGapMinutes": 5,
+  "minimumAwayMinutes": 1,
+  "dummyNamePattern": "dummy",
+  "afkPointsPerMinute": 1000
+}
