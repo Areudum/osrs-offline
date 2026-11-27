@@ -1,0 +1,6 @@
+{
+  "name": "Ruben's Offline OSRS",
+  "description": "Single-player, 15x XP, simulated GE, Edgeville hub",
+  "experienceMultiplier": 15,
+  "spawn": { "x": 3094, "y": 3507, "z": 0 }
+}
