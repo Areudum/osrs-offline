@@ -4,7 +4,8 @@
  *    Edgeville tile), moves the world spawn there and rescues players saved on a closed-in tile;
  *  - Hub Guide: teleports, full restore, a personal XP rate, the two hub shops;
  *  - Quest Broker: buy the key quests that unlock things, for coins (needs listed quests first);
- *  - Starter box on a character's first login: coins and melee/ranged/magic starter gear.
+ *  - Starter box on a character's first login: coins and melee/ranged/magic starter gear;
+ *  - every other quest is marked complete on login (quest points only, no rewards).
  * NPCs with role "native" keep their own OSRS behaviour; only this plugin's own guide/shop/broker
  * spawns are claimed, so the same NPCs elsewhere are untouched.
  */
@@ -14,6 +15,13 @@ const MAX_OPTIONS = 5; // the chatbox option menu (script 58) shows at most five
 const RESTORE_ANIMATION = 7305; // poh_pool_drink, as Ferox's Pool of Refreshment
 const XP_RATE_ATTRIBUTE = "hub:xp-rate";
 const STARTER_ATTRIBUTE = "hub:starter-box-given";
+const QUEST_FILTER_ATTRIBUTE = "hub:quest-list-filter-set";
+// The Settings plugin's saved values and its one-time rev 242 quest-list migration flag.
+const SETTINGS_VALUES_ATTRIBUTE = "settings:values";
+const SETTINGS_QUEST_LIST_MIGRATED_ATTRIBUTE = "settings:quest-list-show-242";
+// "Show completed quests" (setting row 219, questlist_hide_completed): 2 = hide them.
+const HIDE_COMPLETED_VARBIT = 13777;
+const HIDE_COMPLETED_VALUE = 2;
 const SEARCH_RADIUS = 24; // tiles around the anchor the flood fill may visit
 const HUB_BOX = { minX: 3060, maxX: 3120, minY: 3480, maxY: 3524 }; // rescue area (south of the Wilderness ditch)
 
@@ -128,10 +136,40 @@ function giveStarterBox(player) {
   player.sendMessage("<col=0000ff>Welcome! A Starter box has been added to your inventory. Open it for coins and gear.</col>");
 }
 
+/**
+ * Every quest that isn't one of the Quest Broker's key quests counts as done: marked complete
+ * with its quest points only (no items, XP or scroll), so its unlocks and requirements are met.
+ */
+function completeOtherQuests(player) {
+  const keyQuests = new Set(HUB.quests.map((quest) => quest.name));
+  const others = [...questStates(player).values()].filter((quest) => !quest.complete && !keyQuests.has(quest.name));
+  if (others.length === 0) return;
+  api.emitCustomEvent("quests:admin", { player, action: "complete-silent", keys: others.map((quest) => quest.key) });
+}
+
+/**
+ * Once per character, the quest list starts with completed quests hidden, so it shows just the
+ * key quests still to buy (every other quest is complete). Players can change it back in the
+ * quest list's settings; this never overrides their choice afterwards.
+ */
+function hideCompletedQuestsOnce(player) {
+  if (player.getAttribute(QUEST_FILTER_ATTRIBUTE) === true) return;
+  player.setAttribute(QUEST_FILTER_ATTRIBUTE, true);
+  const saved = player.getAttribute(SETTINGS_VALUES_ATTRIBUTE);
+  const values = saved && typeof saved === "object" ? { ...saved } : {};
+  values[`varbit:${HIDE_COMPLETED_VARBIT}`] = HIDE_COMPLETED_VALUE;
+  player.setAttribute(SETTINGS_VALUES_ATTRIBUTE, values);
+  // The migration clears 241-style values from older saves; this value is already 242-style.
+  player.setAttribute(SETTINGS_QUEST_LIST_MIGRATED_ATTRIBUTE, true);
+  player.getPacketSender().sendVarbit(HIDE_COMPLETED_VARBIT, HIDE_COMPLETED_VALUE);
+}
+
 function onLogin({ player }) {
   if (!player || player.isPlayerBot?.() === true) return;
   rescueStuckPlayer(player);
   giveStarterBox(player);
+  completeOtherQuests(player);
+  hideCompletedQuestsOnce(player);
 }
 
 // ---------------------------------------------------------------- starter box
@@ -351,6 +389,7 @@ module.exports = {
     initialize(pluginApi);
     pluginApi.persistAttribute(XP_RATE_ATTRIBUTE, HUB.xpRates.default);
     pluginApi.persistAttribute(STARTER_ATTRIBUTE, false);
+    pluginApi.persistAttribute(QUEST_FILTER_ATTRIBUTE, false);
     pluginApi.registerDefinitionSource("shops", { name: "edgeville-hub", load: hubShops });
     pluginApi.onServerStartup(setupHub);
     pluginApi.onPlayerLogin(onLogin);

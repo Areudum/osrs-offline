@@ -217,6 +217,16 @@ function adminQuestRequest(event) {
     event.message = completeAllQuests(api, player)[0];
   } else if (action === "reset-all") {
     event.message = resetAllQuests(player, quests);
+  } else if (action === "complete-silent") {
+    // Marks the listed quests complete with their quest points only: no items, XP or scroll.
+    const keys = new Set(Array.isArray(event.keys) ? event.keys : []);
+    let completed = 0;
+    for (const quest of quests) {
+      if (!keys.has(quest.key) || quest.isComplete(player)) continue;
+      setStage(player, quest, quest.completionValue ?? 2);
+      completed++;
+    }
+    event.message = `${completed} quests marked complete.`;
   } else if (action !== undefined) {
     const quest = quests.find(quest => quest.key === key);
     if (!quest || !["complete", "reset"].includes(action)) {
