@@ -75,13 +75,14 @@ if ! wait_ready 300; then
   else exit 1; fi
 fi
 
-# Gaming Mode (gamescope): full screen; the Steam button still works there.
-# Desktop Mode: a normal window you can close with the mouse (X), so nothing can lock you out.
+# Desktop Mode (the KDE desktop): a normal window you can close with the mouse (X).
+# Anything else is Gaming Mode: full screen with no browser bar, at the screen's own
+# resolution (a window there is scaled up, which looked blurry). The Steam button still works.
 URL="http://localhost:3000"
-if [ "${XDG_CURRENT_DESKTOP:-}" = "gamescope" ] || [ -n "${GAMESCOPE_WAYLAND_DISPLAY:-}" ]; then
-  VIEW=(--kiosk)
-else
+if [ "${KDE_FULL_SESSION:-}" = "true" ] || [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]]; then
   VIEW=(--new-window --start-maximized)
+else
+  VIEW=(--kiosk --start-fullscreen --force-device-scale-factor=1)
 fi
 if flatpak info org.chromium.Chromium >/dev/null 2>&1; then
   flatpak run org.chromium.Chromium "${VIEW[@]}" --no-first-run --password-store=basic --user-data-dir="$HOME/.var/app/org.chromium.Chromium/osrs-offline-profile" "$URL"
