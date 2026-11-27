@@ -43,7 +43,8 @@ function rows(player) {
     const taken = T.rank(player, talent.key);
     const locked = taken < talent.max && T.blocker(player, talent) !== null;
     return {
-      id: talent.id, name: locked && taken === 0 ? `<col=8f7f66>${talent.name}</col>` : talent.name, icon: -1,
+      // Row names are drawn as plain text (tags would show), so a locked talent is marked in words.
+      id: talent.id, name: locked && taken === 0 ? `${talent.name} (locked)` : talent.name, icon: -1,
       detail: ` ${taken}/${talent.max}`, terms: `${talent.text} ${talent.tree}`, panel: panelOf(player, talent),
     };
   });
