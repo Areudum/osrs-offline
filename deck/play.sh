@@ -19,6 +19,8 @@ if timeout 20 git fetch --quiet origin main >>"$LOG" 2>&1; then
     CHANGED=$(git diff --name-only HEAD origin/main)
     echo "Updating: $(git log --oneline HEAD..origin/main | wc -l) change(s)" >>"$LOG"
     git reset --hard --quiet origin/main >>"$LOG" 2>&1
+    # the launcher itself changed: run the new one (it finds nothing left to update)
+    if grep -qx 'deck/play.sh' <<<"$CHANGED"; then exec bash "$GAME/deck/play.sh" "$@"; fi
     if grep -qE '(^|/)(package\.json|yarn\.lock)$' <<<"$CHANGED"; then
       npm run setup >>"$LOG" 2>&1
     fi
@@ -65,8 +67,16 @@ if ! wait_ready 300; then
   else exit 1; fi
 fi
 
-if flatpak info org.chromium.Chromium >/dev/null 2>&1; then
-  flatpak run org.chromium.Chromium --kiosk --no-first-run --password-store=basic "http://localhost:3000"
+# Gaming Mode (gamescope): full screen; the Steam button still works there.
+# Desktop Mode: a normal window you can close with the mouse (X), so nothing can lock you out.
+URL="http://localhost:3000"
+if [ "${XDG_CURRENT_DESKTOP:-}" = "gamescope" ] || [ -n "${GAMESCOPE_WAYLAND_DISPLAY:-}" ]; then
+  VIEW=(--kiosk)
 else
-  flatpak run org.mozilla.firefox --kiosk "http://localhost:3000"
+  VIEW=(--new-window --start-maximized)
+fi
+if flatpak info org.chromium.Chromium >/dev/null 2>&1; then
+  flatpak run org.chromium.Chromium "${VIEW[@]}" --no-first-run --password-store=basic --user-data-dir="$HOME/.var/app/org.chromium.Chromium/osrs-offline-profile" "$URL"
+else
+  flatpak run org.mozilla.firefox "$URL"
 fi
