@@ -28,12 +28,13 @@ export class EquipmentRequirements {
     ): UnmetRequirement | null {
         const skillManager = wearer.getSkillManager();
         const requirements = definition.getRequirements();
-        const reduction = EquipmentRequirements.reduction(wearer, definition);
+        const { reduction, levels } = EquipmentRequirements.adjustments(wearer, definition);
         if (requirements != null) {
             for (const skill of Skill.values()) {
                 const listed = requirements[skill.getIndex()] ?? 0;
                 const requiredLevel = listed > 1 ? Math.max(1, listed - reduction) : listed;
-                if (requiredLevel > skillManager.getMaxLevel(skill)) {
+                const met = Math.max(skillManager.getMaxLevel(skill), Number(levels[skill.getIndex()]) || 0);
+                if (requiredLevel > met) {
                     return { label: Misc.formatText(skill.getName()), level: requiredLevel };
                 }
             }
@@ -46,15 +47,21 @@ export class EquipmentRequirements {
     }
 
     /**
-     * Levels taken off every skill requirement for this wearer (custom content such as talents):
-     * "equipment:requirement-reduction" { player, definition, reduction } raises `reduction`.
+     * What custom content changes about this wearer's requirements (talents, prestige):
+     * "equipment:requirement-reduction" { player, definition, reduction, levels } raises
+     * `reduction` (levels off every requirement) or sets `levels[skillIndex]` (a level that
+     * counts as reached, such as the highest one before a prestige reset).
      */
-    private static reduction(wearer: RequirementLevels, definition: ItemDefinition): number {
+    private static adjustments(wearer: RequirementLevels, definition: ItemDefinition): { reduction: number; levels: Record<number, number> } {
         const player = wearer as any;
-        if (typeof player?.isPlayer !== "function" || player.isPlayer() !== true) return 0;
-        const request = { player, definition, reduction: 0 };
+        const none = { reduction: 0, levels: {} };
+        if (typeof player?.isPlayer !== "function" || player.isPlayer() !== true) return none;
+        const request = { player, definition, reduction: 0, levels: {} as Record<number, number> };
         require("../../../plugins/PluginManager").PluginManager.emitCustomEvent("equipment:requirement-reduction", request);
-        return Number.isFinite(request.reduction) ? Math.max(0, Math.floor(request.reduction)) : 0;
+        return {
+            reduction: Number.isFinite(request.reduction) ? Math.max(0, Math.floor(request.reduction)) : 0,
+            levels: request.levels && typeof request.levels === "object" ? request.levels : {},
+        };
     }
 
     public static meets(

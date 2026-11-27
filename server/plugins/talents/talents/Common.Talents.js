@@ -7,13 +7,10 @@ const DATA = require("../data/talents.json");
 const RANKS_ATTRIBUTE = "talents:ranks";
 const BONUS_ATTRIBUTE = "talents:bonus-points"; // { pvm, skilling, utility } from talent point orbs and rewards
 /**
- * August gives a point every 40 levels, but its players prestige: each skill resets up to ten times,
- * and each prestige pays well over its levels again. With no prestige here, a maxed account would
- * earn about 17 PvM points and never open tier 3, so levels pay at the rate that fills each tree
- * by the time the account is maxed: PvM 1 per combat level, Skilling 1 per 3 other levels, Utility
- * 1 per 5 levels in any skill.
+ * August's rate: a point every 40 levels gained, PvM from combat skills, Skilling from the rest,
+ * Utility from any. Prestige (its own plugin) pays the big batches through "talents:add-points".
  */
-const LEVELS_PER_POINT = { pvm: 1, skilling: 3, utility: 5 };
+const LEVELS_PER_POINT = { pvm: 40, skilling: 40, utility: 40 };
 const TALENTS = DATA.talents.map((talent, index) => ({ ...talent, id: index + 1, max: talent.values.length }));
 const BY_KEY = new Map(TALENTS.map((talent) => [talent.key, talent]));
 const BY_ID = new Map(TALENTS.map((talent) => [talent.id, talent]));
@@ -151,6 +148,13 @@ function tidy(player) {
     if (kept[key] !== n) dropped = true;
   }
   if (dropped) player.setAttribute(RANKS_ATTRIBUTE, kept);
+  // A tree with more spent than earned (the point rate changed, a prestige reset) is refunded whole.
+  for (const tree of DATA.trees) {
+    if (spent(player, tree.key) > earned(player, tree.key)) {
+      resetTree(player, tree.key);
+      dropped = true;
+    }
+  }
   return dropped;
 }
 

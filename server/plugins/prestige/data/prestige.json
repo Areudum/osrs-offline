@@ -1,0 +1,17 @@
+{
+  "$comment": "Prestige (custom, not OSRS), from the August private server's rules (wiki.august.games/wiki/Prestige). `xp`: the XP a skill needs since its last reset; `talentBonus`: the share of the levels gained paid as talent progress; `combatBonus`: the hidden levels Attack, Defence, Ranged and Magic add to combat rolls after that many prestiges. August keeps prestige 8-10 for some game modes, so `maxPrestige` is 7.",
+  "maxPrestige": 7,
+  "levelsPerTalentPoint": 40,
+  "levels": [
+    { "level": 99, "xp": 13034431, "talentBonus": 245, "combatBonus": 99 },
+    { "level": 101, "xp": 15889109, "talentBonus": 250, "combatBonus": 200 },
+    { "level": 103, "xp": 19368992, "talentBonus": 255, "combatBonus": 303 },
+    { "level": 105, "xp": 23611006, "talentBonus": 260, "combatBonus": 408 },
+    { "level": 107, "xp": 28782069, "talentBonus": 265, "combatBonus": 515 },
+    { "level": 109, "xp": 35085654, "talentBonus": 270, "combatBonus": 624 },
+    { "level": 111, "xp": 42769801, "talentBonus": 275, "combatBonus": 735 },
+    { "level": 113, "xp": 52136869, "talentBonus": 280, "combatBonus": 848 },
+    { "level": 115, "xp": 63555443, "talentBonus": 285, "combatBonus": 963 },
+    { "level": 117, "xp": 77474828, "talentBonus": 290, "combatBonus": 1080 }
+  ]
+}

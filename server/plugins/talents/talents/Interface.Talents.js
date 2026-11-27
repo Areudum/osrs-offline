@@ -107,11 +107,10 @@ function showPanel(player, talent) {
 }
 
 function showIntro(player) {
-  const per = T.LEVELS_PER_POINT;
   player.getPacketSender()
     .sendString("Talents", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString(`Click a card to see it. Points: PvM 1 per combat level, Skilling 1 per ${per.skilling} other levels, Utility 1 per ${per.utility} levels. Reset tree refunds a tree for free.`,
+    .sendString("Click a card to see it. You earn a point every 40 levels (PvM from combat skills, Skilling from the rest, Utility from any) and big batches from prestige. Talent point orbs add one. Reset tree is free.",
       uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Add point", uid(COMPONENT.ADD_LABEL));
 }
@@ -122,7 +121,7 @@ function open(player) {
     postScripts: [{ scriptId: 227, args: [uid(COMPONENT.FRAME), "Talents"] }],
   });
   selected.delete(player);
-  if (T.tidy(player)) player.sendMessage("The talent trees changed: points from removed talents are free to spend again.");
+  if (T.tidy(player)) player.sendMessage("The talent trees changed: your points have been refunded to spend again.");
   const tab = selectedTab(player);
   send(player, tab);
   showIntro(player);

@@ -428,6 +428,7 @@ function claimHubNpc(event) {
   event.handled = true;
   if (role === "guide") guideMenu(event.player);
   else if (role === "quests") questMenu(event.player);
+  else if (role === "prestige") api.emitCustomEvent("prestige:open", { player: event.player });
   else openShop(event.player, role);
 }
 

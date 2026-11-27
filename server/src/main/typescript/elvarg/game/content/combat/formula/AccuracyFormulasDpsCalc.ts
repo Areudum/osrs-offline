@@ -321,6 +321,11 @@ export class AccuracyFormulasDpsCalc {
             defRoll = AccuracyFormulasDpsCalc.magicDefenceRollEvent(entity, enemy, defRoll);
         }
 
+        // Custom content may scale the attack roll ("combat:attack-roll" { attacker, target, combatType, attackRoll }).
+        const attackRequest = { attacker: entity, target: enemy, combatType: attackStyle, attackRoll: attRoll };
+        if (!preview) PluginManager.emitCustomEvent("combat:attack-roll", attackRequest);
+        if (Number.isFinite(attackRequest.attackRoll)) attRoll = Math.max(0, Math.floor(attackRequest.attackRoll));
+
         const defenceRequest = { attacker: entity, target: enemy, combatType: defenceStyle, defenceRoll: defRoll };
         if (!preview) PluginManager.emitCustomEvent("combat:defence-roll", defenceRequest);
         if (Number.isFinite(defenceRequest.defenceRoll) && defenceRequest.defenceRoll >= 0) {
