@@ -231,6 +231,7 @@ function loggedIn({ player }) {
   player.setAttribute(TASK_ATTRIBUTE, undefined);
   const result = payOut(player, task);
   if (!result) return;
+  api.emitCustomEvent("idle:paid-out", { player, minutes: Math.floor(result.elapsed / MINUTE) });
   // A tick later, so the scroll opens over the game rather than the login screen.
   const show = new core.Task(2, player.getIndex(), false);
   show.execute = () => {

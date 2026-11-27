@@ -1,0 +1,3167 @@
+{
+ "$comment": "Achievements (custom, not OSRS), in the August private server's seven tiers and its categories, for content this server has. Each tier pays its rewards plus talent point orbs of the achievement's `orb` tree (50002 PvM, 50003 Skilling, 50004 Utility).",
+ "tiers": [
+  "Starter",
+  "Apprentice",
+  "Adept",
+  "Expert",
+  "Master",
+  "Grandmaster",
+  "Heroic"
+ ],
+ "orbItems": {
+  "pvm": 50002,
+  "skilling": 50003,
+  "utility": 50004
+ },
+ "rewards": [
+  {
+   "orbs": 1,
+   "items": [
+    [
+     50005,
+     1
+    ],
+    [
+     995,
+     100000
+    ]
+   ]
+  },
+  {
+   "orbs": 1,
+   "items": [
+    [
+     50006,
+     1
+    ],
+    [
+     995,
+     500000
+    ]
+   ]
+  },
+  {
+   "orbs": 1,
+   "items": [
+    [
+     50007,
+     1
+    ],
+    [
+     995,
+     1250000
+    ],
+    [
+     50014,
+     250
+    ]
+   ]
+  },
+  {
+   "orbs": 2,
+   "items": [
+    [
+     50008,
+     1
+    ],
+    [
+     995,
+     5000000
+    ],
+    [
+     50015,
+     1000
+    ]
+   ]
+  },
+  {
+   "orbs": 2,
+   "items": [
+    [
+     50009,
+     1
+    ],
+    [
+     995,
+     10000000
+    ]
+   ]
+  },
+  {
+   "orbs": 3,
+   "items": [
+    [
+     50009,
+     2
+    ],
+    [
+     995,
+     25000000
+    ]
+   ]
+  },
+  {
+   "orbs": 5,
+   "items": [
+    [
+     50009,
+     5
+    ],
+    [
+     995,
+     50000000
+    ]
+   ]
+  }
+ ],
+ "achievements": [
+  {
+   "key": "total-level-total-level-300",
+   "tier": 0,
+   "category": "Total level",
+   "name": "Total level 300",
+   "goal": {
+    "type": "total-level",
+    "count": 300
+   },
+   "orb": "skilling",
+   "description": "Reach a total level of 300."
+  },
+  {
+   "key": "total-level-total-level-500",
+   "tier": 0,
+   "category": "Total level",
+   "name": "Total level 500",
+   "goal": {
+    "type": "total-level",
+    "count": 500
+   },
+   "orb": "skilling",
+   "description": "Reach a total level of 500."
+  },
+  {
+   "key": "total-level-total-level-750",
+   "tier": 0,
+   "category": "Total level",
+   "name": "Total level 750",
+   "goal": {
+    "type": "total-level",
+    "count": 750
+   },
+   "orb": "skilling",
+   "description": "Reach a total level of 750."
+  },
+  {
+   "key": "total-level-total-level-1000",
+   "tier": 1,
+   "category": "Total level",
+   "name": "Total level 1000",
+   "goal": {
+    "type": "total-level",
+    "count": 1000
+   },
+   "orb": "skilling",
+   "description": "Reach a total level of 1000."
+  },
+  {
+   "key": "total-level-total-level-1250",
+   "tier": 1,
+   "category": "Total level",
+   "name": "Total level 1250",
+   "goal": {
+    "type": "total-level",
+    "count": 1250
+   },
+   "orb": "skilling",
+   "description": "Reach a total level of 1250."
+  },
+  {
+   "key": "total-level-total-level-1500",
+   "tier": 1,
+   "category": "Total level",
+   "name": "Total level 1500",
+   "goal": {
+    "type": "total-level",
+    "count": 1500
+   },
+   "orb": "skilling",
+   "description": "Reach a total level of 1500."
+  },
+  {
+   "key": "total-level-total-level-1750",
+   "tier": 2,
+   "category": "Total level",
+   "name": "Total level 1750",
+   "goal": {
+    "type": "total-level",
+    "count": 1750
+   },
+   "orb": "skilling",
+   "description": "Reach a total level of 1750."
+  },
+  {
+   "key": "total-level-total-level-2000",
+   "tier": 2,
+   "category": "Total level",
+   "name": "Total level 2000",
+   "goal": {
+    "type": "total-level",
+    "count": 2000
+   },
+   "orb": "skilling",
+   "description": "Reach a total level of 2000."
+  },
+  {
+   "key": "total-level-total-level-2100",
+   "tier": 3,
+   "category": "Total level",
+   "name": "Total level 2100",
+   "goal": {
+    "type": "total-level",
+    "count": 2100
+   },
+   "orb": "skilling",
+   "description": "Reach a total level of 2100."
+  },
+  {
+   "key": "total-level-total-level-2200",
+   "tier": 3,
+   "category": "Total level",
+   "name": "Total level 2200",
+   "goal": {
+    "type": "total-level",
+    "count": 2200
+   },
+   "orb": "skilling",
+   "description": "Reach a total level of 2200."
+  },
+  {
+   "key": "total-level-total-level-2250",
+   "tier": 4,
+   "category": "Total level",
+   "name": "Total level 2250",
+   "goal": {
+    "type": "total-level",
+    "count": 2250
+   },
+   "orb": "skilling",
+   "description": "Reach a total level of 2250."
+  },
+  {
+   "key": "total-level-total-level-2277",
+   "tier": 5,
+   "category": "Total level",
+   "name": "Total level 2277",
+   "goal": {
+    "type": "total-level",
+    "count": 2277
+   },
+   "orb": "skilling",
+   "description": "Reach a total level of 2277."
+  },
+  {
+   "key": "skills-first-level-5",
+   "tier": 0,
+   "category": "Skills",
+   "name": "First level 5",
+   "goal": {
+    "type": "any-level",
+    "level": 5,
+    "count": 1
+   },
+   "orb": "skilling",
+   "description": "Reach level 5 in any skill."
+  },
+  {
+   "key": "skills-first-level-10",
+   "tier": 0,
+   "category": "Skills",
+   "name": "First level 10",
+   "goal": {
+    "type": "any-level",
+    "level": 10,
+    "count": 1
+   },
+   "orb": "skilling",
+   "description": "Reach level 10 in any skill."
+  },
+  {
+   "key": "skills-first-level-20",
+   "tier": 0,
+   "category": "Skills",
+   "name": "First level 20",
+   "goal": {
+    "type": "any-level",
+    "level": 20,
+    "count": 1
+   },
+   "orb": "skilling",
+   "description": "Reach level 20 in any skill."
+  },
+  {
+   "key": "skills-first-level-30",
+   "tier": 1,
+   "category": "Skills",
+   "name": "First level 30",
+   "goal": {
+    "type": "any-level",
+    "level": 30,
+    "count": 1
+   },
+   "orb": "skilling",
+   "description": "Reach level 30 in any skill."
+  },
+  {
+   "key": "skills-first-level-50",
+   "tier": 1,
+   "category": "Skills",
+   "name": "First level 50",
+   "goal": {
+    "type": "any-level",
+    "level": 50,
+    "count": 1
+   },
+   "orb": "skilling",
+   "description": "Reach level 50 in any skill."
+  },
+  {
+   "key": "skills-first-level-70",
+   "tier": 2,
+   "category": "Skills",
+   "name": "First level 70",
+   "goal": {
+    "type": "any-level",
+    "level": 70,
+    "count": 1
+   },
+   "orb": "skilling",
+   "description": "Reach level 70 in any skill."
+  },
+  {
+   "key": "skills-first-level-90",
+   "tier": 3,
+   "category": "Skills",
+   "name": "First level 90",
+   "goal": {
+    "type": "any-level",
+    "level": 90,
+    "count": 1
+   },
+   "orb": "skilling",
+   "description": "Reach level 90 in any skill."
+  },
+  {
+   "key": "skills-first-level-99",
+   "tier": 4,
+   "category": "Skills",
+   "name": "First level 99",
+   "goal": {
+    "type": "any-level",
+    "level": 99,
+    "count": 1
+   },
+   "orb": "skilling",
+   "description": "Reach level 99 in any skill."
+  },
+  {
+   "key": "skills-five-99s",
+   "tier": 5,
+   "category": "Skills",
+   "name": "Five 99s",
+   "goal": {
+    "type": "any-level",
+    "level": 99,
+    "count": 5
+   },
+   "orb": "skilling",
+   "description": "Reach level 99 in five skills."
+  },
+  {
+   "key": "skills-maxed",
+   "tier": 6,
+   "category": "Skills",
+   "name": "Maxed",
+   "goal": {
+    "type": "any-level",
+    "level": 99,
+    "count": 23
+   },
+   "orb": "skilling",
+   "description": "Reach level 99 in every skill."
+  },
+  {
+   "key": "talents-pvm-talents-1-point",
+   "tier": 0,
+   "category": "Talents",
+   "name": "PvM talents: 1 point",
+   "goal": {
+    "type": "talent-points",
+    "tree": "pvm",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Spend 1 point in the PvM talent tree."
+  },
+  {
+   "key": "talents-pvm-talents-10-points",
+   "tier": 1,
+   "category": "Talents",
+   "name": "PvM talents: 10 points",
+   "goal": {
+    "type": "talent-points",
+    "tree": "pvm",
+    "count": 10
+   },
+   "orb": "pvm",
+   "description": "Spend 10 points in the PvM talent tree."
+  },
+  {
+   "key": "talents-pvm-talents-30-points",
+   "tier": 2,
+   "category": "Talents",
+   "name": "PvM talents: 30 points",
+   "goal": {
+    "type": "talent-points",
+    "tree": "pvm",
+    "count": 30
+   },
+   "orb": "pvm",
+   "description": "Spend 30 points in the PvM talent tree."
+  },
+  {
+   "key": "talents-pvm-talents-75-points",
+   "tier": 3,
+   "category": "Talents",
+   "name": "PvM talents: 75 points",
+   "goal": {
+    "type": "talent-points",
+    "tree": "pvm",
+    "count": 75
+   },
+   "orb": "pvm",
+   "description": "Spend 75 points in the PvM talent tree."
+  },
+  {
+   "key": "talents-pvm-talents-145-points",
+   "tier": 4,
+   "category": "Talents",
+   "name": "PvM talents: 145 points",
+   "goal": {
+    "type": "talent-points",
+    "tree": "pvm",
+    "count": 145
+   },
+   "orb": "pvm",
+   "description": "Spend 145 points in the PvM talent tree."
+  },
+  {
+   "key": "talents-pvm-talents-215-points",
+   "tier": 5,
+   "category": "Talents",
+   "name": "PvM talents: 215 points",
+   "goal": {
+    "type": "talent-points",
+    "tree": "pvm",
+    "count": 215
+   },
+   "orb": "pvm",
+   "description": "Spend 215 points in the PvM talent tree."
+  },
+  {
+   "key": "talents-skilling-talents-1-point",
+   "tier": 0,
+   "category": "Talents",
+   "name": "Skilling talents: 1 point",
+   "goal": {
+    "type": "talent-points",
+    "tree": "skilling",
+    "count": 1
+   },
+   "orb": "skilling",
+   "description": "Spend 1 point in the Skilling talent tree."
+  },
+  {
+   "key": "talents-skilling-talents-10-points",
+   "tier": 1,
+   "category": "Talents",
+   "name": "Skilling talents: 10 points",
+   "goal": {
+    "type": "talent-points",
+    "tree": "skilling",
+    "count": 10
+   },
+   "orb": "skilling",
+   "description": "Spend 10 points in the Skilling talent tree."
+  },
+  {
+   "key": "talents-skilling-talents-30-points",
+   "tier": 2,
+   "category": "Talents",
+   "name": "Skilling talents: 30 points",
+   "goal": {
+    "type": "talent-points",
+    "tree": "skilling",
+    "count": 30
+   },
+   "orb": "skilling",
+   "description": "Spend 30 points in the Skilling talent tree."
+  },
+  {
+   "key": "talents-skilling-talents-55-points",
+   "tier": 3,
+   "category": "Talents",
+   "name": "Skilling talents: 55 points",
+   "goal": {
+    "type": "talent-points",
+    "tree": "skilling",
+    "count": 55
+   },
+   "orb": "skilling",
+   "description": "Spend 55 points in the Skilling talent tree."
+  },
+  {
+   "key": "talents-skilling-talents-105-points",
+   "tier": 4,
+   "category": "Talents",
+   "name": "Skilling talents: 105 points",
+   "goal": {
+    "type": "talent-points",
+    "tree": "skilling",
+    "count": 105
+   },
+   "orb": "skilling",
+   "description": "Spend 105 points in the Skilling talent tree."
+  },
+  {
+   "key": "talents-utility-talents-2-points",
+   "tier": 0,
+   "category": "Talents",
+   "name": "Utility talents: 2 points",
+   "goal": {
+    "type": "talent-points",
+    "tree": "utility",
+    "count": 2
+   },
+   "orb": "utility",
+   "description": "Spend 2 points in the Utility talent tree."
+  },
+  {
+   "key": "talents-utility-talents-10-points",
+   "tier": 1,
+   "category": "Talents",
+   "name": "Utility talents: 10 points",
+   "goal": {
+    "type": "talent-points",
+    "tree": "utility",
+    "count": 10
+   },
+   "orb": "utility",
+   "description": "Spend 10 points in the Utility talent tree."
+  },
+  {
+   "key": "talents-utility-talents-30-points",
+   "tier": 2,
+   "category": "Talents",
+   "name": "Utility talents: 30 points",
+   "goal": {
+    "type": "talent-points",
+    "tree": "utility",
+    "count": 30
+   },
+   "orb": "utility",
+   "description": "Spend 30 points in the Utility talent tree."
+  },
+  {
+   "key": "talents-utility-talents-75-points",
+   "tier": 3,
+   "category": "Talents",
+   "name": "Utility talents: 75 points",
+   "goal": {
+    "type": "talent-points",
+    "tree": "utility",
+    "count": 75
+   },
+   "orb": "utility",
+   "description": "Spend 75 points in the Utility talent tree."
+  },
+  {
+   "key": "talents-utility-talents-115-points",
+   "tier": 4,
+   "category": "Talents",
+   "name": "Utility talents: 115 points",
+   "goal": {
+    "type": "talent-points",
+    "tree": "utility",
+    "count": 115
+   },
+   "orb": "utility",
+   "description": "Spend 115 points in the Utility talent tree."
+  },
+  {
+   "key": "talents-utility-talents-175-points",
+   "tier": 5,
+   "category": "Talents",
+   "name": "Utility talents: 175 points",
+   "goal": {
+    "type": "talent-points",
+    "tree": "utility",
+    "count": 175
+   },
+   "orb": "utility",
+   "description": "Spend 175 points in the Utility talent tree."
+  },
+  {
+   "key": "slaying-kill-100-monsters",
+   "tier": 0,
+   "category": "Slaying",
+   "name": "Kill 100 monsters",
+   "goal": {
+    "type": "npc-kills",
+    "count": 100
+   },
+   "orb": "pvm",
+   "description": "Kill 100 monsters of any kind."
+  },
+  {
+   "key": "slaying-kill-1-000-monsters",
+   "tier": 1,
+   "category": "Slaying",
+   "name": "Kill 1,000 monsters",
+   "goal": {
+    "type": "npc-kills",
+    "count": 1000
+   },
+   "orb": "pvm",
+   "description": "Kill 1,000 monsters of any kind."
+  },
+  {
+   "key": "slaying-kill-5-000-monsters",
+   "tier": 2,
+   "category": "Slaying",
+   "name": "Kill 5,000 monsters",
+   "goal": {
+    "type": "npc-kills",
+    "count": 5000
+   },
+   "orb": "pvm",
+   "description": "Kill 5,000 monsters of any kind."
+  },
+  {
+   "key": "slaying-kill-20-000-monsters",
+   "tier": 3,
+   "category": "Slaying",
+   "name": "Kill 20,000 monsters",
+   "goal": {
+    "type": "npc-kills",
+    "count": 20000
+   },
+   "orb": "pvm",
+   "description": "Kill 20,000 monsters of any kind."
+  },
+  {
+   "key": "slaying-kill-50-000-monsters",
+   "tier": 4,
+   "category": "Slaying",
+   "name": "Kill 50,000 monsters",
+   "goal": {
+    "type": "npc-kills",
+    "count": 50000
+   },
+   "orb": "pvm",
+   "description": "Kill 50,000 monsters of any kind."
+  },
+  {
+   "key": "slaying-kill-100-000-monsters",
+   "tier": 5,
+   "category": "Slaying",
+   "name": "Kill 100,000 monsters",
+   "goal": {
+    "type": "npc-kills",
+    "count": 100000
+   },
+   "orb": "pvm",
+   "description": "Kill 100,000 monsters of any kind."
+  },
+  {
+   "key": "slayer-1-slayer-task",
+   "tier": 0,
+   "category": "Slayer",
+   "name": "1 slayer task",
+   "goal": {
+    "type": "slayer-tasks",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Complete 1 slayer task."
+  },
+  {
+   "key": "slayer-10-slayer-tasks",
+   "tier": 1,
+   "category": "Slayer",
+   "name": "10 slayer tasks",
+   "goal": {
+    "type": "slayer-tasks",
+    "count": 10
+   },
+   "orb": "pvm",
+   "description": "Complete 10 slayer tasks."
+  },
+  {
+   "key": "slayer-50-slayer-tasks",
+   "tier": 2,
+   "category": "Slayer",
+   "name": "50 slayer tasks",
+   "goal": {
+    "type": "slayer-tasks",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Complete 50 slayer tasks."
+  },
+  {
+   "key": "slayer-150-slayer-tasks",
+   "tier": 3,
+   "category": "Slayer",
+   "name": "150 slayer tasks",
+   "goal": {
+    "type": "slayer-tasks",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Complete 150 slayer tasks."
+  },
+  {
+   "key": "slayer-300-slayer-tasks",
+   "tier": 4,
+   "category": "Slayer",
+   "name": "300 slayer tasks",
+   "goal": {
+    "type": "slayer-tasks",
+    "count": 300
+   },
+   "orb": "pvm",
+   "description": "Complete 300 slayer tasks."
+  },
+  {
+   "key": "slayer-500-slayer-tasks",
+   "tier": 5,
+   "category": "Slayer",
+   "name": "500 slayer tasks",
+   "goal": {
+    "type": "slayer-tasks",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Complete 500 slayer tasks."
+  },
+  {
+   "key": "clues-1-clue-casket",
+   "tier": 0,
+   "category": "Clues",
+   "name": "1 clue casket",
+   "goal": {
+    "type": "clues",
+    "count": 1
+   },
+   "orb": "skilling",
+   "description": "Open 1 clue casket."
+  },
+  {
+   "key": "clues-10-clue-caskets",
+   "tier": 1,
+   "category": "Clues",
+   "name": "10 clue caskets",
+   "goal": {
+    "type": "clues",
+    "count": 10
+   },
+   "orb": "skilling",
+   "description": "Open 10 clue caskets."
+  },
+  {
+   "key": "clues-50-clue-caskets",
+   "tier": 2,
+   "category": "Clues",
+   "name": "50 clue caskets",
+   "goal": {
+    "type": "clues",
+    "count": 50
+   },
+   "orb": "skilling",
+   "description": "Open 50 clue caskets."
+  },
+  {
+   "key": "clues-150-clue-caskets",
+   "tier": 3,
+   "category": "Clues",
+   "name": "150 clue caskets",
+   "goal": {
+    "type": "clues",
+    "count": 150
+   },
+   "orb": "skilling",
+   "description": "Open 150 clue caskets."
+  },
+  {
+   "key": "clues-300-clue-caskets",
+   "tier": 4,
+   "category": "Clues",
+   "name": "300 clue caskets",
+   "goal": {
+    "type": "clues",
+    "count": 300
+   },
+   "orb": "skilling",
+   "description": "Open 300 clue caskets."
+  },
+  {
+   "key": "clues-500-clue-caskets",
+   "tier": 5,
+   "category": "Clues",
+   "name": "500 clue caskets",
+   "goal": {
+    "type": "clues",
+    "count": 500
+   },
+   "orb": "skilling",
+   "description": "Open 500 clue caskets."
+  },
+  {
+   "key": "chests-1-chest",
+   "tier": 0,
+   "category": "Chests",
+   "name": "1 chest",
+   "goal": {
+    "type": "chests",
+    "count": 1
+   },
+   "orb": "utility",
+   "description": "Open 1 reward chest (Barrows, raids, thieving chests and more)."
+  },
+  {
+   "key": "chests-25-chests",
+   "tier": 1,
+   "category": "Chests",
+   "name": "25 chests",
+   "goal": {
+    "type": "chests",
+    "count": 25
+   },
+   "orb": "utility",
+   "description": "Open 25 reward chests (Barrows, raids, thieving chests and more)."
+  },
+  {
+   "key": "chests-100-chests",
+   "tier": 2,
+   "category": "Chests",
+   "name": "100 chests",
+   "goal": {
+    "type": "chests",
+    "count": 100
+   },
+   "orb": "utility",
+   "description": "Open 100 reward chests (Barrows, raids, thieving chests and more)."
+  },
+  {
+   "key": "chests-500-chests",
+   "tier": 3,
+   "category": "Chests",
+   "name": "500 chests",
+   "goal": {
+    "type": "chests",
+    "count": 500
+   },
+   "orb": "utility",
+   "description": "Open 500 reward chests (Barrows, raids, thieving chests and more)."
+  },
+  {
+   "key": "prestige-first-prestige",
+   "tier": 1,
+   "category": "Prestige",
+   "name": "First prestige",
+   "goal": {
+    "type": "prestige",
+    "rank": 1,
+    "count": 1
+   },
+   "orb": "utility",
+   "description": "Prestige any skill."
+  },
+  {
+   "key": "prestige-combat-prestige-3",
+   "tier": 1,
+   "category": "Prestige",
+   "name": "Combat prestige 3",
+   "goal": {
+    "type": "prestige",
+    "rank": 3,
+    "count": 1,
+    "combat": true
+   },
+   "orb": "pvm",
+   "description": "Prestige a combat skill 3 times."
+  },
+  {
+   "key": "prestige-prestige-5",
+   "tier": 3,
+   "category": "Prestige",
+   "name": "Prestige 5",
+   "goal": {
+    "type": "prestige",
+    "rank": 5,
+    "count": 1
+   },
+   "orb": "utility",
+   "description": "Prestige any skill 5 times."
+  },
+  {
+   "key": "prestige-prestige-7",
+   "tier": 4,
+   "category": "Prestige",
+   "name": "Prestige 7",
+   "goal": {
+    "type": "prestige",
+    "rank": 7,
+    "count": 1
+   },
+   "orb": "utility",
+   "description": "Prestige any skill 7 times."
+  },
+  {
+   "key": "prestige-ten-prestiged-skills",
+   "tier": 5,
+   "category": "Prestige",
+   "name": "Ten prestiged skills",
+   "goal": {
+    "type": "prestige",
+    "rank": 1,
+    "count": 10
+   },
+   "orb": "utility",
+   "description": "Prestige ten different skills."
+  },
+  {
+   "key": "prestige-combat-mastery",
+   "tier": 6,
+   "category": "Prestige",
+   "name": "Combat mastery",
+   "goal": {
+    "type": "prestige",
+    "rank": 7,
+    "count": 6,
+    "combat": true
+   },
+   "orb": "pvm",
+   "description": "Prestige every combat skill 7 times."
+  },
+  {
+   "key": "idle-back-from-a-break",
+   "tier": 0,
+   "category": "Idle",
+   "name": "Back from a break",
+   "goal": {
+    "type": "idle-payouts",
+    "count": 1
+   },
+   "orb": "utility",
+   "description": "Come back to an idle mode payout."
+  },
+  {
+   "key": "idle-seasoned-idler",
+   "tier": 1,
+   "category": "Idle",
+   "name": "Seasoned idler",
+   "goal": {
+    "type": "idle-payouts",
+    "count": 25
+   },
+   "orb": "utility",
+   "description": "Collect 25 idle mode payouts."
+  },
+  {
+   "key": "bosses-obor-first-kill",
+   "tier": 0,
+   "category": "Bosses",
+   "name": "Obor: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Obor",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Obor once."
+  },
+  {
+   "key": "bosses-obor-50-kills",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Obor: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Obor",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Obor 50 times."
+  },
+  {
+   "key": "bosses-obor-150-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Obor: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Obor",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Obor 150 times."
+  },
+  {
+   "key": "bosses-obor-500-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Obor: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Obor",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Obor 500 times."
+  },
+  {
+   "key": "bosses-bryophyta-first-kill",
+   "tier": 0,
+   "category": "Bosses",
+   "name": "Bryophyta: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Bryophyta",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Bryophyta once."
+  },
+  {
+   "key": "bosses-bryophyta-50-kills",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Bryophyta: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Bryophyta",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Bryophyta 50 times."
+  },
+  {
+   "key": "bosses-bryophyta-150-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Bryophyta: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Bryophyta",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Bryophyta 150 times."
+  },
+  {
+   "key": "bosses-bryophyta-500-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Bryophyta: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Bryophyta",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Bryophyta 500 times."
+  },
+  {
+   "key": "bosses-giant-mole-first-kill",
+   "tier": 0,
+   "category": "Bosses",
+   "name": "Giant Mole: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Giant Mole",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Giant Mole once."
+  },
+  {
+   "key": "bosses-giant-mole-50-kills",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Giant Mole: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Giant Mole",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Giant Mole 50 times."
+  },
+  {
+   "key": "bosses-giant-mole-150-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Giant Mole: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Giant Mole",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Giant Mole 150 times."
+  },
+  {
+   "key": "bosses-giant-mole-500-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Giant Mole: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Giant Mole",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Giant Mole 500 times."
+  },
+  {
+   "key": "bosses-scurrius-first-kill",
+   "tier": 0,
+   "category": "Bosses",
+   "name": "Scurrius: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Scurrius",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Scurrius once."
+  },
+  {
+   "key": "bosses-scurrius-50-kills",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Scurrius: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Scurrius",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Scurrius 50 times."
+  },
+  {
+   "key": "bosses-scurrius-150-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Scurrius: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Scurrius",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Scurrius 150 times."
+  },
+  {
+   "key": "bosses-scurrius-500-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Scurrius: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Scurrius",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Scurrius 500 times."
+  },
+  {
+   "key": "bosses-sarachnis-first-kill",
+   "tier": 0,
+   "category": "Bosses",
+   "name": "Sarachnis: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Sarachnis",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Sarachnis once."
+  },
+  {
+   "key": "bosses-sarachnis-50-kills",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Sarachnis: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Sarachnis",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Sarachnis 50 times."
+  },
+  {
+   "key": "bosses-sarachnis-150-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Sarachnis: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Sarachnis",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Sarachnis 150 times."
+  },
+  {
+   "key": "bosses-sarachnis-500-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Sarachnis: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Sarachnis",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Sarachnis 500 times."
+  },
+  {
+   "key": "bosses-king-black-dragon-first-kill",
+   "tier": 0,
+   "category": "Bosses",
+   "name": "King Black Dragon: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "King Black Dragon",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat King Black Dragon once."
+  },
+  {
+   "key": "bosses-king-black-dragon-50-kills",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "King Black Dragon: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "King Black Dragon",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat King Black Dragon 50 times."
+  },
+  {
+   "key": "bosses-king-black-dragon-150-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "King Black Dragon: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "King Black Dragon",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat King Black Dragon 150 times."
+  },
+  {
+   "key": "bosses-king-black-dragon-500-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "King Black Dragon: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "King Black Dragon",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat King Black Dragon 500 times."
+  },
+  {
+   "key": "bosses-hespori-first-kill",
+   "tier": 0,
+   "category": "Bosses",
+   "name": "Hespori: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Hespori",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Hespori once."
+  },
+  {
+   "key": "bosses-hespori-50-kills",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Hespori: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Hespori",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Hespori 50 times."
+  },
+  {
+   "key": "bosses-hespori-150-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Hespori: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Hespori",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Hespori 150 times."
+  },
+  {
+   "key": "bosses-hespori-500-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Hespori: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Hespori",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Hespori 500 times."
+  },
+  {
+   "key": "bosses-amoxliatl-first-kill",
+   "tier": 0,
+   "category": "Bosses",
+   "name": "Amoxliatl: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Amoxliatl",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Amoxliatl once."
+  },
+  {
+   "key": "bosses-amoxliatl-50-kills",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Amoxliatl: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Amoxliatl",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Amoxliatl 50 times."
+  },
+  {
+   "key": "bosses-amoxliatl-150-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Amoxliatl: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Amoxliatl",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Amoxliatl 150 times."
+  },
+  {
+   "key": "bosses-amoxliatl-500-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Amoxliatl: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Amoxliatl",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Amoxliatl 500 times."
+  },
+  {
+   "key": "bosses-dagannoth-rex-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Dagannoth Rex: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Dagannoth Rex",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Dagannoth Rex once."
+  },
+  {
+   "key": "bosses-dagannoth-rex-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Dagannoth Rex: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Dagannoth Rex",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Dagannoth Rex 50 times."
+  },
+  {
+   "key": "bosses-dagannoth-rex-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Dagannoth Rex: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Dagannoth Rex",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Dagannoth Rex 150 times."
+  },
+  {
+   "key": "bosses-dagannoth-rex-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Dagannoth Rex: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Dagannoth Rex",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Dagannoth Rex 500 times."
+  },
+  {
+   "key": "bosses-dagannoth-prime-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Dagannoth Prime: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Dagannoth Prime",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Dagannoth Prime once."
+  },
+  {
+   "key": "bosses-dagannoth-prime-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Dagannoth Prime: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Dagannoth Prime",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Dagannoth Prime 50 times."
+  },
+  {
+   "key": "bosses-dagannoth-prime-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Dagannoth Prime: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Dagannoth Prime",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Dagannoth Prime 150 times."
+  },
+  {
+   "key": "bosses-dagannoth-prime-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Dagannoth Prime: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Dagannoth Prime",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Dagannoth Prime 500 times."
+  },
+  {
+   "key": "bosses-dagannoth-supreme-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Dagannoth Supreme: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Dagannoth Supreme",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Dagannoth Supreme once."
+  },
+  {
+   "key": "bosses-dagannoth-supreme-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Dagannoth Supreme: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Dagannoth Supreme",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Dagannoth Supreme 50 times."
+  },
+  {
+   "key": "bosses-dagannoth-supreme-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Dagannoth Supreme: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Dagannoth Supreme",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Dagannoth Supreme 150 times."
+  },
+  {
+   "key": "bosses-dagannoth-supreme-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Dagannoth Supreme: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Dagannoth Supreme",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Dagannoth Supreme 500 times."
+  },
+  {
+   "key": "bosses-kalphite-queen-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Kalphite Queen: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Kalphite Queen",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Kalphite Queen once."
+  },
+  {
+   "key": "bosses-kalphite-queen-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Kalphite Queen: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Kalphite Queen",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Kalphite Queen 50 times."
+  },
+  {
+   "key": "bosses-kalphite-queen-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Kalphite Queen: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Kalphite Queen",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Kalphite Queen 150 times."
+  },
+  {
+   "key": "bosses-kalphite-queen-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Kalphite Queen: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Kalphite Queen",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Kalphite Queen 500 times."
+  },
+  {
+   "key": "bosses-chaos-elemental-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Chaos Elemental: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Chaos Elemental",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Chaos Elemental once."
+  },
+  {
+   "key": "bosses-chaos-elemental-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Chaos Elemental: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Chaos Elemental",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Chaos Elemental 50 times."
+  },
+  {
+   "key": "bosses-chaos-elemental-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Chaos Elemental: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Chaos Elemental",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Chaos Elemental 150 times."
+  },
+  {
+   "key": "bosses-chaos-elemental-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Chaos Elemental: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Chaos Elemental",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Chaos Elemental 500 times."
+  },
+  {
+   "key": "bosses-scorpia-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Scorpia: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Scorpia",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Scorpia once."
+  },
+  {
+   "key": "bosses-scorpia-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Scorpia: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Scorpia",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Scorpia 50 times."
+  },
+  {
+   "key": "bosses-scorpia-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Scorpia: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Scorpia",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Scorpia 150 times."
+  },
+  {
+   "key": "bosses-scorpia-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Scorpia: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Scorpia",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Scorpia 500 times."
+  },
+  {
+   "key": "bosses-callisto-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Callisto: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Callisto",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Callisto once."
+  },
+  {
+   "key": "bosses-callisto-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Callisto: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Callisto",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Callisto 50 times."
+  },
+  {
+   "key": "bosses-callisto-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Callisto: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Callisto",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Callisto 150 times."
+  },
+  {
+   "key": "bosses-callisto-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Callisto: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Callisto",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Callisto 500 times."
+  },
+  {
+   "key": "bosses-venenatis-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Venenatis: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Venenatis",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Venenatis once."
+  },
+  {
+   "key": "bosses-venenatis-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Venenatis: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Venenatis",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Venenatis 50 times."
+  },
+  {
+   "key": "bosses-venenatis-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Venenatis: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Venenatis",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Venenatis 150 times."
+  },
+  {
+   "key": "bosses-venenatis-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Venenatis: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Venenatis",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Venenatis 500 times."
+  },
+  {
+   "key": "bosses-vet-ion-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Vet'ion: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Vet'ion",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Vet'ion once."
+  },
+  {
+   "key": "bosses-vet-ion-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Vet'ion: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Vet'ion",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Vet'ion 50 times."
+  },
+  {
+   "key": "bosses-vet-ion-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Vet'ion: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Vet'ion",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Vet'ion 150 times."
+  },
+  {
+   "key": "bosses-vet-ion-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Vet'ion: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Vet'ion",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Vet'ion 500 times."
+  },
+  {
+   "key": "bosses-zulrah-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Zulrah: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Zulrah",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Zulrah once."
+  },
+  {
+   "key": "bosses-zulrah-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Zulrah: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Zulrah",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Zulrah 50 times."
+  },
+  {
+   "key": "bosses-zulrah-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Zulrah: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Zulrah",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Zulrah 150 times."
+  },
+  {
+   "key": "bosses-zulrah-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Zulrah: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Zulrah",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Zulrah 500 times."
+  },
+  {
+   "key": "bosses-vorkath-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Vorkath: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Vorkath",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Vorkath once."
+  },
+  {
+   "key": "bosses-vorkath-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Vorkath: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Vorkath",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Vorkath 50 times."
+  },
+  {
+   "key": "bosses-vorkath-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Vorkath: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Vorkath",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Vorkath 150 times."
+  },
+  {
+   "key": "bosses-vorkath-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Vorkath: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Vorkath",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Vorkath 500 times."
+  },
+  {
+   "key": "bosses-cerberus-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Cerberus: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Cerberus",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Cerberus once."
+  },
+  {
+   "key": "bosses-cerberus-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Cerberus: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Cerberus",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Cerberus 50 times."
+  },
+  {
+   "key": "bosses-cerberus-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Cerberus: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Cerberus",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Cerberus 150 times."
+  },
+  {
+   "key": "bosses-cerberus-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Cerberus: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Cerberus",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Cerberus 500 times."
+  },
+  {
+   "key": "bosses-kraken-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Kraken: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Kraken",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Kraken once."
+  },
+  {
+   "key": "bosses-kraken-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Kraken: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Kraken",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Kraken 50 times."
+  },
+  {
+   "key": "bosses-kraken-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Kraken: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Kraken",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Kraken 150 times."
+  },
+  {
+   "key": "bosses-kraken-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Kraken: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Kraken",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Kraken 500 times."
+  },
+  {
+   "key": "bosses-thermonuclear-smoke-devil-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Thermonuclear smoke devil: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Thermonuclear smoke devil",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Thermonuclear smoke devil once."
+  },
+  {
+   "key": "bosses-thermonuclear-smoke-devil-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Thermonuclear smoke devil: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Thermonuclear smoke devil",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Thermonuclear smoke devil 50 times."
+  },
+  {
+   "key": "bosses-thermonuclear-smoke-devil-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Thermonuclear smoke devil: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Thermonuclear smoke devil",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Thermonuclear smoke devil 150 times."
+  },
+  {
+   "key": "bosses-thermonuclear-smoke-devil-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Thermonuclear smoke devil: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Thermonuclear smoke devil",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Thermonuclear smoke devil 500 times."
+  },
+  {
+   "key": "bosses-abyssal-sire-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Abyssal Sire: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Abyssal Sire",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Abyssal Sire once."
+  },
+  {
+   "key": "bosses-abyssal-sire-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Abyssal Sire: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Abyssal Sire",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Abyssal Sire 50 times."
+  },
+  {
+   "key": "bosses-abyssal-sire-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Abyssal Sire: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Abyssal Sire",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Abyssal Sire 150 times."
+  },
+  {
+   "key": "bosses-abyssal-sire-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Abyssal Sire: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Abyssal Sire",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Abyssal Sire 500 times."
+  },
+  {
+   "key": "bosses-general-graardor-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "General Graardor: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "General Graardor",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat General Graardor once."
+  },
+  {
+   "key": "bosses-general-graardor-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "General Graardor: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "General Graardor",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat General Graardor 50 times."
+  },
+  {
+   "key": "bosses-general-graardor-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "General Graardor: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "General Graardor",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat General Graardor 150 times."
+  },
+  {
+   "key": "bosses-general-graardor-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "General Graardor: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "General Graardor",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat General Graardor 500 times."
+  },
+  {
+   "key": "bosses-commander-zilyana-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Commander Zilyana: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Commander Zilyana",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Commander Zilyana once."
+  },
+  {
+   "key": "bosses-commander-zilyana-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Commander Zilyana: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Commander Zilyana",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Commander Zilyana 50 times."
+  },
+  {
+   "key": "bosses-commander-zilyana-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Commander Zilyana: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Commander Zilyana",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Commander Zilyana 150 times."
+  },
+  {
+   "key": "bosses-commander-zilyana-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Commander Zilyana: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Commander Zilyana",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Commander Zilyana 500 times."
+  },
+  {
+   "key": "bosses-kree-arra-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Kree'arra: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Kree'arra",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Kree'arra once."
+  },
+  {
+   "key": "bosses-kree-arra-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Kree'arra: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Kree'arra",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Kree'arra 50 times."
+  },
+  {
+   "key": "bosses-kree-arra-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Kree'arra: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Kree'arra",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Kree'arra 150 times."
+  },
+  {
+   "key": "bosses-kree-arra-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Kree'arra: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Kree'arra",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Kree'arra 500 times."
+  },
+  {
+   "key": "bosses-k-ril-tsutsaroth-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "K'ril Tsutsaroth: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "K'ril Tsutsaroth",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat K'ril Tsutsaroth once."
+  },
+  {
+   "key": "bosses-k-ril-tsutsaroth-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "K'ril Tsutsaroth: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "K'ril Tsutsaroth",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat K'ril Tsutsaroth 50 times."
+  },
+  {
+   "key": "bosses-k-ril-tsutsaroth-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "K'ril Tsutsaroth: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "K'ril Tsutsaroth",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat K'ril Tsutsaroth 150 times."
+  },
+  {
+   "key": "bosses-k-ril-tsutsaroth-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "K'ril Tsutsaroth: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "K'ril Tsutsaroth",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat K'ril Tsutsaroth 500 times."
+  },
+  {
+   "key": "bosses-grotesque-guardians-first-kill",
+   "tier": 1,
+   "category": "Bosses",
+   "name": "Grotesque Guardians: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Dusk",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Grotesque Guardians once."
+  },
+  {
+   "key": "bosses-grotesque-guardians-50-kills",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Grotesque Guardians: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Dusk",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Grotesque Guardians 50 times."
+  },
+  {
+   "key": "bosses-grotesque-guardians-150-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Grotesque Guardians: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Dusk",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Grotesque Guardians 150 times."
+  },
+  {
+   "key": "bosses-grotesque-guardians-500-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Grotesque Guardians: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Dusk",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Grotesque Guardians 500 times."
+  },
+  {
+   "key": "bosses-alchemical-hydra-first-kill",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Alchemical Hydra: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Alchemical Hydra",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Alchemical Hydra once."
+  },
+  {
+   "key": "bosses-alchemical-hydra-50-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Alchemical Hydra: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Alchemical Hydra",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Alchemical Hydra 50 times."
+  },
+  {
+   "key": "bosses-alchemical-hydra-150-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Alchemical Hydra: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Alchemical Hydra",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Alchemical Hydra 150 times."
+  },
+  {
+   "key": "bosses-alchemical-hydra-500-kills",
+   "tier": 5,
+   "category": "Bosses",
+   "name": "Alchemical Hydra: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Alchemical Hydra",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Alchemical Hydra 500 times."
+  },
+  {
+   "key": "bosses-nex-first-kill",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Nex: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Nex",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Nex once."
+  },
+  {
+   "key": "bosses-nex-50-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Nex: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Nex",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Nex 50 times."
+  },
+  {
+   "key": "bosses-nex-150-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Nex: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Nex",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Nex 150 times."
+  },
+  {
+   "key": "bosses-nex-500-kills",
+   "tier": 5,
+   "category": "Bosses",
+   "name": "Nex: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Nex",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Nex 500 times."
+  },
+  {
+   "key": "bosses-corporeal-beast-first-kill",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Corporeal Beast: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Corporeal Beast",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Corporeal Beast once."
+  },
+  {
+   "key": "bosses-corporeal-beast-50-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Corporeal Beast: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Corporeal Beast",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Corporeal Beast 50 times."
+  },
+  {
+   "key": "bosses-corporeal-beast-150-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Corporeal Beast: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Corporeal Beast",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Corporeal Beast 150 times."
+  },
+  {
+   "key": "bosses-corporeal-beast-500-kills",
+   "tier": 5,
+   "category": "Bosses",
+   "name": "Corporeal Beast: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Corporeal Beast",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Corporeal Beast 500 times."
+  },
+  {
+   "key": "bosses-tztok-jad-first-kill",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "TzTok-Jad: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "TzTok-Jad",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat TzTok-Jad once."
+  },
+  {
+   "key": "bosses-tztok-jad-50-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "TzTok-Jad: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "TzTok-Jad",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat TzTok-Jad 50 times."
+  },
+  {
+   "key": "bosses-tztok-jad-150-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "TzTok-Jad: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "TzTok-Jad",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat TzTok-Jad 150 times."
+  },
+  {
+   "key": "bosses-tztok-jad-500-kills",
+   "tier": 5,
+   "category": "Bosses",
+   "name": "TzTok-Jad: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "TzTok-Jad",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat TzTok-Jad 500 times."
+  },
+  {
+   "key": "bosses-duke-sucellus-first-kill",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Duke Sucellus: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Duke Sucellus",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Duke Sucellus once."
+  },
+  {
+   "key": "bosses-duke-sucellus-50-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Duke Sucellus: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Duke Sucellus",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Duke Sucellus 50 times."
+  },
+  {
+   "key": "bosses-duke-sucellus-150-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Duke Sucellus: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Duke Sucellus",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Duke Sucellus 150 times."
+  },
+  {
+   "key": "bosses-duke-sucellus-500-kills",
+   "tier": 5,
+   "category": "Bosses",
+   "name": "Duke Sucellus: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Duke Sucellus",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Duke Sucellus 500 times."
+  },
+  {
+   "key": "bosses-vardorvis-first-kill",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Vardorvis: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Vardorvis",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Vardorvis once."
+  },
+  {
+   "key": "bosses-vardorvis-50-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Vardorvis: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Vardorvis",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Vardorvis 50 times."
+  },
+  {
+   "key": "bosses-vardorvis-150-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Vardorvis: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Vardorvis",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Vardorvis 150 times."
+  },
+  {
+   "key": "bosses-vardorvis-500-kills",
+   "tier": 5,
+   "category": "Bosses",
+   "name": "Vardorvis: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Vardorvis",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Vardorvis 500 times."
+  },
+  {
+   "key": "bosses-the-leviathan-first-kill",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "The Leviathan: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "The Leviathan",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat The Leviathan once."
+  },
+  {
+   "key": "bosses-the-leviathan-50-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "The Leviathan: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "The Leviathan",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat The Leviathan 50 times."
+  },
+  {
+   "key": "bosses-the-leviathan-150-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "The Leviathan: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "The Leviathan",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat The Leviathan 150 times."
+  },
+  {
+   "key": "bosses-the-leviathan-500-kills",
+   "tier": 5,
+   "category": "Bosses",
+   "name": "The Leviathan: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "The Leviathan",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat The Leviathan 500 times."
+  },
+  {
+   "key": "bosses-the-whisperer-first-kill",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "The Whisperer: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "The Whisperer",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat The Whisperer once."
+  },
+  {
+   "key": "bosses-the-whisperer-50-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "The Whisperer: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "The Whisperer",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat The Whisperer 50 times."
+  },
+  {
+   "key": "bosses-the-whisperer-150-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "The Whisperer: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "The Whisperer",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat The Whisperer 150 times."
+  },
+  {
+   "key": "bosses-the-whisperer-500-kills",
+   "tier": 5,
+   "category": "Bosses",
+   "name": "The Whisperer: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "The Whisperer",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat The Whisperer 500 times."
+  },
+  {
+   "key": "bosses-phantom-muspah-first-kill",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Phantom Muspah: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Phantom Muspah",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Phantom Muspah once."
+  },
+  {
+   "key": "bosses-phantom-muspah-50-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Phantom Muspah: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Phantom Muspah",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Phantom Muspah 50 times."
+  },
+  {
+   "key": "bosses-phantom-muspah-150-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Phantom Muspah: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Phantom Muspah",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Phantom Muspah 150 times."
+  },
+  {
+   "key": "bosses-phantom-muspah-500-kills",
+   "tier": 5,
+   "category": "Bosses",
+   "name": "Phantom Muspah: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Phantom Muspah",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Phantom Muspah 500 times."
+  },
+  {
+   "key": "bosses-corrupted-hunllef-first-kill",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Corrupted Hunllef: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Corrupted Hunllef",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Corrupted Hunllef once."
+  },
+  {
+   "key": "bosses-corrupted-hunllef-50-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Corrupted Hunllef: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Corrupted Hunllef",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Corrupted Hunllef 50 times."
+  },
+  {
+   "key": "bosses-corrupted-hunllef-150-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Corrupted Hunllef: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Corrupted Hunllef",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Corrupted Hunllef 150 times."
+  },
+  {
+   "key": "bosses-corrupted-hunllef-500-kills",
+   "tier": 5,
+   "category": "Bosses",
+   "name": "Corrupted Hunllef: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Corrupted Hunllef",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Corrupted Hunllef 500 times."
+  },
+  {
+   "key": "bosses-crystalline-hunllef-first-kill",
+   "tier": 2,
+   "category": "Bosses",
+   "name": "Crystalline Hunllef: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Crystalline Hunllef",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Crystalline Hunllef once."
+  },
+  {
+   "key": "bosses-crystalline-hunllef-50-kills",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Crystalline Hunllef: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Crystalline Hunllef",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Crystalline Hunllef 50 times."
+  },
+  {
+   "key": "bosses-crystalline-hunllef-150-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Crystalline Hunllef: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Crystalline Hunllef",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Crystalline Hunllef 150 times."
+  },
+  {
+   "key": "bosses-crystalline-hunllef-500-kills",
+   "tier": 5,
+   "category": "Bosses",
+   "name": "Crystalline Hunllef: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Crystalline Hunllef",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Crystalline Hunllef 500 times."
+  },
+  {
+   "key": "bosses-tzkal-zuk-first-kill",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "TzKal-Zuk: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "TzKal-Zuk",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat TzKal-Zuk once."
+  },
+  {
+   "key": "bosses-tzkal-zuk-50-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "TzKal-Zuk: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "TzKal-Zuk",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat TzKal-Zuk 50 times."
+  },
+  {
+   "key": "bosses-tzkal-zuk-150-kills",
+   "tier": 5,
+   "category": "Bosses",
+   "name": "TzKal-Zuk: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "TzKal-Zuk",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat TzKal-Zuk 150 times."
+  },
+  {
+   "key": "bosses-tzkal-zuk-500-kills",
+   "tier": 6,
+   "category": "Bosses",
+   "name": "TzKal-Zuk: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "TzKal-Zuk",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat TzKal-Zuk 500 times."
+  },
+  {
+   "key": "bosses-yama-first-kill",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Yama: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Yama",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Yama once."
+  },
+  {
+   "key": "bosses-yama-50-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Yama: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Yama",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Yama 50 times."
+  },
+  {
+   "key": "bosses-yama-150-kills",
+   "tier": 5,
+   "category": "Bosses",
+   "name": "Yama: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Yama",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Yama 150 times."
+  },
+  {
+   "key": "bosses-yama-500-kills",
+   "tier": 6,
+   "category": "Bosses",
+   "name": "Yama: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Yama",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Yama 500 times."
+  },
+  {
+   "key": "bosses-sol-heredit-first-kill",
+   "tier": 3,
+   "category": "Bosses",
+   "name": "Sol Heredit: first kill",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Sol Heredit",
+    "count": 1
+   },
+   "orb": "pvm",
+   "description": "Defeat Sol Heredit once."
+  },
+  {
+   "key": "bosses-sol-heredit-50-kills",
+   "tier": 4,
+   "category": "Bosses",
+   "name": "Sol Heredit: 50 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Sol Heredit",
+    "count": 50
+   },
+   "orb": "pvm",
+   "description": "Defeat Sol Heredit 50 times."
+  },
+  {
+   "key": "bosses-sol-heredit-150-kills",
+   "tier": 5,
+   "category": "Bosses",
+   "name": "Sol Heredit: 150 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Sol Heredit",
+    "count": 150
+   },
+   "orb": "pvm",
+   "description": "Defeat Sol Heredit 150 times."
+  },
+  {
+   "key": "bosses-sol-heredit-500-kills",
+   "tier": 6,
+   "category": "Bosses",
+   "name": "Sol Heredit: 500 kills",
+   "goal": {
+    "type": "boss-kills",
+    "npc": "Sol Heredit",
+    "count": 500
+   },
+   "orb": "pvm",
+   "description": "Defeat Sol Heredit 500 times."
+  }
+ ]
+}

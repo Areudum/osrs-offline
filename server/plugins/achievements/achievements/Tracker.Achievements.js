@@ -1,0 +1,141 @@
+/**
+ * Achievement progress: counters kept from game events (kills, tasks, caskets, chests, idle
+ * payouts), live values asked for when needed (levels, talents, prestige), and completion with
+ * its rewards. Completed keys are saved; finishing one sends a chat line.
+ */
+const DATA = require("../data/achievements.json");
+
+const COUNTERS_ATTRIBUTE = "achievements:counters";
+const DONE_ATTRIBUTE = "achievements:done";
+
+let api;
+let core;
+const BY_KEY = new Map(DATA.achievements.map((entry, index) => [entry.key, { ...entry, id: index + 1 }]));
+const ALL = [...BY_KEY.values()];
+const BY_ID = new Map(ALL.map((entry) => [entry.id, entry]));
+
+function counters(player) {
+  const saved = player.getAttribute(COUNTERS_ATTRIBUTE);
+  return saved && typeof saved === "object" ? { ...saved, bosses: { ...(saved.bosses ?? {}) } } : { bosses: {} };
+}
+
+function done(player) {
+  const saved = player.getAttribute(DONE_ATTRIBUTE);
+  return new Set(Array.isArray(saved) ? saved : []);
+}
+
+function bump(player, field, by = 1) {
+  const saved = counters(player);
+  saved[field] = (Number(saved[field]) || 0) + by;
+  player.setAttribute(COUNTERS_ATTRIBUTE, saved);
+  check(player);
+}
+
+function levelCount(player, level) {
+  const skills = player.getSkillManager();
+  return core.Skill.values().filter((skill) => skill !== core.Skill.SAILING && skills.getMaxLevel(skill) >= level).length;
+}
+
+function prestigeCount(player, goal) {
+  const request = { player, ranks: {}, combat: [] };
+  api.emitCustomEvent("prestige:ranks", request);
+  return Object.entries(request.ranks ?? {})
+    .filter(([name, rank]) => rank >= goal.rank && (!goal.combat || request.combat.includes(name))).length;
+}
+
+/** [progress, target] for an achievement. */
+function progress(player, entry, saved = counters(player)) {
+  const goal = entry.goal;
+  switch (goal.type) {
+    case "total-level": return [player.getSkillManager().getTotalLevel(), goal.count];
+    case "any-level": return [levelCount(player, goal.level), goal.count];
+    case "talent-points": {
+      const request = { player, tree: goal.tree, spent: 0 };
+      api.emitCustomEvent("talents:spent", request);
+      return [request.spent ?? 0, goal.count];
+    }
+    case "prestige": return [prestigeCount(player, goal), goal.count];
+    case "npc-kills": return [Number(saved.npcKills) || 0, goal.count];
+    case "slayer-tasks": return [Number(saved.slayerTasks) || 0, goal.count];
+    case "clues": return [Number(saved.clues) || 0, goal.count];
+    case "chests": return [Number(saved.chests) || 0, goal.count];
+    case "idle-payouts": return [Number(saved.idlePayouts) || 0, goal.count];
+    case "boss-kills": return [Number(saved.bosses[goal.npc.toLowerCase()]) || 0, goal.count];
+    default: return [0, 1];
+  }
+}
+
+function rewardsOf(entry) {
+  const tier = DATA.rewards[entry.tier];
+  return [[DATA.orbItems[entry.orb], tier.orbs], ...tier.items];
+}
+
+function give(player, itemId, amount) {
+  const inventory = player.getInventory();
+  const item = new core.Item(itemId, amount);
+  if ((inventory.getAddableAmount?.(item) ?? 0) >= amount) inventory.adds(itemId, amount);
+  else player.getBank(core.Bank.getTabForItem(player, itemId)).add(item, true);
+}
+
+function complete(player, entry, finished) {
+  finished.add(entry.key);
+  for (const [itemId, amount] of rewardsOf(entry)) give(player, itemId, amount);
+  player.sendMessage(`<col=ffd27a>Achievement complete (${DATA.tiers[entry.tier]}): ${entry.name}!</col>`);
+}
+
+/** Completes every finished achievement not yet paid. */
+function check(player) {
+  if (player?.isPlayer?.() !== true || player.isPlayerBot?.() === true) return;
+  const finished = done(player);
+  const saved = counters(player);
+  let changed = false;
+  for (const entry of ALL) {
+    if (finished.has(entry.key)) continue;
+    const [have, need] = progress(player, entry, saved);
+    if (have >= need) {
+      complete(player, entry, finished);
+      changed = true;
+    }
+  }
+  if (changed) player.setAttribute(DONE_ATTRIBUTE, [...finished]);
+}
+
+/** Boss kill counts only keep names that some achievement asks for. */
+const BOSS_NAMES = new Set(ALL.filter((entry) => entry.goal.type === "boss-kills").map((entry) => entry.goal.npc.toLowerCase()));
+
+function npcKilled({ killer, npc }) {
+  if (killer?.isPlayer?.() !== true || killer.isPlayerBot?.() === true) return;
+  const name = (npc?.getDefinition?.()?.getName?.() ?? "").toLowerCase();
+  const saved = counters(killer);
+  saved.npcKills = (Number(saved.npcKills) || 0) + 1;
+  if (BOSS_NAMES.has(name)) saved.bosses[name] = (Number(saved.bosses[name]) || 0) + 1;
+  killer.setAttribute(COUNTERS_ATTRIBUTE, saved);
+  check(killer);
+}
+
+const countSlayerTask = ({ player }) => player && bump(player, "slayerTasks");
+const countClue = (request) => request?.player && bump(request.player, "clues");
+const countChest = ({ player }) => player && bump(player, "chests");
+const countIdlePayout = ({ player }) => player && bump(player, "idlePayouts");
+const checkEvent = ({ player }) => player && check(player);
+
+function attach(pluginApi) {
+  api = pluginApi;
+  core = pluginApi.core;
+  pluginApi.persistAttribute(COUNTERS_ATTRIBUTE, { bosses: {} });
+  pluginApi.persistAttribute(DONE_ATTRIBUTE, []);
+  pluginApi.onNpcDeath(npcKilled);
+  pluginApi.onCustomEvent("slayer:task-completed", countSlayerTask);
+  pluginApi.onCustomEvent("treasure-trails:roll-casket", countClue);
+  pluginApi.onCustomEvent("chest:opened", countChest);
+  pluginApi.onCustomEvent("chests:opened", countChest);
+  pluginApi.onCustomEvent("barrows:chest-looted", countChest);
+  pluginApi.onCustomEvent("idle:paid-out", countIdlePayout);
+  pluginApi.onCustomEvent("prestige:done", checkEvent);
+  pluginApi.onPlayerLogin(checkEvent);
+}
+
+module.exports = {
+  attach, check, progress, rewardsOf, done, DATA, ALL,
+  byId: (id) => BY_ID.get(id),
+};

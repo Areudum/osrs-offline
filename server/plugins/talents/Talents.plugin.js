@@ -13,6 +13,7 @@ module.exports = {
     api.persistAttribute(Common.RANKS_ATTRIBUTE, {});
     api.persistAttribute(Common.BONUS_ATTRIBUTE, {});
     api.onCustomEvent("talents:add-points", Common.addPoints);
+    api.onCustomEvent("talents:spent", Common.answerSpent);
     require("./talents/Interface.Talents")(api);
     require("./talents/Combat.Talents")(api);
     require("./talents/Skilling.Talents")(api);

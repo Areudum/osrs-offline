@@ -132,6 +132,13 @@ function requirementLevels(request) {
   }
 }
 
+/** "prestige:ranks" { player, ranks, combat }: each skill's prestige count by name, and which are combat skills. */
+function answerRanks(request) {
+  if (!request?.player) return;
+  request.ranks = record(request.player, RANKS_ATTRIBUTE);
+  request.combat = core.Skill.values().filter(isCombat).map((skill) => skill.getName());
+}
+
 function overview({ player }) {
   const lines = skills().map((skill) => line(player, skill));
   player.sendMessage(`<col=ff981f>Prestige:</col> ${lines.filter((text) => !/: P0$/.test(text)).join(", ") || "none yet"}.`);
@@ -149,6 +156,7 @@ module.exports = {
     pluginApi.persistAttribute(PEAKS_ATTRIBUTE, {});
     pluginApi.persistAttribute(OWED_ATTRIBUTE, {});
     pluginApi.onCustomEvent("prestige:open", open);
+    pluginApi.onCustomEvent("prestige:ranks", answerRanks);
     pluginApi.onCustomEvent("combat:attack-roll", attackRoll);
     pluginApi.onCustomEvent("combat:defence-roll", defenceRoll);
     pluginApi.onCustomEvent("equipment:requirement-reduction", requirementLevels);

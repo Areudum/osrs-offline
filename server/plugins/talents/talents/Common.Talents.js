@@ -68,6 +68,11 @@ function bonus(player, tree) {
   return Math.max(0, Number(player.getAttribute(BONUS_ATTRIBUTE)?.[tree]) || 0);
 }
 
+/** "talents:spent" { player, tree, spent }: the points spent in a tree (achievements). */
+function answerSpent(request) {
+  if (request?.player && request.tree) request.spent = spent(request.player, request.tree);
+}
+
 /** "talents:add-points" { player, tree, points }: bonus points in a tree (a talent point orb). */
 function addPoints(request) {
   const { player, tree } = request;
@@ -169,7 +174,7 @@ function describe(talent, atRank) {
 }
 
 module.exports = {
-  DATA, TALENTS, TIERS, RANKS_ATTRIBUTE, BONUS_ATTRIBUTE, LEVELS_PER_POINT, addPoints, init, ranks, rank, value, chance, earned, spent, available, blocker,
+  DATA, TALENTS, TIERS, RANKS_ATTRIBUTE, BONUS_ATTRIBUTE, LEVELS_PER_POINT, addPoints, answerSpent, init, ranks, rank, value, chance, earned, spent, available, blocker,
   buy, resetTree, describe, costOf, tierOf, tidy,
   byKey: (key) => BY_KEY.get(key),
   byId: (id) => BY_ID.get(id),
