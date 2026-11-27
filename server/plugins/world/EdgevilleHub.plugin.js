@@ -429,7 +429,16 @@ function claimHubNpc(event) {
   if (role === "guide") guideMenu(event.player);
   else if (role === "quests") questMenu(event.player);
   else if (role === "prestige") api.emitCustomEvent("prestige:open", { player: event.player });
+  else if (role.startsWith("open:")) api.emitCustomEvent(`${role.slice(5)}:open`, { player: event.player });
   else openShop(event.player, role);
+}
+
+/** An item used on an "open:<feature>" hub NPC goes to "<feature>:item-on" (item sacrifice). */
+function itemOnHubNpc(event) {
+  const role = roles.get(event.target);
+  if (!role?.startsWith("open:")) return;
+  event.handled = true;
+  api.emitCustomEvent(`${role.slice(5)}:item-on`, { player: event.player, slot: event.slot, itemId: event.itemId });
 }
 
 function hubShops() {
@@ -466,6 +475,7 @@ module.exports = {
     pluginApi.onCustomEvent("presets:account-barred", barPresets);
     pluginApi.onPlayerLogin(onLogin);
     pluginApi.onBeforeNpcInteraction(claimHubNpc);
+    pluginApi.onItemOnNpc(itemOnHubNpc);
     pluginApi.onItemAction(openStarterBox);
     pluginApi.onCanGainExperience(applyXpRate);
     pluginApi.registerCommand("hub", hubCommand, undefined, "Teleport to the Edgeville hub");

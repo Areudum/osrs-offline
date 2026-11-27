@@ -1,0 +1,439 @@
+{
+ "$comment": "Item sacrifice perks (custom, not OSRS). Categories and level-1 costs follow the August private server where it publishes them; each level costs `growth` times the last (August doesn't publish this). Effects: talent = adds `per` per level to that talent's value, xp = +`per`% XP in a skill, bonus = +`per` to an equipment bonus index.",
+ "coinsPerPoint": 1000,
+ "growth": 1.15,
+ "categories": [
+  "Bossing",
+  "Production",
+  "Gathering",
+  "Melee",
+  "Magic",
+  "Ranged",
+  "Survival",
+  "Slayer"
+ ],
+ "perks": [
+  {
+   "key": "boss-consistency",
+   "category": "Bossing",
+   "name": "Heavy Handed",
+   "cost": 9775,
+   "max": 10,
+   "effect": {
+    "type": "talent",
+    "talent": "consistency",
+    "per": 1
+   },
+   "text": "+{v} damage on every hit (stacks with Consistency)."
+  },
+  {
+   "key": "boss-resilience",
+   "category": "Bossing",
+   "name": "Thick Skin",
+   "cost": 4312,
+   "max": 10,
+   "effect": {
+    "type": "talent",
+    "talent": "resilience_1",
+    "per": 1
+   },
+   "text": "Take {v}% less damage."
+  },
+  {
+   "key": "boss-giant",
+   "category": "Bossing",
+   "name": "Giant Killer",
+   "cost": 2300,
+   "max": 10,
+   "effect": {
+    "type": "talent",
+    "talent": "giant_slayer",
+    "per": 1
+   },
+   "text": "+{v}% melee damage per tile of the target's size."
+  },
+  {
+   "key": "xp-smithing",
+   "category": "Production",
+   "name": "Smithing XP",
+   "cost": 1150,
+   "max": 20,
+   "effect": {
+    "type": "xp",
+    "skill": "SMITHING",
+    "per": 1
+   },
+   "text": "+{v}% Smithing XP."
+  },
+  {
+   "key": "xp-crafting",
+   "category": "Production",
+   "name": "Crafting XP",
+   "cost": 1150,
+   "max": 20,
+   "effect": {
+    "type": "xp",
+    "skill": "CRAFTING",
+    "per": 1
+   },
+   "text": "+{v}% Crafting XP."
+  },
+  {
+   "key": "xp-fletching",
+   "category": "Production",
+   "name": "Fletching XP",
+   "cost": 1150,
+   "max": 20,
+   "effect": {
+    "type": "xp",
+    "skill": "FLETCHING",
+    "per": 1
+   },
+   "text": "+{v}% Fletching XP."
+  },
+  {
+   "key": "xp-herblore",
+   "category": "Production",
+   "name": "Herblore XP",
+   "cost": 1150,
+   "max": 20,
+   "effect": {
+    "type": "xp",
+    "skill": "HERBLORE",
+    "per": 1
+   },
+   "text": "+{v}% Herblore XP."
+  },
+  {
+   "key": "xp-cooking",
+   "category": "Production",
+   "name": "Cooking XP",
+   "cost": 1150,
+   "max": 20,
+   "effect": {
+    "type": "xp",
+    "skill": "COOKING",
+    "per": 1
+   },
+   "text": "+{v}% Cooking XP."
+  },
+  {
+   "key": "ingredient-saver",
+   "category": "Production",
+   "name": "Thrifty Hands",
+   "cost": 2300,
+   "max": 20,
+   "effect": {
+    "type": "talent",
+    "talent": "ingredient_saver_1",
+    "per": 1
+   },
+   "text": "{v}% chance to save 10% of the ingredients when making things."
+  },
+  {
+   "key": "infernal",
+   "category": "Gathering",
+   "name": "Infernal Gatherer",
+   "cost": 3737,
+   "max": 20,
+   "effect": {
+    "type": "talent",
+    "talent": "infernal_gatherer",
+    "per": 1
+   },
+   "text": "{v}% chance to process what you gather (ore to bars, logs burnt, fish cooked)."
+  },
+  {
+   "key": "masterful",
+   "category": "Gathering",
+   "name": "Masterful Gatherer",
+   "cost": 3737,
+   "max": 20,
+   "effect": {
+    "type": "talent",
+    "talent": "masterful_gatherer",
+    "per": 2
+   },
+   "text": "{v}% higher chance to gather successfully."
+  },
+  {
+   "key": "tireless",
+   "category": "Gathering",
+   "name": "Tireless Gatherer",
+   "cost": 2300,
+   "max": 20,
+   "effect": {
+    "type": "talent",
+    "talent": "persistent_gatherer",
+    "per": 2
+   },
+   "text": "Resources last about {v}% longer."
+  },
+  {
+   "key": "xp-woodcutting",
+   "category": "Gathering",
+   "name": "Woodcutting XP",
+   "cost": 1150,
+   "max": 20,
+   "effect": {
+    "type": "xp",
+    "skill": "WOODCUTTING",
+    "per": 1
+   },
+   "text": "+{v}% Woodcutting XP."
+  },
+  {
+   "key": "xp-mining",
+   "category": "Gathering",
+   "name": "Mining XP",
+   "cost": 1150,
+   "max": 20,
+   "effect": {
+    "type": "xp",
+    "skill": "MINING",
+    "per": 1
+   },
+   "text": "+{v}% Mining XP."
+  },
+  {
+   "key": "xp-fishing",
+   "category": "Gathering",
+   "name": "Fishing XP",
+   "cost": 1150,
+   "max": 20,
+   "effect": {
+    "type": "xp",
+    "skill": "FISHING",
+    "per": 1
+   },
+   "text": "+{v}% Fishing XP."
+  },
+  {
+   "key": "attack-stab",
+   "category": "Melee",
+   "name": "Stab attack",
+   "cost": 2300,
+   "max": 20,
+   "effect": {
+    "type": "bonus",
+    "index": 0,
+    "per": 2
+   },
+   "text": "+{v} stab attack bonus."
+  },
+  {
+   "key": "attack-slash",
+   "category": "Melee",
+   "name": "Slash attack",
+   "cost": 2300,
+   "max": 20,
+   "effect": {
+    "type": "bonus",
+    "index": 1,
+    "per": 2
+   },
+   "text": "+{v} slash attack bonus."
+  },
+  {
+   "key": "attack-crush",
+   "category": "Melee",
+   "name": "Crush attack",
+   "cost": 2300,
+   "max": 20,
+   "effect": {
+    "type": "bonus",
+    "index": 2,
+    "per": 2
+   },
+   "text": "+{v} crush attack bonus."
+  },
+  {
+   "key": "feral",
+   "category": "Melee",
+   "name": "Feral Fighter",
+   "cost": 4312,
+   "max": 20,
+   "effect": {
+    "type": "talent",
+    "talent": "feral_fighter",
+    "per": 1
+   },
+   "text": "{v}% chance on a melee attack to start a flurry."
+  },
+  {
+   "key": "attack-magic",
+   "category": "Magic",
+   "name": "Magic attack",
+   "cost": 2300,
+   "max": 20,
+   "effect": {
+    "type": "bonus",
+    "index": 3,
+    "per": 2
+   },
+   "text": "+{v} magic attack bonus."
+  },
+  {
+   "key": "elementalist",
+   "category": "Magic",
+   "name": "Elemental Mastery",
+   "cost": 14375,
+   "max": 20,
+   "effect": {
+    "type": "talent",
+    "talent": "elementalist",
+    "per": 1
+   },
+   "text": "{v}% chance on a magic hit to Freeze, Burn or Sunder."
+  },
+  {
+   "key": "menacing",
+   "category": "Magic",
+   "name": "Menacing Mage",
+   "cost": 4312,
+   "max": 20,
+   "effect": {
+    "type": "talent",
+    "talent": "menacing_mage",
+    "per": 1
+   },
+   "text": "{v}% chance on a magic attack to start a flurry."
+  },
+  {
+   "key": "attack-ranged",
+   "category": "Ranged",
+   "name": "Ranged attack",
+   "cost": 2300,
+   "max": 20,
+   "effect": {
+    "type": "bonus",
+    "index": 4,
+    "per": 2
+   },
+   "text": "+{v} ranged attack bonus."
+  },
+  {
+   "key": "reaping",
+   "category": "Ranged",
+   "name": "Reaping Ranger",
+   "cost": 2300,
+   "max": 20,
+   "effect": {
+    "type": "talent",
+    "talent": "draining_strikes",
+    "per": 2
+   },
+   "text": "{v}% chance to heal 10% of the damage you deal."
+  },
+  {
+   "key": "ruthless",
+   "category": "Ranged",
+   "name": "Ruthless Ranger",
+   "cost": 4312,
+   "max": 20,
+   "effect": {
+    "type": "talent",
+    "talent": "ruthless_ranger",
+    "per": 1
+   },
+   "text": "{v}% chance on a ranged attack to start a flurry."
+  },
+  {
+   "key": "regen",
+   "category": "Survival",
+   "name": "Passive regeneration",
+   "cost": 4312,
+   "max": 5,
+   "effect": {
+    "type": "talent",
+    "talent": "heart_rate",
+    "per": 1
+   },
+   "text": "Regenerate +{v} hitpoints per minute."
+  },
+  {
+   "key": "venom",
+   "category": "Survival",
+   "name": "Venom resistance",
+   "cost": 2300,
+   "max": 10,
+   "effect": {
+    "type": "talent",
+    "talent": "antipoison",
+    "per": 5
+   },
+   "text": "Take {v}% less poison and venom damage."
+  },
+  {
+   "key": "defence-all",
+   "category": "Survival",
+   "name": "Iron Will",
+   "cost": 2300,
+   "max": 20,
+   "effect": {
+    "type": "bonus",
+    "index": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "per": 2
+   },
+   "text": "+{v} to every defence bonus."
+  },
+  {
+   "key": "superior",
+   "category": "Slayer",
+   "name": "Superior spawn chance",
+   "cost": 4312,
+   "max": 20,
+   "effect": {
+    "type": "talent",
+    "talent": "superior_spawner",
+    "per": 2
+   },
+   "text": "Superior slayer creatures appear {v}% more often."
+  },
+  {
+   "key": "points",
+   "category": "Slayer",
+   "name": "Point Collector",
+   "cost": 2300,
+   "max": 20,
+   "effect": {
+    "type": "talent",
+    "talent": "point_prowess",
+    "per": 3
+   },
+   "text": "+{v}% Slayer points from tasks."
+  },
+  {
+   "key": "task-drops",
+   "category": "Slayer",
+   "name": "Task Treasure",
+   "cost": 4312,
+   "max": 20,
+   "effect": {
+    "type": "talent",
+    "talent": "task_treasure",
+    "per": 1
+   },
+   "text": "+{v}% drop rates from your task's monsters."
+  },
+  {
+   "key": "respawn",
+   "category": "Slayer",
+   "name": "Respawn Rush",
+   "cost": 2300,
+   "max": 20,
+   "effect": {
+    "type": "talent",
+    "talent": "respawn_rush",
+    "per": 1
+   },
+   "text": "{v}% chance that a slain task monster respawns at once."
+  }
+ ]
+}

@@ -201,6 +201,20 @@
       "role": "prestige",
       "x": 3089,
       "y": 3500
+    },
+    {
+      "id": 7995,
+      "name": "Item sacrifice (Elder Chaos druid)",
+      "role": "open:sacrifice",
+      "x": 3085,
+      "y": 3503
+    },
+    {
+      "id": 7414,
+      "name": "Achievements (Count Check)",
+      "role": "open:achievements",
+      "x": 3085,
+      "y": 3513
     }
   ],
   "shops": [

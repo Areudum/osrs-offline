@@ -36,13 +36,24 @@ function rank(player, key) {
 }
 
 /** The talent's value at the player's rank (its `values` list), or 0 when not taken. */
+/** Extra talent values from outside the trees (item sacrifice perks): player -> { key: amount }. */
+const extras = new WeakMap();
+
 function value(player, key, field = "values") {
   if (player?.isPlayer?.() !== true) return 0;
+  const extra = field === "values" ? Number(extras.get(player)?.[key]) || 0 : 0;
   const taken = rank(player, key);
-  if (taken === 0) return 0;
+  if (taken === 0) return extra;
   const talent = BY_KEY.get(key);
   const list = talent?.[field] ?? [];
-  return Number(list[Math.min(taken, list.length) - 1]) || 0;
+  return (Number(list[Math.min(taken, list.length) - 1]) || 0) + extra;
+}
+
+/** "talents:set-extra" { player, extras }: values added on top of the trees (item sacrifice perks). */
+function setExtra({ player, extras: values }) {
+  if (player?.isPlayer?.() !== true) return;
+  extras.set(player, { ...(values ?? {}) });
+  changed(player);
 }
 
 function chance(percent) {
@@ -174,7 +185,7 @@ function describe(talent, atRank) {
 }
 
 module.exports = {
-  DATA, TALENTS, TIERS, RANKS_ATTRIBUTE, BONUS_ATTRIBUTE, LEVELS_PER_POINT, addPoints, answerSpent, init, ranks, rank, value, chance, earned, spent, available, blocker,
+  DATA, TALENTS, TIERS, RANKS_ATTRIBUTE, BONUS_ATTRIBUTE, LEVELS_PER_POINT, addPoints, answerSpent, setExtra, init, ranks, rank, value, chance, earned, spent, available, blocker,
   buy, resetTree, describe, costOf, tierOf, tidy,
   byKey: (key) => BY_KEY.get(key),
   byId: (id) => BY_ID.get(id),
