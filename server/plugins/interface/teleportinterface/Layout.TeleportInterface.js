@@ -16,41 +16,44 @@ const COMPONENT = {
   DATA_PART_START: 100,
 };
 // The catalog goes out in parts, one per hidden text component (a text packet holds 64 KB).
-const DATA_PARTS = 3;
+// Training and every monster made the catalog larger, so it has room for more parts.
+const DATA_PARTS = 8;
 const DATA_PART_COMPONENTS = [COMPONENT.DATA, ...Array.from({ length: DATA_PARTS - 1 }, (_, index) => COMPONENT.DATA_PART_START + index)];
-const TAB_COUNT = 7;
-const TAB_WIDTH = 60;
-const TAB_STEP = 64;
-const ROW_SLOTS = 10;
-const ROW_HEIGHT = 26;
-const LIST = { x: 18, y: 96, width: 258, height: 204 };
-const PANEL = { x: 298, y: 56, width: 178, height: 244 };
+const TAB_COUNT = 9;
+const TAB_WIDTH = 51;
+const TAB_STEP = 54;
+const WIDTH = 512;
+const HEIGHT = 334;
+const ROW_SLOTS = 11;
+const ROW_HEIGHT = 24;
+const LIST = { x: 14, y: 104, width: 282, height: 216 };
+const PANEL = { x: 318, y: 62, width: 180, height: 258 };
 const ROW_ACTIONS = ["Select", "Teleport", "Favourite"];
 const uid = (component) => (GROUP_ID << 16) | component;
 
 const text = (x, y, width, height, overrides = {}) => ({
   type: TYPE_TEXT, rawX: x, rawY: y, rawWidth: width, rawHeight: height, width, height,
-  text: "", fontId: 494, textColor: 0xe8ded0, textShadowed: true, ...overrides,
+  text: "", fontId: 494, textColor: 0xeee3cf, textShadowed: true, ...overrides,
 });
 const box = (x, y, width, height, overrides = {}) => ({
   type: TYPE_RECTANGLE, rawX: x, rawY: y, rawWidth: width, rawHeight: height, width, height,
-  filled: true, color: 0x211b16, opacity: 32, ...overrides,
+  filled: true, color: 0x17120e, opacity: 24, ...overrides,
 });
 
 function addTabs(add, root) {
   for (let index = 0; index < TAB_COUNT; index++) {
-    const x = 18 + index * TAB_STEP;
-    add(COMPONENT.TAB_START + index, root, box(x, 32, TAB_WIDTH, 20, {
-      color: 0x2b241b, mouseOverColor: 0x3a3125, actions: ["Open"], flags: FLAG_OP1,
+    const x = 14 + index * TAB_STEP;
+    add(COMPONENT.TAB_START + index, root, box(x, 34, TAB_WIDTH, 22, {
+      color: 0x2e2519, opacity: 0, mouseOverColor: 0x4a3b26, actions: ["Open"], flags: FLAG_OP1,
     }));
-    add(COMPONENT.TAB_LABEL_START + index, root, text(x, 32, TAB_WIDTH, 20, { textColor: 0xffd27f, xTextAlignment: 1, yTextAlignment: 1 }));
+    add(COMPONENT.TAB_LABEL_START + index, root, text(x, 34, TAB_WIDTH, 22, { fontId: 494, textColor: 0xffd27f, xTextAlignment: 1, yTextAlignment: 1 }));
   }
 }
 
 function addList(add, root) {
-  add(COMPONENT.SEARCH_BOX, root, box(18, 56, 274, 20, { color: 0x2b241b, mouseOverColor: 0x3a3125, actions: ["Search"], flags: FLAG_OP1 }));
-  add(COMPONENT.SEARCH_INPUT, root, text(24, 56, 262, 20, { yTextAlignment: 1, actions: ["Search"], flags: FLAG_OP1 }));
-  add(COMPONENT.STATUS, root, text(18, 78, 274, 16, { textColor: 0xffd27f, yTextAlignment: 1 }));
+  add(COMPONENT.SEARCH_BOX, root, box(14, 62, 298, 22, { color: 0x2a2218, opacity: 0, mouseOverColor: 0x3d3224, actions: ["Search"], flags: FLAG_OP1 }));
+  add(COMPONENT.SEARCH_INPUT, root, text(22, 62, 286, 22, { yTextAlignment: 1, actions: ["Search"], flags: FLAG_OP1 }));
+  add(COMPONENT.STATUS, root, text(14, 86, 298, 16, { textColor: 0xb8ab94, yTextAlignment: 1 }));
   for (const component of DATA_PART_COMPONENTS) add(component, root, { type: TYPE_TEXT, hidden: true, isHidden: true });
   add(COMPONENT.LAYOUT, root, { type: TYPE_TEXT, hidden: true, isHidden: true });
   const list = add(COMPONENT.LIST_VIEW, root, {
@@ -61,7 +64,7 @@ function addList(add, root) {
     rawX: LIST.x + LIST.width, rawY: LIST.y, rawWidth: 16, rawHeight: LIST.height, width: 16, height: LIST.height, noClickThrough: true,
   });
   for (let slot = 0; slot < ROW_SLOTS; slot++) {
-    add(COMPONENT.ROW_BACKGROUND_START + slot, list, box(0, 0, LIST.width - 2, ROW_HEIGHT - 2, { mouseOverColor: 0x3a3125 }));
+    add(COMPONENT.ROW_BACKGROUND_START + slot, list, box(0, 0, LIST.width - 2, ROW_HEIGHT - 2, { color: 0x221b14, mouseOverColor: 0x46392a }));
     add(COMPONENT.ROW_ICON_START + slot, list, {
       type: TYPE_GRAPHIC, rawX: 3, rawY: 0, rawWidth: 24, rawHeight: 22, width: 24, height: 22, itemQuantityMode: 0,
     });
@@ -83,11 +86,11 @@ function addPanel(add, root) {
   const buttonWidth = (width - 18) / 2;
   const buttonY = y + height - 30;
   add(COMPONENT.TELEPORT_BUTTON, root, box(x + 6, buttonY, buttonWidth, 24, {
-    color: 0x3b2f20, mouseOverColor: 0x54432c, actions: ["Teleport"], flags: FLAG_OP1,
+    color: 0x5a4320, opacity: 0, mouseOverColor: 0x7a5c2c, actions: ["Teleport"], flags: FLAG_OP1,
   }));
-  add(COMPONENT.TELEPORT_LABEL, root, text(x + 6, buttonY, buttonWidth, 24, { text: "Teleport", textColor: 0xffd27f, xTextAlignment: 1, yTextAlignment: 1 }));
+  add(COMPONENT.TELEPORT_LABEL, root, text(x + 6, buttonY, buttonWidth, 24, { text: "Teleport", fontId: 496, textColor: 0xffffff, xTextAlignment: 1, yTextAlignment: 1 }));
   add(COMPONENT.FAVOURITE_BUTTON, root, box(x + 12 + buttonWidth, buttonY, buttonWidth, 24, {
-    color: 0x3b2f20, mouseOverColor: 0x54432c, actions: ["Favourite"], flags: FLAG_OP1,
+    color: 0x2e2519, opacity: 0, mouseOverColor: 0x4a3b26, actions: ["Favourite"], flags: FLAG_OP1,
   }));
   add(COMPONENT.FAVOURITE_LABEL, root, text(x + 12 + buttonWidth, buttonY, buttonWidth, 24, { text: "Favourite", textColor: 0xffd27f, xTextAlignment: 1, yTextAlignment: 1 }));
 }
@@ -97,9 +100,9 @@ function buildInterface(tabLabels) {
   const { widgets, add } = createWidgetGroup(GROUP_ID);
   const root = add(COMPONENT.ROOT, -1, {
     rawWidth: 18, rawHeight: 18, widthMode: 1, heightMode: 1,
-    width: 494, height: 316, xPositionMode: 1, yPositionMode: 1,
+    width: WIDTH, height: HEIGHT, xPositionMode: 1, yPositionMode: 1,
   });
-  add(COMPONENT.FRAME, root, { widthMode: 1, heightMode: 1, width: 494, height: 316 });
+  add(COMPONENT.FRAME, root, { widthMode: 1, heightMode: 1, width: WIDTH, height: HEIGHT });
   addTabs(add, root);
   addList(add, root);
   addPanel(add, root);
@@ -107,7 +110,7 @@ function buildInterface(tabLabels) {
     groupId: GROUP_ID, widgets,
     search: {
       inputComponent: COMPONENT.SEARCH_INPUT, backgroundComponent: COMPONENT.SEARCH_BOX,
-      dataComponent: COMPONENT.DATA, extraDataComponents: DATA_PART_COMPONENTS.slice(1), maxLength: 40, placeholder: "<col=8f7f66>Search destinations...</col>",
+      dataComponent: COMPONENT.DATA, extraDataComponents: DATA_PART_COMPONENTS.slice(1), maxLength: 40, placeholder: "<col=8f7f66>Search any monster, boss or place...</col>",
       caret: "|", textTemplate: "%s", focusColor: 0x3a3125, blurColor: 0x2b241b,
     },
     list: {

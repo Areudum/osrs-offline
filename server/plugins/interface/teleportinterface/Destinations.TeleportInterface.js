@@ -5,12 +5,21 @@
  * player's open interface and the server; anything saved uses the destination's key.
  */
 const DATA = require("../data/teleports.json");
+const { generatedDestinations } = require("./Generated.TeleportInterface");
 
-const TAB = Object.fromEntries(DATA.tabs.map(({ key }) => [key.toUpperCase(), key]));
-const TAB_ORDER = DATA.tabs.map(({ key }) => key);
-const TAB_LABELS = Object.fromEntries(DATA.tabs.map(({ key, label }) => [key, label]));
+// Training and Monsters (built from world data) come first; the file's own tabs follow in this order.
+const TAB_SEQUENCE = ["training", "monsters", "bosses", "skilling", "places", "minigames", "wilderness", "saved", "all"];
+const SHORT_LABELS = { training: "Training", monsters: "Monsters", minigames: "Games", wilderness: "Wildy" };
+const FILE_TABS = new Map(DATA.tabs.map(({ key, label }) => [key, label]));
+const TABS = TAB_SEQUENCE.filter((key) => FILE_TABS.has(key) || SHORT_LABELS[key])
+  .map((key) => ({ key, label: SHORT_LABELS[key] ?? FILE_TABS.get(key) }));
+for (const [key, label] of FILE_TABS) if (!TAB_SEQUENCE.includes(key)) TABS.push({ key, label });
 
-const DESTINATIONS = DATA.destinations.map((entry, index) => ({
+const TAB = Object.fromEntries(TABS.map(({ key }) => [key.toUpperCase(), key]));
+const TAB_ORDER = TABS.map(({ key }) => key);
+const TAB_LABELS = Object.fromEntries(TABS.map(({ key, label }) => [key, label]));
+
+const DESTINATIONS = [...generatedDestinations(), ...DATA.destinations].map((entry, index) => ({
   ...entry,
   id: index + 1,
   tabs: [].concat(entry.tab),
@@ -73,7 +82,10 @@ function grouped(entries, headerOf) {
   const layout = [];
   for (const [header, members] of sections) {
     layout.push({ header });
-    for (const entry of [...members].sort((a, b) => a.name.localeCompare(b.name))) layout.push(entry.id);
+    const ordered = members.every((entry) => entry.sortLevel !== undefined)
+      ? [...members].sort((a, b) => a.sortLevel - b.sortLevel || a.name.localeCompare(b.name))
+      : [...members].sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of ordered) layout.push(entry.id);
   }
   return layout;
 }
@@ -104,7 +116,7 @@ function layouts(favouriteKeys = [], recentKeys = []) {
 }
 
 module.exports = {
-  TAB, TAB_ORDER, TAB_LABELS, DESTINATIONS, init, iconId, location, levelAt, wildernessLevel, catalog, layouts,
+  TAB, TAB_ORDER, TAB_LABELS, TABS, DESTINATIONS, init, iconId, location, levelAt, wildernessLevel, catalog, layouts,
   byId: (id) => BY_ID.get(id),
   byKey: (key) => BY_KEY.get(key),
 };

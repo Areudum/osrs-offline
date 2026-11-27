@@ -1,0 +1,26 @@
+{
+  "$comment": "The Training tab of ::teleports (custom). Each spot lands on the spawn of `npc` nearest `near`, so it always arrives where that monster really is. `home` is the Edgeville hub.",
+  "home": { "name": "Home: Edgeville hub", "tile": [3087, 3496, 0], "description": "Back to the Edgeville hub: bank, Grand Exchange, shops, slayer masters, Hub Guide and Quest Broker." },
+  "spots": [
+    { "name": "Chickens (Lumbridge)", "npc": "Chicken", "near": [3235, 3295], "levels": "1", "group": "Levels 1-20" },
+    { "name": "Cows (Lumbridge)", "npc": "Cow", "near": [3258, 3270], "levels": "2", "group": "Levels 1-20" },
+    { "name": "Goblins (Lumbridge)", "npc": "Goblin", "near": [3250, 3235], "levels": "2-5", "group": "Levels 1-20" },
+    { "name": "Al Kharid warriors", "npc": "Al-Kharid warrior", "near": [3293, 3173], "levels": "9", "group": "Levels 1-20" },
+    { "name": "Barbarians (Barbarian Village)", "npc": "Barbarian", "near": [3080, 3420], "levels": "10-17", "group": "Levels 1-20" },
+    { "name": "Flesh crawlers (Stronghold of Security)", "npc": "Flesh Crawler", "near": [2040, 5190], "levels": "28-41", "group": "Levels 20-50" },
+    { "name": "Rock crabs (Rellekka)", "npc": "Rock Crab", "near": [2673, 3712], "levels": "13", "group": "Levels 20-50" },
+    { "name": "Sand crabs (Hosidius)", "npc": "Sand Crab", "near": [1745, 3470], "levels": "15", "group": "Levels 20-50" },
+    { "name": "Hill giants (Edgeville Dungeon)", "npc": "Hill Giant", "near": [3117, 9845], "levels": "28", "group": "Levels 20-50" },
+    { "name": "Moss giants (Varrock Sewers)", "npc": "Moss giant", "near": [3165, 9880], "levels": "42", "group": "Levels 20-50" },
+    { "name": "Ammonite crabs (Fossil Island)", "npc": "Ammonite Crab", "near": [3710, 3880], "levels": "25", "group": "Levels 50-70" },
+    { "name": "Ogresses (Corsair Cove)", "npc": "Ogress Warrior", "near": [2010, 9005], "levels": "82", "group": "Levels 50-70" },
+    { "name": "Experiments (Fenkenstrain)", "npc": "Experiment", "near": [3555, 9945], "levels": "25-51", "group": "Levels 50-70" },
+    { "name": "Fire giants (Waterfall Dungeon)", "npc": "Fire giant", "near": [2570, 9890], "levels": "86", "group": "Levels 70+" },
+    { "name": "Lesser demons (Karamja Volcano)", "npc": "Lesser demon", "near": [2840, 9560], "levels": "82", "group": "Levels 70+" },
+    { "name": "Blue dragons (Taverley Dungeon)", "npc": "Blue dragon", "near": [2900, 9800], "levels": "111", "group": "Levels 70+" },
+    { "name": "Greater demons (Brimhaven Dungeon)", "npc": "Greater demon", "near": [2640, 9490], "levels": "92", "group": "Levels 70+" },
+    { "name": "Gargoyles (Slayer Tower)", "npc": "Gargoyle", "near": [3440, 3550], "levels": "111", "group": "Levels 70+" },
+    { "name": "Nechryael (Catacombs of Kourend)", "npc": "Nechryael", "near": [1695, 10080], "levels": "115", "group": "Levels 70+" },
+    { "name": "Abyssal demons (Catacombs of Kourend)", "npc": "Abyssal demon", "near": [1675, 10090], "levels": "124", "group": "Levels 70+" }
+  ]
+}

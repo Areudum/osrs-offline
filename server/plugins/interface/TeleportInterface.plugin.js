@@ -31,7 +31,7 @@ const isOpen = (player) => player.getInterfaceId?.() === GROUP_ID;
 
 function selectedTab(player) {
   const tab = player.getAttribute(TAB_ATTRIBUTE);
-  return TAB_ORDER.includes(tab) ? tab : TAB.ALL;
+  return TAB_ORDER.includes(tab) ? tab : TAB.TRAINING;
 }
 
 /** Rows in order, in parts that each fit a widget text packet with room to spare. */
@@ -116,7 +116,7 @@ function showEmptyPanel(player) {
 function open(player, query = "") {
   player.setInterfaceId(GROUP_ID);
   player.getPacketSender().sendSubInterface(MAIN_MODAL_UID, GROUP_ID, 0, {
-    postScripts: [{ scriptId: 227, args: [uid(COMPONENT.FRAME), "Server Teleports"] }],
+    postScripts: [{ scriptId: 227, args: [uid(COMPONENT.FRAME), "Teleports"] }],
   });
   player.setAttribute(SELECTED_ATTRIBUTE, undefined);
   const tab = query ? TAB.ALL : selectedTab(player);

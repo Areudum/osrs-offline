@@ -12,6 +12,7 @@ const { CacheDefinitions } = require("../../src/main/typescript/elvarg/game/cach
 const { startHomeTeleport, dateMinutes, TOGGLES_ATTRIBUTE } = require("./HomeTeleportSequence");
 
 const COOLDOWN_CONFIG = "HomeTeleports:cooldownMinutes";
+const DESTINATION_CONFIG = "HomeTeleports:destination";
 const COOLDOWN_MINUTES = 30;
 /** The client greys the spell until 30 minutes after the minute in varp 892 (CS2 2614). */
 const CLIENT_COOLDOWN_MINUTES = 30;
@@ -64,10 +65,17 @@ function spellName(event) {
     ?? "").toLowerCase();
 }
 
-function destinationFor(home) {
+/** A world's own home ({ x, y, z?, width?, height? } in world config), for every spellbook. */
+function configuredHome() {
+  const home = pluginApi?.getPluginConfig(DESTINATION_CONFIG, null);
+  return home && Number.isInteger(home.x) && Number.isInteger(home.y) ? home : null;
+}
+
+function destinationFor(spellHome) {
+  const home = configuredHome() ?? spellHome;
   const dx = home.width ? Math.floor(Math.random() * home.width) : 0;
   const dy = home.height ? Math.floor(Math.random() * home.height) : 0;
-  return new core.Location(home.x + dx, home.y + dy, 0);
+  return new core.Location(home.x + dx, home.y + dy, home.z ?? 0);
 }
 
 /** The configured cooldown in minutes: 30 as in OSRS, 0 for none. */
@@ -206,6 +214,10 @@ module.exports = {
     "HomeTeleports:cooldownMinutes": {
       type: "number", label: "Home teleport cooldown (minutes)", default: 30, min: 0, integer: true,
       help: "Minutes between home teleports, shared by every spellbook. 30 as in OSRS; 0 removes the cooldown. The spellbook greys the spell for the same time.",
+    },
+    [DESTINATION_CONFIG]: {
+      type: "json", label: "Home teleport destination", defaultText: "Each spellbook's own (Lumbridge, Edgeville, Lunar Isle, Arceuus)",
+      help: "One home for every spellbook's Home Teleport, e.g. { \"x\": 3087, \"y\": 3496 }; optional z, width and height (a random tile in that box).",
     },
   },
   register(api) {
