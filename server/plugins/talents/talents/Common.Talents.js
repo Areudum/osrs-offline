@@ -5,6 +5,7 @@
 const DATA = require("../data/talents.json");
 
 const RANKS_ATTRIBUTE = "talents:ranks";
+const BONUS_ATTRIBUTE = "talents:bonus-points"; // { pvm, skilling, utility } from talent point orbs and rewards
 /**
  * August gives a point every 40 levels, but its players prestige: each skill resets up to ten times,
  * and each prestige pays well over its levels again. With no prestige here, a maxed account would
@@ -63,7 +64,22 @@ function earned(player, tree) {
     const start = skill === core.Skill.HITPOINTS ? 10 : 1;
     levels += Math.max(0, skills.getMaxLevel(skill) - start);
   }
-  return Math.floor(levels / LEVELS_PER_POINT[tree]);
+  return Math.floor(levels / LEVELS_PER_POINT[tree]) + bonus(player, tree);
+}
+
+function bonus(player, tree) {
+  return Math.max(0, Number(player.getAttribute(BONUS_ATTRIBUTE)?.[tree]) || 0);
+}
+
+/** "talents:add-points" { player, tree, points }: bonus points in a tree (a talent point orb). */
+function addPoints(request) {
+  const { player, tree } = request;
+  const points = Math.floor(Number(request.points) || 0);
+  if (!player || !DATA.trees.some((entry) => entry.key === tree) || points === 0) return;
+  const saved = { ...(player.getAttribute(BONUS_ATTRIBUTE) ?? {}) };
+  saved[tree] = Math.max(0, (Number(saved[tree]) || 0) + points);
+  player.setAttribute(BONUS_ATTRIBUTE, saved);
+  request.handled = true;
 }
 
 function costOf(talent) {
@@ -149,7 +165,7 @@ function describe(talent, atRank) {
 }
 
 module.exports = {
-  DATA, TALENTS, TIERS, RANKS_ATTRIBUTE, LEVELS_PER_POINT, init, ranks, rank, value, chance, earned, spent, available, blocker,
+  DATA, TALENTS, TIERS, RANKS_ATTRIBUTE, BONUS_ATTRIBUTE, LEVELS_PER_POINT, addPoints, init, ranks, rank, value, chance, earned, spent, available, blocker,
   buy, resetTree, describe, costOf, tierOf, tidy,
   byKey: (key) => BY_KEY.get(key),
   byId: (id) => BY_ID.get(id),

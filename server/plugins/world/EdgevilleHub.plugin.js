@@ -352,10 +352,8 @@ function applyXpRate(event) {
 }
 
 function shopsMenu(player) {
-  api.sendMultiChatboxPrompt(player, "Hub shops",
-    "Skilling supplies", () => openShop(player, "supplies"),
-    "Food, potions and teleport tabs", () => openShop(player, "provisions"),
-    "Back", () => guideMenu(player));
+  const entries = HUB.shops.map((shop) => ({ label: shop.name, role: shop.role }));
+  pagedMenu(player, "Hub shops", entries, ({ role }) => openShop(player, role), () => guideMenu(player));
 }
 
 function guideMenu(player) {
@@ -434,7 +432,7 @@ function claimHubNpc(event) {
 }
 
 function hubShops() {
-  return HUB.shops.map(({ id, name, items, stockAmount }) => ({ id, name, items, stockAmount, currency: "COINS" }));
+  return HUB.shops.map(({ id, name, items, prices, stockAmount, currency }) => ({ id, name, items, prices, stockAmount, currency: currency ?? "COINS" }));
 }
 
 function hubCommand({ player }) {

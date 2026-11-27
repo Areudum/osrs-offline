@@ -1,0 +1,18 @@
+{
+  "$comment": "Rewards (custom, not OSRS). Item ids are this server's custom items (data/definitions/custom-items.json). Token earn rates are this server's own: August doesn't publish them.",
+  "orbs": { "50002": "pvm", "50003": "skilling", "50004": "utility" },
+  "lamps": { "50005": 1000, "50006": 2000, "50007": 10000, "50008": 20000, "50009": 50000 },
+  "xpTokens": {
+    "50010": { "kind": "skilling", "boost": 50, "minutes": 30 },
+    "50011": { "kind": "skilling", "boost": 100, "minutes": 30 },
+    "50012": { "kind": "combat", "boost": 50, "minutes": 30 },
+    "50013": { "kind": "combat", "boost": 100, "minutes": 30 }
+  },
+  "tokens": {
+    "boss": { "itemId": 50014, "name": "Boss token", "perCombatLevel": 0.1 },
+    "pvm": { "itemId": 50015, "name": "PvM token", "perCombatLevel": 0.5, "slayerTaskMultiplier": 2 },
+    "skilling": { "itemId": 50016, "name": "Skilling token", "perBaseXp": 0.025 }
+  },
+  "bossHitpoints": 250,
+  "afkPoints": { "currency": "AFK POINTS", "perMinute": 1000 }
+}

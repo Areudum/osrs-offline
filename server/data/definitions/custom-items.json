@@ -46,5 +46,155 @@
       "inventoryActions": ["Open", null, null, null, "Drop"]
     },
     "itemDef": { "tradeable": false, "value": 1 }
+  },
+  {
+    "id": 50002,
+    "baseItemId": 569,
+    "objType": {
+      "name": "PvM talent point orb",
+      "examine": "A swirling red orb. Absorb it for a PvM talent point.",
+      "inventoryActions": ["Absorb", null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1 }
+  },
+  {
+    "id": 50003,
+    "baseItemId": 575,
+    "objType": {
+      "name": "Skilling talent point orb",
+      "examine": "A swirling green orb. Absorb it for a Skilling talent point.",
+      "inventoryActions": ["Absorb", null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1 }
+  },
+  {
+    "id": 50004,
+    "baseItemId": 571,
+    "objType": {
+      "name": "Utility talent point orb",
+      "examine": "A swirling blue orb. Absorb it for a Utility talent point.",
+      "inventoryActions": ["Absorb", null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1 }
+  },
+  {
+    "id": 50005,
+    "baseItemId": 2528,
+    "objType": {
+      "name": "1k XP lamp",
+      "examine": "Rub it for 1,000 XP in a skill of your choice, times your XP rate.",
+      "inventoryActions": ["Rub", null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1 }
+  },
+  {
+    "id": 50006,
+    "baseItemId": 2528,
+    "objType": {
+      "name": "2k XP lamp",
+      "examine": "Rub it for 2,000 XP in a skill of your choice, times your XP rate.",
+      "inventoryActions": ["Rub", null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1 }
+  },
+  {
+    "id": 50007,
+    "baseItemId": 4447,
+    "objType": {
+      "name": "10k XP lamp",
+      "examine": "Rub it for 10,000 XP in a skill of your choice, times your XP rate.",
+      "inventoryActions": ["Rub", null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1 }
+  },
+  {
+    "id": 50008,
+    "baseItemId": 4447,
+    "objType": {
+      "name": "20k XP lamp",
+      "examine": "Rub it for 20,000 XP in a skill of your choice, times your XP rate.",
+      "inventoryActions": ["Rub", null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1 }
+  },
+  {
+    "id": 50009,
+    "baseItemId": 4447,
+    "objType": {
+      "name": "50k XP lamp",
+      "examine": "Rub it for 50,000 XP in a skill of your choice, times your XP rate.",
+      "inventoryActions": ["Rub", null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1 }
+  },
+  {
+    "id": 50010,
+    "baseItemId": 11640,
+    "objType": {
+      "name": "Minor skilling XP token",
+      "examine": "Read it for +50% skilling XP for 30 minutes.",
+      "inventoryActions": ["Read", null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1 }
+  },
+  {
+    "id": 50011,
+    "baseItemId": 11640,
+    "objType": {
+      "name": "Major skilling XP token",
+      "examine": "Read it for +100% skilling XP for 30 minutes.",
+      "inventoryActions": ["Read", null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1 }
+  },
+  {
+    "id": 50012,
+    "baseItemId": 12608,
+    "objType": {
+      "name": "Minor combat XP token",
+      "examine": "Read it for +50% combat XP for 30 minutes.",
+      "inventoryActions": ["Read", null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1 }
+  },
+  {
+    "id": 50013,
+    "baseItemId": 12608,
+    "objType": {
+      "name": "Major combat XP token",
+      "examine": "Read it for +100% combat XP for 30 minutes.",
+      "inventoryActions": ["Read", null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1 }
+  },
+  {
+    "id": 50014,
+    "baseItemId": 13204,
+    "objType": {
+      "name": "Boss token",
+      "examine": "Earned from boss kills. Spend them at the Boss Token Store.",
+      "inventoryActions": [null, null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50015,
+    "baseItemId": 4067,
+    "objType": {
+      "name": "PvM token",
+      "examine": "Earned from slaying monsters. Spend them at the PvM Token Store.",
+      "inventoryActions": [null, null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50016,
+    "baseItemId": 12012,
+    "objType": {
+      "name": "Skilling token",
+      "examine": "Earned from skilling. Spend them at the Skilling Token Store.",
+      "inventoryActions": [null, null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
   }
 ]

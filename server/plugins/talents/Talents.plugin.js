@@ -11,6 +11,8 @@ module.exports = {
   register(api) {
     Common.init(api);
     api.persistAttribute(Common.RANKS_ATTRIBUTE, {});
+    api.persistAttribute(Common.BONUS_ATTRIBUTE, {});
+    api.onCustomEvent("talents:add-points", Common.addPoints);
     require("./talents/Interface.Talents")(api);
     require("./talents/Combat.Talents")(api);
     require("./talents/Skilling.Talents")(api);
