@@ -108,6 +108,50 @@ function setupHub() {
     }
     if (entry.role !== "native") roles.set(npc, entry.role);
   }
+  for (const entry of HUB.objects ?? []) placeObject(entry, taken);
+}
+
+/** Gear presets would hand out gear and stats for free: off on this server ("presets:account-barred"). */
+function barPresets(request) {
+  request.barred = true;
+  request.message = "Presets are turned off on this server.";
+}
+
+/** Every tile an object of this size covers from its south-west corner. */
+function footprint(x, y, sizeX, sizeY) {
+  const tiles = [];
+  for (let dx = 0; dx < sizeX; dx++) for (let dy = 0; dy < sizeY; dy++) tiles.push(key(x + dx, y + dy));
+  return tiles;
+}
+
+/**
+ * A hub object (the altars) on the free ground nearest its preferred tile, where its whole
+ * footprint is walkable and clear, with a free tile left beside it to stand on.
+ */
+function placeObject(entry, taken) {
+  const definition = core.ObjectDefinition.forId(entry.id);
+  const turned = (entry.face ?? 0) % 2 === 1;
+  const sizeX = Math.max(1, (turned ? definition?.getSizeY?.() : definition?.getSizeX?.()) ?? 1);
+  const sizeY = Math.max(1, (turned ? definition?.getSizeX?.() : definition?.getSizeY?.()) ?? 1);
+  let tile = { x: entry.x, y: entry.y };
+  if (walkable) {
+    const fits = (x, y) => footprint(x, y, sizeX, sizeY).every((tileKey) => walkable.has(tileKey) && !taken.has(tileKey));
+    const candidates = [...walkable].map((tileKey) => tileKey.split(",").map(Number))
+      .filter(([x, y]) => fits(x, y) && walkable.has(key(x - 1, y)) && !taken.has(key(x - 1, y)))
+      .sort((a, b) => (a[0] - entry.x) ** 2 + (a[1] - entry.y) ** 2 - ((b[0] - entry.x) ** 2 + (b[1] - entry.y) ** 2));
+    if (!candidates.length) {
+      api.log?.(`EdgevilleHub: no free ground for the ${entry.name}`);
+      return;
+    }
+    tile = { x: candidates[0][0], y: candidates[0][1] };
+    for (const tileKey of footprint(tile.x, tile.y, sizeX, sizeY)) {
+      taken.add(tileKey);
+      walkable.delete(tileKey);
+    }
+    taken.add(key(tile.x - 1, tile.y));
+  }
+  const location = new core.Location(tile.x, tile.y, entry.z ?? 0);
+  core.ObjectManager.register(new core.GameObject(entry.id, location, 10, entry.face ?? 0, null), true);
 }
 
 function hubLocation() {
@@ -420,6 +464,7 @@ module.exports = {
     pluginApi.persistAttribute(QUEST_FILTER_ATTRIBUTE, false);
     pluginApi.registerDefinitionSource("shops", { name: "edgeville-hub", load: hubShops });
     pluginApi.onServerStartup(setupHub);
+    pluginApi.onCustomEvent("presets:account-barred", barPresets);
     pluginApi.onPlayerLogin(onLogin);
     pluginApi.onBeforeNpcInteraction(claimHubNpc);
     pluginApi.onItemAction(openStarterBox);

@@ -951,5 +951,23 @@
     "maxX": 3098,
     "minY": 3506,
     "maxY": 3513
-  }
+  },
+  "objects": [
+    {
+      "name": "Gilded altar",
+      "id": 13197,
+      "x": 3081,
+      "y": 3497,
+      "face": 0,
+      "note": "POH gilded altar: Pray restores prayer; bones can be offered on it."
+    },
+    {
+      "name": "Altar of the Occult",
+      "id": 29150,
+      "x": 3081,
+      "y": 3492,
+      "face": 0,
+      "note": "Switches between the standard, Ancient, Lunar and Arceuus spellbooks."
+    }
+  ]
 }

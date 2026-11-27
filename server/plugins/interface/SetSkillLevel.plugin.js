@@ -32,6 +32,9 @@ const SKILLS = new Map([
   [24, Skill.SAILING],
 ]);
 
+const ENABLED_CONFIG = "SetSkillLevel:enabled";
+let pluginApi = null;
+
 function isDeveloper(player) {
   return player.getRights?.()?.getId?.() === PlayerRights.DEVELOPER.getId();
 }
@@ -77,7 +80,8 @@ function promptForLevel(player, skill) {
  */
 function claimStatClick(offer) {
   const { player, childId } = offer;
-  if (offer.handled || !Presets.isEnabled()) return;
+  // world.local.json's pluginConfig "SetSkillLevel:enabled": false turns stat setting off for everyone.
+  if (offer.handled || !Presets.isEnabled() || pluginApi?.getPluginConfig?.(ENABLED_CONFIG, true) === false) return;
   const skill = SKILLS.get(Number(childId));
   if (!skill || (!skill.canSetLevel() && !isDeveloper(player))) return;
   offer.handled = true;
@@ -94,6 +98,7 @@ module.exports = {
   name: "SetSkillLevel",
   description: "On PvP worlds with presets, clicking a Skills tab stat prompts you to set that skill's level, with checks against gear, combat and the Wilderness.",
   register(api) {
+    pluginApi = api;
     api.onCustomEvent("skills:stat-clicked", claimStatClick);
   },
 };

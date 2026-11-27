@@ -85,6 +85,7 @@
       "y": 3496,
       "z": 0
     },
-    "HomeTeleports:cooldownMinutes": 0
+    "HomeTeleports:cooldownMinutes": 0,
+    "SetSkillLevel:enabled": false
   }
 }
