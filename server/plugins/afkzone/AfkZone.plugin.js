@@ -2,15 +2,18 @@
  * The AFK zone (custom, after the August private server): a fenced area south of the Edgeville
  * hub where gathering never depletes, gathered items go straight to the bank, and every minute
  * spent training pays AFK points for the AFK Store. ::afk takes you there. Idle mode carries
- * on from here like anywhere else. Bounds and rates: data/afk-zone.json.
+ * on from here like anywhere else. Training dummies and fishing spots are spawned here; the rest
+ * of the zone is map placements. Bounds, rates and NPCs: data/afk-zone.json.
  */
 const DATA = require("./data/afk-zone.json");
 
 const TICKS_PER_MINUTE = 100;
+const NO_RETALIATE = "combat:no-retaliate"; // NPC flag the combat code reads (as house combat dummies use)
 let api;
 let zone;
 const lastXp = new WeakMap(); // player -> time of their last XP drop in the zone
 const ticks = new WeakMap(); // player -> ticks spent in the zone since the last payout
+const dummies = new WeakSet(); // the zone's training dummies
 
 const inZone = (player) => Boolean(zone) && player?.getArea?.() === zone;
 
@@ -19,6 +22,7 @@ function createZone(pluginApi) {
   class AfkZone extends pluginApi.core.Area {
     process(mobile) {
       if (mobile?.isPlayer?.() === true) tickPlayer(mobile);
+      else if (dummies.has(mobile)) tendDummy(mobile);
     }
 
     postEnter(mobile) {
@@ -87,12 +91,34 @@ function registerZone(pluginApi) {
   pluginApi.registerArea(zone);
 }
 
+/** The zone's own NPCs (data `npcs`): training dummies and the river's fishing spots. */
+function spawnNpcs() {
+  for (const entry of DATA.npcs ?? []) {
+    const npc = api.spawnNpc({ id: entry.id, x: entry.x, y: entry.y, z: entry.z ?? DATA.bounds.z, wanderRadius: 0 });
+    if (!npc) {
+      api.log?.(`AfkZone: could not spawn ${entry.name} (${entry.id})`);
+      continue;
+    }
+    if (entry.dummy) {
+      npc.setFlag?.(NO_RETALIATE, true);
+      dummies.add(npc);
+    }
+  }
+}
+
+/** A dummy never falls: topped up every tick, like a house's combat dummy. */
+function tendDummy(npc) {
+  const full = npc.getDefinition?.()?.getHitpoints?.();
+  if (full && npc.getHitpoints() < full) npc.setHitpoints(full);
+}
+
 module.exports = {
   name: "AfkZone",
   description: "AFK zone south of the Edgeville hub: no depletion, gathering to the bank, AFK points per minute (::afk).",
   register(pluginApi) {
     api = pluginApi;
     registerZone(pluginApi);
+    pluginApi.onServerStartup(spawnNpcs);
     pluginApi.registerCommand("afk", goToZone, undefined, "Teleport to the AFK zone");
     pluginApi.onCustomEvent("afk-zone:teleport", goToZone);
     pluginApi.onExperienceGained(noteXp);

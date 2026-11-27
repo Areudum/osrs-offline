@@ -99,7 +99,8 @@ function setupHub() {
   core.WorldDefinition.WORLD_SPAWN.set(spawnTile.x, spawnTile.y, z);
 
   for (const entry of HUB.npcs) {
-    const tile = nearestFree(entry.x, entry.y, taken);
+    // "exact": the tile was placed by hand (the AFK zone's gate), outside the flood fill's reach.
+    const tile = entry.exact ? { x: entry.x, y: entry.y } : nearestFree(entry.x, entry.y, taken);
     taken.add(key(tile.x, tile.y));
     const npc = api.spawnNpc({ id: entry.id, x: tile.x, y: tile.y, z: entry.z ?? 0, wanderRadius: 0 });
     if (!npc) {

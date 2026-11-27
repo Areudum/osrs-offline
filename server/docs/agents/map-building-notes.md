@@ -32,6 +32,13 @@ build the houses (doors to the road) and fields, then decorate and add people la
    well or badly, tool quirks, a site's budget. Skipping this is how the next agent repeats
    your mistakes.
 
+## Tool quirks
+
+| Quirk | What to do |
+| --- | --- |
+| `remove_object` only sees spawn-file placements | Cache scenery reports `present: []`; remove it with a one-tile `clear_area { includeCache: true }` (which also takes the tile's ground decoration) |
+| `travel_to` remembers a transport that failed for that player | After fixing a door or gate, test with a fresh account |
+
 ## Screenshots (`vision_screenshot`)
 
 | Quirk | What to do |
@@ -96,7 +103,7 @@ build the houses (doors to the road) and fields, then decorate and add people la
 | `varrock-house` | Varrock house at 3218,3383 | Wall 23818, door 11773, roof 15552; floor overridden to 81 (the margin took in the street's 173); window guess 4501 is a wall lamp |
 | `lumbridge-castle` | Lumbridge castle | Wall 1911, door 1535 |
 | `emir-sandstone` | Emir's Arena | Wall overridden to 44884 (low wall); the most common piece there is the wooden fence 3125 |
-| `lumbridge-fence` | Lumbridge cow field | Fence 980 with gate 1558; a pen with a gate checked by screenshot |
+| `lumbridge-fence` | Lumbridge cow field | Fence 980 with gate 1558; a pen with a gate checked by screenshot. **1558 is one leaf of a two-tile wooden gate** (`WOODEN_GATES` in `Doors.plugin.js`): alone it never opens. Put 1560 on the next tile along the fence with the same face. On a north edge (face 1), 1558 goes west and 1560 east; Fred's farm gate at 3180-3181, 3289 (south edge, face 3) is the mirror. Checked opening in game (AFK zone, 3080-3081, 3462) |
 | `lumbridge-cottage`, `draynor-cottage` | Lumbridge inn at 3227,3229 and Ned's cottage at 3095,3254 | The eaves and slopes use different loc IDs. The inn uses 1790 and 1924, Ned's cottage uses 1791 and 1643. |
 | `falador-house`, `seers-timber`, `canifis-timber` | East Falador at 3024,3350, Seers' anvil block at 2702,3485 and Canifis inn at 3472,3489 | Shape-0 window locs 24189, 25899 and 24376. Canifis needs 24379 for its shape-1 corners. |
 | `al-kharid-sandstone` | Northwest Al Kharid at 3268,3177 | Sandstone wall 1415, classic roof 1925 and eaves 1791. |
@@ -169,6 +176,8 @@ in a neighbour's building can pick that building's piece; check the result and o
 | `Tower` (1939) | Brown ruined wooden cone, not a stone tower |
 | `Fountain` (153) | Dark spiky shape |
 | `White Tree patch` (9210) | A black spiky bush, not a tree |
+| Skilling stations (AFK zone, 3078-3100, 3449-3462) | All work and look right: trees 1276/10820/10819/10832/10822/10834, rocks 11161/11360/11364/11366/11370/11372/11374/11376, anvil 2097, range 9682, potter's wheel 14887, pottery oven 14888, spinning wheel 14889, loom 8717, stalls 11729-11732, bank chest 4483, fountain 5125 (a pale stone basin, unlike 153). Furnace 16469 is Edgeville's wall furnace: a narrow chimney when it stands alone |
+| Fishing spots in screenshots | Native and spawned spots both show only faint white specks in headless captures; their absence in a shot doesn't mean they're missing |
 
 ## Ground and height
 
@@ -187,6 +196,7 @@ in a neighbour's building can pick that building's piece; check the result and o
 | --- | --- |
 | Lumbridge (region 12850) | About 60 KB of terrain from the cache alone; roughly 5 KB left for edits |
 | Desert east of Pollnivneach (region 13614, around 3412, 2976) | 42.8 KB from the cache; almost no objects; flat enough. Desert heat applies and jackals are aggressive. The Colosseum stands here |
+| Field south of Edgeville's south wall (3078-3100, 3449-3462) | Grass with a few trees and plants and unicorn/imp spawns; the Edgeville river (water overlay 6, x 3101-3103) is its east edge. People walk in from Edgeville's south opening at 3080, 3466. The AFK zone stands here |
 | Most of the mainland (Falador fields, Varrock east, Draynor, Seers', Ardougne, wilderness) | 90–220 objects per 40×34 site; expect to clear or build around scenery |
 
 ## NPCs for set dressing
