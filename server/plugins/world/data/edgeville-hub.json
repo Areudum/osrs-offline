@@ -50,7 +50,7 @@
     },
     {
       "name": "Nieve",
-      "id": 1455,
+      "id": 6797,
       "x": 3089,
       "y": 3508,
       "role": "native"
@@ -161,7 +161,7 @@
       "role": "quests"
     },
     {
-      "id": 13646,
+      "id": 13556,
       "name": "Boss Token Store",
       "role": "store-boss",
       "x": 3085,
@@ -182,7 +182,7 @@
       "y": 3509
     },
     {
-      "id": 5984,
+      "id": 2814,
       "name": "AFK Store",
       "role": "store-afk",
       "x": 3085,
@@ -196,7 +196,7 @@
       "y": 3500
     },
     {
-      "id": 5504,
+      "id": 4687,
       "name": "Prestige Master",
       "role": "prestige",
       "x": 3089,
@@ -217,7 +217,7 @@
       "y": 3513
     },
     {
-      "id": 5984,
+      "id": 2814,
       "name": "AFK Store (AFK zone gate)",
       "role": "store-afk",
       "x": 3082,

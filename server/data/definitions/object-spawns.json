@@ -102,5 +102,7 @@
   {"id":11729,"position":{"x":3097,"y":3456,"z":0},"type":10,"face":0,"source":"agent-mcp"},
   {"id":11732,"position":{"x":3097,"y":3453,"z":0},"type":10,"face":0,"source":"agent-mcp"},
   {"id":11731,"position":{"x":3097,"y":3450,"z":0},"type":10,"face":0,"source":"agent-mcp"},
-  {"id":1560,"position":{"x":3081,"y":3462,"z":0},"type":0,"face":1,"source":"agent-mcp"}
+  {"id":1560,"position":{"x":3081,"y":3462,"z":0},"type":0,"face":1,"source":"agent-mcp"},
+  {"id":10083,"position":{"x":3084,"y":3459,"z":0},"type":10,"face":1,"source":"agent-mcp"},
+  {"id":10083,"position":{"x":3085,"y":3459,"z":0},"type":10,"face":1,"source":"agent-mcp"}
 ]
