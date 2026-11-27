@@ -102,7 +102,7 @@ function panelText(player, entry, favouriteKeys) {
 /** The panel before anything is selected; selecting is drawn by the client. */
 function showEmptyPanel(player) {
   const sender = player.getPacketSender();
-  for (const component of [COMPONENT.TELEPORT_BUTTON, COMPONENT.TELEPORT_LABEL, COMPONENT.FAVOURITE_BUTTON, COMPONENT.FAVOURITE_LABEL]) {
+  for (const component of Layout.BUTTON_COMPONENTS) {
     sender.sendInterfaceDisplayState(uid(component), true);
   }
   sender.clearItemOnInterface(uid(COMPONENT.PANEL_ICON));
