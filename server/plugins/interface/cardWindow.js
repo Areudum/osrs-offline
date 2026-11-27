@@ -9,11 +9,12 @@ const { FLAG_OP1, FLAG_OP2, TYPE_GRAPHIC, TYPE_RECTANGLE, TYPE_TEXT, createWidge
 const MAIN_MODAL_UID = (161 << 16) | 16;
 const SLOTS = 40;
 const COMPONENT = {
-  ROOT: 0, FRAME: 1, SEARCH_INPUT: 3, DATA: 5, LIST_VIEW: 6, LIST_SCROLLBAR: 7,
+  // Widgets draw in component order: the grid's backdrop (2) must come before the list (6).
+  ROOT: 0, FRAME: 1, GRID_BACK: 2, SEARCH_INPUT: 3, DATA: 5, LIST_VIEW: 6, LIST_SCROLLBAR: 7,
   POINTS: 9, TITLE_BAR: 8, LAYOUT: 19,
   DETAILS: 10, PANEL_TITLE: 11, PANEL_RANK: 12, PANEL_DESCRIPTION: 14,
   ADD_BORDER: 15, ADD_BUTTON: 16, ADD_LABEL: 17, RESET_BORDER: 18, RESET_BUTTON: 20, RESET_LABEL: 21,
-  TAB_START: 40, TAB_LABEL_START: 50, GRID_BACK: 30,
+  TAB_START: 40, TAB_LABEL_START: 50,
   CARD_BORDER_START: 100, CARD_FACE_START: 100 + SLOTS, CARD_ICON_START: 100 + SLOTS * 2,
   CARD_NAME_START: 100 + SLOTS * 3, CARD_RANK_START: 100 + SLOTS * 4, CARD_HIT_START: 100 + SLOTS * 5,
 };
@@ -111,7 +112,8 @@ function addDetails(add, root, captions) {
 function buildInterface(GROUP_ID, tabLabels, captions) {
   const { widgets, add } = createWidgetGroup(GROUP_ID);
   const root = add(COMPONENT.ROOT, -1, {
-    rawWidth: 18, rawHeight: 18, widthMode: 1, heightMode: 1,
+    // Size mode 1 is "parent minus raw": 0 fills the 512x334 modal the layout is drawn for.
+    rawWidth: 0, rawHeight: 0, widthMode: 1, heightMode: 1,
     width: WIDTH, height: HEIGHT, xPositionMode: 1, yPositionMode: 1,
   });
   add(COMPONENT.FRAME, root, { widthMode: 1, heightMode: 1, width: WIDTH, height: HEIGHT });
