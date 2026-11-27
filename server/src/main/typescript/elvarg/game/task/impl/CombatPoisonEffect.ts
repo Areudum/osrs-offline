@@ -100,7 +100,7 @@ export class CombatPoisonEffect extends Task {
       // formula), escalates by 2 each hit up to a cap of 20, and does not
       // decay or expire on its own - only a cure ends it.
       const generation = this.entity.getVenomGeneration();
-      const hit = new HitDamage(currentValue, HitMask.GREEN).onApplied(damageTaken => {
+      const hit = new HitDamage(CombatPoisonEffect.modified(this.entity, currentValue, true), HitMask.GREEN).onApplied(damageTaken => {
         if (damageTaken > 0 && this.entity.isRegistered() && this.entity.isVenomed() &&
             this.entity.getVenomGeneration() === generation) {
           this.entity.setLastVenomDamage(damageTaken);
@@ -112,7 +112,7 @@ export class CombatPoisonEffect extends Task {
       return;
     }
 
-    const poisonDamage = CombatPoisonEffect.damageFromSeverity(currentValue);
+    const poisonDamage = CombatPoisonEffect.modified(this.entity, CombatPoisonEffect.damageFromSeverity(currentValue), false);
     this.entity
       .getCombat()
       .getHitQueue()
@@ -193,6 +193,16 @@ export class CombatPoisonEffect extends Task {
     }
     if (before > 0 && after === 0) CombatPoisonEffect.sendResistanceLine(player, 0);
     else if (before > 1 && after === 1) CombatPoisonEffect.sendResistanceLine(player, 1);
+  }
+
+  /**
+   * Custom content may lower a poison or venom hit (talents): "combat:poison-damage"
+   * { target, damage, venom } sets `damage`.
+   */
+  public static modified(entity: Mobile, damage: number, venom: boolean): number {
+    const request = { target: entity, damage, venom };
+    require("../../../plugins/PluginManager").PluginManager.emitCustomEvent("combat:poison-damage", request);
+    return Number.isFinite(request.damage) ? Math.max(0, Math.floor(request.damage)) : damage;
   }
 
   public static damageFromSeverity(severity: number): number {

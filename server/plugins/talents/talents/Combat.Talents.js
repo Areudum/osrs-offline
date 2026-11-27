@@ -1,13 +1,32 @@
 /**
- * The PvM tree's combat effects: attack speed, accuracy, damage dealt and taken, reach,
- * healing, and ammo/rune saving.
+ * The PvM tree's combat effects (August's PvM talents): attack speed and flurries, gear bonuses,
+ * damage dealt and taken, elemental procs, reflection, splash damage, healing, specials,
+ * poison and dragonfire protection, and ammo/rune saving.
  */
 const T = require("./Common.Talents");
 
 const FLURRY_ATTACKS = 2;
-const DRAIN_COOLDOWN_TICKS = 3;
+const PROC_COOLDOWN_TICKS = 3;
+const SUNDER_MAX_STACKS = 10;
+const SUNDER_PER_STACK = 0.03;
+const SUNDER_ATTRIBUTE = "talents:sunder-stacks";
+const FREEZE_SECONDS = 3;
+const BURN_HITS = 3;
+const BURN_INTERVAL_TICKS = 2;
+const PORCUPINE_SHARE = 0.2;
+const EXPLODE_RADIUS = 1;
+const EXPLODE_TARGETS = 9;
+const PRECISION_HITS = 5;
+const SPECIAL_DISCOUNT = 0.9;
+const ELEMENTS = ["", "air", "water", "earth", "fire"];
+
 const flurries = new WeakMap(); // player -> { MELEE: attacks left, ... }
-const lastDrain = new WeakMap(); // player -> process cycle of the last Draining Strikes heal
+const cooldowns = new WeakMap(); // player -> { name: process cycle last used }
+const precision = new WeakMap(); // player -> { target, hits }
+const halvedSpecial = new WeakMap(); // player -> true while this special costs half
+const freeSpecial = new WeakSet(); // players whose next special is Adrenaline Assault's
+
+let api;
 
 const STYLE = {
   MELEE: { halve: "fluid_strikes", flurry: "feral_fighter", keystone: "vanguard" },
@@ -21,6 +40,27 @@ function styleOf(combatType) {
   if (combatType === CombatType.RANGED) return "RANGED";
   if (combatType === CombatType.MAGIC) return "MAGIC";
   return null;
+}
+
+function now() {
+  return T.core.World.getProcessCycle();
+}
+
+/** True (and starts the cooldown) when the named proc is off cooldown. */
+function ready(player, name, ticks = PROC_COOLDOWN_TICKS) {
+  const state = cooldowns.get(player) ?? {};
+  if (now() - (state[name] ?? -Infinity) < ticks) return false;
+  state[name] = now();
+  cooldowns.set(player, state);
+  return true;
+}
+
+function hit(target, damage, source, reflected = false) {
+  if (!(damage > 0) || !target || target.getHitpoints?.() <= 0) return;
+  const { HitDamage, HitMask } = T.core;
+  const splat = new HitDamage(Math.floor(damage), HitMask.RED).setSource(source);
+  if (reflected) splat.markReflected().setOrigin("recoil");
+  target.getCombat().getHitQueue().addPendingDamage([splat]);
 }
 
 /** Attack delay: Key Stones (-1 tick, not below 3), the tier 1 halving, and flurries (no delay). */
@@ -44,8 +84,14 @@ function attackSpeed(event) {
   event.speed = Math.max(1, speed);
 }
 
-function deftStrikes(roll) {
-  if (!roll.forceAccurate && T.chance(T.value(roll.attacker, "deft_strikes"))) roll.forceAccurate = true;
+/** Deft Strikes (attack bonuses), Fortification (defence bonuses), Holey Vestments (prayer). */
+function bonuses({ player, bonuses: list }) {
+  if (player?.isPlayer?.() !== true) return;
+  const deft = T.value(player, "deft_strikes");
+  const fort = T.value(player, "fortification");
+  for (let i = 0; i <= 4 && deft > 0; i++) if (list[i] > 0) list[i] += Math.floor((list[i] * deft) / 100);
+  for (let i = 5; i <= 9 && fort > 0; i++) if (list[i] > 0) list[i] += Math.floor((list[i] * fort) / 100);
+  list[13] += T.value(player, "holey_vestments");
 }
 
 function missingHitpointsFraction(player) {
@@ -53,63 +99,187 @@ function missingHitpointsFraction(player) {
   return max > 0 ? Math.max(0, max - player.getHitpoints()) / max : 0;
 }
 
-/** Damage you deal: Aggression, Unholy, Berserker, Giant Slayer, Headshot, Consistency, Executioner. */
+/** Damage you deal: Aggression, Unholy, Berserker, Giant Slayer, Headshot, Firebender, Consistency, Executioner. */
 function damageDealt(event) {
   const player = event.attacker;
   if (player?.isPlayer?.() !== true || !event.damage) return;
   const style = styleOf(event.combatType);
+  const target = event.target;
   let damage = event.damage.getDamage();
   let bonus = T.value(player, "aggression");
   const skills = player.getSkillManager();
   if (skills.getCurrentLevel(T.core.Skill.PRAYER) <= 0) bonus += T.value(player, "unholy");
   bonus += T.value(player, "berserker") * Math.floor(missingHitpointsFraction(player) * 10);
-  const target = event.target;
   if (style === "MELEE" && target?.isNpc?.()) bonus += T.value(player, "giant_slayer") * (target.size?.() ?? 1);
   damage = Math.floor(damage * (1 + bonus / 100));
-  if (style === "RANGED" && T.chance(T.value(player, "headshot"))) damage *= 2;
-  if (event.accurate) damage += T.value(player, "consistency");
+  if (style === "RANGED" && event.accurate && T.chance(T.value(player, "headshot"))) damage *= 2;
+  if (event.accurate && T.chance(T.value(player, "firebender")) && ready(player, "firebender")) {
+    const max = Math.max(1, Math.floor(skills.getMaxLevel(T.core.Skill.FIREMAKING) / 10));
+    damage += 1 + Math.floor(Math.random() * max);
+  }
+  // Consistency lands on every hit, misses included: no more zeroes.
+  damage += T.value(player, "consistency");
   const execute = T.value(player, "executioner");
-  if (execute > 0 && event.accurate && target?.isNpc?.()) {
+  if (execute > 0 && target?.isNpc?.()) {
     const hitpoints = target.getHitpointsAfterPendingDamage?.() ?? target.getHitpoints();
     if (hitpoints > 0 && hitpoints < target.getMaxHitpoints() * (execute / 100)) damage = Math.max(damage, hitpoints);
   }
   event.damage.setDamage(Math.max(0, damage));
+  if (style === "MAGIC" && event.accurate && target?.isNpc?.()) elementalist(player, target, damage);
 }
 
-const secondWindAt = new WeakMap(); // player -> Date.now() of the last Second Wind
+/** Elementalist: a magic hit may freeze, burn or sunder. */
+function elementalist(player, target, damage) {
+  if (!T.chance(T.value(player, "elementalist"))) return;
+  const roll = Math.floor(Math.random() * 3);
+  if (roll === 0) {
+    T.core.CombatFactory.freeze(target, FREEZE_SECONDS, "", player);
+  } else if (roll === 1) {
+    burn(target, player, Math.max(1, Math.floor(damage * 0.2)));
+  } else {
+    const stacks = Math.min(SUNDER_MAX_STACKS, (Number(target.getAttribute?.(SUNDER_ATTRIBUTE)) || 0) + 1);
+    target.setAttribute?.(SUNDER_ATTRIBUTE, stacks);
+  }
+}
 
-/** Damage you take: Resilience I/II, Absolute Unit, Aggression's drawback; Second Wind. */
-function damageTaken({ player, hit }) {
-  if (player?.isPlayer?.() !== true || !hit) return;
-  const total = hit.getTotalDamage();
+function burn(target, source, damage) {
+  let left = BURN_HITS;
+  const task = new T.core.Task(BURN_INTERVAL_TICKS);
+  task.execute = () => {
+    if (left-- <= 0 || !target.isRegistered?.() || target.getHitpoints() <= 0) {
+      task.stop();
+      return;
+    }
+    hit(target, damage, source);
+  };
+  api.getTaskManager().submit(task);
+}
+
+/** Sunder: each stack takes 3% off the target's defence roll. */
+function sunder(request) {
+  const stacks = Number(request.target?.getAttribute?.(SUNDER_ATTRIBUTE)) || 0;
+  if (stacks > 0 && Number.isFinite(request.defenceRoll)) request.defenceRoll *= 1 - stacks * SUNDER_PER_STACK;
+}
+
+/** Is this thing on?: your protection prayers may fail against a monster's attack. */
+function prayerFailure(roll) {
+  const player = roll.target;
+  if (player?.isPlayer?.() !== true || roll.attacker?.isNpc?.() !== true) return;
+  if (T.chance(T.value(player, "is_this_thing_on", "fail"))) roll.bypassProtectionPrayer = true;
+}
+
+function protectedFrom(player, style) {
+  const { PrayerHandler } = T.core;
+  const prayer = { MELEE: PrayerHandler.PROTECT_FROM_MELEE, RANGED: PrayerHandler.PROTECT_FROM_MISSILES, MAGIC: PrayerHandler.PROTECT_FROM_MAGIC }[style];
+  const active = PrayerHandler.PROTECTION_PRAYERS.filter((id) => PrayerHandler.isActivated(player, id));
+  if (active.length === 0) return null;
+  return active.includes(prayer);
+}
+
+/** Damage you take: Resilience I/II, Absolute Unit, Aggression, Pious Protection; Porcupine reflects. */
+function damageTaken({ player, hit: incoming }) {
+  if (player?.isPlayer?.() !== true || !incoming) return;
+  const total = incoming.getTotalDamage();
   if (total <= 0) return;
-  const reduction = T.value(player, "resilience_1") + T.value(player, "resilience_2") + T.value(player, "absolute_unit");
-  const increase = T.value(player, "aggression", "taken");
-  const changed = Math.max(0, Math.round(total * (1 - reduction / 100) * (1 + increase / 100)));
-  if (changed !== total) hit.setTotalDamage(changed);
-  secondWind(player, changed);
+  let reduction = T.value(player, "resilience_1") + T.value(player, "resilience_2") + T.value(player, "absolute_unit");
+  let increase = T.value(player, "aggression", "taken");
+  const pious = T.value(player, "pious_protection");
+  const style = styleOf(incoming.getCombatType?.());
+  if (pious > 0 && style) {
+    const right = protectedFrom(player, style);
+    if (right === true) reduction += pious;
+    else if (right === false) increase += pious;
+  }
+  const changed = Math.max(0, Math.round(total * (1 - Math.min(100, reduction) / 100) * (1 + increase / 100)));
+  if (changed !== total) incoming.setTotalDamage(changed);
+  porcupine(player, incoming.getAttacker?.(), changed);
 }
 
-function secondWind(player, incoming) {
-  const minutes = T.value(player, "second_wind");
-  if (minutes <= 0) return;
-  const max = player.getSkillManager().getMaxLevel(T.core.Skill.HITPOINTS);
-  if (player.getHitpoints() - incoming >= max * 0.2) return;
-  const last = secondWindAt.get(player) ?? 0;
-  if (Date.now() - last < minutes * 60_000) return;
-  secondWindAt.set(player, Date.now());
-  player.heal(Math.floor(max * 0.2));
-  player.sendMessage("<col=00a000>Second Wind! You heal.</col>");
+function porcupine(player, attacker, damage) {
+  if (!attacker || damage <= 0 || !T.chance(T.value(player, "porcupine"))) return;
+  if (!T.core.CombatFactory.canReceiveRecoil(attacker)) return;
+  const share = PORCUPINE_SHARE * (T.value(player, "absolute_unit") > 0 ? 2 : 1);
+  hit(attacker, Math.max(1, Math.floor(damage * share)), player, true);
 }
 
-function drainingStrikes({ player, hit }) {
-  if (player?.isPlayer?.() !== true || !hit) return;
-  const dealt = hit.getTotalDamage();
-  if (dealt <= 0 || !T.chance(T.value(player, "draining_strikes"))) return;
-  const now = T.core.World.getProcessCycle();
-  if (now - (lastDrain.get(player) ?? -Infinity) < DRAIN_COOLDOWN_TICKS) return;
-  lastDrain.set(player, now);
-  player.heal(Math.max(1, Math.floor(dealt * 0.1)));
+/** After your attack is queued: Draining Strikes, Exploding Attacks, Adrenaline Assault. */
+function dealt({ player, target, hit: queued }) {
+  if (player?.isPlayer?.() !== true || !queued) return;
+  const damage = queued.getTotalDamage();
+  if (damage > 0 && T.chance(T.value(player, "draining_strikes")) && ready(player, "draining")) {
+    player.heal(Math.max(1, Math.floor(damage * 0.1)));
+  }
+  if (damage > 0 && target?.isNpc?.() && T.chance(T.value(player, "exploding_attacks"))) explode(player, target, damage);
+  adrenaline(player);
+}
+
+function explode(player, target, damage) {
+  if (!api.getAreaManager?.()?.inMulti?.(target)) return;
+  const around = T.core.World.getNpcsNear(target.getLocation(), EXPLODE_RADIUS) ?? [];
+  let struck = 0;
+  for (const npc of around) {
+    if (struck >= EXPLODE_TARGETS) break;
+    if (npc === target || npc.getHitpoints() <= 0 || npc.getDefinition?.()?.isAttackable?.() === false) continue;
+    hit(npc, Math.floor(damage * Math.random() * 0.5), player);
+    struck++;
+  }
+}
+
+/** Adrenaline Assault: after a hit, a chance that the next attack is the weapon's special, for free. */
+function adrenaline(player) {
+  const base = T.value(player, "adrenaline_assault");
+  const special = player.getCombatSpecial?.();
+  if (base <= 0 || !special || player.isSpecialActivated()) return;
+  const cost = Math.max(1, special.getDrainAmount?.() ?? 50);
+  // August's examples at 20%: 25% cost procs 30%, 50% procs 20%, 100% procs 13.33%.
+  const chance = base * Math.pow(50 / cost, Math.log2(1.5));
+  if (!T.chance(chance) || !ready(player, "adrenaline")) return;
+  freeSpecial.add(player);
+  player.setSpecialActivated(true);
+  T.core.CombatSpecial.updateBar(player);
+}
+
+/** Special costs: Adrenaline Assault's are free; Energy Efficiency takes 10% off and may halve. */
+function specialCost(request) {
+  const player = request.player;
+  if (player?.isPlayer?.() !== true) return;
+  if (freeSpecial.has(player)) {
+    request.cost = 0;
+    request.allow = true;
+    return;
+  }
+  const chance = T.value(player, "energy_efficiency");
+  if (chance <= 0) return;
+  if (request.phase === "check") halvedSpecial.set(player, T.chance(chance));
+  const half = halvedSpecial.get(player) === true;
+  request.cost = Math.floor(request.cost * SPECIAL_DISCOUNT * (half ? 0.5 : 1));
+}
+
+function specialPerformed({ player }) {
+  freeSpecial.delete(player);
+  halvedSpecial.delete(player);
+}
+
+/** Precision: after 5 magic hits in a row on a target's elemental weakness, the next max hit is higher. */
+function precisionHit(bounds) {
+  const player = bounds.attacker;
+  const boost = T.value(player, "precision");
+  if (boost <= 0 || !bounds.target?.isNpc?.()) return;
+  const weakness = bounds.target.getAsNpc?.()?.getCurrentDefinition?.()?.getElementalWeakness?.();
+  const element = ELEMENTS[weakness?.type ?? 0];
+  const spellName = String(bounds.spell?.spellId?.() ?? bounds.spell?.name?.() ?? "").toLowerCase();
+  const exploits = !!element && spellName.includes(element);
+  const state = precision.get(player);
+  if (!exploits || state?.target !== bounds.target) {
+    precision.set(player, { target: bounds.target, hits: exploits ? 1 : 0 });
+    return;
+  }
+  if (state.hits >= PRECISION_HITS) {
+    bounds.maxHit = Math.floor(bounds.maxHit * (1 + boost / 100));
+    state.hits = 0;
+    return;
+  }
+  state.hits += 1;
 }
 
 function victoryRush(event) {
@@ -133,14 +303,41 @@ function runeSaving(request) {
   if (!request.saved && T.chance(T.value(request.player, "runic_efficiency"))) request.saved = true;
 }
 
-module.exports = function attachCombat(api) {
-  api.onAttackSpeed(attackSpeed);
-  api.onCombatHitRoll(deftStrikes);
-  api.onCombatHitDamage(damageDealt);
-  api.onPlayerHitModify(damageTaken);
-  api.onPlayerDealtDamage(drainingStrikes);
-  api.onNpcDeath(victoryRush);
-  api.onCombatAttackDistance(reach);
-  api.onCustomEvent("combat:ammo-saving", ammoSaving);
-  api.onCustomEvent("magic:rune-saving", runeSaving);
+/** Antipoison and Antifire: less poison and dragonfire damage, none at all at rank 5. */
+function poisonDamage(request) {
+  const cut = T.value(request.target, "antipoison");
+  if (cut > 0) request.damage = Math.floor(request.damage * (1 - cut / 100));
+}
+
+function dragonfireDamage(request) {
+  const cut = T.value(request.player, "antifire");
+  if (cut > 0) request.damage = Math.floor(request.damage * (1 - cut / 100));
+}
+
+function statusImmunity(status) {
+  const player = status.target;
+  if (player?.isPlayer?.() !== true) return;
+  if ((status.kind === "poison" || status.kind === "venom") && T.value(player, "antipoison") >= 100) status.allow = false;
+  if (status.kind === "dragonfire" && T.value(player, "antifire") >= 100) status.allow = false;
+}
+
+module.exports = function attachCombat(pluginApi) {
+  api = pluginApi;
+  pluginApi.onAttackSpeed(attackSpeed);
+  pluginApi.registerBonusProvider({ apply: bonuses });
+  pluginApi.onCombatHitRoll(prayerFailure);
+  pluginApi.onCombatHitDamage(damageDealt);
+  pluginApi.onPlayerHitModify(damageTaken);
+  pluginApi.onPlayerDealtDamage(dealt);
+  pluginApi.onNpcDeath(victoryRush);
+  pluginApi.onCombatAttackDistance(reach);
+  pluginApi.onCustomEvent("combat:defence-roll", sunder);
+  pluginApi.onCustomEvent("combat:magic-hit-bounds", precisionHit);
+  pluginApi.onCustomEvent("combat-special:cost", specialCost);
+  pluginApi.onCustomEvent("combat-special:performed", specialPerformed);
+  pluginApi.onCustomEvent("combat:ammo-saving", ammoSaving);
+  pluginApi.onCustomEvent("magic:rune-saving", runeSaving);
+  pluginApi.onCustomEvent("combat:poison-damage", poisonDamage);
+  pluginApi.onCustomEvent("combat:dragonfire-damage", dragonfireDamage);
+  pluginApi.onCustomEvent("combat:status-apply", statusImmunity);
 };

@@ -269,6 +269,11 @@ export type CustomInterfaceRow = {
     collapsed?: boolean;
     /** Text for the declared select panel, by name; server markup is kept. */
     panel?: Record<string, string>;
+    /**
+     * Per-row fills: the first recolours the slot's background, the rest its `rowParts` in order
+     * (a talent card's border and face). Slots go back to their own colours on rows without them.
+     */
+    colors?: number[];
 };
 
 function toRow(row: any): CustomInterfaceRow {
@@ -290,6 +295,9 @@ function toRow(row: any): CustomInterfaceRow {
             ? Object.fromEntries(
                   Object.entries(row.panel).filter(([, value]) => typeof value === "string"),
               ) as Record<string, string>
+            : undefined,
+        colors: Array.isArray(row.colors) && row.colors.every((value: unknown) => Number.isInteger(value))
+            ? row.colors.slice(0, 8)
             : undefined,
     };
 }
@@ -1764,6 +1772,7 @@ export class CustomInterfaceRuntime {
             if (list.stripeColors && row && !row.header && !row.expandable) {
                 background.color = list.stripeColors[resultRow & 1];
             }
+            this.applyRowColors(row, background, slot);
             if (row && row.id === this.selectedRowId && list.select?.backgroundColor !== undefined) {
                 background.color = list.select.backgroundColor;
             }
@@ -1891,6 +1900,26 @@ export class CustomInterfaceRuntime {
      * A spanning header's label covers the row, centred, and its background is the line under
      * it; an item row gets the slot's own label and background shape back.
      */
+    /** Each recoloured widget's own colour, to put back when a row without `colors` takes its slot. */
+    private readonly ownColors = new WeakMap<any, number>();
+
+    private applyRowColors(row: CustomInterfaceRow | undefined, background: any, slot: number): void {
+        const list = this.declaration?.list;
+        if (!list) return;
+        const targets = [background, ...(list.rowParts ?? []).map((start) => this.widget(start + slot))];
+        targets.forEach((widget, index) => {
+            if (!widget) return;
+            const wanted = row && !row.header ? row.colors?.[index] : undefined;
+            if (wanted === undefined && !this.ownColors.has(widget)) return;
+            if (!this.ownColors.has(widget)) this.ownColors.set(widget, widget.color);
+            const color = wanted ?? this.ownColors.get(widget)!;
+            if (widget.color === color) return;
+            widget.color = color;
+            if (widget.mouseOverColor !== undefined && widget.mouseOverColor !== 0) widget.mouseOverColor = color;
+            this.deps.widgetManager.invalidateWidgetRender(widget);
+        });
+    }
+
     private styleSpanningHeader(header: boolean, view: any, background: any, text: any, resultRow: number, lines = false): void {
         const list = this.declaration!.list!;
         const span = list.headerSpan!;

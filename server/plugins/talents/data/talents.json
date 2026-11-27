@@ -1,109 +1,1469 @@
 {
-  "$comment": "Talent trees (custom, not OSRS), modelled on the August private server's talent trees. Points: PvM = one per combat-skill level gained, Skilling = one per non-combat level gained, Utility = one per 20 total level. A tier opens when that many points are spent in its tree; each rank costs the tier's cost. `values` are per rank. `excludes`: talents that can't be taken together. `requires`: a talent that must be at its max rank first.",
-  "trees": [
-    { "key": "pvm", "label": "PvM" },
-    { "key": "skilling", "label": "Skilling" },
-    { "key": "utility", "label": "Utility" }
+ "$comment": "Talent trees (custom, not OSRS), copied from the August private server's (wiki.august.games/wiki/Talents): names, ranks, values, tier thresholds and costs. Left out: talents that need systems this server doesn't have (prestige, pets, the AFK zone, custom items and NPCs). `values` are per rank; other per-rank lists fill {name} in `text`. `requires`: a talent that must be taken first (at its max rank). `excludes`: talents that can't be taken together. Points: see Common.Talents.js.",
+ "trees": [
+  {
+   "key": "pvm",
+   "label": "PvM"
+  },
+  {
+   "key": "skilling",
+   "label": "Skilling"
+  },
+  {
+   "key": "utility",
+   "label": "Utility"
+  }
+ ],
+ "tiers": {
+  "pvm": [
+   {
+    "tier": 1,
+    "needs": 0,
+    "cost": 1
+   },
+   {
+    "tier": 2,
+    "needs": 5,
+    "cost": 2
+   },
+   {
+    "tier": 3,
+    "needs": 25,
+    "cost": 3
+   },
+   {
+    "tier": 4,
+    "needs": 55,
+    "cost": 4
+   },
+   {
+    "tier": 5,
+    "needs": 95,
+    "cost": 5
+   },
+   {
+    "tier": 6,
+    "needs": 145,
+    "cost": 7
+   },
+   {
+    "tier": 7,
+    "needs": 215,
+    "cost": 50,
+    "label": "Key Stone"
+   }
   ],
-  "tiers": [
-    { "tier": 1, "needs": 0, "cost": 1 },
-    { "tier": 2, "needs": 5, "cost": 2 },
-    { "tier": 3, "needs": 25, "cost": 3 },
-    { "tier": 4, "needs": 55, "cost": 4 },
-    { "tier": 5, "needs": 95, "cost": 5 },
-    { "tier": 6, "needs": 145, "cost": 7 },
-    { "tier": 7, "needs": 215, "cost": 50, "label": "Key Stone" }
+  "skilling": [
+   {
+    "tier": 1,
+    "needs": 0,
+    "cost": 1
+   },
+   {
+    "tier": 2,
+    "needs": 5,
+    "cost": 2
+   },
+   {
+    "tier": 3,
+    "needs": 25,
+    "cost": 3
+   },
+   {
+    "tier": 4,
+    "needs": 55,
+    "cost": 4
+   },
+   {
+    "tier": 5,
+    "needs": 105,
+    "cost": 6
+   }
   ],
-  "talents": [
-    { "key": "fluid_strikes", "tree": "pvm", "tier": 1, "name": "Fluid Strikes", "values": [1], "excludes": ["quick_shot", "double_cast", "vanguard"],
-      "text": "Melee attacks are twice as fast (attack delay halved, rounded up)." },
-    { "key": "quick_shot", "tree": "pvm", "tier": 1, "name": "Quick Shot", "values": [1], "excludes": ["fluid_strikes", "double_cast", "trickster"],
-      "text": "Ranged attacks are twice as fast (attack delay halved, rounded up)." },
-    { "key": "double_cast", "tree": "pvm", "tier": 1, "name": "Double Cast", "values": [1], "excludes": ["fluid_strikes", "quick_shot", "battlemage"],
-      "text": "Magic attacks are twice as fast (attack delay halved, rounded up)." },
-    { "key": "deft_strikes", "tree": "pvm", "tier": 1, "name": "Deft Strikes", "values": [3, 6, 10, 15, 20],
-      "text": "{v}% chance that an attack is guaranteed to hit." },
-
-    { "key": "combat_xp", "tree": "pvm", "tier": 2, "name": "Combat XP", "values": [5, 10, 15, 20, 25],
-      "text": "+{v}% XP in Attack, Strength, Defence, Ranged, Magic, Hitpoints and Prayer." },
-    { "key": "feral_fighter", "tree": "pvm", "tier": 2, "name": "Feral Fighter", "values": [5, 7, 9, 12, 15],
-      "text": "{v}% chance on a melee attack to start a flurry: your next 2 melee attacks have no delay." },
-    { "key": "ruthless_ranger", "tree": "pvm", "tier": 2, "name": "Ruthless Ranger", "values": [5, 7, 9, 12, 15],
-      "text": "{v}% chance on a ranged attack to start a flurry: your next 2 ranged attacks have no delay." },
-    { "key": "menacing_mage", "tree": "pvm", "tier": 2, "name": "Menacing Mage", "values": [5, 7, 9, 12, 15],
-      "text": "{v}% chance on a magic attack to start a flurry: your next 2 magic attacks have no delay." },
-    { "key": "giant_slayer", "tree": "pvm", "tier": 2, "name": "Giant Slayer", "values": [1, 2, 3, 4, 5],
-      "text": "Melee hits deal +{v}% damage for every tile of the monster's size (a 5x5 boss takes 5x that)." },
-    { "key": "headshot", "tree": "pvm", "tier": 2, "name": "Headshot", "values": [1, 2, 4, 6, 9],
-      "text": "{v}% chance for a ranged hit to deal double damage." },
-    { "key": "resilience_1", "tree": "pvm", "tier": 2, "name": "Resilience I", "values": [1, 2, 4, 6, 9], "excludes": ["aggression", "reach_around"],
-      "text": "Take {v}% less damage from everything." },
-    { "key": "heart_rate", "tree": "pvm", "tier": 2, "name": "Heart Rate", "values": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-      "text": "Regenerate {v} extra hitpoints per minute." },
-    { "key": "consistency", "tree": "pvm", "tier": 2, "name": "Consistency", "values": [1, 2, 3, 4, 5],
-      "text": "Every successful hit deals +{v} damage, so a hit that lands never shows a zero." },
-    { "key": "renewal", "tree": "pvm", "tier": 2, "name": "Renewal", "values": [24, 20, 16, 12, 8],
-      "text": "Regain 1 prayer point every {v} ticks ({s} seconds)." },
-
-    { "key": "draining_strikes", "tree": "pvm", "tier": 3, "name": "Draining Strikes", "values": [10, 25, 45, 70, 100],
-      "text": "{v}% chance to heal 10% of the damage you deal (at least 1; once every 3 ticks)." },
-    { "key": "bottomless_quiver", "tree": "pvm", "tier": 3, "name": "Bottomless Quiver", "values": [10, 25, 40, 55, 75],
-      "text": "{v}% chance to keep your ammunition when you fire. Stacks with Ava's devices." },
-    { "key": "runic_efficiency", "tree": "pvm", "tier": 3, "name": "Runic Efficiency", "values": [10, 25, 40, 55, 75],
-      "text": "{v}% chance a spell costs no runes (High Alchemy too)." },
-
-    { "key": "aggression", "tree": "pvm", "tier": 4, "name": "Aggression", "values": [4, 8, 12, 16, 20], "taken": [6, 12, 18, 24, 30], "excludes": ["resilience_1", "resilience_2", "reach_around"],
-      "text": "Deal +{v}% damage, but take +{t}% damage." },
-    { "key": "unholy", "tree": "pvm", "tier": 4, "name": "Unholy", "values": [5, 8, 12, 16, 20],
-      "text": "Deal +{v}% damage while you have no prayer points." },
-    { "key": "victory_rush", "tree": "pvm", "tier": 4, "name": "Victory Rush", "values": [10, 21, 33, 45, 60],
-      "text": "{v}% chance, when a monster you're fighting dies, to heal 10% of its hitpoints." },
-
-    { "key": "berserker", "tree": "pvm", "tier": 5, "name": "Berserker", "values": [1, 2, 3, 4, 5], "excludes": ["absolute_unit"],
-      "text": "Deal +{v}% damage for every 10% of your hitpoints that's missing." },
-    { "key": "absolute_unit", "tree": "pvm", "tier": 5, "name": "Absolute Unit", "values": [10], "excludes": ["berserker", "reach_around"],
-      "text": "Take {v}% less damage." },
-    { "key": "resilience_2", "tree": "pvm", "tier": 5, "name": "Resilience II", "values": [3, 6, 9, 12, 16], "requires": "resilience_1", "excludes": ["aggression"],
-      "text": "Take a further {v}% less damage. Needs Resilience I at its max rank." },
-
-    { "key": "reach_around", "tree": "pvm", "tier": 6, "name": "Reach Around", "values": [1, 2, 3, 4], "excludes": ["resilience_1", "absolute_unit", "aggression"],
-      "text": "Melee weapons reach {v} tile(s) further." },
-    { "key": "executioner", "tree": "pvm", "tier": 6, "name": "Executioner", "values": [10],
-      "text": "A hit that lands on a monster below {v}% of its hitpoints kills it outright." },
-
-    { "key": "vanguard", "tree": "pvm", "tier": 7, "name": "Key Stone: Vanguard", "values": [1], "excludes": ["fluid_strikes", "trickster", "battlemage"],
-      "text": "Melee attack delay is 1 tick shorter (not below 3 ticks)." },
-    { "key": "trickster", "tree": "pvm", "tier": 7, "name": "Key Stone: Trickster", "values": [1], "excludes": ["quick_shot", "vanguard", "battlemage"],
-      "text": "Ranged attack delay is 1 tick shorter (not below 3 ticks)." },
-    { "key": "battlemage", "tree": "pvm", "tier": 7, "name": "Key Stone: Battlemage", "values": [1], "excludes": ["double_cast", "vanguard", "trickster"],
-      "text": "Magic attack delay is 1 tick shorter (not below 3 ticks)." },
-
-    { "key": "skilling_xp", "tree": "skilling", "tier": 1, "name": "Skilling XP", "values": [2, 4, 6, 8, 10],
-      "text": "+{v}% XP in every non-combat skill." },
-    { "key": "gatherers_edge", "tree": "skilling", "tier": 1, "name": "Gatherer's Edge", "values": [5, 10, 15, 20, 25],
-      "text": "{v}% chance a failed mining or woodcutting attempt succeeds anyway." },
-    { "key": "bountiful", "tree": "skilling", "tier": 2, "name": "Bountiful Harvest", "values": [5, 10, 15, 20, 25],
-      "text": "{v}% chance to gather double resources (mining, woodcutting, fishing and more)." },
-    { "key": "master_artisan", "tree": "skilling", "tier": 2, "name": "Master Artisan", "values": [5, 10, 15, 20, 25],
-      "text": "{v}% chance to make an extra product (cooking, crafting, fletching, smithing and more)." },
-    { "key": "everlasting", "tree": "skilling", "tier": 3, "name": "Everlasting Resources", "values": [10, 20, 30, 40, 50],
-      "text": "{v}% chance a rock, tree or fishing spot doesn't run out when it would." },
-    { "key": "gathering_xp", "tree": "skilling", "tier": 3, "name": "Gatherer's Wisdom", "values": [5, 10, 15, 20, 25],
-      "text": "+{v}% XP in Mining, Woodcutting, Fishing, Hunter and Farming." },
-    { "key": "production_xp", "tree": "skilling", "tier": 3, "name": "Artisan's Wisdom", "values": [5, 10, 15, 20, 25],
-      "text": "+{v}% XP in Cooking, Crafting, Fletching, Smithing, Herblore, Construction, Firemaking and Runecraft." },
-    { "key": "support_xp", "tree": "skilling", "tier": 4, "name": "Adventurer's Wisdom", "values": [5, 10, 15, 20, 25],
-      "text": "+{v}% XP in Agility, Thieving, Slayer and Sailing." },
-
-    { "key": "marathon", "tree": "utility", "tier": 1, "name": "Marathon", "values": [1, 2, 3, 4, 5],
-      "text": "Regain {v}% run energy every 6 seconds." },
-    { "key": "coin_purse", "tree": "utility", "tier": 1, "name": "Coin Purse", "values": [1, 2, 3, 4, 5],
-      "text": "Monsters you kill also drop coins: {v}x their combat level." },
-    { "key": "lucky_looter", "tree": "utility", "tier": 2, "name": "Lucky Looter", "values": [1, 2, 3, 4, 5],
-      "text": "{v}% chance that a monster's whole drop is doubled." },
-    { "key": "slayer_focus", "tree": "utility", "tier": 2, "name": "Slayer's Focus", "values": [5, 10, 15, 20, 25],
-      "text": "+{v}% Slayer XP." },
-    { "key": "second_wind", "tree": "utility", "tier": 3, "name": "Second Wind", "values": [5, 4, 3, 2, 1],
-      "text": "When a hit would drop you below 20% hitpoints, heal 20% of your hitpoints. Once every {v} minute(s)." }
+  "utility": [
+   {
+    "tier": 1,
+    "needs": 0,
+    "cost": 2
+   },
+   {
+    "tier": 2,
+    "needs": 20,
+    "cost": 3
+   },
+   {
+    "tier": 3,
+    "needs": 50,
+    "cost": 4
+   },
+   {
+    "tier": 4,
+    "needs": 90,
+    "cost": 5
+   },
+   {
+    "tier": 5,
+    "needs": 115,
+    "cost": 6
+   },
+   {
+    "tier": 6,
+    "needs": 175,
+    "cost": 10
+   }
   ]
+ },
+ "talents": [
+  {
+   "key": "double_cast",
+   "tree": "pvm",
+   "tier": 1,
+   "name": "Double Cast",
+   "values": [
+    1
+   ],
+   "text": "Magic attack delay is halved, rounded up (5 ticks become 3).",
+   "excludes": [
+    "fluid_strikes",
+    "quick_shot",
+    "battlemage"
+   ],
+   "icon": "magic"
+  },
+  {
+   "key": "fluid_strikes",
+   "tree": "pvm",
+   "tier": 1,
+   "name": "Fluid Strikes",
+   "values": [
+    1
+   ],
+   "text": "Melee attack delay is halved, rounded up (5 ticks become 3).",
+   "excludes": [
+    "double_cast",
+    "quick_shot",
+    "vanguard"
+   ],
+   "icon": "melee"
+  },
+  {
+   "key": "quick_shot",
+   "tree": "pvm",
+   "tier": 1,
+   "name": "Quick Shot",
+   "values": [
+    1
+   ],
+   "text": "Ranged attack delay is halved, rounded up (5 ticks become 3).",
+   "excludes": [
+    "double_cast",
+    "fluid_strikes",
+    "trickster"
+   ],
+   "icon": "ranged"
+  },
+  {
+   "key": "boner_boost",
+   "tree": "pvm",
+   "tier": 1,
+   "name": "Boner Boost",
+   "values": [
+    100,
+    200,
+    300,
+    400,
+    500
+   ],
+   "text": "Burying bones gives +{v}% Prayer XP and restores +{prayer} extra prayer points. Not with a bonecrusher or at altars.",
+   "prayer": [
+    1,
+    1,
+    2,
+    2,
+    3
+   ],
+   "icon": "bones"
+  },
+  {
+   "key": "deft_strikes",
+   "tree": "pvm",
+   "tier": 1,
+   "name": "Deft Strikes",
+   "values": [
+    5,
+    11,
+    23,
+    35,
+    50
+   ],
+   "text": "Your gear's attack bonuses count +{v}% higher.",
+   "icon": "sword"
+  },
+  {
+   "key": "combat_xp",
+   "tree": "pvm",
+   "tier": 2,
+   "name": "Combat XP",
+   "values": [
+    5,
+    10,
+    15,
+    20,
+    25
+   ],
+   "text": "+{v}% XP in Attack, Strength, Defence, Ranged, Magic, Hitpoints and Prayer.",
+   "icon": "xp"
+  },
+  {
+   "key": "menacing_mage",
+   "tree": "pvm",
+   "tier": 2,
+   "name": "Menacing Mage",
+   "values": [
+    5,
+    7,
+    9,
+    12,
+    15
+   ],
+   "text": "{v}% chance on a magic attack to start a flurry: your next 2 magic attacks have no delay.",
+   "requires": "double_cast",
+   "icon": "magic"
+  },
+  {
+   "key": "elementalist",
+   "tree": "pvm",
+   "tier": 2,
+   "name": "Elementalist",
+   "values": [
+    5,
+    10,
+    15,
+    20,
+    25
+   ],
+   "text": "{v}% chance on a magic hit to Freeze (3 seconds), Burn (damage over time) or Sunder (-3% defence per stack, up to 10).",
+   "requires": "double_cast",
+   "icon": "magic"
+  },
+  {
+   "key": "feral_fighter",
+   "tree": "pvm",
+   "tier": 2,
+   "name": "Feral Fighter",
+   "values": [
+    5,
+    7,
+    9,
+    12,
+    15
+   ],
+   "text": "{v}% chance on a melee attack to start a flurry: your next 2 melee attacks have no delay.",
+   "requires": "fluid_strikes",
+   "icon": "melee"
+  },
+  {
+   "key": "giant_slayer",
+   "tree": "pvm",
+   "tier": 2,
+   "name": "Giant Slayer",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "text": "+{v}% melee damage per tile of the target's size (5 points vs a 5x5 = +25%).",
+   "requires": "fluid_strikes",
+   "icon": "melee"
+  },
+  {
+   "key": "ruthless_ranger",
+   "tree": "pvm",
+   "tier": 2,
+   "name": "Ruthless Ranger",
+   "values": [
+    5,
+    7,
+    9,
+    12,
+    15
+   ],
+   "text": "{v}% chance on a ranged attack to start a flurry: your next 2 ranged attacks have no delay.",
+   "requires": "quick_shot",
+   "icon": "ranged"
+  },
+  {
+   "key": "headshot",
+   "tree": "pvm",
+   "tier": 2,
+   "name": "Headshot",
+   "values": [
+    1,
+    2,
+    4,
+    6,
+    9
+   ],
+   "text": "{v}% chance for a ranged hit to deal double damage.",
+   "requires": "quick_shot",
+   "icon": "ranged"
+  },
+  {
+   "key": "resilience_1",
+   "tree": "pvm",
+   "tier": 2,
+   "name": "Resilience I",
+   "values": [
+    1,
+    2,
+    4,
+    6,
+    9
+   ],
+   "text": "Take {v}% less damage.",
+   "excludes": [
+    "aggression",
+    "reach_around",
+    "adrenaline_assault",
+    "energy_efficiency"
+   ],
+   "icon": "shield"
+  },
+  {
+   "key": "heart_rate",
+   "tree": "pvm",
+   "tier": 2,
+   "name": "Heart Rate",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "text": "Regenerate +{v} hitpoints per minute.",
+   "icon": "heart"
+  },
+  {
+   "key": "consistency",
+   "tree": "pvm",
+   "tier": 2,
+   "name": "Consistency",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "text": "+{v} damage on every hit, after everything else. You no longer hit zeroes.",
+   "icon": "sword"
+  },
+  {
+   "key": "fortification",
+   "tree": "pvm",
+   "tier": 2,
+   "name": "Fortification",
+   "values": [
+    5,
+    11,
+    23,
+    35,
+    50
+   ],
+   "text": "Your armour's defence bonuses count +{v}% higher.",
+   "icon": "shield"
+  },
+  {
+   "key": "antifire",
+   "tree": "pvm",
+   "tier": 2,
+   "name": "Antifire",
+   "values": [
+    15,
+    30,
+    55,
+    80,
+    100
+   ],
+   "text": "Take {v}% less dragonfire damage (immune at rank 5).",
+   "icon": "fire"
+  },
+  {
+   "key": "antipoison",
+   "tree": "pvm",
+   "tier": 2,
+   "name": "Antipoison",
+   "values": [
+    15,
+    30,
+    55,
+    80,
+    100
+   ],
+   "text": "Take {v}% less poison and venom damage (immune at rank 5).",
+   "icon": "poison"
+  },
+  {
+   "key": "renewal",
+   "tree": "pvm",
+   "tier": 2,
+   "name": "Renewal",
+   "values": [
+    24,
+    20,
+    16,
+    12,
+    8
+   ],
+   "text": "Regenerate 1 prayer point every {s} seconds.",
+   "icon": "prayer"
+  },
+  {
+   "key": "porcupine",
+   "tree": "pvm",
+   "tier": 3,
+   "name": "Porcupine",
+   "values": [
+    10,
+    25,
+    45,
+    70,
+    100
+   ],
+   "text": "{v}% chance to reflect 20% of the damage you take back at the attacker.",
+   "icon": "shield"
+  },
+  {
+   "key": "draining_strikes",
+   "tree": "pvm",
+   "tier": 3,
+   "name": "Draining Strikes",
+   "values": [
+    10,
+    25,
+    45,
+    70,
+    100
+   ],
+   "text": "{v}% chance to heal 10% of the damage you deal (3-tick cooldown).",
+   "icon": "heart"
+  },
+  {
+   "key": "exploding_attacks",
+   "tree": "pvm",
+   "tier": 3,
+   "name": "Exploding Attacks",
+   "values": [
+    10,
+    20,
+    30,
+    40,
+    50
+   ],
+   "text": "In multi-combat, {v}% chance for your hit to splash up to 50% of its damage onto up to 9 nearby monsters.",
+   "icon": "fire"
+  },
+  {
+   "key": "holey_vestments",
+   "tree": "pvm",
+   "tier": 3,
+   "name": "Holey Vestments",
+   "values": [
+    2,
+    4,
+    6,
+    9,
+    12
+   ],
+   "text": "+{v} prayer bonus.",
+   "icon": "prayer"
+  },
+  {
+   "key": "bottomless_quiver",
+   "tree": "pvm",
+   "tier": 3,
+   "name": "Bottomless Quiver",
+   "values": [
+    10,
+    25,
+    40,
+    55,
+    75
+   ],
+   "text": "{v}% chance to save your ranged ammo. Stacks with Ava's devices.",
+   "icon": "ranged"
+  },
+  {
+   "key": "runic_efficiency",
+   "tree": "pvm",
+   "tier": 3,
+   "name": "Runic Efficiency",
+   "values": [
+    10,
+    25,
+    40,
+    55,
+    75
+   ],
+   "text": "{v}% chance to save the runes of a spell (High Alchemy too).",
+   "icon": "magic"
+  },
+  {
+   "key": "pious_protection",
+   "tree": "pvm",
+   "tier": 4,
+   "name": "Pious Protection",
+   "values": [
+    10,
+    20,
+    30,
+    40,
+    50
+   ],
+   "text": "With the right protection prayer you take {v}% less damage; with the wrong one, {v}% more.",
+   "icon": "prayer"
+  },
+  {
+   "key": "aggression",
+   "tree": "pvm",
+   "tier": 4,
+   "name": "Aggression",
+   "values": [
+    4,
+    8,
+    12,
+    16,
+    20
+   ],
+   "text": "Deal {v}% more damage, but take {taken}% more.",
+   "taken": [
+    6,
+    12,
+    18,
+    24,
+    30
+   ],
+   "excludes": [
+    "resilience_1",
+    "resilience_2",
+    "reach_around"
+   ],
+   "icon": "sword"
+  },
+  {
+   "key": "precision",
+   "tree": "pvm",
+   "tier": 4,
+   "name": "Precision",
+   "values": [
+    10,
+    20,
+    30,
+    40,
+    50
+   ],
+   "text": "After 5 hits in a row that exploit a target's weakness, your next hit's max hit is +{v}%.",
+   "icon": "magic"
+  },
+  {
+   "key": "unholy",
+   "tree": "pvm",
+   "tier": 4,
+   "name": "Unholy",
+   "values": [
+    5,
+    8,
+    12,
+    16,
+    20
+   ],
+   "text": "Deal {v}% more damage while you have no prayer points left.",
+   "icon": "prayer"
+  },
+  {
+   "key": "firebender",
+   "tree": "pvm",
+   "tier": 4,
+   "name": "Firebender",
+   "values": [
+    5,
+    10,
+    15,
+    20,
+    25
+   ],
+   "text": "{v}% chance to burn your target for up to Firemaking level / 10 extra damage (3-tick cooldown).",
+   "icon": "fire"
+  },
+  {
+   "key": "victory_rush",
+   "tree": "pvm",
+   "tier": 4,
+   "name": "Victory Rush",
+   "values": [
+    10,
+    21,
+    33,
+    45,
+    60
+   ],
+   "text": "{v}% chance to heal 10% of the damage you dealt when an enemy dies.",
+   "icon": "heart"
+  },
+  {
+   "key": "adrenaline_assault",
+   "tree": "pvm",
+   "tier": 5,
+   "name": "Adrenaline Assault",
+   "values": [
+    4,
+    8,
+    12,
+    16,
+    20
+   ],
+   "text": "After a hit, a {v}% base chance (higher for cheap specials) that your next attack is your weapon's special, using no energy (3-tick cooldown).",
+   "excludes": [
+    "executioner",
+    "berserker",
+    "absolute_unit",
+    "energy_efficiency",
+    "resilience_1",
+    "resilience_2"
+   ],
+   "icon": "sword"
+  },
+  {
+   "key": "executioner",
+   "tree": "pvm",
+   "tier": 5,
+   "name": "Executioner",
+   "values": [
+    20
+   ],
+   "text": "Your hits instantly kill a monster below {v}% of its hitpoints.",
+   "excludes": [
+    "adrenaline_assault",
+    "berserker",
+    "absolute_unit",
+    "energy_efficiency"
+   ],
+   "icon": "sword"
+  },
+  {
+   "key": "berserker",
+   "tree": "pvm",
+   "tier": 5,
+   "name": "Berserker",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "text": "+{v}% damage for every 10% of your hitpoints missing.",
+   "excludes": [
+    "adrenaline_assault",
+    "executioner",
+    "absolute_unit",
+    "energy_efficiency"
+   ],
+   "icon": "sword"
+  },
+  {
+   "key": "absolute_unit",
+   "tree": "pvm",
+   "tier": 5,
+   "name": "Absolute Unit",
+   "values": [
+    10
+   ],
+   "text": "Take {v}% less damage, and Porcupine reflects twice as much.",
+   "requires": "porcupine",
+   "excludes": [
+    "adrenaline_assault",
+    "executioner",
+    "berserker",
+    "energy_efficiency",
+    "reach_around"
+   ],
+   "icon": "shield"
+  },
+  {
+   "key": "resilience_2",
+   "tree": "pvm",
+   "tier": 5,
+   "name": "Resilience II",
+   "values": [
+    3,
+    6,
+    9,
+    12,
+    16
+   ],
+   "text": "Take a further {v}% less damage (25% with Resilience I maxed).",
+   "requires": "resilience_1",
+   "excludes": [
+    "aggression",
+    "adrenaline_assault",
+    "energy_efficiency"
+   ],
+   "icon": "shield"
+  },
+  {
+   "key": "reach_around",
+   "tree": "pvm",
+   "tier": 6,
+   "name": "Reach Around",
+   "values": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "text": "Your melee attacks reach +{v} tile(s).",
+   "excludes": [
+    "resilience_1",
+    "absolute_unit",
+    "aggression"
+   ],
+   "icon": "melee"
+  },
+  {
+   "key": "energy_efficiency",
+   "tree": "pvm",
+   "tier": 6,
+   "name": "Energy Efficiency",
+   "values": [
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    35
+   ],
+   "text": "Specials cost 10% less, with a {v}% chance to cost half.",
+   "excludes": [
+    "adrenaline_assault",
+    "executioner",
+    "berserker",
+    "absolute_unit",
+    "resilience_1",
+    "resilience_2"
+   ],
+   "icon": "sword"
+  },
+  {
+   "key": "vanguard",
+   "tree": "pvm",
+   "tier": 7,
+   "name": "Key Stone: Vanguard",
+   "values": [
+    1
+   ],
+   "text": "Melee attack delay -1 tick (never below 3).",
+   "excludes": [
+    "fluid_strikes",
+    "trickster",
+    "battlemage"
+   ],
+   "icon": "melee"
+  },
+  {
+   "key": "trickster",
+   "tree": "pvm",
+   "tier": 7,
+   "name": "Key Stone: Trickster",
+   "values": [
+    1
+   ],
+   "text": "Ranged attack delay -1 tick (never below 3).",
+   "excludes": [
+    "quick_shot",
+    "vanguard",
+    "battlemage"
+   ],
+   "icon": "ranged"
+  },
+  {
+   "key": "battlemage",
+   "tree": "pvm",
+   "tier": 7,
+   "name": "Key Stone: Battlemage",
+   "values": [
+    1
+   ],
+   "text": "Magic attack delay -1 tick (never below 3).",
+   "excludes": [
+    "double_cast",
+    "vanguard",
+    "trickster"
+   ],
+   "icon": "magic"
+  },
+  {
+   "key": "resource_gatherer",
+   "tree": "skilling",
+   "tier": 1,
+   "name": "Resource Gatherer",
+   "values": [
+    10,
+    21,
+    33,
+    45,
+    60
+   ],
+   "text": "{v}% chance to get double resources when gathering.",
+   "icon": "ore"
+  },
+  {
+   "key": "resource_banker",
+   "tree": "skilling",
+   "tier": 1,
+   "name": "Resource Banker",
+   "values": [
+    10,
+    21,
+    33,
+    45,
+    60
+   ],
+   "text": "{v}% chance for gathered resources to go straight to your bank.",
+   "icon": "bank"
+  },
+  {
+   "key": "speedy_gatherer",
+   "tree": "skilling",
+   "tier": 1,
+   "name": "Speedy Gatherer",
+   "values": [
+    10,
+    21,
+    33,
+    45,
+    60
+   ],
+   "text": "{v}% chance to gather 1 tick faster.",
+   "icon": "ore"
+  },
+  {
+   "key": "infernal_gatherer",
+   "tree": "skilling",
+   "tier": 1,
+   "name": "Infernal Gatherer",
+   "values": [
+    5,
+    10,
+    15,
+    20,
+    25
+   ],
+   "text": "{v}% chance to process what you gather (ore to bars, logs burnt, fish cooked) with the processing XP.",
+   "icon": "fire"
+  },
+  {
+   "key": "speedy_crafter",
+   "tree": "skilling",
+   "tier": 1,
+   "name": "Speedy Crafter",
+   "values": [
+    33,
+    66,
+    100,
+    133,
+    166
+   ],
+   "text": "Crafting is faster: {v}% chance to save 1 tick (above 100%, a chance to save 2).",
+   "icon": "hammer"
+  },
+  {
+   "key": "skilling_xp",
+   "tree": "skilling",
+   "tier": 2,
+   "name": "Skilling XP",
+   "values": [
+    5,
+    10,
+    15,
+    20,
+    25
+   ],
+   "text": "+{v}% XP in every non-combat skill.",
+   "icon": "xp"
+  },
+  {
+   "key": "persistent_gatherer",
+   "tree": "skilling",
+   "tier": 2,
+   "name": "Persistent Gatherer",
+   "values": [
+    35,
+    42,
+    50,
+    60,
+    75
+   ],
+   "text": "Rocks, trees, fishing spots and stalls last longer (about {v} actions instead of 28).",
+   "icon": "ore"
+  },
+  {
+   "key": "expedited_production",
+   "tree": "skilling",
+   "tier": 2,
+   "name": "Expedited Production",
+   "values": [
+    5,
+    7,
+    10,
+    15,
+    22
+   ],
+   "text": "{v}% chance to make everything you queued at once.",
+   "icon": "hammer"
+  },
+  {
+   "key": "production_prodigy",
+   "tree": "skilling",
+   "tier": 2,
+   "name": "Production Prodigy",
+   "values": [
+    2,
+    4,
+    6,
+    8,
+    10
+   ],
+   "text": "Production level requirements are {v} lower.",
+   "icon": "hammer"
+  },
+  {
+   "key": "bracelet_boost",
+   "tree": "skilling",
+   "tier": 2,
+   "name": "Bracelet Boost",
+   "values": [
+    10,
+    14,
+    18,
+    24,
+    30
+   ],
+   "text": "Bracelets of slaughter and expeditious bracelets proc {v}% more often.",
+   "icon": "slayer"
+  },
+  {
+   "key": "grace_of_the_elves",
+   "tree": "skilling",
+   "tier": 3,
+   "name": "Grace of the Elves",
+   "values": [
+    300,
+    250,
+    200,
+    150,
+    100
+   ],
+   "text": "A 1 in {v} chance per resource that the Spirit of Seren blesses you with extra resources.",
+   "icon": "ore"
+  },
+  {
+   "key": "masterful_gatherer",
+   "tree": "skilling",
+   "tier": 3,
+   "name": "Masterful Gatherer",
+   "values": [
+    10,
+    21,
+    33,
+    45,
+    60
+   ],
+   "text": "Your chance to successfully gather is {v}% higher.",
+   "icon": "ore"
+  },
+  {
+   "key": "food_seasoning_1",
+   "tree": "skilling",
+   "tier": 3,
+   "name": "Food Seasoning (I)",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "text": "Food heals +{v} more.",
+   "icon": "food"
+  },
+  {
+   "key": "buff_bolsterer",
+   "tree": "skilling",
+   "tier": 3,
+   "name": "Buff Bolsterer",
+   "values": [
+    10,
+    21,
+    33,
+    45,
+    60
+   ],
+   "text": "{v}% chance that boosted stats don't drop when they would.",
+   "icon": "potion"
+  },
+  {
+   "key": "small_mouth",
+   "tree": "skilling",
+   "tier": 3,
+   "name": "Small Mouth",
+   "values": [
+    10,
+    21,
+    33,
+    45,
+    60
+   ],
+   "text": "{v}% chance not to use up food when you eat it.",
+   "icon": "food"
+  },
+  {
+   "key": "fast_eater",
+   "tree": "skilling",
+   "tier": 3,
+   "name": "Fast Eater",
+   "values": [
+    10,
+    21,
+    33,
+    45,
+    60
+   ],
+   "text": "{v}% chance to skip the eating delay.",
+   "icon": "food"
+  },
+  {
+   "key": "seed_saver",
+   "tree": "skilling",
+   "tier": 3,
+   "name": "Seed Saver",
+   "values": [
+    10,
+    21,
+    33,
+    45,
+    60
+   ],
+   "text": "{v}% chance not to use up the seed when planting.",
+   "icon": "seed"
+  },
+  {
+   "key": "meaty_mixer",
+   "tree": "skilling",
+   "tier": 3,
+   "name": "Meaty Mixer",
+   "values": [
+    10,
+    21,
+    33,
+    45,
+    60
+   ],
+   "text": "{v}% chance to mix a 4-dose potion instead of a 3-dose one.",
+   "icon": "potion"
+  },
+  {
+   "key": "leaf_blower",
+   "tree": "skilling",
+   "tier": 3,
+   "name": "Leaf Blower",
+   "values": [
+    2,
+    3,
+    5,
+    7,
+    10
+   ],
+   "text": "Clean {v} herbs per click.",
+   "icon": "seed"
+  },
+  {
+   "key": "superior_spawner",
+   "tree": "skilling",
+   "tier": 3,
+   "name": "Superior Spawner",
+   "values": [
+    10,
+    14,
+    18,
+    24,
+    30
+   ],
+   "text": "Superior slayer creatures appear {v}% more often.",
+   "icon": "slayer"
+  },
+  {
+   "key": "point_prowess",
+   "tree": "skilling",
+   "tier": 3,
+   "name": "Point Prowess",
+   "values": [
+    15,
+    30,
+    45,
+    60,
+    75
+   ],
+   "text": "+{v}% Slayer points from tasks.",
+   "icon": "slayer"
+  },
+  {
+   "key": "runic_empowerment",
+   "tree": "skilling",
+   "tier": 3,
+   "name": "Runic Empowerment",
+   "values": [
+    1,
+    2,
+    3
+   ],
+   "text": "+{v} extra rune(s) per essence.",
+   "icon": "rune"
+  },
+  {
+   "key": "food_seasoning_2",
+   "tree": "skilling",
+   "tier": 4,
+   "name": "Food Seasoning (II)",
+   "values": [
+    10,
+    17,
+    24,
+    32,
+    40
+   ],
+   "text": "Food heals {v}% more.",
+   "requires": "food_seasoning_1",
+   "icon": "food"
+  },
+  {
+   "key": "task_treasure",
+   "tree": "skilling",
+   "tier": 4,
+   "name": "Task Treasure",
+   "values": [
+    5,
+    7,
+    9,
+    12,
+    15
+   ],
+   "text": "+{v}% drop rates from your slayer task's monsters.",
+   "icon": "slayer"
+  },
+  {
+   "key": "wisdom_of_seren",
+   "tree": "skilling",
+   "tier": 5,
+   "name": "Wisdom of Seren",
+   "values": [
+    7,
+    14,
+    21,
+    28,
+    35
+   ],
+   "text": "Grace of the Elves gives {v}% of the resources' XP instead of the resources.",
+   "requires": "grace_of_the_elves",
+   "excludes": [
+    "bounty_of_seren"
+   ],
+   "icon": "xp"
+  },
+  {
+   "key": "bounty_of_seren",
+   "tree": "skilling",
+   "tier": 5,
+   "name": "Bounty of Seren",
+   "values": [
+    12,
+    18,
+    25,
+    32,
+    40
+   ],
+   "text": "Grace of the Elves gives {v}% extra resources.",
+   "requires": "grace_of_the_elves",
+   "excludes": [
+    "wisdom_of_seren"
+   ],
+   "icon": "ore"
+  },
+  {
+   "key": "masterful_alchemist",
+   "tree": "utility",
+   "tier": 1,
+   "name": "Masterful Alchemist",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "text": "Each alchemy cast also alchs {v} more of the same item.",
+   "icon": "coins"
+  },
+  {
+   "key": "armament_prodigy",
+   "tree": "utility",
+   "tier": 1,
+   "name": "Armament Prodigy",
+   "values": [
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20
+   ],
+   "text": "Weapons need {v} fewer levels.",
+   "icon": "sword"
+  },
+  {
+   "key": "natures_vault",
+   "tree": "utility",
+   "tier": 1,
+   "name": "Nature's Vault",
+   "values": [
+    20,
+    40,
+    60,
+    80,
+    100
+   ],
+   "text": "{v}% chance for herbs and seeds you loot to go to your bank.",
+   "icon": "bank"
+  },
+  {
+   "key": "slayer_masters_vault",
+   "tree": "utility",
+   "tier": 1,
+   "name": "Slayer Master's Vault",
+   "values": [
+    20,
+    40,
+    60,
+    80,
+    100
+   ],
+   "text": "{v}% chance for monster parts and slayer drops you loot to go to your bank.",
+   "icon": "bank"
+  },
+  {
+   "key": "armature_prodigy",
+   "tree": "utility",
+   "tier": 2,
+   "name": "Armature Prodigy",
+   "values": [
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20
+   ],
+   "text": "Armour needs {v} fewer levels.",
+   "icon": "shield"
+  },
+  {
+   "key": "bone_crusher_plus",
+   "tree": "utility",
+   "tier": 2,
+   "name": "Bone Crusher++",
+   "values": [
+    150,
+    200,
+    250,
+    300,
+    350
+   ],
+   "text": "A charged bonecrusher gives {v}% of the usual XP.",
+   "icon": "bones"
+  },
+  {
+   "key": "key_masters_vault",
+   "tree": "utility",
+   "tier": 2,
+   "name": "Key Master's Vault",
+   "values": [
+    20,
+    40,
+    60,
+    80,
+    100
+   ],
+   "text": "{v}% chance for keys and key halves you loot to go to your bank.",
+   "icon": "bank"
+  },
+  {
+   "key": "treasure_goblins_vault",
+   "tree": "utility",
+   "tier": 2,
+   "name": "Treasure Goblin's Vault",
+   "values": [
+    20,
+    40,
+    60,
+    80,
+    100
+   ],
+   "text": "{v}% chance for coins and other currencies you loot to go to your bank.",
+   "icon": "bank"
+  },
+  {
+   "key": "jewellers_prodigy",
+   "tree": "utility",
+   "tier": 3,
+   "name": "Jeweller's Prodigy",
+   "values": [
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20
+   ],
+   "text": "Rings and amulets need {v} fewer levels.",
+   "icon": "ring"
+  },
+  {
+   "key": "charged_preservation",
+   "tree": "utility",
+   "tier": 3,
+   "name": "Charged Preservation",
+   "values": [
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    35,
+    40,
+    45,
+    50
+   ],
+   "text": "{v}% chance that a charged item doesn't use a charge.",
+   "icon": "rune"
+  },
+  {
+   "key": "guardian_angel",
+   "tree": "utility",
+   "tier": 5,
+   "name": "Guardian Angel",
+   "values": [
+    10,
+    8,
+    6,
+    4,
+    2
+   ],
+   "text": "When you would die, come back with 50% hitpoints and prayer and a moment of immunity. Once every {v} minutes.",
+   "icon": "heart"
+  },
+  {
+   "key": "equilibrium",
+   "tree": "utility",
+   "tier": 5,
+   "name": "Equilibrium",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "text": "{v}% of the XP you gain also goes to your lowest-XP skill.",
+   "icon": "xp"
+  },
+  {
+   "key": "unequilibrium",
+   "tree": "utility",
+   "tier": 5,
+   "name": "Unequilibrium",
+   "values": [
+    2,
+    4,
+    6,
+    8,
+    10
+   ],
+   "text": "{v}% of the XP you gain also goes to your highest-XP skill.",
+   "icon": "xp"
+  },
+  {
+   "key": "is_this_thing_on",
+   "tree": "utility",
+   "tier": 6,
+   "name": "Is this thing on?",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "text": "+{v}% drop rates, but protection prayers have a {fail}% chance to fail.",
+   "fail": [
+    3,
+    6,
+    9,
+    12,
+    15
+   ],
+   "icon": "coins"
+  },
+  {
+   "key": "greedy_boi",
+   "tree": "utility",
+   "tier": 6,
+   "name": "Greedy boi",
+   "values": [
+    0.2,
+    0.4,
+    0.6,
+    0.8,
+    1.0
+   ],
+   "text": "{v}% chance to get double drops, but you can't wear a ring.",
+   "icon": "coins"
+  }
+ ]
 }

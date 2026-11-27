@@ -1,5 +1,5 @@
 /**
- * Talent trees (custom, not OSRS), modelled on the August private server's: PvM, Skilling and
+ * Talent trees (custom, not OSRS), copied from the August private server's: PvM, Skilling and
  * Utility trees bought with points from levels, opened with ::talents or the Hub Guide.
  * The trees and their numbers are in data/talents.json; each unit attaches its own hooks.
  */
@@ -14,5 +14,6 @@ module.exports = {
     require("./talents/Interface.Talents")(api);
     require("./talents/Combat.Talents")(api);
     require("./talents/Skilling.Talents")(api);
+    require("./talents/Utility.Talents")(api);
   },
 };

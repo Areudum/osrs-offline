@@ -28,9 +28,11 @@ export class EquipmentRequirements {
     ): UnmetRequirement | null {
         const skillManager = wearer.getSkillManager();
         const requirements = definition.getRequirements();
+        const reduction = EquipmentRequirements.reduction(wearer, definition);
         if (requirements != null) {
             for (const skill of Skill.values()) {
-                const requiredLevel = requirements[skill.getIndex()] ?? 0;
+                const listed = requirements[skill.getIndex()] ?? 0;
+                const requiredLevel = listed > 1 ? Math.max(1, listed - reduction) : listed;
                 if (requiredLevel > skillManager.getMaxLevel(skill)) {
                     return { label: Misc.formatText(skill.getName()), level: requiredLevel };
                 }
@@ -41,6 +43,18 @@ export class EquipmentRequirements {
             return { label: "combat", level: requiredCombatLevel };
         }
         return null;
+    }
+
+    /**
+     * Levels taken off every skill requirement for this wearer (custom content such as talents):
+     * "equipment:requirement-reduction" { player, definition, reduction } raises `reduction`.
+     */
+    private static reduction(wearer: RequirementLevels, definition: ItemDefinition): number {
+        const player = wearer as any;
+        if (typeof player?.isPlayer !== "function" || player.isPlayer() !== true) return 0;
+        const request = { player, definition, reduction: 0 };
+        require("../../../plugins/PluginManager").PluginManager.emitCustomEvent("equipment:requirement-reduction", request);
+        return Number.isFinite(request.reduction) ? Math.max(0, Math.floor(request.reduction)) : 0;
     }
 
     public static meets(

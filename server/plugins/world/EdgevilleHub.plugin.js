@@ -14,6 +14,7 @@ const HUB = require("./data/edgeville-hub.json");
 const MAX_OPTIONS = 5; // the chatbox option menu (script 58) shows at most five
 const XP_RATE_ATTRIBUTE = "hub:xp-rate";
 const STARTER_ATTRIBUTE = "hub:starter-box-given";
+const XP_RATE_V2_ATTRIBUTE = "hub:xp-rate-20x-default";
 const QUEST_FILTER_ATTRIBUTE = "hub:quest-list-filter-set";
 // The Settings plugin's saved values and its one-time rev 242 quest-list migration flag.
 const SETTINGS_VALUES_ATTRIBUTE = "settings:values";
@@ -201,6 +202,15 @@ function onLogin({ player }) {
   giveStarterBox(player);
   completeOtherQuests(player);
   hideCompletedQuestsOnce(player);
+  moveOldDefaultRateTo20(player);
+}
+
+/** 20x replaced 15x as the default: a player still on the old default moves up once. */
+function moveOldDefaultRateTo20(player) {
+  if (player.getAttribute(XP_RATE_V2_ATTRIBUTE) === true) return;
+  player.setAttribute(XP_RATE_V2_ATTRIBUTE, true);
+  const stored = Number(player.getAttribute(XP_RATE_ATTRIBUTE));
+  if (!Number.isFinite(stored) || stored === 15) player.setAttribute(XP_RATE_ATTRIBUTE, HUB.xpRates.default);
 }
 
 // ---------------------------------------------------------------- starter box
@@ -406,6 +416,7 @@ module.exports = {
     initialize(pluginApi);
     pluginApi.persistAttribute(XP_RATE_ATTRIBUTE, HUB.xpRates.default);
     pluginApi.persistAttribute(STARTER_ATTRIBUTE, false);
+    pluginApi.persistAttribute(XP_RATE_V2_ATTRIBUTE, false);
     pluginApi.persistAttribute(QUEST_FILTER_ATTRIBUTE, false);
     pluginApi.registerDefinitionSource("shops", { name: "edgeville-hub", load: hubShops });
     pluginApi.onServerStartup(setupHub);

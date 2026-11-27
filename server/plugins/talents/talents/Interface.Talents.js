@@ -10,44 +10,57 @@ const TREES = T.DATA.trees;
 const TAB_ATTRIBUTE = "talents:tab";
 const OP = { SELECT: 1, ADD: 2 };
 const TAB_UIDS = TREES.map((_, index) => uid(COMPONENT.TAB_START + index));
-const ROW_UIDS = Array.from({ length: Layout.ROW_SLOTS }, (_, slot) => uid(COMPONENT.ROW_LABEL_START + slot));
+const ROW_UIDS = [COMPONENT.CARD_HIT_START, COMPONENT.CARD_NAME_START, COMPONENT.CARD_BORDER_START]
+  .flatMap((start) => Array.from({ length: Layout.SLOTS }, (_, slot) => uid(start + slot)));
 const INTERFACE_DEFINITION = Layout.buildInterface(TREES.map((tree) => tree.label));
 
 const selected = new WeakMap(); // player -> talent key
 const isOpen = (player) => player.getInterfaceId?.() === GROUP_ID;
 
-function tierLabel(tier) {
-  const data = T.TIERS.get(tier);
+/** Card icons: an item that pictures each kind of talent. */
+const ICONS = {
+  magic: 1387, melee: 1333, ranged: 861, sword: 1305, shield: 1201, heart: 6685, xp: 2528, bones: 526,
+  fire: 590, poison: 2446, prayer: 2434, ore: 1275, bank: 11941, hammer: 2347, food: 385, potion: 2436,
+  seed: 5295, slayer: 11864, rune: 7936, coins: 995, ring: 1641, pet: 3695,
+};
+
+function tierLabel(tree, tier) {
+  const data = T.TIERS.get(`${tree}:${tier}`);
   const name = data.label ?? `Tier ${tier}`;
-  return data.needs > 0 ? `${name} - opens at ${data.needs} points, ${data.cost} per rank` : `${name} - ${data.cost} point per rank`;
+  const cost = `${data.cost} point${data.cost === 1 ? "" : "s"} per rank`;
+  return data.needs > 0 ? `${name}  -  needs ${data.needs} points spent  -  ${cost}` : `${name}  -  ${cost}`;
 }
 
 function panelOf(player, talent) {
   const taken = T.rank(player, talent.key);
-  const reason = T.blocker(player, talent);
-  const now = taken > 0 ? `Now: ${T.describe(talent, taken)}` : "";
-  const next = taken < talent.max ? `${taken > 0 ? "<br><br>" : ""}Next rank: ${T.describe(talent, taken + 1)}` : "";
-  const treeLabel = TREES.find((tree) => tree.key === talent.tree)?.label;
+  const reason = taken < talent.max ? T.blocker(player, talent) : null;
+  const shown = T.describe(talent, taken >= talent.max ? taken : taken + 1);
+  const lead = taken >= talent.max ? "" : taken > 0 ? "<col=b8ab94>Next rank:</col> " : "";
   return {
     title: talent.name,
-    subtitle: `${treeLabel}, ${(T.TIERS.get(talent.tier).label ?? `tier ${talent.tier}`).toLowerCase()}, ${T.costOf(talent)} pt/rank`,
-    info: `Rank ${taken}/${talent.max}`,
-    info2: reason && taken < talent.max ? reason : "",
-    description: `${now}${next}`,
+    info: `Rank ${taken}/${talent.max}  -  ${T.costOf(talent)} pt${T.costOf(talent) === 1 ? "" : "s"}/rank`,
+    description: `${lead}${shown}${reason ? `<br><col=ff7f7f>${reason}</col>` : ""}`,
     favourite: taken >= talent.max ? "Maxed" : reason ? "Locked" : `Add point (${T.costOf(talent)})`,
+    rank: `${taken}/${talent.max}`,
+    hit: "",
   };
 }
 
+/** August's card colours: green when maxed, brown while a point can still go in, red when locked. */
+function colorsOf(player, talent) {
+  const taken = T.rank(player, talent.key);
+  if (taken >= talent.max) return Layout.COLOR.maxed;
+  const reason = T.blocker(player, talent);
+  // Only short of points: still open, as August shows a tier you have unlocked.
+  const open = reason === null || reason.startsWith("Needs ") && reason.includes("point(s); you have");
+  return open ? Layout.COLOR.open : Layout.COLOR.locked;
+}
+
 function rows(player) {
-  return T.TALENTS.map((talent) => {
-    const taken = T.rank(player, talent.key);
-    const locked = taken < talent.max && T.blocker(player, talent) !== null;
-    return {
-      // Row names are drawn as plain text (tags would show), so a locked talent is marked in words.
-      id: talent.id, name: locked && taken === 0 ? `${talent.name} (locked)` : talent.name, icon: -1,
-      detail: ` ${taken}/${talent.max}`, terms: `${talent.text} ${talent.tree}`, panel: panelOf(player, talent),
-    };
-  });
+  return T.TALENTS.map((talent) => ({
+    id: talent.id, name: talent.name, icon: ICONS[talent.icon] ?? ICONS.sword,
+    terms: `${talent.text} ${talent.tree}`, panel: panelOf(player, talent), colors: colorsOf(player, talent),
+  }));
 }
 
 function treeLayout(tree) {
@@ -56,15 +69,17 @@ function treeLayout(tree) {
   for (const talent of T.TALENTS.filter((entry) => entry.tree === tree.key)) {
     if (talent.tier !== tier) {
       tier = talent.tier;
-      layout.push({ header: tierLabel(tier) });
+      layout.push({ header: tierLabel(tree.key, tier) });
     }
     layout.push(talent.id);
   }
   return layout;
 }
 
-function pointsLine(player) {
-  return TREES.map((tree) => `${tree.label} ${T.available(player, tree.key)}`).join("  ");
+/** The title bar, as August's: the tree, the points spent in it, and what is left to spend. */
+function titleLine(player, treeKey) {
+  const tree = TREES.find((entry) => entry.key === treeKey) ?? TREES[0];
+  return `${tree.label} Talent Tree  -  Points spent: ${T.spent(player, tree.key)}  -  Free: ${T.available(player, tree.key)}`;
 }
 
 function selectedTab(player) {
@@ -78,7 +93,7 @@ function send(player, activeTab = undefined) {
   const layout = { tabs: TREES.map(treeLayout) };
   if (activeTab !== undefined) layout.active = TREES.findIndex((tree) => tree.key === activeTab);
   sender.sendString(JSON.stringify(layout), uid(COMPONENT.LAYOUT));
-  sender.sendString(`<col=b8ab94>Free points:</col> ${pointsLine(player)}`, uid(COMPONENT.POINTS));
+  sender.sendString(titleLine(player, activeTab ?? selectedTab(player)), uid(COMPONENT.POINTS));
 }
 
 /** Fills the panel for a talent straight away (after a purchase, before the player clicks again). */
@@ -86,23 +101,19 @@ function showPanel(player, talent) {
   const panel = panelOf(player, talent);
   player.getPacketSender()
     .sendString(panel.title, uid(COMPONENT.PANEL_TITLE))
-    .sendString(panel.subtitle, uid(COMPONENT.PANEL_SUBTITLE))
     .sendString(panel.info, uid(COMPONENT.PANEL_RANK))
-    .sendString(panel.info2, uid(COMPONENT.PANEL_NEXT))
     .sendString(panel.description, uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString(panel.favourite, uid(COMPONENT.ADD_LABEL));
 }
 
 function showIntro(player) {
-  const sender = player.getPacketSender();
-  sender.sendInterfaceDisplayState(uid(COMPONENT.ADD_BUTTON), true);
-  sender.sendInterfaceDisplayState(uid(COMPONENT.ADD_LABEL), true);
-  sender.sendString("Talents", uid(COMPONENT.PANEL_TITLE))
-    .sendString("Pick a talent to see it", uid(COMPONENT.PANEL_SUBTITLE))
+  const per = T.LEVELS_PER_POINT;
+  player.getPacketSender()
+    .sendString("Talents", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString("", uid(COMPONENT.PANEL_NEXT))
-    .sendString("PvM points come from combat levels, Skilling points from other skill levels, Utility points from every 20 total levels.<br><br>Spend points in a tree to open its next tier. Reset tree gives that tree's points back for free.",
-      uid(COMPONENT.PANEL_DESCRIPTION));
+    .sendString(`Click a card to see it. Points: PvM 1 per combat level, Skilling 1 per ${per.skilling} other levels, Utility 1 per ${per.utility} levels. Reset tree refunds a tree for free.`,
+      uid(COMPONENT.PANEL_DESCRIPTION))
+    .sendString("Add point", uid(COMPONENT.ADD_LABEL));
 }
 
 function open(player) {
@@ -111,6 +122,7 @@ function open(player) {
     postScripts: [{ scriptId: 227, args: [uid(COMPONENT.FRAME), "Talents"] }],
   });
   selected.delete(player);
+  if (T.tidy(player)) player.sendMessage("The talent trees changed: points from removed talents are free to spend again.");
   const tab = selectedTab(player);
   send(player, tab);
   showIntro(player);
@@ -138,7 +150,10 @@ function clickRow({ player, slot, opId }) {
 
 function clickTab({ player, buttonId }) {
   if (!isOpen(player)) return false;
-  player.setAttribute(TAB_ATTRIBUTE, TREES[TAB_UIDS.indexOf(buttonId)]?.key);
+  const tree = TREES[TAB_UIDS.indexOf(buttonId)]?.key;
+  if (!tree) return true;
+  player.setAttribute(TAB_ATTRIBUTE, tree);
+  player.getPacketSender().sendString(titleLine(player, tree), uid(COMPONENT.POINTS));
   return true;
 }
 
@@ -171,8 +186,8 @@ module.exports = function attachInterface(api) {
   api.onCustomEvent("talents:open", openCommand);
   api.onInterfaceActionButton(TAB_UIDS, clickTab);
   api.onInterfaceActionButton(ROW_UIDS, clickRow);
-  api.onInterfaceActionButton([uid(COMPONENT.ADD_BUTTON), uid(COMPONENT.ADD_LABEL)], clickAdd);
-  api.onInterfaceActionButton([uid(COMPONENT.RESET_BUTTON), uid(COMPONENT.RESET_LABEL)], clickReset);
+  api.onInterfaceActionButton([uid(COMPONENT.ADD_BUTTON)], clickAdd);
+  api.onInterfaceActionButton([uid(COMPONENT.RESET_BUTTON)], clickReset);
 };
 
 Object.assign(module.exports, { rows, treeLayout, panelOf, TAB_UIDS, ROW_UIDS, OP });

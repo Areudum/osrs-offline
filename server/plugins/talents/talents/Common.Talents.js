@@ -5,11 +5,19 @@
 const DATA = require("../data/talents.json");
 
 const RANKS_ATTRIBUTE = "talents:ranks";
-const UTILITY_LEVELS_PER_POINT = 20;
+/**
+ * August gives a point every 40 levels, but its players prestige: each skill resets up to ten times,
+ * and each prestige pays well over its levels again. With no prestige here, a maxed account would
+ * earn about 17 PvM points and never open tier 3, so levels pay at the rate that fills each tree
+ * by the time the account is maxed: PvM 1 per combat level, Skilling 1 per 3 other levels, Utility
+ * 1 per 5 levels in any skill.
+ */
+const LEVELS_PER_POINT = { pvm: 1, skilling: 3, utility: 5 };
 const TALENTS = DATA.talents.map((talent, index) => ({ ...talent, id: index + 1, max: talent.values.length }));
 const BY_KEY = new Map(TALENTS.map((talent) => [talent.key, talent]));
 const BY_ID = new Map(TALENTS.map((talent) => [talent.id, talent]));
-const TIERS = new Map(DATA.tiers.map((tier) => [tier.tier, tier]));
+const TIERS = new Map(Object.entries(DATA.tiers).flatMap(([tree, tiers]) => tiers.map((tier) => [`${tree}:${tier.tier}`, tier])));
+const tierOf = (talent) => TIERS.get(`${talent.tree}:${talent.tier}`);
 
 let core;
 
@@ -43,23 +51,23 @@ function chance(percent) {
   return percent > 0 && Math.random() * 100 < percent;
 }
 
-/** Points earned in a tree, from levels gained. */
+/** Points earned in a tree, from levels gained (LEVELS_PER_POINT). */
 function earned(player, tree) {
   const skills = player.getSkillManager();
   const combat = new Set(COMBAT_SKILLS.map((name) => core.Skill[name]));
-  if (tree === "utility") return Math.floor(skills.getTotalLevel() / UTILITY_LEVELS_PER_POINT);
-  let points = 0;
+  let levels = 0;
   for (const skill of core.Skill.values()) {
     const isCombat = combat.has(skill);
-    if ((tree === "pvm") !== isCombat) continue;
+    if (tree === "pvm" && !isCombat) continue;
+    if (tree === "skilling" && isCombat) continue;
     const start = skill === core.Skill.HITPOINTS ? 10 : 1;
-    points += Math.max(0, skills.getMaxLevel(skill) - start);
+    levels += Math.max(0, skills.getMaxLevel(skill) - start);
   }
-  return points;
+  return Math.floor(levels / LEVELS_PER_POINT[tree]);
 }
 
 function costOf(talent) {
-  return TIERS.get(talent.tier).cost;
+  return tierOf(talent).cost;
 }
 
 function spent(player, tree) {
@@ -79,7 +87,7 @@ function available(player, tree) {
 function blocker(player, talent) {
   const taken = rank(player, talent.key);
   if (taken >= talent.max) return "Already at its max rank.";
-  const tier = TIERS.get(talent.tier);
+  const tier = tierOf(talent);
   const inTree = spent(player, talent.tree);
   if (inTree < tier.needs) return `Spend ${tier.needs - inTree} more point(s) in this tree to open tier ${talent.tier}.`;
   const clash = (talent.excludes ?? []).find((key) => rank(player, key) > 0);
@@ -94,12 +102,40 @@ function buy(player, talent) {
   const reason = blocker(player, talent);
   if (reason) return reason;
   player.setAttribute(RANKS_ATTRIBUTE, { ...ranks(player), [talent.key]: rank(player, talent.key) + 1 });
+  changed(player);
   return null;
 }
 
 function resetTree(player, tree) {
   const kept = Object.fromEntries(Object.entries(ranks(player)).filter(([key]) => BY_KEY.get(key)?.tree !== tree));
   player.setAttribute(RANKS_ATTRIBUTE, kept);
+  changed(player);
+}
+
+/** Talents that change equipment bonuses take effect at once. */
+function changed(player) {
+  try {
+    core.BonusManager?.update?.(player);
+    player.getEquipment?.()?.refreshItems?.();
+  } catch (error) {
+    // Bonuses also refresh on the next equipment change.
+  }
+}
+
+/** Saved ranks of talents that no longer exist (or rank past their max) are dropped, refunding their points. */
+function tidy(player) {
+  const saved = ranks(player);
+  const kept = {};
+  let dropped = false;
+  for (const [key, taken] of Object.entries(saved)) {
+    const talent = BY_KEY.get(key);
+    const n = Number(taken) || 0;
+    if (!talent || n <= 0) { dropped = dropped || n > 0; continue; }
+    kept[key] = Math.min(n, talent.max);
+    if (kept[key] !== n) dropped = true;
+  }
+  if (dropped) player.setAttribute(RANKS_ATTRIBUTE, kept);
+  return dropped;
 }
 
 /** The talent's description with this rank's (or the first rank's) numbers filled in. */
@@ -108,13 +144,13 @@ function describe(talent, atRank) {
   const v = talent.values[index];
   return talent.text
     .replace(/\{v\}/g, String(v))
-    .replace(/\{t\}/g, String(talent.taken?.[index] ?? ""))
-    .replace(/\{s\}/g, String(Math.round(v * 0.6 * 10) / 10));
+    .replace(/\{s\}/g, String(Math.round(v * 0.6 * 10) / 10))
+    .replace(/\{(\w+)\}/g, (whole, field) => (Array.isArray(talent[field]) ? String(talent[field][index]) : whole));
 }
 
 module.exports = {
-  DATA, TALENTS, TIERS, RANKS_ATTRIBUTE, init, ranks, rank, value, chance, earned, spent, available, blocker,
-  buy, resetTree, describe, costOf,
+  DATA, TALENTS, TIERS, RANKS_ATTRIBUTE, LEVELS_PER_POINT, init, ranks, rank, value, chance, earned, spent, available, blocker,
+  buy, resetTree, describe, costOf, tierOf, tidy,
   byKey: (key) => BY_KEY.get(key),
   byId: (id) => BY_ID.get(id),
   get core() { return core; },

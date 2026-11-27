@@ -233,6 +233,10 @@ function resolveChromaticDragonfireDamage(attacker, player, options = {}) {
     damage = Math.max(0, damage - ANTIFIRE_REDUCTION);
     messages.push(spam(ANTIFIRE_MESSAGE));
   }
+  // Custom content (talents) may cut the rolled damage: "combat:dragonfire-damage" { attacker, player, damage }.
+  const cut = { attacker, player, damage };
+  emit("combat:dragonfire-damage", cut);
+  if (Number.isFinite(cut.damage)) damage = Math.max(0, Math.min(damage, Math.floor(cut.damage)));
   return { damage, accurate, messages: emitDragonfireBreath(attacker, player, messages) };
 }
 
