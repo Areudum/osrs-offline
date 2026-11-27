@@ -1,0 +1,18 @@
+/**
+ * Talent trees (custom, not OSRS), modelled on the August private server's: PvM, Skilling and
+ * Utility trees bought with points from levels, opened with ::talents or the Hub Guide.
+ * The trees and their numbers are in data/talents.json; each unit attaches its own hooks.
+ */
+const Common = require("./talents/Common.Talents");
+
+module.exports = {
+  name: "Talents",
+  description: "PvM, Skilling and Utility talent trees bought with points from levels (::talents).",
+  register(api) {
+    Common.init(api);
+    api.persistAttribute(Common.RANKS_ATTRIBUTE, {});
+    require("./talents/Interface.Talents")(api);
+    require("./talents/Combat.Talents")(api);
+    require("./talents/Skilling.Talents")(api);
+  },
+};

@@ -307,6 +307,7 @@ function shopsMenu(player) {
 function guideMenu(player) {
   api.sendMultiChatboxPrompt(player, "Hub Guide",
     "Teleports", () => teleportMenu(player),
+    "Talents", () => api.emitCustomEvent("talents:open", { player }),
     `Change my XP rate (${xpRate(player)}x)`, () => xpRateMenu(player),
     "Shops", () => shopsMenu(player),
     "Nothing, thanks.", () => {});
