@@ -1,33 +1,165 @@
 {
-  "$comment": "Edgeville home hub. NPC tiles are a first layout in the open square north of Edgeville bank; nudge x/y here if an NPC stands somewhere odd. 'role' native = the NPC's own OSRS behaviour (bank, GE, slayer, shop); guide/supplies/provisions = handled by EdgevilleHub.plugin.js.",
-  "spawn": { "x": 3094, "y": 3507, "z": 0 },
+  "$comment": "Edgeville home hub. 'x'/'y' are preferred tiles: at startup the plugin moves each NPC (and the spawn) to the nearest tile you can walk to from 'anchor' (the Amulet of glory Edgeville tile), so nothing ends up inside a closed house. role native = the NPC's own OSRS behaviour; other roles are handled by EdgevilleHub.plugin.js.",
+  "spawn": {
+    "x": 3092,
+    "y": 3503,
+    "z": 0
+  },
   "npcs": [
-    { "name": "Grand Exchange Clerk", "id": 2148, "x": 3092, "y": 3501, "role": "native" },
-    { "name": "Grand Exchange Clerk", "id": 2149, "x": 3094, "y": 3501, "role": "native" },
-    { "name": "Banker", "id": 1618, "x": 3096, "y": 3501, "role": "native" },
-
-    { "name": "Hub Guide (teleports, restore)", "id": 5314, "x": 3094, "y": 3505, "role": "guide" },
-
-    { "name": "Turael", "id": 13651, "x": 3089, "y": 3504, "role": "native" },
-    { "name": "Vannaka", "id": 403, "x": 3089, "y": 3506, "role": "native" },
-    { "name": "Nieve", "id": 1455, "x": 3089, "y": 3508, "role": "native" },
-    { "name": "Duradel", "id": 13654, "x": 3089, "y": 3510, "role": "native" },
-
-    { "name": "Aubury (runes)", "id": 2886, "x": 3101, "y": 3502, "role": "native" },
-    { "name": "Lowe (archery)", "id": 2883, "x": 3101, "y": 3504, "role": "native" },
-    { "name": "Zaff (staffs)", "id": 2880, "x": 3101, "y": 3506, "role": "native" },
-    { "name": "Horvik (armour)", "id": 2882, "x": 3101, "y": 3508, "role": "native" },
-
-    { "name": "Hub Supplies (skilling tools)", "id": 2813, "x": 3092, "y": 3513, "role": "supplies" },
-    { "name": "Hub Provisions (food, potions, tabs)", "id": 2890, "x": 3094, "y": 3513, "role": "provisions" },
-    { "name": "Bob Barter (decanting)", "id": 5449, "x": 3096, "y": 3513, "role": "native" },
-    { "name": "Ellis (tanner)", "id": 3231, "x": 3098, "y": 3513, "role": "native" },
-    { "name": "Sawmill operator (planks)", "id": 3101, "x": 3100, "y": 3513, "role": "native" },
-
-    { "name": "Make-over mage", "id": 1307, "x": 3103, "y": 3511, "role": "native" },
-    { "name": "Tool Leprechaun", "id": 0, "x": 3103, "y": 3502, "role": "native" },
-    { "name": "Zahur (herb cleaning)", "id": 4753, "x": 3087, "y": 3512, "role": "native" },
-    { "name": "Probita (pets)", "id": 5906, "x": 3087, "y": 3502, "role": "native" }
+    {
+      "name": "Grand Exchange Clerk",
+      "id": 2148,
+      "x": 3092,
+      "y": 3501,
+      "role": "native"
+    },
+    {
+      "name": "Grand Exchange Clerk",
+      "id": 2149,
+      "x": 3094,
+      "y": 3501,
+      "role": "native"
+    },
+    {
+      "name": "Banker",
+      "id": 1618,
+      "x": 3096,
+      "y": 3501,
+      "role": "native"
+    },
+    {
+      "name": "Hub Guide (teleports, restore)",
+      "id": 5314,
+      "x": 3094,
+      "y": 3505,
+      "role": "guide"
+    },
+    {
+      "name": "Turael",
+      "id": 13651,
+      "x": 3089,
+      "y": 3504,
+      "role": "native"
+    },
+    {
+      "name": "Vannaka",
+      "id": 403,
+      "x": 3089,
+      "y": 3506,
+      "role": "native"
+    },
+    {
+      "name": "Nieve",
+      "id": 1455,
+      "x": 3089,
+      "y": 3508,
+      "role": "native"
+    },
+    {
+      "name": "Duradel",
+      "id": 13654,
+      "x": 3089,
+      "y": 3510,
+      "role": "native"
+    },
+    {
+      "name": "Aubury (runes)",
+      "id": 2886,
+      "x": 3101,
+      "y": 3502,
+      "role": "native"
+    },
+    {
+      "name": "Lowe (archery)",
+      "id": 2883,
+      "x": 3101,
+      "y": 3504,
+      "role": "native"
+    },
+    {
+      "name": "Zaff (staffs)",
+      "id": 2880,
+      "x": 3101,
+      "y": 3506,
+      "role": "native"
+    },
+    {
+      "name": "Horvik (armour)",
+      "id": 2882,
+      "x": 3101,
+      "y": 3508,
+      "role": "native"
+    },
+    {
+      "name": "Hub Supplies (skilling tools)",
+      "id": 2813,
+      "x": 3092,
+      "y": 3513,
+      "role": "supplies"
+    },
+    {
+      "name": "Hub Provisions (food, potions, tabs)",
+      "id": 2890,
+      "x": 3094,
+      "y": 3513,
+      "role": "provisions"
+    },
+    {
+      "name": "Bob Barter (decanting)",
+      "id": 5449,
+      "x": 3096,
+      "y": 3513,
+      "role": "native"
+    },
+    {
+      "name": "Ellis (tanner)",
+      "id": 3231,
+      "x": 3098,
+      "y": 3513,
+      "role": "native"
+    },
+    {
+      "name": "Sawmill operator (planks)",
+      "id": 3101,
+      "x": 3100,
+      "y": 3513,
+      "role": "native"
+    },
+    {
+      "name": "Make-over mage",
+      "id": 1307,
+      "x": 3103,
+      "y": 3511,
+      "role": "native"
+    },
+    {
+      "name": "Tool Leprechaun",
+      "id": 0,
+      "x": 3103,
+      "y": 3502,
+      "role": "native"
+    },
+    {
+      "name": "Zahur (herb cleaning)",
+      "id": 4753,
+      "x": 3087,
+      "y": 3512,
+      "role": "native"
+    },
+    {
+      "name": "Probita (pets)",
+      "id": 5906,
+      "x": 3087,
+      "y": 3502,
+      "role": "native"
+    },
+    {
+      "name": "Quest Broker (buy key quests)",
+      "id": 2109,
+      "x": 3096,
+      "y": 3505,
+      "role": "quests"
+    }
   ],
   "shops": [
     {
@@ -36,14 +168,58 @@
       "name": "Hub Supplies",
       "stockAmount": 5000,
       "items": [
-        "Tinderbox", "Knife", "Chisel", "Hammer", "Saw", "Needle", "Thread", "Pestle and mortar",
-        "Small fishing net", "Fishing rod", "Fly fishing rod", "Harpoon", "Lobster pot", "Big fishing net", "Fishing bait", "Feather",
-        "Bronze axe", "Iron axe", "Steel axe", "Mithril axe", "Adamant axe",
-        "Bronze pickaxe", "Iron pickaxe", "Steel pickaxe", "Mithril pickaxe", "Adamant pickaxe",
-        "Rake", "Seed dibber", "Spade", "Secateurs", "Gardening trowel", "Watering can(8)",
-        "Bird snare", "Box trap", "Noose wand", "Butterfly net", "Rope",
-        "Bucket", "Pot", "Jug", "Bowl", "Pie dish", "Cake tin", "Vial", "Vial of water",
-        "Glassblowing pipe", "Ring mould", "Necklace mould", "Amulet mould", "Bracelet mould", "Tiara mould", "Ammo mould"
+        "Tinderbox",
+        "Knife",
+        "Chisel",
+        "Hammer",
+        "Saw",
+        "Needle",
+        "Thread",
+        "Pestle and mortar",
+        "Small fishing net",
+        "Fishing rod",
+        "Fly fishing rod",
+        "Harpoon",
+        "Lobster pot",
+        "Big fishing net",
+        "Fishing bait",
+        "Feather",
+        "Bronze axe",
+        "Iron axe",
+        "Steel axe",
+        "Mithril axe",
+        "Adamant axe",
+        "Bronze pickaxe",
+        "Iron pickaxe",
+        "Steel pickaxe",
+        "Mithril pickaxe",
+        "Adamant pickaxe",
+        "Rake",
+        "Seed dibber",
+        "Spade",
+        "Secateurs",
+        "Gardening trowel",
+        "Watering can(8)",
+        "Bird snare",
+        "Box trap",
+        "Noose wand",
+        "Butterfly net",
+        "Rope",
+        "Bucket",
+        "Pot",
+        "Jug",
+        "Bowl",
+        "Pie dish",
+        "Cake tin",
+        "Vial",
+        "Vial of water",
+        "Glassblowing pipe",
+        "Ring mould",
+        "Necklace mould",
+        "Amulet mould",
+        "Bracelet mould",
+        "Tiara mould",
+        "Ammo mould"
       ]
     },
     {
@@ -52,75 +228,719 @@
       "name": "Hub Provisions",
       "stockAmount": 5000,
       "items": [
-        "Shrimps", "Trout", "Salmon", "Tuna", "Lobster", "Swordfish", "Monkfish",
-        "Attack potion(4)", "Strength potion(4)", "Defence potion(4)", "Energy potion(4)", "Antipoison(4)",
-        "Prayer potion(4)", "Super attack(4)", "Super strength(4)", "Super defence(4)",
-        "Varrock teleport", "Lumbridge teleport", "Falador teleport", "Camelot teleport", "Ardougne teleport"
+        "Shrimps",
+        "Trout",
+        "Salmon",
+        "Tuna",
+        "Lobster",
+        "Swordfish",
+        "Monkfish",
+        "Attack potion(4)",
+        "Strength potion(4)",
+        "Defence potion(4)",
+        "Energy potion(4)",
+        "Antipoison(4)",
+        "Prayer potion(4)",
+        "Super attack(4)",
+        "Super strength(4)",
+        "Super defence(4)",
+        "Varrock teleport",
+        "Lumbridge teleport",
+        "Falador teleport",
+        "Camelot teleport",
+        "Ardougne teleport"
       ]
     }
   ],
   "teleports": {
     "Cities": [
-      ["Varrock", 3213, 3424, 0],
-      ["Grand Exchange", 3163, 3478, 0],
-      ["Lumbridge", 3221, 3218, 0],
-      ["Falador", 2965, 3378, 0],
-      ["Draynor Village", 3105, 3251, 0],
-      ["Al Kharid", 3293, 3163, 0],
-      ["Camelot", 2757, 3478, 0],
-      ["Catherby", 2809, 3436, 0],
-      ["Ardougne", 2661, 3302, 0],
-      ["Burthorpe", 2898, 3552, 0],
-      ["Rellekka", 2670, 3632, 0],
-      ["Canifis", 3494, 3485, 0],
-      ["Karamja", 2918, 3176, 0],
-      ["Kourend Castle", 1641, 3673, 0],
-      ["Civitas illa Fortis", 1681, 3133, 0],
-      ["Prifddinas", 3263, 6066, 0]
+      [
+        "Varrock",
+        3213,
+        3424,
+        0
+      ],
+      [
+        "Grand Exchange",
+        3163,
+        3478,
+        0
+      ],
+      [
+        "Lumbridge",
+        3221,
+        3218,
+        0
+      ],
+      [
+        "Falador",
+        2965,
+        3378,
+        0
+      ],
+      [
+        "Draynor Village",
+        3105,
+        3251,
+        0
+      ],
+      [
+        "Al Kharid",
+        3293,
+        3163,
+        0
+      ],
+      [
+        "Camelot",
+        2757,
+        3478,
+        0
+      ],
+      [
+        "Catherby",
+        2809,
+        3436,
+        0
+      ],
+      [
+        "Ardougne",
+        2661,
+        3302,
+        0
+      ],
+      [
+        "Burthorpe",
+        2898,
+        3552,
+        0
+      ],
+      [
+        "Rellekka",
+        2670,
+        3632,
+        0
+      ],
+      [
+        "Canifis",
+        3494,
+        3485,
+        0
+      ],
+      [
+        "Karamja",
+        2918,
+        3176,
+        0
+      ],
+      [
+        "Kourend Castle",
+        1641,
+        3673,
+        0
+      ],
+      [
+        "Civitas illa Fortis",
+        1681,
+        3133,
+        0
+      ],
+      [
+        "Prifddinas",
+        3263,
+        6066,
+        0
+      ]
     ],
     "Skilling": [
-      ["Fishing Guild", 2613, 3389, 0],
-      ["Mining Guild", 3048, 9763, 0],
-      ["Crafting Guild", 2935, 3295, 0],
-      ["Cooking Guild", 3143, 3439, 0],
-      ["Woodcutting Guild", 1661, 3505, 0],
-      ["Wintertodt", 1627, 3941, 0],
-      ["Air Altar", 2980, 3278, 0],
-      ["Earth Altar", 3286, 3468, 0],
-      ["Fire Altar", 3314, 3276, 0],
-      ["Water Altar", 3165, 3160, 0],
-      ["Fossil Island", 3763, 3870, 1],
-      ["Digsite", 3340, 3445, 0]
+      [
+        "Fishing Guild",
+        2613,
+        3389,
+        0
+      ],
+      [
+        "Mining Guild",
+        3048,
+        9763,
+        0
+      ],
+      [
+        "Crafting Guild",
+        2935,
+        3295,
+        0
+      ],
+      [
+        "Cooking Guild",
+        3143,
+        3439,
+        0
+      ],
+      [
+        "Woodcutting Guild",
+        1661,
+        3505,
+        0
+      ],
+      [
+        "Wintertodt",
+        1627,
+        3941,
+        0
+      ],
+      [
+        "Air Altar",
+        2980,
+        3278,
+        0
+      ],
+      [
+        "Earth Altar",
+        3286,
+        3468,
+        0
+      ],
+      [
+        "Fire Altar",
+        3314,
+        3276,
+        0
+      ],
+      [
+        "Water Altar",
+        3165,
+        3160,
+        0
+      ],
+      [
+        "Fossil Island",
+        3763,
+        3870,
+        1
+      ],
+      [
+        "Digsite",
+        3340,
+        3445,
+        0
+      ]
     ],
     "Slayer & bosses": [
-      ["Stronghold Slayer Cave", 2431, 3424, 0],
-      ["Slayer Tower", 3429, 3538, 0],
-      ["Fremennik Slayer Dungeon", 2807, 10002, 0],
-      ["Trollheim (God Wars)", 2890, 3679, 0],
-      ["Xeric's Heart (Kourend)", 1641, 3670, 0],
-      ["Obor's lair", 3095, 9833, 0],
-      ["Bryophyta's lair", 3174, 9900, 0],
-      ["Warriors' Guild", 2882, 3547, 0],
-      ["Barrows", 3565, 3316, 0],
-      ["Zul-Andra (Zulrah)", 2197, 3056, 0],
-      ["TzHaar (Fight Caves)", 2438, 5170, 0]
+      [
+        "Stronghold Slayer Cave",
+        2431,
+        3424,
+        0
+      ],
+      [
+        "Slayer Tower",
+        3429,
+        3538,
+        0
+      ],
+      [
+        "Fremennik Slayer Dungeon",
+        2807,
+        10002,
+        0
+      ],
+      [
+        "Trollheim (God Wars)",
+        2890,
+        3679,
+        0
+      ],
+      [
+        "Xeric's Heart (Kourend)",
+        1641,
+        3670,
+        0
+      ],
+      [
+        "Obor's lair",
+        3095,
+        9833,
+        0
+      ],
+      [
+        "Bryophyta's lair",
+        3174,
+        9900,
+        0
+      ],
+      [
+        "Warriors' Guild",
+        2882,
+        3547,
+        0
+      ],
+      [
+        "Barrows",
+        3565,
+        3316,
+        0
+      ],
+      [
+        "Zul-Andra (Zulrah)",
+        2197,
+        3056,
+        0
+      ],
+      [
+        "TzHaar (Fight Caves)",
+        2438,
+        5170,
+        0
+      ]
     ],
     "Minigames": [
-      ["Pest Control", 2658, 2663, 0],
-      ["Nightmare Zone", 2609, 3121, 0],
-      ["Barbarian Assault", 2531, 3577, 0],
-      ["Castle Wars", 2442, 3093, 0],
-      ["Guardians of the Rift", 3615, 9477, 0],
-      ["Giants' Foundry", 3361, 3149, 0],
-      ["Mage Training Arena", 3363, 3295, 0],
-      ["Fishing Trawler", 2658, 3157, 0],
-      ["Blast Furnace", 2930, 10193, 0],
-      ["Tears of Guthix", 3245, 9500, 2]
+      [
+        "Pest Control",
+        2658,
+        2663,
+        0
+      ],
+      [
+        "Nightmare Zone",
+        2609,
+        3121,
+        0
+      ],
+      [
+        "Barbarian Assault",
+        2531,
+        3577,
+        0
+      ],
+      [
+        "Castle Wars",
+        2442,
+        3093,
+        0
+      ],
+      [
+        "Guardians of the Rift",
+        3615,
+        9477,
+        0
+      ],
+      [
+        "Giants' Foundry",
+        3361,
+        3149,
+        0
+      ],
+      [
+        "Mage Training Arena",
+        3363,
+        3295,
+        0
+      ],
+      [
+        "Fishing Trawler",
+        2658,
+        3157,
+        0
+      ],
+      [
+        "Blast Furnace",
+        2930,
+        10193,
+        0
+      ],
+      [
+        "Tears of Guthix",
+        3245,
+        9500,
+        2
+      ]
     ],
     "Wilderness": [
-      ["Ferox Enclave (safe)", 3151, 3636, 0],
-      ["Chaos Temple", 3235, 3637, 0],
-      ["Bandit Camp", 3038, 3651, 0]
+      [
+        "Ferox Enclave (safe)",
+        3151,
+        3636,
+        0
+      ],
+      [
+        "Chaos Temple",
+        3235,
+        3637,
+        0
+      ],
+      [
+        "Bandit Camp",
+        3038,
+        3651,
+        0
+      ]
     ]
-  }
+  },
+  "anchor": {
+    "x": 3087,
+    "y": 3496,
+    "z": 0
+  },
+  "xpRates": {
+    "default": 15,
+    "options": [
+      1,
+      2,
+      5,
+      10,
+      15,
+      25,
+      50
+    ]
+  },
+  "starterBox": {
+    "itemId": 50001,
+    "items": [
+      [
+        995,
+        100000,
+        "Coins"
+      ],
+      [
+        1153,
+        1,
+        "Iron full helm"
+      ],
+      [
+        1115,
+        1,
+        "Iron platebody"
+      ],
+      [
+        1067,
+        1,
+        "Iron platelegs"
+      ],
+      [
+        1191,
+        1,
+        "Iron kiteshield"
+      ],
+      [
+        1323,
+        1,
+        "Iron scimitar"
+      ],
+      [
+        1169,
+        1,
+        "Coif"
+      ],
+      [
+        1129,
+        1,
+        "Leather body"
+      ],
+      [
+        1095,
+        1,
+        "Leather chaps"
+      ],
+      [
+        1063,
+        1,
+        "Leather vambraces"
+      ],
+      [
+        843,
+        1,
+        "Oak shortbow"
+      ],
+      [
+        884,
+        500,
+        "Iron arrow"
+      ],
+      [
+        579,
+        1,
+        "Blue wizard hat"
+      ],
+      [
+        577,
+        1,
+        "Blue wizard robe"
+      ],
+      [
+        1011,
+        1,
+        "Blue skirt"
+      ],
+      [
+        1381,
+        1,
+        "Staff of air"
+      ],
+      [
+        558,
+        500,
+        "Mind rune"
+      ],
+      [
+        555,
+        300,
+        "Water rune"
+      ],
+      [
+        557,
+        300,
+        "Earth rune"
+      ],
+      [
+        1725,
+        1,
+        "Amulet of strength"
+      ],
+      [
+        1478,
+        1,
+        "Amulet of accuracy"
+      ],
+      [
+        1727,
+        1,
+        "Amulet of magic"
+      ],
+      [
+        333,
+        50,
+        "Trout (given noted)",
+        true
+      ]
+    ]
+  },
+  "quests": [
+    {
+      "name": "Rune Mysteries",
+      "price": 25000,
+      "unlocks": "Runecrafting"
+    },
+    {
+      "name": "Druidic Ritual",
+      "price": 25000,
+      "unlocks": "Herblore"
+    },
+    {
+      "name": "Priest in Peril",
+      "price": 25000,
+      "unlocks": "Morytania"
+    },
+    {
+      "name": "Death Plateau",
+      "price": 25000,
+      "unlocks": "Trollheim access"
+    },
+    {
+      "name": "Client of Kourend",
+      "price": 25000,
+      "unlocks": "Kourend teleport and favour"
+    },
+    {
+      "name": "Plague City",
+      "price": 25000,
+      "unlocks": "Ardougne teleport"
+    },
+    {
+      "name": "Children of the Sun",
+      "price": 50000,
+      "unlocks": "Varlamore"
+    },
+    {
+      "name": "Biohazard",
+      "price": 50000,
+      "unlocks": "West Ardougne",
+      "requires": [
+        "Plague City"
+      ]
+    },
+    {
+      "name": "Waterfall Quest",
+      "price": 75000,
+      "unlocks": "Attack/Strength XP, Waterfall dungeon"
+    },
+    {
+      "name": "Tree Gnome Village",
+      "price": 75000,
+      "unlocks": "Spirit trees"
+    },
+    {
+      "name": "Animal Magnetism",
+      "price": 100000,
+      "unlocks": "Ava's devices"
+    },
+    {
+      "name": "Bone Voyage",
+      "price": 100000,
+      "unlocks": "Fossil Island"
+    },
+    {
+      "name": "Temple of the Eye",
+      "price": 100000,
+      "unlocks": "Guardians of the Rift"
+    },
+    {
+      "name": "The Grand Tree",
+      "price": 150000,
+      "unlocks": "Gnome gliders",
+      "requires": [
+        "Tree Gnome Village"
+      ]
+    },
+    {
+      "name": "Lost City",
+      "price": 150000,
+      "unlocks": "Zanaris, dragon dagger and longsword"
+    },
+    {
+      "name": "The Fremennik Trials",
+      "price": 200000,
+      "unlocks": "Rellekka, Fremennik helms"
+    },
+    {
+      "name": "Troll Stronghold",
+      "price": 250000,
+      "unlocks": "God Wars Dungeon access",
+      "requires": [
+        "Death Plateau"
+      ]
+    },
+    {
+      "name": "Dragon Slayer I",
+      "price": 300000,
+      "unlocks": "Rune platebody, green d'hide body"
+    },
+    {
+      "name": "Family Crest",
+      "price": 300000,
+      "unlocks": "Steel gauntlets (cooking/goldsmith/chaos)"
+    },
+    {
+      "name": "Horror from the Deep",
+      "price": 300000,
+      "unlocks": "God books"
+    },
+    {
+      "name": "Eadgar's Ruse",
+      "price": 300000,
+      "unlocks": "Trollheim teleport",
+      "requires": [
+        "Troll Stronghold",
+        "Druidic Ritual"
+      ]
+    },
+    {
+      "name": "Heroes' Quest",
+      "price": 400000,
+      "unlocks": "Heroes' Guild, dragon battleaxe and mace"
+    },
+    {
+      "name": "Fairytale II - Cure a Queen",
+      "price": 400000,
+      "unlocks": "Fairy rings",
+      "requires": [
+        "Lost City"
+      ]
+    },
+    {
+      "name": "Underground Pass",
+      "price": 500000,
+      "unlocks": "Iban's staff, way to Tirannwn",
+      "requires": [
+        "Biohazard"
+      ]
+    },
+    {
+      "name": "A Kingdom Divided",
+      "price": 1000000,
+      "unlocks": "Kourend upgrades",
+      "requires": [
+        "Client of Kourend"
+      ]
+    },
+    {
+      "name": "Lunar Diplomacy",
+      "price": 1000000,
+      "unlocks": "Lunar spellbook",
+      "requires": [
+        "The Fremennik Trials"
+      ]
+    },
+    {
+      "name": "Regicide",
+      "price": 1500000,
+      "unlocks": "Tirannwn (Zulrah)",
+      "requires": [
+        "Underground Pass"
+      ]
+    },
+    {
+      "name": "Monkey Madness I",
+      "price": 1500000,
+      "unlocks": "Dragon scimitar",
+      "requires": [
+        "The Grand Tree"
+      ]
+    },
+    {
+      "name": "Desert Treasure I",
+      "price": 2000000,
+      "unlocks": "Ancient Magicks"
+    },
+    {
+      "name": "Sins of the Father",
+      "price": 2000000,
+      "unlocks": "Darkmeyer",
+      "requires": [
+        "Priest in Peril"
+      ]
+    },
+    {
+      "name": "Legends' Quest",
+      "price": 2500000,
+      "unlocks": "Legends' Guild",
+      "requires": [
+        "Heroes' Quest",
+        "Family Crest",
+        "Underground Pass"
+      ]
+    },
+    {
+      "name": "Recipe for Disaster",
+      "price": 5000000,
+      "unlocks": "Barrows gloves, Culinaromancer's chest"
+    },
+    {
+      "name": "Dragon Slayer II",
+      "price": 7500000,
+      "unlocks": "Vorkath, Ava's assembler",
+      "requires": [
+        "Dragon Slayer I",
+        "Legends' Quest",
+        "Bone Voyage",
+        "Animal Magnetism"
+      ]
+    },
+    {
+      "name": "Monkey Madness II",
+      "price": 7500000,
+      "unlocks": "Heavy ballista, Zenyte",
+      "requires": [
+        "Monkey Madness I",
+        "Regicide"
+      ]
+    },
+    {
+      "name": "Desert Treasure II - The Fallen Empire",
+      "price": 10000000,
+      "unlocks": "DT2 bosses and rings",
+      "requires": [
+        "Desert Treasure I"
+      ]
+    }
+  ]
 }

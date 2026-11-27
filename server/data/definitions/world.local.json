@@ -1,6 +1,10 @@
 {
   "name": "Ruben's Offline OSRS",
-  "description": "Single-player, 15x XP, simulated GE, Edgeville hub",
-  "experienceMultiplier": 15,
-  "spawn": { "x": 3094, "y": 3507, "z": 0 }
+  "description": "Single-player, choose your XP rate at the Hub Guide (default 15x), simulated GE, Edgeville hub",
+  "experienceMultiplier": 1,
+  "spawn": {
+    "x": 3087,
+    "y": 3496,
+    "z": 0
+  }
 }

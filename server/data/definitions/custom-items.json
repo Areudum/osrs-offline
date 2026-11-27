@@ -36,5 +36,15 @@
       "1000000": "dragonic-katana/drop.dat",
       "1000001": "dragonic-katana/equip.dat"
     }
+  },
+  {
+    "id": 50001,
+    "baseItemId": 6199,
+    "objType": {
+      "name": "Starter box",
+      "examine": "Open it for some coins and starter gear for melee, ranged and magic.",
+      "inventoryActions": ["Open", null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1 }
   }
 ]

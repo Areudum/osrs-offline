@@ -1,32 +1,95 @@
 /**
- * Edgeville home hub (custom, not OSRS): spawns the hub NPCs from data/edgeville-hub.json,
- * moves the world spawn there, adds two coin shops and a Hub Guide with a teleport menu and a
- * full restore. NPCs with role "native" keep their own OSRS behaviour (bank, GE, slayer, shops);
- * only this plugin's own guide/shop spawns are claimed, so the same NPCs elsewhere are untouched.
+ * Edgeville home hub (custom, not OSRS), from data/edgeville-hub.json:
+ *  - spawns the hub NPCs on tiles you can actually walk to (flood fill from the Amulet of glory
+ *    Edgeville tile), moves the world spawn there and rescues players saved on a closed-in tile;
+ *  - Hub Guide: teleports, full restore, a personal XP rate, the two hub shops;
+ *  - Quest Broker: buy the key quests that unlock things, for coins (needs listed quests first);
+ *  - Starter box on a character's first login: coins and melee/ranged/magic starter gear.
+ * NPCs with role "native" keep their own OSRS behaviour; only this plugin's own guide/shop/broker
+ * spawns are claimed, so the same NPCs elsewhere are untouched.
  */
 const HUB = require("./data/edgeville-hub.json");
 
 const MAX_OPTIONS = 5; // the chatbox option menu (script 58) shows at most five
 const RESTORE_ANIMATION = 7305; // poh_pool_drink, as Ferox's Pool of Refreshment
+const XP_RATE_ATTRIBUTE = "hub:xp-rate";
+const STARTER_ATTRIBUTE = "hub:starter-box-given";
+const SEARCH_RADIUS = 24; // tiles around the anchor the flood fill may visit
+const HUB_BOX = { minX: 3060, maxX: 3120, minY: 3480, maxY: 3524 }; // rescue area (south of the Wilderness ditch)
 
 let api;
 let core;
 const roles = new WeakMap(); // hub NPC -> role, for this plugin's own spawns only
 const shopIdByRole = new Map(HUB.shops.map((shop) => [shop.role, shop.id]));
+let walkable = null; // Set of "x,y" reachable from the anchor, or null when the map wasn't readable
+let spawnTile = null;
 
-function hubShops() {
-  return HUB.shops.map(({ id, name, items, stockAmount }) => ({ id, name, items, stockAmount, currency: "COINS" }));
+// ---------------------------------------------------------------- placement
+
+const key = (x, y) => `${x},${y}`;
+
+/** Every tile reachable on foot from the anchor within SEARCH_RADIUS (closed doors count as walls). */
+function floodFill() {
+  const { x: ax, y: ay, z = 0 } = HUB.anchor;
+  const { RegionManager } = core;
+  for (const dx of [-SEARCH_RADIUS, SEARCH_RADIUS]) {
+    for (const dy of [-SEARCH_RADIUS, SEARCH_RADIUS]) RegionManager.loadMapFiles(ax + dx, ay + dy);
+  }
+  RegionManager.loadMapFiles(ax, ay);
+  const seen = new Set([key(ax, ay)]);
+  const queue = [[ax, ay]];
+  while (queue.length > 0) {
+    const [x, y] = queue.shift();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (Math.abs(nx - ax) > SEARCH_RADIUS || Math.abs(ny - ay) > SEARCH_RADIUS || seen.has(key(nx, ny))) continue;
+      if (!RegionManager.canMove(x, y, nx, ny, z, 1, 1, null)) continue;
+      seen.add(key(nx, ny));
+      queue.push([nx, ny]);
+    }
+  }
+  return seen;
 }
 
-function moveSpawn() {
-  const { x, y, z = 0 } = HUB.spawn;
-  core.WorldDefinition.WORLD_SPAWN.set(x, y, z);
+/** The free reachable tile nearest (x, y); the preferred tile itself when the map couldn't be read. */
+function nearestFree(x, y, taken) {
+  if (!walkable) return { x, y };
+  let best = null;
+  let bestDistance = Infinity;
+  for (const tile of walkable) {
+    if (taken.has(tile)) continue;
+    const [tx, ty] = tile.split(",").map(Number);
+    const distance = (tx - x) ** 2 + (ty - y) ** 2;
+    if (distance < bestDistance) {
+      best = { x: tx, y: ty };
+      bestDistance = distance;
+    }
+  }
+  return best ?? { x, y };
 }
 
-function spawnHubNpcs() {
-  moveSpawn();
+function setupHub() {
+  try {
+    walkable = floodFill();
+    if (walkable.size < 40) {
+      api.log?.(`EdgevilleHub: only ${walkable.size} walkable tiles found near the anchor; using the preferred tiles as they are`);
+      walkable = null;
+    }
+  } catch (error) {
+    api.log?.(`EdgevilleHub: walkable-tile search failed (${error?.message ?? error}); using the preferred tiles`);
+    walkable = null;
+  }
+  const taken = new Set();
+  const z = HUB.spawn.z ?? 0;
+  spawnTile = walkable ? nearestFree(HUB.spawn.x, HUB.spawn.y, taken) : { x: HUB.anchor.x, y: HUB.anchor.y };
+  taken.add(key(spawnTile.x, spawnTile.y));
+  core.WorldDefinition.WORLD_SPAWN.set(spawnTile.x, spawnTile.y, z);
+
   for (const entry of HUB.npcs) {
-    const npc = api.spawnNpc({ id: entry.id, x: entry.x, y: entry.y, z: entry.z ?? 0, wanderRadius: 0 });
+    const tile = nearestFree(entry.x, entry.y, taken);
+    taken.add(key(tile.x, tile.y));
+    const npc = api.spawnNpc({ id: entry.id, x: tile.x, y: tile.y, z: entry.z ?? 0, wanderRadius: 0 });
     if (!npc) {
       api.log?.(`EdgevilleHub: could not spawn ${entry.name} (${entry.id})`);
       continue;
@@ -34,6 +97,67 @@ function spawnHubNpcs() {
     if (entry.role !== "native") roles.set(npc, entry.role);
   }
 }
+
+function hubLocation() {
+  const tile = spawnTile ?? HUB.anchor;
+  return new core.Location(tile.x, tile.y, HUB.spawn.z ?? 0);
+}
+
+// ---------------------------------------------------------------- login
+
+/** A character saved on a closed-in hub tile (before tiles were checked) is moved out on login. */
+function rescueStuckPlayer(player) {
+  if (!walkable) return;
+  const location = player.getLocation();
+  const x = location.getX();
+  const y = location.getY();
+  if (location.getZ() !== 0 || x < HUB_BOX.minX || x > HUB_BOX.maxX || y < HUB_BOX.minY || y > HUB_BOX.maxY) return;
+  const { x: ax, y: ay } = HUB.anchor;
+  if (Math.abs(x - ax) > SEARCH_RADIUS || Math.abs(y - ay) > SEARCH_RADIUS) return; // outside what we checked
+  if (walkable.has(key(x, y))) return;
+  player.moveTo(hubLocation());
+  player.sendMessage("You were stuck, so you've been moved to the Edgeville hub.");
+}
+
+function giveStarterBox(player) {
+  if (player.getAttribute(STARTER_ATTRIBUTE) === true) return;
+  const box = new core.Item(HUB.starterBox.itemId, 1);
+  if (player.getInventory().getFreeSlots() > 0) player.getInventory().add(box);
+  else player.getBank(0).add(box);
+  player.setAttribute(STARTER_ATTRIBUTE, true);
+  player.sendMessage("<col=0000ff>Welcome! A Starter box has been added to your inventory. Open it for coins and gear.</col>");
+}
+
+function onLogin({ player }) {
+  if (!player || player.isPlayerBot?.() === true) return;
+  rescueStuckPlayer(player);
+  giveStarterBox(player);
+}
+
+// ---------------------------------------------------------------- starter box
+
+function openStarterBox(event) {
+  if (event.itemId !== HUB.starterBox.itemId || (event.option ? event.option !== "Open" : event.clickType !== 1)) return;
+  event.handled = true;
+  const { player } = event;
+  const inventory = player.getInventory();
+  const rows = HUB.starterBox.items.map(([id, amount, , noted]) => {
+    const definition = core.ItemDefinition.forId(id);
+    const noteId = noted ? definition.getNoteId?.() : -1;
+    const itemId = Number.isInteger(noteId) && noteId > 0 ? noteId : id;
+    return { itemId, amount, stackable: amount > 1 || core.ItemDefinition.forId(itemId).isStackable() };
+  });
+  const slotsNeeded = rows.filter((row) => !(row.stackable && inventory.contains(row.itemId))).length - 1; // the box frees one
+  if (inventory.getFreeSlots() < slotsNeeded) {
+    player.sendMessage(`You need ${slotsNeeded} free inventory spaces to open the Starter box.`);
+    return;
+  }
+  inventory.delete(HUB.starterBox.itemId, 1);
+  for (const row of rows) inventory.add(new core.Item(row.itemId, row.amount));
+  player.sendMessage("You open the Starter box: coins, iron armour, ranged and magic starter gear. Good luck!");
+}
+
+// ---------------------------------------------------------------- shared helpers
 
 function teleportTo(player, [label, x, y, z = 0]) {
   const destination = new core.Location(x, y, z);
@@ -46,24 +170,37 @@ function teleportTo(player, [label, x, y, z = 0]) {
 function pagedMenu(player, title, entries, onPick, onBack, page = 0) {
   const perPage = MAX_OPTIONS - 1;
   const start = page * perPage;
-  const slice = entries.slice(start, start + perPage);
   const pairs = [];
-  for (const entry of slice) pairs.push(entry.label, () => onPick(entry));
+  for (const entry of entries.slice(start, start + perPage)) pairs.push(entry.label, () => onPick(entry));
   if (start + perPage < entries.length) {
     pairs.push("More...", () => pagedMenu(player, title, entries, onPick, onBack, page + 1));
+  } else if (page > 0) {
+    pairs.push("Back to start", () => pagedMenu(player, title, entries, onPick, onBack, 0));
   } else {
-    pairs.push(page > 0 ? "Back to start" : "Back", () => (page > 0
-      ? pagedMenu(player, title, entries, onPick, onBack, 0)
-      : onBack()));
+    pairs.push("Back", () => onBack());
   }
   api.sendMultiChatboxPrompt(player, title, ...pairs);
 }
 
+function formatCoins(amount) {
+  if (amount >= 1_000_000) return `${amount / 1_000_000}m`;
+  if (amount >= 1_000) return `${amount / 1_000}k`;
+  return String(amount);
+}
+
+function openShop(player, role) {
+  const shopId = shopIdByRole.get(role);
+  if (shopId === undefined || !core.ShopManager.open(player, shopId)) {
+    player.sendMessage("That shop isn't available right now.");
+  }
+}
+
+// ---------------------------------------------------------------- Hub Guide
+
 function teleportMenu(player) {
   const categories = Object.keys(HUB.teleports).map((name) => ({ label: name }));
   pagedMenu(player, "Where would you like to go?", categories,
-    ({ label }) => destinationMenu(player, label),
-    () => guideMenu(player));
+    ({ label }) => destinationMenu(player, label), () => guideMenu(player));
 }
 
 function destinationMenu(player, category) {
@@ -85,33 +222,120 @@ function restore(player) {
   player.sendMessage("You feel fully restored.");
 }
 
-function openShop(player, role) {
-  const shopId = shopIdByRole.get(role);
-  if (shopId === undefined || !core.ShopManager.open(player, shopId)) {
-    player.sendMessage("That shop isn't available right now.");
-  }
+function xpRate(player) {
+  const rate = Number(player.getAttribute(XP_RATE_ATTRIBUTE));
+  return Number.isFinite(rate) && rate > 0 ? rate : HUB.xpRates.default;
+}
+
+function xpRateMenu(player) {
+  const current = xpRate(player);
+  const entries = HUB.xpRates.options.map((rate) => ({ label: rate === current ? `${rate}x (current)` : `${rate}x`, rate }));
+  pagedMenu(player, `XP rate: ${current}x`, entries, ({ rate }) => {
+    player.setAttribute(XP_RATE_ATTRIBUTE, rate);
+    player.sendMessage(`Your XP rate is now ${rate}x.`);
+  }, () => guideMenu(player));
+}
+
+/** Your own XP rate, on top of the world's (world.local.json keeps that at 1). */
+function applyXpRate(event) {
+  if (!event.player || event.player.isPlayerBot?.() === true) return;
+  event.multiplier *= xpRate(event.player);
+}
+
+function shopsMenu(player) {
+  api.sendMultiChatboxPrompt(player, "Hub shops",
+    "Skilling supplies", () => openShop(player, "supplies"),
+    "Food, potions and teleport tabs", () => openShop(player, "provisions"),
+    "Back", () => guideMenu(player));
 }
 
 function guideMenu(player) {
   api.sendMultiChatboxPrompt(player, "Hub Guide",
     "Teleports", () => teleportMenu(player),
     "Restore my stats", () => restore(player),
-    "Skilling supplies", () => openShop(player, "supplies"),
-    "Food, potions and tabs", () => openShop(player, "provisions"),
+    `Change my XP rate (${xpRate(player)}x)`, () => xpRateMenu(player),
+    "Shops", () => shopsMenu(player),
     "Nothing, thanks.", () => {});
 }
 
-/** Claims every option on this plugin's guide and shop spawns before their native handlers. */
+// ---------------------------------------------------------------- Quest Broker
+
+/** Registered quests by display name, from the quest plugin: { key, name, complete }. */
+function questStates(player) {
+  const request = { player };
+  api.emitCustomEvent("quests:admin", request);
+  return new Map((request.quests ?? []).map((quest) => [quest.name, quest]));
+}
+
+function questMenu(player) {
+  const states = questStates(player);
+  const entries = HUB.quests
+    .filter((quest) => states.has(quest.name))
+    .map((quest) => {
+      const done = states.get(quest.name).complete;
+      return { quest, label: done ? `(done) ${quest.name}` : `${quest.name} - ${formatCoins(quest.price)}` };
+    });
+  pagedMenu(player, "Buy a quest (its rewards and unlocks)", entries,
+    ({ quest }) => questDetails(player, quest), () => {});
+}
+
+function questDetails(player, quest) {
+  const states = questStates(player);
+  if (states.get(quest.name)?.complete) {
+    player.sendMessage(`You've already completed ${quest.name}.`);
+    return;
+  }
+  const missing = (quest.requires ?? []).filter((name) => states.has(name) && !states.get(name).complete);
+  if (missing.length > 0) {
+    player.sendMessage(`${quest.name} needs these first: ${missing.join(", ")}.`);
+    return;
+  }
+  api.sendMultiChatboxPrompt(player, `${quest.name}: ${quest.unlocks}`,
+    `Buy for ${formatCoins(quest.price)} coins`, () => buyQuest(player, quest),
+    "No thanks", () => questMenu(player));
+}
+
+function buyQuest(player, quest) {
+  const state = questStates(player).get(quest.name);
+  if (!state || state.complete) return;
+  const inventory = player.getInventory();
+  if (inventory.getAmount(core.ItemIdentifiers.COINS) < quest.price) {
+    player.sendMessage(`You need ${formatCoins(quest.price)} coins in your inventory for ${quest.name}.`);
+    return;
+  }
+  inventory.delete(core.ItemIdentifiers.COINS, quest.price);
+  const request = { player, key: state.key, action: "complete" };
+  api.emitCustomEvent("quests:admin", request);
+  if (request.error || !questStates(player).get(quest.name)?.complete) {
+    inventory.add(new core.Item(core.ItemIdentifiers.COINS, quest.price));
+    player.sendMessage(`Something went wrong completing ${quest.name}; your coins were returned.`);
+  }
+}
+
+// ---------------------------------------------------------------- wiring
+
+/** Claims every option on this plugin's guide, shop and broker spawns before their native handlers. */
 function claimHubNpc(event) {
   const role = roles.get(event.npc);
   if (!role) return;
   event.handled = true;
   if (role === "guide") guideMenu(event.player);
+  else if (role === "quests") questMenu(event.player);
   else openShop(event.player, role);
 }
 
+function hubShops() {
+  return HUB.shops.map(({ id, name, items, stockAmount }) => ({ id, name, items, stockAmount, currency: "COINS" }));
+}
+
 function hubCommand({ player }) {
-  teleportTo(player, ["Edgeville", HUB.spawn.x, HUB.spawn.y, HUB.spawn.z ?? 0]);
+  const location = hubLocation();
+  teleportTo(player, ["Edgeville", location.getX(), location.getY(), location.getZ()]);
+  return true;
+}
+
+function xpCommand({ player }) {
+  xpRateMenu(player);
   return true;
 }
 
@@ -122,12 +346,18 @@ function initialize(pluginApi) {
 
 module.exports = {
   name: "EdgevilleHub",
-  description: "A home hub in Edgeville: GE clerks, banker, slayer masters, shops, decanter, tanner, a teleport/restore guide; also the world spawn.",
+  description: "Edgeville home hub: GE, bank, slayer masters, shops, Hub Guide (teleports, restore, personal XP rate), Quest Broker and a starter box.",
   register(pluginApi) {
     initialize(pluginApi);
+    pluginApi.persistAttribute(XP_RATE_ATTRIBUTE, HUB.xpRates.default);
+    pluginApi.persistAttribute(STARTER_ATTRIBUTE, false);
     pluginApi.registerDefinitionSource("shops", { name: "edgeville-hub", load: hubShops });
-    pluginApi.onServerStartup(spawnHubNpcs);
+    pluginApi.onServerStartup(setupHub);
+    pluginApi.onPlayerLogin(onLogin);
     pluginApi.onBeforeNpcInteraction(claimHubNpc);
+    pluginApi.onItemAction(openStarterBox);
+    pluginApi.onCanGainExperience(applyXpRate);
     pluginApi.registerCommand("hub", hubCommand, undefined, "Teleport to the Edgeville hub");
+    pluginApi.registerCommand("xp", xpCommand, undefined, "Change your XP rate");
   },
 };
