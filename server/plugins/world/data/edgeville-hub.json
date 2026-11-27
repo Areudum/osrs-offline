@@ -1,5 +1,5 @@
 {
-  "$comment": "Edgeville home hub. 'x'/'y' are preferred tiles: at startup the plugin moves each NPC (and the spawn) to the nearest tile you can walk to from 'anchor' (the Amulet of glory Edgeville tile), so nothing ends up inside a closed house. role native = the NPC's own OSRS behaviour; other roles are handled by EdgevilleHub.plugin.js. 'exact': true keeps an NPC on its tile as given (hand-placed outside the hub, e.g. the AFK zone gate).",
+  "$comment": "Edgeville home hub. 'x'/'y' are preferred tiles: at startup the plugin moves each NPC (and the spawn) to the nearest tile you can walk to from 'anchor' (the Amulet of glory Edgeville tile), so nothing ends up inside a closed house. role native = the NPC's own OSRS behaviour; other roles are handled by EdgevilleHub.plugin.js. 'exact': true keeps an NPC on its tile as given (hand-placed outside the hub, e.g. the AFK zone entrance).",
   "spawn": {
     "x": 3092,
     "y": 3503,
@@ -218,7 +218,7 @@
     },
     {
       "id": 2814,
-      "name": "AFK Store (AFK zone gate)",
+      "name": "AFK Store (AFK zone entrance)",
       "role": "store-afk",
       "x": 3082,
       "y": 3461,
@@ -226,9 +226,9 @@
     },
     {
       "id": 7995,
-      "name": "Item sacrifice (AFK zone gate)",
+      "name": "Item sacrifice (AFK zone entrance)",
       "role": "open:sacrifice",
-      "x": 3079,
+      "x": 3078,
       "y": 3461,
       "exact": true
     }
