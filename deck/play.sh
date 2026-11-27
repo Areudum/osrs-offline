@@ -8,6 +8,10 @@ BASE="$HOME/osrs-offline"; GAME="$BASE/tsps"; LOG="$BASE/last-run.log"
 if [ -z "${OSRS_REEXEC:-}" ]; then
   cp "$0" /tmp/osrs-offline-play.sh && OSRS_REEXEC=1 exec bash /tmp/osrs-offline-play.sh "$@"
 fi
+# Only one launcher at a time: a second click (or double-click) just exits quietly,
+# instead of stopping the running game's server.
+exec 9>"$BASE/launcher.lock"
+flock -n 9 || exit 0
 export PATH="$BASE/node/bin:$PATH"
 YARN=(npm exec --yes --package @yarnpkg/cli-dist@4.12.0 -- yarn)
 cd "$GAME" || exit 1
