@@ -1,8 +1,9 @@
 {
-  "$comment": "The AFK zone (custom, after the August private server's area south of home): the fenced field south of Edgeville's south wall, east side open to the river, entered from Edgeville's road through an open three-tile gap in the north fence (x 3079-3081; the end of Edgeville's low stone wall that blocked it is removed). Its objects (fence, trees, rocks, furnace, anvil, range, crafting wheels, loom, stalls, bank chest, fountain) are map placements in data/definitions/object-spawns.json; its AFK Store keeper and item sacrifice druid stand either side of the entrance as Edgeville hub NPCs ('exact' entries in plugins/world/data/edgeville-hub.json). The south row is left clear for firemaking. Every skill but Agility, Farming and Slayer trains here from level 1: the south part (second bounds) adds pickpocket NPCs and four more stalls for Thieving, the Ourania altar for Runecrafting, a chaos altar for Prayer (plugins/skills/data/bone-altars.json), birds and chinchompas for Hunter, the AFK Supplies shop for production materials and a builder who takes you into your house for Construction. Inside the bounds nothing depletes, gathered items go to the bank, and each minute of training pays AFK points. 'npcs': spawned by this plugin (standing still unless 'wander' is set); dummies never retaliate and are healed every tick.",
+  "$comment": "The AFK zone (custom, after the August private server's area south of home): the fenced field south of Edgeville's south wall, east side open to the river, entered from Edgeville's road through an open three-tile gap in the north fence (x 3079-3081; the end of Edgeville's low stone wall that blocked it is removed). Its objects (fence, trees, rocks, furnace, anvil, range, crafting wheels, loom, stalls, bank chest, fountain) are map placements in data/definitions/object-spawns.json; its AFK Store keeper and item sacrifice druid stand either side of the entrance as Edgeville hub NPCs ('exact' entries in plugins/world/data/edgeville-hub.json). The south row is left clear for firemaking. Every skill but Agility, Farming and Slayer trains here from level 1: the south part (second bounds) adds pickpocket NPCs and four more stalls for Thieving, the Ourania altar for Runecrafting, a chaos altar for Prayer (plugins/skills/data/bone-altars.json), birds for Hunter and, through a gap in the south fence, a chinchompa field (third bounds: grey, red and black chinchompas for box traps), the AFK Supplies shop for production materials and a builder who takes you into your house for Construction. Inside the bounds nothing depletes, gathered items go to the bank, and each minute of training pays AFK points. 'npcs': spawned by this plugin (standing still unless 'wander' is set); dummies never retaliate and are healed every tick.",
   "bounds": [
     { "x": 3078, "y": 3449, "x2": 3100, "y2": 3462, "z": 0 },
-    { "x": 3086, "y": 3437, "x2": 3101, "y2": 3448, "z": 0 }
+    { "x": 3086, "y": 3437, "x2": 3101, "y2": 3448, "z": 0 },
+    { "x": 3100, "y": 3429, "x2": 3105, "y2": 3436, "z": 0 }
   ],
   "arrival": { "x": 3080, "y": 3460, "z": 0 },
   "afkPointsPerMinute": 1000,
@@ -29,6 +30,13 @@
     { "id": 5552, "name": "Copper longtail (hunter 9)", "x": 3099, "y": 3440, "wander": 2 },
     { "id": 5550, "name": "Cerulean twitch (hunter 11)", "x": 3097, "y": 3438, "wander": 2 },
     { "id": 5548, "name": "Tropical wagtail (hunter 19)", "x": 3100, "y": 3440, "wander": 2 },
-    { "id": 2910, "name": "Chinchompa (hunter 53)", "x": 3096, "y": 3440, "wander": 2 }
+    { "id": 2910, "name": "Chinchompa (hunter 53)", "x": 3101, "y": 3435, "wander": 2 },
+    { "id": 2910, "name": "Chinchompa (hunter 53)", "x": 3104, "y": 3435, "wander": 2 },
+    { "id": 2910, "name": "Chinchompa (hunter 53)", "x": 3102, "y": 3433, "wander": 2 },
+    { "id": 2911, "name": "Carnivorous chinchompa (hunter 63)", "x": 3101, "y": 3432, "wander": 2 },
+    { "id": 2911, "name": "Carnivorous chinchompa (hunter 63)", "x": 3104, "y": 3432, "wander": 2 },
+    { "id": 2911, "name": "Carnivorous chinchompa (hunter 63)", "x": 3103, "y": 3431, "wander": 2 },
+    { "id": 2912, "name": "Black chinchompa (hunter 73)", "x": 3101, "y": 3430, "wander": 2 },
+    { "id": 2912, "name": "Black chinchompa (hunter 73)", "x": 3104, "y": 3430, "wander": 2 }
   ]
 }

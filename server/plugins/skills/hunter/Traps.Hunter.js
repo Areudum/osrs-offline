@@ -270,6 +270,7 @@ function lay(player, kind, location, base = null, ground = null, layTicks = null
 function releasePrey(trap) {
   if (trap.npc && H.reserved.get(trap.npc) === trap) {
     H.reserved.delete(trap.npc);
+    trap.npc.getMovementCoordinator?.()?.setWanderHeld?.(false);
     trap.npc.getMovementQueue().reset();
   }
   trap.npc = null;
@@ -513,6 +514,8 @@ function process() {
         const creature = H.data.creatures.find(c => c.npc === npc.getId());
         if (!eligible(trap, npc, creature)) continue;
         H.reserved.set(npc, trap);
+        // Its wandering (and the walk back to its spawn) would overwrite the route to the trap.
+        npc.getMovementCoordinator?.()?.setWanderHeld?.(true);
         trap.npc = npc;
         trap.state = "luring";
         trap.luredAt = H.tick;

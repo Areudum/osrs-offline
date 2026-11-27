@@ -130,17 +130,39 @@ function catchRefusal(player, remove, add) {
  * the rest goes to the inventory.
  */
 function catchExchange(player, remove, add, commit = true) {
-  if (!exchange(player, remove, add, false)) return false;
+  if (!exchange(player, remove, add, false) && !storageHasRoom(player, add)) return false;
   if (!commit) return true;
   const inv = player.getInventory();
   for (const [id, amount] of remove) inv.deleteNumber(id, amount);
   for (const [id, amount] of add) {
+    // The trap itself comes back to hand when there is room; only the catch goes to storage first.
+    if (isTrapItem(id) && inv.getFreeSlots() > 0) {
+      inv.adds(id, amount);
+      continue;
+    }
     const request = { player, itemId: id, amount, stored: 0, skill: H.core.Skill.HUNTER };
     H.api.emitCustomEvent("storage:gather", request);
     const left = amount - request.stored;
     if (left > 0) inv.adds(id, left);
   }
   return true;
+}
+
+/**
+ * Whether content takes every item of a catch that doesn't fit ("storage:room", skill Hunter), as
+ * it does for the other gathering skills: the AFK zone banks them, so a full inventory doesn't stop
+ * the catch there.
+ */
+function isTrapItem(id) {
+  return Object.values(H.data?.traps ?? {}).some(trap => trap.item === id);
+}
+
+function storageHasRoom(player, add) {
+  return add.length > 0 && add.every(([id]) => {
+    const request = { player, itemId: id, skill: H.core.Skill.HUNTER, room: false };
+    H.api?.emitCustomEvent?.("storage:room", request);
+    return request.room;
+  });
 }
 
 function drop(player, items, location, area = player.getPrivateArea()) {

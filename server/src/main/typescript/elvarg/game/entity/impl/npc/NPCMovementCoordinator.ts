@@ -8,6 +8,7 @@ export class NPCMovementCoordinator {
     private npc: NPC;
     private coordinateState: CoordinateState;
     private radius: number;
+    private wanderHeld = false;
     private leashRadius?: number;
     private nextRetreatRepathCycle: number;
 
@@ -20,6 +21,11 @@ export class NPCMovementCoordinator {
     }
 
     public process() {
+        // Content steering the NPC itself (a hunter trap luring its prey) holds wandering and the
+        // walk home, so neither overwrites its route.
+        if (this.wanderHeld) {
+            return;
+        }
         if (this.radius == 0 && this.leashRadius === undefined) {
             if (this.coordinateState == CoordinateState.HOME) {
                 return;
@@ -151,6 +157,14 @@ export class NPCMovementCoordinator {
 
     public setCoordinateState(coordinateState: CoordinateState) {
         this.coordinateState = coordinateState;
+    }
+
+    public isWanderHeld(): boolean {
+        return this.wanderHeld;
+    }
+
+    public setWanderHeld(held: boolean): void {
+        this.wanderHeld = held;
     }
 
     public getRadius(): number {
