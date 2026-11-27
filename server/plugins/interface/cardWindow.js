@@ -14,10 +14,15 @@ const COMPONENT = {
   POINTS: 9, TITLE_BAR: 8, LAYOUT: 19,
   DETAILS: 10, PANEL_TITLE: 11, PANEL_RANK: 12, PANEL_DESCRIPTION: 14,
   ADD_BORDER: 15, ADD_BUTTON: 16, ADD_LABEL: 17, RESET_BORDER: 18, RESET_BUTTON: 20, RESET_LABEL: 21,
-  TAB_START: 40, TAB_LABEL_START: 50,
+  TAB_START: 40, TAB_LABEL_START: 50, DATA_PART_START: 60,
   CARD_BORDER_START: 100, CARD_FACE_START: 100 + SLOTS, CARD_ICON_START: 100 + SLOTS * 2,
   CARD_NAME_START: 100 + SLOTS * 3, CARD_RANK_START: 100 + SLOTS * 4, CARD_HIT_START: 100 + SLOTS * 5,
 };
+// Rows go out as JSON text; one widget text packet holds under 64 KB, so long lists (237
+// achievements with their panels) are split over DATA and these extra parts.
+const DATA_PARTS = 8;
+const DATA_PART_BYTES = 30000;
+const DATA_PART_COMPONENTS = [COMPONENT.DATA, ...Array.from({ length: DATA_PARTS - 1 }, (_, index) => COMPONENT.DATA_PART_START + index)];
 const WIDTH = 512;
 const HEIGHT = 334;
 const COLUMNS = 5;
@@ -59,7 +64,7 @@ function addTabs(add, root, count) {
 
 function addGrid(add, root) {
   add(COMPONENT.SEARCH_INPUT, root, text(0, 0, 1, 1, { hidden: true, isHidden: true }));
-  add(COMPONENT.DATA, root, { type: TYPE_TEXT, hidden: true, isHidden: true });
+  for (const component of DATA_PART_COMPONENTS) add(component, root, { type: TYPE_TEXT, hidden: true, isHidden: true });
   add(COMPONENT.LAYOUT, root, { type: TYPE_TEXT, hidden: true, isHidden: true });
   add(COMPONENT.GRID_BACK, root, box(GRID.x - 2, GRID.y - 2, DETAILS.width, GRID.height + 4, { color: 0x24211e }));
   const list = add(COMPONENT.LIST_VIEW, root, {
@@ -122,7 +127,10 @@ function buildInterface(GROUP_ID, tabLabels, captions) {
   addDetails(add, root, captions);
   return {
     groupId: GROUP_ID, widgets,
-    search: { inputComponent: COMPONENT.SEARCH_INPUT, dataComponent: COMPONENT.DATA, maxLength: 1 },
+    search: {
+      inputComponent: COMPONENT.SEARCH_INPUT, dataComponent: COMPONENT.DATA,
+      extraDataComponents: DATA_PART_COMPONENTS.slice(1), maxLength: 1,
+    },
     list: {
       viewComponent: COMPONENT.LIST_VIEW, scrollbarComponent: COMPONENT.LIST_SCROLLBAR,
       slotCount: SLOTS, columns: COLUMNS, rowHeight: ROW_HEIGHT,
@@ -156,14 +164,39 @@ function buildInterface(GROUP_ID, tabLabels, captions) {
   };
 }
 
-/** One card window: its components, uid helper and interface definition. */
+/** Rows in order, in parts that each fit a widget text packet with room to spare. */
+function splitRows(rows) {
+  const parts = [[]];
+  let bytes = 2;
+  for (const row of rows) {
+    const size = Buffer.byteLength(JSON.stringify(row), "latin1") + 1;
+    if (bytes + size > DATA_PART_BYTES && parts.at(-1).length > 0) {
+      parts.push([]);
+      bytes = 2;
+    }
+    parts.at(-1).push(row);
+    bytes += size;
+  }
+  if (parts.length > DATA_PARTS) throw new Error(`A card window's ${rows.length} rows need ${parts.length} data parts; it has ${DATA_PARTS}`);
+  return parts;
+}
+
+/** Sends every row (the catalog the tabs draw from), clearing parts a shorter list leaves over. */
+function sendRows(groupId, player, rows) {
+  const sender = player.getPacketSender();
+  const parts = splitRows(rows);
+  DATA_PART_COMPONENTS.forEach((component, index) => sender.sendString(JSON.stringify(parts[index] ?? []), (groupId << 16) | component));
+}
+
+/** One card window: its components, uid helper, row sender and interface definition. */
 function createCardWindow(groupId, tabLabels, captions = ["Select", "Close"]) {
   if (tabLabels.length > 8) throw new Error("A card window has at most 8 tabs");
   return {
     GROUP_ID: groupId, MAIN_MODAL_UID, COMPONENT, SLOTS, COLOR,
     uid: (component) => (groupId << 16) | component,
+    sendRows: (player, rows) => sendRows(groupId, player, rows),
     definition: buildInterface(groupId, tabLabels, captions),
   };
 }
 
-module.exports = { createCardWindow, COMPONENT, SLOTS, COLOR, MAIN_MODAL_UID };
+module.exports = { createCardWindow, sendRows, COMPONENT, SLOTS, COLOR, MAIN_MODAL_UID };

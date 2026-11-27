@@ -70,7 +70,7 @@ function titleLine(player) {
 
 function send(player, activeTab = undefined) {
   const sender = player.getPacketSender();
-  sender.sendString(JSON.stringify(rows(player)), uid(COMPONENT.DATA));
+  WINDOW.sendRows(player, rows(player));
   const layout = { tabs: CATEGORIES.map(categoryLayout) };
   if (activeTab !== undefined) layout.active = activeTab;
   sender.sendString(JSON.stringify(layout), uid(COMPONENT.LAYOUT));

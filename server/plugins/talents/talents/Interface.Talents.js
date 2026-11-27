@@ -89,7 +89,7 @@ function selectedTab(player) {
 
 function send(player, activeTab = undefined) {
   const sender = player.getPacketSender();
-  sender.sendString(JSON.stringify(rows(player)), uid(COMPONENT.DATA));
+  Layout.sendRows(player, rows(player));
   const layout = { tabs: TREES.map(treeLayout) };
   if (activeTab !== undefined) layout.active = TREES.findIndex((tree) => tree.key === activeTab);
   sender.sendString(JSON.stringify(layout), uid(COMPONENT.LAYOUT));
