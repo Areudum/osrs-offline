@@ -359,10 +359,20 @@ function shopsMenu(player) {
 function guideMenu(player) {
   api.sendMultiChatboxPrompt(player, "Hub Guide",
     "Teleports", () => teleportMenu(player),
-    "Talents", () => api.emitCustomEvent("talents:open", { player }),
+    "Talents, achievements and perks", () => progressMenu(player),
     `Change my XP rate (${xpRate(player)}x)`, () => xpRateMenu(player),
     "Shops", () => shopsMenu(player),
     "Nothing, thanks.", () => {});
+}
+
+/** The custom progression windows (each plugin opens its own on "<feature>:open"). */
+function progressMenu(player) {
+  api.sendMultiChatboxPrompt(player, "Progress",
+    "Talents", () => api.emitCustomEvent("talents:open", { player }),
+    "Achievements", () => api.emitCustomEvent("achievements:open", { player }),
+    "Item sacrifice perks", () => api.emitCustomEvent("sacrifice:open", { player }),
+    "Prestige", () => api.emitCustomEvent("prestige:open", { player }),
+    "Take me to the AFK zone", () => api.emitCustomEvent("afk-zone:teleport", { player }));
 }
 
 // ---------------------------------------------------------------- Quest Broker

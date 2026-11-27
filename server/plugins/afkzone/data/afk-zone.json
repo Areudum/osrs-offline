@@ -1,0 +1,7 @@
+{
+  "$comment": "The AFK zone (custom, after the August private server's area south of home): bounds and arrival tile south of the Edgeville hub. Stations (rocks, trees, fishing spot, dummies...) are placed on the map with the map editor; inside the bounds nothing depletes, gathered items go to the bank, and each minute of training pays AFK points.",
+  "bounds": { "x": 3080, "y": 3470, "x2": 3101, "y2": 3486, "z": 0 },
+  "arrival": { "x": 3090, "y": 3478, "z": 0 },
+  "afkPointsPerMinute": 10,
+  "activeWithinSeconds": 60
+}
