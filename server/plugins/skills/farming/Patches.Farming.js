@@ -74,7 +74,9 @@ const LLETYA_FRUIT_PATCH = Data.CACHE.patches.find(p => p.type === "FRUIT_TREE" 
 // A patch can be visible from its own 64-tile region or one of its neighbours.
 const PATCHES_BY_REGION = new Map();
 const HARMONY_HERB_PATCH = Data.CACHE.patches.find(p => p.type === "HERB" && p.x === 3789 && p.y === 2837 && p.z === 0);
-for (const patch of Data.CACHE.patches) {
+for (const patch of Data.CACHE.patches) indexPatch(patch);
+
+function indexPatch(patch) {
     const rx = Math.floor((Data.patchMinX(patch) + patch.maxX) / 128), ry = Math.floor((Data.patchMinY(patch) + patch.maxY) / 128);
     for (let x = rx - 1; x <= rx + 1; x++) {
         for (let y = ry - 1; y <= ry + 1; y++) {
@@ -84,6 +86,20 @@ for (const patch of Data.CACHE.patches) {
                 PATCHES_BY_REGION.get(key).push(patch);
             }
         }
+    }
+}
+
+/**
+ * "farming:add-patches" { patches }: custom content's own patches (the AFK zone's), in the patch
+ * list's shape ({ id, type, varbit, x, y, z, maxX, maxY }); they grow, save and show like the
+ * cache's. Each must use a varbit no real patch in its or a neighbouring region uses.
+ */
+function addPatches(request) {
+    for (const patch of request?.patches ?? []) {
+        if (Data.CACHE.patches.some(p => Data.patchKey(p) === Data.patchKey(patch))) continue;
+        Data.CACHE.patches.push(patch);
+        indexPatch(patch);
+        Model.addPatch(patch);
     }
 }
 
@@ -1523,6 +1539,7 @@ function attach(api) {
     api.onPlayerLogin(Tithe.titheLogin);
     api.onPlayerLogin(Rewards.login);
     api.onPlayerLogin(Services.settingsLogin);
+    api.onCustomEvent("farming:add-patches", addPatches);
     api.onCustomEvent("group-ironman:wipe-tradeables", Vault.wipeForGroupIronman);
     api.onCustomEvent("settings:setting-clicked", Services.settingClicked);
     api.onCustomEvent("equipment:effects", addFarmerSetText);

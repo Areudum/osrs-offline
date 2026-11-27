@@ -343,4 +343,9 @@ function patchValue(patch, state) {
     return (state.watered ? visual.WATERED?.[state.stage] : undefined) ?? visual.GROWING[state.stage];
 }
 
-Object.assign(module.exports, { MINUTE, setGrowthMultiplier, growthDuration, applyGrowthRate, advanceTithe, titheDeposit, nextGrowth, tickIndex, stageAt, emptyPatch, startingLives, diseaseChance, saveLifeChance, activeAnima, advanceFarm, diseaseFree, nextDue, patchValue, willowBranches, resetWillowBranches });
+/** A patch added after load ("farming:add-patches") joins the walk. */
+function addPatch(patch) {
+    PATCH_BY_KEY.set(Data.patchKey(patch), patch);
+}
+
+Object.assign(module.exports, { addPatch, MINUTE, setGrowthMultiplier, growthDuration, applyGrowthRate, advanceTithe, titheDeposit, nextGrowth, tickIndex, stageAt, emptyPatch, startingLives, diseaseChance, saveLifeChance, activeAnima, advanceFarm, diseaseFree, nextDue, patchValue, willowBranches, resetWillowBranches });

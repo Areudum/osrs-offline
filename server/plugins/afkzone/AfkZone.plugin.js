@@ -130,6 +130,11 @@ function registerZone(pluginApi) {
   pluginApi.registerArea(zone);
 }
 
+/** The farm plot's patches join Farming's own, so they grow, save and show like any patch. */
+function addFarmPatches() {
+  api.emitCustomEvent("farming:add-patches", { patches: DATA.farmPatches ?? [] });
+}
+
 /** The zone's own NPCs (data `npcs`): training dummies and the river's fishing spots. */
 function spawnNpcs() {
   for (const entry of DATA.npcs ?? []) {
@@ -158,6 +163,7 @@ module.exports = {
     api = pluginApi;
     registerZone(pluginApi);
     pluginApi.onServerStartup(spawnNpcs);
+    pluginApi.onServerStartup(addFarmPatches);
     pluginApi.registerCommand("afk", goToZone, undefined, "Teleport to the AFK zone");
     pluginApi.onCustomEvent("afk-zone:teleport", goToZone);
     pluginApi.onCustomEvent("afk-house:open", houseMenu);

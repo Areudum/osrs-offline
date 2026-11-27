@@ -2022,7 +2022,9 @@ test("every course's loot tracker source is the cache's entry for it (enum 4976)
     assert.ok(name.includes(word), `${course.key}: source ${course.lootSource} is "${name}"`);
   }
   assert.equal(COURSES.find((course) => course.key === "barbarian").lootSource, undefined, "the enum has no Barbarian Outpost course");
-  assert.equal(COURSES.filter((course) => course.lootSource != null).length, COURSES.length - 1, "every other course has one");
+  // The AFK zone's training track is custom (plugins/afkzone): the cache has no entry for it.
+  assert.equal(COURSES.find((course) => course.key === "afk-zone").lootSource, undefined, "the custom AFK zone track has none");
+  assert.equal(COURSES.filter((course) => course.lootSource != null).length, COURSES.length - 2, "every other course has one");
 });
 
 test("a lap goes in the loot tracker after the helper's lap end, with the mark it spawned (rsprox 20261109T090342: 7197, then 7198)", () => {

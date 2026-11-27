@@ -1,5 +1,7 @@
-/** Every agility course, in ascending level order. */
+/** Every agility course, in ascending level order (the custom AFK zone track first). */
 const COURSES = [
+  // Custom: first, so its placed copies of the Gnome course's locs (which match anywhere) win.
+  require("./AfkZone.Agility"),
   require("./GnomeStronghold.Agility"),
   require("./ShayzienBasic.Agility"),
   require("./DraynorRooftop.Agility"),
