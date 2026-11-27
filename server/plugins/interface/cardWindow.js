@@ -26,7 +26,9 @@ const DATA_PART_COMPONENTS = [COMPONENT.DATA, ...Array.from({ length: DATA_PARTS
 const WIDTH = 512;
 const HEIGHT = 334;
 const COLUMNS = 5;
-const CARD = { width: 90, height: 62, gap: 4 };
+// A card: icon (y 2-34), a name of up to two lines (34-58), and its rank (58-70), apart.
+const CARD = { width: 90, height: 72, gap: 4 };
+const CARD_TEXT = { nameY: 34, nameHeight: 24, rankY: 58, rankHeight: 12 };
 const ROW_HEIGHT = CARD.height + CARD.gap;
 const HEADER_HEIGHT = 24;
 const GRID = { x: 12, y: 80, width: COLUMNS * CARD.width + (COLUMNS - 1) * CARD.gap, height: 184 };
@@ -83,10 +85,10 @@ function addGrid(add, root) {
       type: TYPE_GRAPHIC, rawX: x + (CARD.width - 36) / 2, rawY: 0, rawWidth: 36, rawHeight: 32, width: 36, height: 32,
       itemQuantityMode: 0,
     });
-    add(COMPONENT.CARD_NAME_START + slot, list, text(x + 2, 0, CARD.width - 4, 22, {
+    add(COMPONENT.CARD_NAME_START + slot, list, text(x + 2, 0, CARD.width - 4, CARD_TEXT.nameHeight, {
       textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1,
     }));
-    add(COMPONENT.CARD_RANK_START + slot, list, text(x + 2, 0, CARD.width - 4, 12, {
+    add(COMPONENT.CARD_RANK_START + slot, list, text(x + 2, 0, CARD.width - 4, CARD_TEXT.rankHeight, {
       textColor: COLOR.gold, xTextAlignment: 1, yTextAlignment: 1,
     }));
     add(COMPONENT.CARD_HIT_START + slot, list, text(x, 0, CARD.width, CARD.height, {
@@ -135,10 +137,10 @@ function buildInterface(GROUP_ID, tabLabels, captions) {
       viewComponent: COMPONENT.LIST_VIEW, scrollbarComponent: COMPONENT.LIST_SCROLLBAR,
       slotCount: SLOTS, columns: COLUMNS, rowHeight: ROW_HEIGHT,
       backgroundStart: COMPONENT.CARD_BORDER_START, iconStart: COMPONENT.CARD_ICON_START, iconBaseY: 2,
-      labelStart: COMPONENT.CARD_NAME_START, labelBaseY: 32, itemLabel: "%name",
+      labelStart: COMPONENT.CARD_NAME_START, labelBaseY: CARD_TEXT.nameY, itemLabel: "%name",
       rowParts: [COMPONENT.CARD_FACE_START],
       textColumns: [
-        { start: COMPONENT.CARD_RANK_START, field: "rank", baseY: 49 },
+        { start: COMPONENT.CARD_RANK_START, field: "rank", baseY: CARD_TEXT.rankY },
         { start: COMPONENT.CARD_HIT_START, field: "hit", baseY: 0 },
       ],
       headerLabel: "%name",

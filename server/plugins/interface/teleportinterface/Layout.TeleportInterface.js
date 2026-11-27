@@ -99,7 +99,8 @@ function addPanel(add, root) {
 function buildInterface(tabLabels) {
   const { widgets, add } = createWidgetGroup(GROUP_ID);
   const root = add(COMPONENT.ROOT, -1, {
-    rawWidth: 18, rawHeight: 18, widthMode: 1, heightMode: 1,
+    // Size mode 1 is "parent minus raw": 0 fills the 512x334 modal the tabs and list are laid out for.
+    rawWidth: 0, rawHeight: 0, widthMode: 1, heightMode: 1,
     width: WIDTH, height: HEIGHT, xPositionMode: 1, yPositionMode: 1,
   });
   add(COMPONENT.FRAME, root, { widthMode: 1, heightMode: 1, width: WIDTH, height: HEIGHT });
