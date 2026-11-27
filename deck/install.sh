@@ -53,7 +53,7 @@ say "4/6  OSRS game cache (one time)"
 "${YARN[@]}" --cwd server ensure-cache
 
 say "5/6  Fast-start build (5-15 minutes)"
-if "${YARN[@]}" --cwd server build && "${YARN[@]}" --cwd client build; then
+if "${YARN[@]}" --cwd server build && PUBLIC_URL=/ "${YARN[@]}" --cwd client build; then
   rm -f "$BASE/.use-dev-mode" "$BASE/.needs-build"
 else
   echo "(fast build failed - the slower-starting mode will be used, which still works)"

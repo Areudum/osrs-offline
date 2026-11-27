@@ -33,8 +33,12 @@ else
 fi
 
 # ---------- 2. rebuild if needed ----------
+# The upstream build is made for the website's /play/ path; offline it must be served from /.
+if [ -f "$GAME/client/build/index.html" ] && grep -q '/play/static' "$GAME/client/build/index.html"; then
+  touch "$BASE/.needs-build"
+fi
 if [ -f "$BASE/.needs-build" ] && [ ! -f "$BASE/.use-dev-mode" ]; then
-  if "${YARN[@]}" --cwd server build >>"$LOG" 2>&1 && "${YARN[@]}" --cwd client build >>"$LOG" 2>&1; then
+  if "${YARN[@]}" --cwd server build >>"$LOG" 2>&1 && PUBLIC_URL=/ "${YARN[@]}" --cwd client build >>"$LOG" 2>&1; then
     rm -f "$BASE/.needs-build"
   else
     touch "$BASE/.use-dev-mode"; rm -f "$BASE/.needs-build"
