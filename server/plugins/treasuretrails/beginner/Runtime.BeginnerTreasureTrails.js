@@ -69,6 +69,11 @@ function clicked(event, id) {
 function read(event) {
   const item = clicked(event, data().scroll);
   if (!item) return false;
+  // "treasure-trails:skip-trail" { player, slot, tier, handled }: content may hand out the tier's
+  // reward casket straight away instead of a trail (this server's instant clues).
+  const skip = { player: event.player, slot: event.slot, tier: "beginner", handled: false };
+  api?.emitCustomEvent?.("treasure-trails:skip-trail", skip);
+  if (skip.handled) return true;
   const state = stateOf(item, event.player);
   const step = data().byRow.get(state.row);
   const sender = event.player.getPacketSender();

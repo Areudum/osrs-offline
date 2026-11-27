@@ -255,7 +255,15 @@ function read(event) {
   const item = event.player.getInventory().getItems()[event.slot];
   const tier = tierOfItem(item.getId());
   const step = data(tier).byItem.get(item.getId());
-  if ([step.challenge?.itemId, step.skill?.itemId].includes(item.getId())) {
+  const challenge = [step.challenge?.itemId, step.skill?.itemId].includes(item.getId());
+  if (!challenge) {
+    // "treasure-trails:skip-trail" { player, slot, tier, handled }: content may hand out the tier's
+    // reward casket straight away instead of a trail (this server's instant clues).
+    const skip = { player: event.player, slot: event.slot, tier: tier.name, handled: false };
+    api?.emitCustomEvent?.("treasure-trails:skip-trail", skip);
+    if (skip.handled) return true;
+  }
+  if (challenge) {
     // A shared scroll (elite) stands for many rows: its own trail says which question or task.
     const meta = item.getMetaValue(metaKey(tier));
     const own = trails(event.player).find(trail => trail.state.token === meta?.token)?.step ?? step;

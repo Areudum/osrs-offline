@@ -173,6 +173,11 @@ function openBox(event) {
   const item = clicked(event), type = item && classify(item.getId());
   if (type?.form !== "Scroll box") return false;
   if (type.tier !== "beginner" && !core.WorldDefinition.isMembersWorld()) return true;
+  // "treasure-trails:skip-trail" { player, slot, tier, handled }: content may hand out the tier's
+  // reward casket straight away instead of a trail (this server's instant clues).
+  const skip = { player: event.player, slot: event.slot, tier: type.tier, handled: false };
+  api.emitCustomEvent("treasure-trails:skip-trail", skip);
+  if (skip.handled) return true;
   if (ownsActiveClue(event.player, type.tier)) {
     event.player.sendMessage("The clue box refuses to open - you already have a clue.");
     return true;
@@ -199,6 +204,11 @@ function openVessel(event) {
   if (!type || !["Clue nest", "Clue geode", "Clue bottle"].includes(type.form)) return;
   event.handled = true;
   if (type.tier !== "beginner" && !core.WorldDefinition.isMembersWorld()) return true;
+  // "treasure-trails:skip-trail" { player, slot, tier, handled }: content may hand out the tier's
+  // reward casket straight away instead of a trail (this server's instant clues).
+  const skip = { player: event.player, slot: event.slot, tier: type.tier, handled: false };
+  api.emitCustomEvent("treasure-trails:skip-trail", skip);
+  if (skip.handled) return true;
   const request = {player: event.player, itemId: item.getId(), box: false};
   clueItem(request);
   if (!request.box && ownsActiveClue(event.player, type.tier)) {

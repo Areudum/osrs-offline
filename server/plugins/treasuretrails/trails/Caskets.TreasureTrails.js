@@ -251,10 +251,47 @@ function open(event) {
   return true;
 }
 
+
+/**
+ * One of the clue items at `slot` becomes `casketId` in place (a stack keeps the rest and the
+ * casket takes a free slot); returns the casket's slot, or -1 when there is no room for it.
+ */
+function swapForCasket(player, slot, casketId) {
+  const inventory = player.getInventory();
+  const item = inventory.getItems()[slot];
+  if (!item || item.getAmount() < 1) return -1;
+  const casket = new core.Item(casketId, 1);
+  if (item.getAmount() === 1) {
+    inventory.setItem(slot, casket);
+    inventory.refreshItems();
+    return slot;
+  }
+  const free = inventory.getEmptySlot();
+  if (free < 0) return -1;
+  inventory.deleteAtSlot(slot, 1, false);
+  inventory.setItem(free, casket);
+  inventory.refreshItems();
+  return free;
+}
+
+/**
+ * "treasure-trails:reward-now" { player, slot, tier, handled }: the clue item at `slot` is traded
+ * for its tier's reward casket, which opens at once (instant clues, "treasure-trails:skip-trail").
+ */
+function rewardNow(request) {
+  const tier = TIERS.find(entry => entry.name === request?.tier);
+  if (!tier || request.handled) return;
+  request.handled = true;
+  const slot = swapForCasket(request.player, request.slot, Runtime.data(tier).casket);
+  if (slot < 0) request.player.sendMessage("You need an inventory space for the casket.");
+  else open({ player: request.player, slot });
+}
+
 module.exports = function attachCaskets(pluginApi) {
   api = pluginApi;
   core = api.core;
   for (const tier of TIERS) api.onItemAction(`Reward casket (${tier.name})`, { Open: open });
+  api.onCustomEvent("treasure-trails:reward-now", rewardNow);
 };
 
-Object.assign(module.exports, { roll, tertiaries, entranaTable, itemMilestones, clueRewards, prepareDrops, splitPets, give, open, onEntrana, tierOfCasket, worth });
+Object.assign(module.exports, { swapForCasket, roll, tertiaries, entranaTable, itemMilestones, clueRewards, prepareDrops, splitPets, give, open, onEntrana, tierOfCasket, worth });

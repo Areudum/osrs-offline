@@ -123,9 +123,19 @@ function open(event) {
   return true;
 }
 
+/** "treasure-trails:reward-now" for a beginner clue: its reward casket, opened at once (instant clues). */
+function rewardNow(request) {
+  if (request?.tier !== "beginner" || request.handled) return;
+  request.handled = true;
+  const slot = Caskets.swapForCasket(request.player, request.slot, Runtime.data().casket);
+  if (slot < 0) request.player.sendMessage("You need an inventory space for the casket.");
+  else open({ player: request.player, slot });
+}
+
 module.exports = function attachRewards(pluginApi) {
   api = pluginApi;
   core = api.core;
   api.onItemAction("Reward casket (beginner)", { Open: open });
+  api.onCustomEvent("treasure-trails:reward-now", rewardNow);
 };
 Object.assign(module.exports, { TABLE, roll, uniqueEligible, prepareDrops, give, open, onEntrana });
