@@ -8,6 +8,7 @@
     "z": 0
   },
   "pluginConfig": {
+    "SkillLevelUp:interruptActions": false,
     "PlayerBots:sites": {
       "lumbridge": {
         "enabled": true,
