@@ -6,5 +6,79 @@
     "x": 3087,
     "y": 3496,
     "z": 0
+  },
+  "pluginConfig": {
+    "PlayerBots:sites": {
+      "lumbridge": {
+        "enabled": true,
+        "bots": {
+          "woodcutting": 2,
+          "fishing": 2,
+          "mining": 2,
+          "combat_training": {
+            "novices": 2,
+            "intermediates": 2
+          }
+        }
+      },
+      "draynor": {
+        "enabled": true,
+        "x": 3093,
+        "y": 3244,
+        "switchMinutes": [
+          15,
+          25
+        ],
+        "bots": {
+          "fishing": 2,
+          "woodcutting": 2
+        }
+      },
+      "varrock_east_mine": {
+        "enabled": true,
+        "x": 3285,
+        "y": 3365,
+        "bots": {
+          "mining": 3
+        }
+      },
+      "catherby": {
+        "enabled": true,
+        "x": 2809,
+        "y": 3436,
+        "bots": {
+          "fishing": 3
+        }
+      },
+      "edgeville_dungeon": {
+        "enabled": true,
+        "x": 3117,
+        "y": 9850,
+        "bots": {
+          "combat_training": {
+            "advanced": 2,
+            "experts": 1
+          }
+        }
+      }
+    },
+    "PlayerBots:startupRoutines": [
+      {
+        "id": "roam",
+        "count": 4,
+        "location": {
+          "x": 3087,
+          "y": 3496
+        }
+      },
+      {
+        "id": "roam",
+        "count": 6,
+        "location": {
+          "x": 3164,
+          "y": 3478
+        }
+      }
+    ]
   }
 }

@@ -9,6 +9,7 @@ import type { MenuTransformContext } from "../../../ui/menu/menuTransforms";
 import { createBrowserMenuSwapperPluginPersistence } from "./BrowserMenuSwapperPersistence";
 import { applyMenuSwaps } from "./menuSwaps";
 import type {
+    MenuSwap,
     MenuSwapKind,
     MenuSwapperPluginConfig,
     MenuSwapperPluginPersistence,
@@ -17,10 +18,21 @@ import type {
 
 type MenuSwapperPluginListener = () => void;
 
+// Offline Steam Deck build: the common left-clicks are on out of the box (fewer right-click
+// menus on a trackpad); each one can still be switched off in the plugin's panel.
+const DEFAULT_SWAPS: Record<string, MenuSwap> = {
+    "npc:2148": { option: "Exchange", name: "Grand Exchange Clerk" },
+    "npc:2149": { option: "Exchange", name: "Grand Exchange Clerk" },
+    "npc:2150": { option: "Exchange", name: "Grand Exchange Clerk" },
+    "npc:2151": { option: "Exchange", name: "Grand Exchange Clerk" },
+    "npc:5449": { option: "Decant", name: "Bob Barter (herbs)" },
+    "npc:3101": { option: "Buy-plank", name: "Sawmill operator" },
+};
+
 const DEFAULT_CONFIG: MenuSwapperPluginConfig = Object.freeze({
     enabled: true,
-    presets: { bank: false, trade: false, pickpocket: false, shiftDrop: false },
-    swaps: {},
+    presets: { bank: true, trade: true, pickpocket: false, shiftDrop: true },
+    swaps: DEFAULT_SWAPS,
     shiftSwaps: {},
 });
 
@@ -30,7 +42,8 @@ function withDefaults(
     return {
         enabled: saved?.enabled ?? DEFAULT_CONFIG.enabled,
         presets: { ...DEFAULT_CONFIG.presets, ...saved?.presets },
-        swaps: { ...saved?.swaps },
+        // The default swaps seed a fresh profile only, so clearing one in-game sticks.
+        swaps: saved?.swaps ? { ...saved.swaps } : { ...DEFAULT_CONFIG.swaps },
         shiftSwaps: { ...saved?.shiftSwaps },
     };
 }

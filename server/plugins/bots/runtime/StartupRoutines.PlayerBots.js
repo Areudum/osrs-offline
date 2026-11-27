@@ -6,23 +6,36 @@ const { customSchedule, isRoutineActivationId } = require("./Activation.PlayerBo
 
 const STARTUP_ROUTINES_KEY = "PlayerBots:startupRoutines";
 
+function validLocation(location) {
+  return !!location && [location.x, location.y, location.z ?? 0].every(Number.isInteger);
+}
+
+/**
+ * A startup entry is { id, count } or, to start them somewhere other than the default spot,
+ * { id, count, location: { x, y, z? } }. Entries without a location need unique ids (the
+ * admin schedule keys them by id); located entries may repeat an id at different places.
+ */
 function validateStartupRoutines(config) {
   if (!Array.isArray(config)) throw new Error("Expected a list of startup routine deployments.");
   const ids = new Set();
   return config.map(entry => {
-    const { id, count } = entry ?? {};
-    if (!isRoutineActivationId(id) || ids.has(id)) throw new Error("Each startup routine needs a unique registered routine ID.");
+    const { id, count, location } = entry ?? {};
+    const located = location !== undefined;
+    if (!isRoutineActivationId(id) || (!located && ids.has(id))) throw new Error("Each startup routine needs a unique registered routine ID.");
     if (!Number.isSafeInteger(count) || count < 1) throw new Error(`Startup routine '${id}' needs a positive whole number of bots.`);
-    ids.add(id);
-    return { id, count };
+    if (located && !validLocation(location)) throw new Error(`Startup routine '${id}' has an invalid location (integer x, y and optional z).`);
+    if (!located) ids.add(id);
+    return located ? { id, count, location: { x: location.x, y: location.y, z: location.z ?? 0 } } : { id, count };
   });
 }
 
 function startConfiguredRoutines(api, boot) {
   let config;
   try {
-    const defaults = validateStartupRoutines(api.getPluginConfig(STARTUP_ROUTINES_KEY, []));
-    config = validateStartupRoutines([...customSchedule(defaults)].map(([id, count]) => ({ id, count })));
+    const entries = validateStartupRoutines(api.getPluginConfig(STARTUP_ROUTINES_KEY, []));
+    const defaults = entries.filter(entry => !entry.location);
+    const located = entries.filter(entry => entry.location);
+    config = [...validateStartupRoutines([...customSchedule(defaults)].map(([id, count]) => ({ id, count }))), ...located];
   } catch (error) {
     api.log("startup_routines_invalid", { message: error.message });
     return;
@@ -33,8 +46,9 @@ function startConfiguredRoutines(api, boot) {
     api.log("startup_routines_skipped", { message: "This world does not allow developer bot deployments." });
     return;
   }
-  for (const { id, count } of config) {
-    const result = deployRoutineBots({ ...boot, core: api.core, activityId: id, count });
+  for (const { id, count, location } of config) {
+    const overrides = location ? { location } : {};
+    const result = deployRoutineBots({ ...boot, core: api.core, activityId: id, count, overrides });
     api.log(result.ok ? "startup_routine_deployed" : "startup_routine_failed", {
       routine: id, requested: count, spawned: result.spawned?.length ?? 0,
       failures: result.ok ? result.failures : [result.error],

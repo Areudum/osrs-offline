@@ -2,7 +2,7 @@
  * Edgeville home hub (custom, not OSRS), from data/edgeville-hub.json:
  *  - spawns the hub NPCs on tiles you can actually walk to (flood fill from the Amulet of glory
  *    Edgeville tile), moves the world spawn there and rescues players saved on a closed-in tile;
- *  - Hub Guide: teleports, full restore, a personal XP rate, the two hub shops;
+ *  - Hub Guide: teleports, a personal XP rate, the two hub shops;
  *  - Quest Broker: buy the key quests that unlock things, for coins (needs listed quests first);
  *  - Starter box on a character's first login: coins and melee/ranged/magic starter gear;
  *  - every other quest is marked complete on login (quest points only, no rewards).
@@ -12,7 +12,6 @@
 const HUB = require("./data/edgeville-hub.json");
 
 const MAX_OPTIONS = 5; // the chatbox option menu (script 58) shows at most five
-const RESTORE_ANIMATION = 7305; // poh_pool_drink, as Ferox's Pool of Refreshment
 const XP_RATE_ATTRIBUTE = "hub:xp-rate";
 const STARTER_ATTRIBUTE = "hub:starter-box-given";
 const QUEST_FILTER_ATTRIBUTE = "hub:quest-list-filter-set";
@@ -246,20 +245,6 @@ function destinationMenu(player, category) {
   pagedMenu(player, category, entries, ({ row }) => teleportTo(player, row), () => teleportMenu(player));
 }
 
-function restore(player) {
-  const skills = player.getSkillManager();
-  for (const skill of core.Skill.values()) skills.setCurrentLevels(skill, skills.getMaxLevel(skill));
-  player.setPoisonDamage(0);
-  player.setVenomed(false);
-  player.setRunEnergy(100);
-  player.setSpecialPercentage(100);
-  core.CombatSpecial.updateBar(player);
-  player.getPacketSender().sendRunEnergy();
-  api.emitCustomEvent("disease:cure", { player, immunity: 1 });
-  player.performAnimation(new core.Animation(RESTORE_ANIMATION));
-  player.sendMessage("You feel fully restored.");
-}
-
 function xpRate(player) {
   const rate = Number(player.getAttribute(XP_RATE_ATTRIBUTE));
   return Number.isFinite(rate) && rate > 0 ? rate : HUB.xpRates.default;
@@ -290,7 +275,6 @@ function shopsMenu(player) {
 function guideMenu(player) {
   api.sendMultiChatboxPrompt(player, "Hub Guide",
     "Teleports", () => teleportMenu(player),
-    "Restore my stats", () => restore(player),
     `Change my XP rate (${xpRate(player)}x)`, () => xpRateMenu(player),
     "Shops", () => shopsMenu(player),
     "Nothing, thanks.", () => {});
@@ -384,7 +368,7 @@ function initialize(pluginApi) {
 
 module.exports = {
   name: "EdgevilleHub",
-  description: "Edgeville home hub: GE, bank, slayer masters, shops, Hub Guide (teleports, restore, personal XP rate), Quest Broker and a starter box.",
+  description: "Edgeville home hub: GE, bank, slayer masters, shops, Hub Guide (teleports, personal XP rate), Quest Broker and a starter box.",
   register(pluginApi) {
     initialize(pluginApi);
     pluginApi.persistAttribute(XP_RATE_ATTRIBUTE, HUB.xpRates.default);

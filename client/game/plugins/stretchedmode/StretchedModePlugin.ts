@@ -68,7 +68,8 @@ export class StretchedModePlugin extends Plugin {
         name: "Stretched Mode",
         description: "Stretches fixed mode to fill the window and draws resizable mode larger.",
         tags: ["resize", "ui", "interface", "stretch", "scaling", "fixed", "resizable"],
-        enabledByDefault: false,
+        // On by default for the Steam Deck's small screen; switch it off in the plugin list.
+        enabledByDefault: true,
         configKey: "stretchedmodeplugin",
     };
 
