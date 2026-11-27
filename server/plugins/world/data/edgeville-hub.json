@@ -942,5 +942,11 @@
         "Desert Treasure I"
       ]
     }
-  ]
+  ],
+  "oldSpawnHouse": {
+    "minX": 3091,
+    "maxX": 3098,
+    "minY": 3506,
+    "maxY": 3513
+  }
 }

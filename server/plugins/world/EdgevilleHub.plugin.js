@@ -79,8 +79,12 @@ function nearestFree(x, y, taken) {
 function setupHub() {
   try {
     walkable = floodFill();
-    if (walkable.size < 40) {
-      api.log?.(`EdgevilleHub: only ${walkable.size} walkable tiles found near the anchor; using the preferred tiles as they are`);
+    const area = (2 * SEARCH_RADIUS + 1) ** 2;
+    console.log(`[EdgevilleHub] walkable tiles near the hub: ${walkable.size} of ${area}`);
+    // Too few means the map wasn't read; nearly all means no clipping was loaded (Edgeville has
+    // buildings, walls and a river in this square). Either way the result can't be trusted.
+    if (walkable.size < 40 || walkable.size > area * 0.97) {
+      console.log("[EdgevilleHub] walkable-tile search looks wrong; using the preferred tiles as they are");
       walkable = null;
     }
   } catch (error) {
@@ -112,18 +116,46 @@ function hubLocation() {
 
 // ---------------------------------------------------------------- login
 
-/** A character saved on a closed-in hub tile (before tiles were checked) is moved out on login. */
-function rescueStuckPlayer(player) {
-  if (!walkable) return;
-  const location = player.getLocation();
+/** True when no step in any direction is possible from the player's tile. */
+function cannotStep(location) {
   const x = location.getX();
   const y = location.getY();
-  if (location.getZ() !== 0 || x < HUB_BOX.minX || x > HUB_BOX.maxX || y < HUB_BOX.minY || y > HUB_BOX.maxY) return;
+  const z = location.getZ();
+  return [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => !core.RegionManager.canMove(x, y, x + dx, y + dy, z, 1, 1, null));
+}
+
+/** Stuck in the hub area: boxed in where you stand, or on a tile the walk-check can't reach. */
+function isStuckInHub(location) {
+  const x = location.getX();
+  const y = location.getY();
+  if (location.getZ() !== 0 || x < HUB_BOX.minX || x > HUB_BOX.maxX || y < HUB_BOX.minY || y > HUB_BOX.maxY) return false;
+  if (cannotStep(location)) return true;
+  // The house north of the bank where the first version put the spawn.
+  const box = HUB.oldSpawnHouse;
+  if (box && x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY && !(walkable?.has(key(x, y)))) return true;
   const { x: ax, y: ay } = HUB.anchor;
-  if (Math.abs(x - ax) > SEARCH_RADIUS || Math.abs(y - ay) > SEARCH_RADIUS) return; // outside what we checked
-  if (walkable.has(key(x, y))) return;
-  player.moveTo(hubLocation());
-  player.sendMessage("You were stuck, so you've been moved to the Edgeville hub.");
+  const checked = Math.abs(x - ax) <= SEARCH_RADIUS && Math.abs(y - ay) <= SEARCH_RADIUS;
+  return !!walkable && checked && !walkable.has(key(x, y));
+}
+
+/**
+ * A character saved on a closed-in hub tile (before tiles were checked) is moved out. Checked
+ * again two ticks after login, once the login has finished placing the player.
+ */
+function rescueStuckPlayer(player) {
+  const check = () => {
+    if (!isStuckInHub(player.getLocation())) return;
+    // The glory teleport tile always works; the computed spawn only when the walk-check did.
+    player.moveTo(walkable ? hubLocation() : new core.Location(HUB.anchor.x, HUB.anchor.y, HUB.anchor.z ?? 0));
+    player.sendMessage("You were stuck, so you've been moved to the Edgeville hub.");
+  };
+  check();
+  const task = new core.Task(2);
+  task.execute = () => {
+    task.stop();
+    check();
+  };
+  api.getTaskManager().submit(task);
 }
 
 function giveStarterBox(player) {
