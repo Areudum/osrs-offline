@@ -1,0 +1,16 @@
+/**
+ * Boss mastery (custom, not OSRS): bosses in tiers I-III, per-boss kill-count milestones with
+ * permanent bonuses against that boss, and boss cores for the forge. ::bosses opens the window.
+ * Tiers, milestones and cores: data/boss-mastery.json.
+ */
+const Kills = require("./mastery/Kills.BossMastery");
+const Interface = require("./mastery/Interface.BossMastery");
+
+module.exports = {
+  name: "BossMastery",
+  description: "Boss tiers, per-boss kill-count milestones (damage and drop rate) and boss cores (::bosses).",
+  register(api) {
+    Kills.attach(api);
+    Interface.attach(api);
+  },
+};

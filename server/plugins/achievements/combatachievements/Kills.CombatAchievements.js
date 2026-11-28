@@ -73,10 +73,19 @@ function setCount(player, monster, value) {
  */
 function addKill(player, monster, { amount = 1, count = null, announce = null } = {}) {
   if (!player || !monster) return;
-  const next = Math.max(killCount(player, monster) + amount, Number.isFinite(count) ? count : 0);
+  const previous = killCount(player, monster);
+  const next = Math.max(previous + amount, Number.isFinite(count) ? count : 0);
   setCount(player, monster, next);
   if (typeof announce === "function") announce(next);
   checkTasks(player, monster);
+  // Ours: other plugins (boss mastery) hear every counted kill, NPC deaths and event-counted ones alike.
+  if (next > previous) pluginApi?.emitCustomEvent("combat-achievements:kill-added", { player, monster: monster.name, previous, total: next });
+}
+
+/** "combat-achievements:monster-for-npc" { npcName } -> monster: the kill-count monster an NPC counts for, or null. */
+function onMonsterForNpc(request) {
+  const monster = Data.monsterForNpc(String(request?.npcName ?? ""));
+  if (monster) request.monster = monster.name;
 }
 
 function npcName(npc) {
@@ -255,6 +264,7 @@ module.exports = function attachKills(api) {
   api.onNpcDeath(onNpcDeath);
   api.onCustomEvent("combat-achievements:kill", onKill);
   api.onCustomEvent("combat-achievements:count", onCount);
+  api.onCustomEvent("combat-achievements:monster-for-npc", onMonsterForNpc);
   api.onCustomEvent("collection-log:category-count", onCollectionLogCount);
 };
 

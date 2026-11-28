@@ -1,0 +1,118 @@
+{
+  "$comment": "Boss mastery (custom, not OSRS). Bosses are split into tiers I-III by difficulty; names are the boss log's (Combat Achievements' kill-count monsters, which count every kill). Each boss has its own milestones: reaching a kill count gives permanent bonuses against that boss only, added up (+`damage`% damage and +`dropRate`% drop chance per milestone, so 500 kills = +10% damage, +20% drop rate, pets included). Every counted kill of a tiered boss may drop that tier's boss core (`coreChance` = 1 in N), straight to the inventory or bank; the forge uses them. Cores are custom items registered by this plugin (ids `cores[].id`, a cut onyx with the tier's glow).",
+  "milestones": [
+    50,
+    100,
+    250,
+    500
+  ],
+  "perMilestone": {
+    "damage": 2.5,
+    "dropRate": 5
+  },
+  "tiers": [
+    {
+      "numeral": "I",
+      "coreChance": 20,
+      "bosses": [
+        "Obor",
+        "Bryophyta",
+        "Scurrius",
+        "Giant Mole",
+        "King Black Dragon",
+        "Barrows",
+        "Deranged Archaeologist",
+        "Crazy Archaeologist",
+        "Chaos Fanatic",
+        "Chaos Elemental",
+        "Sarachnis",
+        "Skotizo",
+        "Mimic, The",
+        "Shellbane Gryphon",
+        "Brutus",
+        "Moons of Peril",
+        "Royal Titans",
+        "Amoxliatl",
+        "Hueycoatl, The"
+      ]
+    },
+    {
+      "numeral": "II",
+      "coreChance": 15,
+      "bosses": [
+        "Kree'arra",
+        "General Graardor",
+        "Commander Zilyana",
+        "K'ril Tsutsaroth",
+        "DK: Prime",
+        "DK: Rex",
+        "DK: Supreme",
+        "Callisto",
+        "Venenatis",
+        "Vet'ion",
+        "Scorpia",
+        "Kalphite Queen",
+        "Zulrah",
+        "Vorkath",
+        "Kraken",
+        "Thermonuclear Smoke Devil",
+        "Cerberus",
+        "Abyssal Sire",
+        "Grotesque Guardians",
+        "Alchemical Hydra",
+        "Phantom Muspah",
+        "Duke Sucellus",
+        "Vardorvis",
+        "Leviathan, The",
+        "Whisperer, The",
+        "Araxxor",
+        "TzTok-Jad",
+        "Crystalline Hunllef",
+        "EM: Theatre of Blood",
+        "EM: Tombs of Amascut"
+      ]
+    },
+    {
+      "numeral": "III",
+      "coreChance": 10,
+      "bosses": [
+        "Corporeal Beast",
+        "Nex",
+        "Nightmare, The",
+        "Phosani's Nightmare",
+        "TzKal-Zuk",
+        "Corrupted Hunllef",
+        "Chambers of Xeric",
+        "CM: Chambers of Xeric",
+        "Theatre of Blood",
+        "HM: Theatre of Blood",
+        "Tombs of Amascut",
+        "XM: Tombs of Amascut",
+        "Fortis Colosseum",
+        "Yama",
+        "Doom of Mokhaiotl"
+      ]
+    }
+  ],
+  "cores": [
+    {
+      "id": 52000,
+      "name": "Boss core (I)",
+      "glow": 3985212,
+      "examine": "Pulled from a tier I boss. The forge uses it."
+    },
+    {
+      "id": 52001,
+      "name": "Boss core (II)",
+      "glow": 10506495,
+      "examine": "Pulled from a tier II boss. The forge uses it."
+    },
+    {
+      "id": 52002,
+      "name": "Boss core (III)",
+      "glow": 16747550,
+      "examine": "Pulled from a tier III boss. The forge uses it."
+    }
+  ],
+  "coreBaseItemId": 6573
+}
