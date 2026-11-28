@@ -112,3 +112,17 @@ test("a harder variant lasts longer, hits harder and pays more boss tokens", (t)
   PM.emitPlayerHitModify(p, hit);
   assert.equal(total, 25);
 });
+
+test("reaching 100 kills says the Hard variant is unlocked", (t) => {
+  const { p, messages } = player(t);
+  p.setAttribute("combat-achievements:kills", { Zulrah: 99 });
+  const random = Math.random; Math.random = () => 0.99; t.after(() => { Math.random = random; });
+  kill(p, "Zulrah");
+  assert.ok(messages.some((m) => m.includes("Zulrah: the Hard variant is unlocked")), messages.join("\n"));
+});
+
+test("every tiered boss has a teleport", () => {
+  const { destinations } = require("../plugins/interface/data/teleports.json");
+  const names = new Set(destinations.filter((entry) => entry.kc).map((entry) => entry.kc));
+  for (const tier of Data.TIERS) for (const boss of tier.bosses) assert.ok(names.has(Data.teleportName(boss)), boss);
+});

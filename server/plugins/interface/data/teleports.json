@@ -1083,6 +1083,141 @@
       "terms": "gwd ancient zaros"
     },
     {
+      "key": "deranged-archaeologist",
+      "name": "Deranged Archaeologist",
+      "tab": "bosses",
+      "group": "Bosses",
+      "tile": [
+        3683,
+        3712,
+        0
+      ],
+      "icon": "fossil_small_unid",
+      "description": "Fossil Island's north-west swamp, by the Deranged Archaeologist.",
+      "kc": "Deranged Archaeologist",
+      "terms": "fossil island"
+    },
+    {
+      "key": "shellbane-gryphon",
+      "name": "Shellbane Gryphon",
+      "tab": "bosses",
+      "group": "Bosses",
+      "tile": [
+        3176,
+        2476,
+        0
+      ],
+      "icon": "feather",
+      "description": "Outside the Shellbane Gryphon's lair.",
+      "kc": "Shellbane Gryphon",
+      "terms": "gryphon lair"
+    },
+    {
+      "key": "brutus",
+      "name": "Brutus",
+      "tab": "bosses",
+      "group": "Bosses",
+      "tile": [
+        3252,
+        3270,
+        0
+      ],
+      "icon": "cow_hide",
+      "description": "Lumbridge's east cow field, where Brutus is fought.",
+      "kc": "Brutus",
+      "terms": "cow ides of milk"
+    },
+    {
+      "key": "cerberus",
+      "name": "Cerberus",
+      "tab": "bosses",
+      "group": "Bosses",
+      "tile": [
+        1309,
+        1269,
+        0
+      ],
+      "icon": "primordial_crystal",
+      "description": "The Key Master's hall, beside Cerberus's north winch. Needs a hellhound task.",
+      "kc": "Cerberus",
+      "terms": "slayer hellhound"
+    },
+    {
+      "key": "grotesque-guardians",
+      "name": "Grotesque Guardians",
+      "tab": "bosses",
+      "group": "Bosses",
+      "tile": [
+        3426,
+        3541,
+        2
+      ],
+      "icon": "dawnpet",
+      "description": "The Slayer Tower's top floor, by the roof entrance.",
+      "kc": "Dusk",
+      "terms": "slayer gargoyle dusk dawn"
+    },
+    {
+      "key": "alchemical-hydra",
+      "name": "Alchemical Hydra",
+      "tab": "bosses",
+      "group": "Bosses",
+      "tile": [
+        1354,
+        10259,
+        0
+      ],
+      "icon": "hydrapet",
+      "description": "Outside the Alchemical Hydra's lair in the Karuulm Slayer Dungeon. Needs a hydra task.",
+      "kc": "Alchemical Hydra",
+      "terms": "slayer karuulm"
+    },
+    {
+      "key": "duke-sucellus",
+      "name": "Duke Sucellus",
+      "tab": "bosses",
+      "group": "Bosses",
+      "tile": [
+        3039,
+        6432,
+        0
+      ],
+      "icon": "dukesucelluspet",
+      "description": "Outside Duke Sucellus's prison in Ghorrock.",
+      "kc": "Duke Sucellus",
+      "terms": "desert treasure dt2"
+    },
+    {
+      "key": "the-leviathan",
+      "name": "The Leviathan",
+      "tab": "bosses",
+      "group": "Bosses",
+      "tile": [
+        2063,
+        6435,
+        0
+      ],
+      "icon": "leviathanpet",
+      "description": "The Scar's camp, by the boat to the Leviathan.",
+      "kc": "The Leviathan",
+      "terms": "desert treasure dt2 scar"
+    },
+    {
+      "key": "the-whisperer",
+      "name": "The Whisperer",
+      "tab": "bosses",
+      "group": "Bosses",
+      "tile": [
+        2656,
+        6386,
+        0
+      ],
+      "icon": "whispererpet",
+      "description": "Outside the Whisperer's lair in the Lassar Undercity.",
+      "kc": "The Whisperer",
+      "terms": "desert treasure dt2 lassar"
+    },
+    {
       "key": "chambers-of-xeric",
       "name": "Chambers of Xeric",
       "tab": "minigames",

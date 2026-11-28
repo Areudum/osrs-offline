@@ -66,6 +66,13 @@ function rollCore(player, tier, multiplier = 1) {
   player.sendMessage(`<col=ef1020>You pull a ${tier.core.name} from the remains!</col>`);
 }
 
+function announceVariants(player, boss, previous, total) {
+  for (const variant of Data.VARIANTS) {
+    if (variant.unlockKills === 0 || previous >= variant.unlockKills || total < variant.unlockKills) continue;
+    player.sendMessage(`<col=ef1020>${boss}: the ${variant.name} variant is unlocked! Pick it in Boss mastery (Variant button) to fight it.</col>`);
+  }
+}
+
 function announceMilestones(player, boss, previous, total) {
   for (const milestone of Data.MILESTONES) {
     if (previous >= milestone || total < milestone) continue;
@@ -82,6 +89,7 @@ function killAdded({ player, monster, previous, total }) {
   const variant = variantOf(player, monster);
   for (let kill = previous; kill < total; kill++) rollCore(player, tier, variant.coreChance);
   announceMilestones(player, monster, previous, total);
+  announceVariants(player, monster, previous, total);
 }
 
 /** Your hits on a tiered boss: milestones raise them, a harder variant lowers them (it lasts longer). */
