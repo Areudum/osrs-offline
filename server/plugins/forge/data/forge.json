@@ -1,5 +1,5 @@
 {
- "$comment": "The forge (custom, not OSRS): an endgame layer on top of normal OSRS gear. Each item here can be forged through tiers I-V once its skill is prestiged: tier N needs prestige N in `skill`. A tier raises the item's positive attack, strength, ranged strength and magic damage bonuses by `offence`% and its positive defence bonuses by `defence`% (at least `minStep` each, so small bonuses still move), adds `prayer` to its prayer bonus, and gives the icon a coloured outline (`glow`, RGB) and the name its numeral. Costs per tier: `coins` and `bossTokens`, plus the item itself. Forged ids are 53000 + 5 x the item's index + (tier - 1): only ever APPEND items, never reorder or remove them, or saved items change identity.",
+ "$comment": "The forge (custom, not OSRS): an endgame layer on top of normal OSRS gear. Each item here can be forged through tiers I-V once its skill is prestiged: tier N needs prestige N in `skill`. A tier raises the item's positive attack, strength, ranged strength and magic damage bonuses by `offence`% and its positive defence bonuses by `defence`% (at least `minStep` each, so small bonuses still move), adds `prayer` to its prayer bonus, and gives the icon a coloured outline (`glow`, RGB) and the name its numeral. Costs per tier: `coins` and `bossTokens`, any `materials` (tiers III-V take boss cores from plugins/bossmastery: 5 of tier I, II and III cores in turn), plus the item itself. Forged ids are 53000 + 5 x the item's index + (tier - 1): only ever APPEND items, never reorder or remove them, or saved items change identity.",
  "baseId": 53000,
  "tabs": [
   "Weapons",
@@ -35,7 +35,8 @@
    "defence": 48,
    "prayer": 6,
    "coins": 10000000,
-   "bossTokens": 20000
+   "bossTokens": 20000,
+   "materials": [{ "id": 52000, "amount": 5 }]
   },
   {
    "numeral": "IV",
@@ -45,7 +46,8 @@
    "defence": 64,
    "prayer": 8,
    "coins": 20000000,
-   "bossTokens": 40000
+   "bossTokens": 40000,
+   "materials": [{ "id": 52001, "amount": 5 }]
   },
   {
    "numeral": "V",
@@ -55,7 +57,8 @@
    "defence": 80,
    "prayer": 10,
    "coins": 40000000,
-   "bossTokens": 80000
+   "bossTokens": 80000,
+   "materials": [{ "id": 52002, "amount": 5 }]
   }
  ],
  "items": [

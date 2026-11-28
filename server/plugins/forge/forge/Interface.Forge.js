@@ -24,6 +24,8 @@ let core;
 const selected = new WeakMap(); // player -> item key
 const isOpen = (player) => player.getInterfaceId?.() === GROUP_ID;
 const fmt = (value) => value.toLocaleString("en-US");
+/** 10,000,000 -> "10M", 20,000 -> "20k": short enough to keep the costs on one line. */
+const short = (value) => (value >= 1e6 && value % 1e5 === 0 ? `${value / 1e6}M` : value >= 1e4 && value % 100 === 0 ? `${value / 1e3}k` : fmt(value));
 const signed = (value) => (value >= 0 ? `+${value}` : `${value}`);
 
 /** The stats the next tier changes, "Slash +82 > +94", at most four. */
@@ -43,7 +45,8 @@ function panelOf(player, item) {
   const refusal = maxed ? null : Upgrade.refusal(player, item);
   const description = maxed ? "Fully forged."
     : `<col=b8ab94>Tier ${tier.numeral}:</col> ${statChanges(item, at)}<br>`
-      + `<col=b8ab94>Needs</col> ${Upgrade.skillName(item)} prestige ${at + 1}, ${fmt(tier.coins)} coins, ${fmt(tier.bossTokens)} boss tokens`
+      + `<col=b8ab94>Needs</col> ${Upgrade.skillName(item)} prestige ${at + 1}, ${short(tier.coins)} coins, ${short(tier.bossTokens)} boss tokens`
+      + (tier.materials ?? []).map(({ id, amount }) => `, ${fmt(amount)} x ${Upgrade.itemName(id)}`).join("")
       + (refusal ? `<br><col=ff7a5c>${refusal}</col>` : "");
   return {
     title: Items.nameOf(item, at),
@@ -105,7 +108,7 @@ function showIntro(player) {
   player.getPacketSender()
     .sendString("The forge", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString("Forge key OSRS gear past its limits: tiers I to V, each with stronger stats and a brighter glow. Tier N needs prestige N in the item's skill. Carry the item, the coins and the boss tokens.",
+    .sendString("Forge key OSRS gear past its limits: tiers I to V, each with stronger stats and a brighter glow. Tier N needs prestige N in the item's skill. Carry the item, the coins and boss tokens, and from tier III boss cores.",
       uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Forge", uid(COMPONENT.ADD_LABEL))
     .sendString("Close", uid(COMPONENT.RESET_LABEL));
