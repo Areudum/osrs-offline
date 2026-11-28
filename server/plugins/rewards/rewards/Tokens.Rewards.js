@@ -38,6 +38,10 @@ function npcKilled({ killer, npc }) {
   const token = boss ? DATA.tokens.boss : DATA.tokens.pvm;
   let amount = level * token.perCombatLevel;
   if (!boss && token.slayerTaskMultiplier && onTask(killer, npc)) amount *= token.slayerTaskMultiplier;
+  // "rewards:token-multiplier" { player, npc, kind, multiplier }: content raises a kill's tokens (the slayer streak).
+  const request = { player: killer, npc, kind: boss ? "boss" : "pvm", multiplier: 1 };
+  api.emitCustomEvent("rewards:token-multiplier", request);
+  if (request.multiplier > 0) amount *= request.multiplier;
   give(killer, token.itemId, Math.max(1, Math.round(amount)));
 }
 

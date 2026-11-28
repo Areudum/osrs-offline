@@ -1,0 +1,10 @@
+{
+  "$comment": "Slayer upgrades (custom, not OSRS). Superiors: every on-task kill can spawn its superior 1 in `superiorChance` (OSRS: 1 in 200 once Bigger and Badder is unlocked), with no unlock needed; each slain superior gives `coresPerSuperior` slayer cores (custom item 50017, data/definitions/custom-items.json), which the forge takes to upgrade the Slayer helmet (i). Task streak: every task completed in a row adds `streakBonusPercent`% PvM tokens on kills, up to `streakMaxPercent`%; cancelling a task resets it. A forged Slayer helmet (i) counts as the imbued helmet and adds `forgedHelmetDamagePerTier`% damage per tier on task.",
+  "superiorChance": 50,
+  "slayerCoreId": 50017,
+  "coresPerSuperior": 1,
+  "streakBonusPercent": 5,
+  "streakMaxPercent": 50,
+  "slayerHelmetId": 11865,
+  "forgedHelmetDamagePerTier": 2
+}

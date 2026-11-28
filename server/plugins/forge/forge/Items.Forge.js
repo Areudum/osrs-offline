@@ -84,10 +84,19 @@ function registerStandIns() {
   }
 }
 
+/** "forge:tier-of" { itemId } -> baseId, tier: what a forged (or forgeable) id is, for other plugins. */
+function answerTierOf(request) {
+  const info = tierOf(Number(request?.itemId));
+  if (!info) return;
+  request.baseId = info.item.id;
+  request.tier = info.tier;
+}
+
 function attach(api) {
   core = api.core;
   api.registerDefinitionSource("custom-items", { name: "forge", load: customRows });
   registerStandIns();
+  api.onCustomEvent("forge:tier-of", answerTierOf);
 }
 
 module.exports = { DATA, TIERS, MAX_TIER, ITEMS, attach, tierOf, itemId, nameOf, bonusesAt, byKey };

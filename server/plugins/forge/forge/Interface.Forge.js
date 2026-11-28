@@ -46,7 +46,7 @@ function panelOf(player, item) {
   const description = maxed ? "Fully forged."
     : `<col=b8ab94>Tier ${tier.numeral}:</col> ${statChanges(item, at)}<br>`
       + `<col=b8ab94>Needs</col> ${Upgrade.skillName(item)} prestige ${at + 1}, ${short(tier.coins)} coins, ${short(tier.bossTokens)} boss tokens`
-      + (tier.materials ?? []).map(({ id, amount }) => `, ${fmt(amount)} x ${Upgrade.itemName(id)}`).join("")
+      + Upgrade.materialsOf(item, at + 1).map(({ id, amount }) => `, ${fmt(amount)} x ${Upgrade.itemName(id)}`).join("")
       + (refusal ? `<br><col=ff7a5c>${refusal}</col>` : "");
   return {
     title: Items.nameOf(item, at),

@@ -220,5 +220,16 @@
       "inventoryActions": [null, null, null, null, "Drop"]
     },
     "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50017,
+    "baseItemId": 6573,
+    "objType": {
+      "iconOutline": 3135172,
+      "name": "Slayer core",
+      "examine": "Torn from a superior slayer monster. The forge uses it for slayer helmets.",
+      "inventoryActions": [null, null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
   }
 ]
