@@ -1,0 +1,50 @@
+{
+  "$comment": "Golden tools (custom, not OSRS): the dragon axe, pickaxe and harpoon recoloured gold. Each works as its dragon tool (same level, speed and animation; it stands in when you carry no better OSRS tool) and, while carried or wielded, every log, ore or fish it gathers comes twice: the extra goes the same way (open containers, the AFK zone's bank, then the inventory). XP is not doubled. Custom item rows are registered by this plugin (`tools[].id`); `recolor` maps the dragon models' colours to gold. Sold in the Skilling Token Store.",
+  "recolor": {
+    "from": [
+      924,
+      935,
+      947,
+      790,
+      37,
+      45,
+      33,
+      41,
+      1467
+    ],
+    "to": [
+      9140,
+      9150,
+      9160,
+      9002,
+      7848,
+      7856,
+      7842,
+      7852,
+      9030
+    ]
+  },
+  "tools": [
+    {
+      "id": 50018,
+      "name": "Golden axe",
+      "base": 6739,
+      "skill": "WOODCUTTING",
+      "examine": "A dragon axe dipped in gold. Every log comes twice."
+    },
+    {
+      "id": 50019,
+      "name": "Golden pickaxe",
+      "base": 11920,
+      "skill": "MINING",
+      "examine": "A dragon pickaxe dipped in gold. Every ore comes twice."
+    },
+    {
+      "id": 50020,
+      "name": "Golden harpoon",
+      "base": 21028,
+      "skill": "FISHING",
+      "examine": "A dragon harpoon dipped in gold. Every fish comes twice."
+    }
+  ]
+}

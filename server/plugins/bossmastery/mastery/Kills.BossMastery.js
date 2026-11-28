@@ -2,7 +2,8 @@
  * Kills and their rewards. Counts are the boss log's (Combat Achievements counts every kill, NPC
  * deaths and event-counted ones; "combat-achievements:kill-added" tells us of each). A kill of a
  * tiered boss may drop its tier's core and can cross a milestone. Against a boss you have
- * milestones on, your hits deal more damage and its drops roll likelier.
+ * milestones on, your hits deal more damage and its drops roll likelier. A harder variant picked
+ * for a boss (Hard, Elite) makes it last longer and hit harder, and pays more tokens, cores and drops.
  */
 const Data = require("./Data.BossMastery");
 
@@ -27,11 +28,28 @@ function bossOfNpc(npc) {
   return request.monster;
 }
 
-/** The milestone bonuses this player has against the boss an NPC belongs to. */
-function bonusesAgainst(player, npc) {
+const VARIANT_ATTRIBUTE = "boss-mastery:variants"; // { boss log name: variant index }
+
+/** The variant this player has picked for `boss`, held to what their kills have unlocked. */
+function variantOf(player, boss) {
+  const picked = Math.max(0, Math.floor(Number((player.getAttribute(VARIANT_ATTRIBUTE) ?? {})[boss]) || 0));
+  const unlocked = Data.unlockedVariants(killsOf(player, boss)).length;
+  return Data.VARIANTS[Math.min(picked, unlocked - 1)];
+}
+
+/** Picks the next unlocked variant for `boss` (back to Normal after the last); returns it. */
+function cycleVariant(player, boss) {
+  const unlocked = Data.unlockedVariants(killsOf(player, boss));
+  const index = (unlocked.indexOf(variantOf(player, boss)) + 1) % unlocked.length;
+  player.setAttribute(VARIANT_ATTRIBUTE, { ...(player.getAttribute(VARIANT_ATTRIBUTE) ?? {}), [boss]: index });
+  return unlocked[index];
+}
+
+/** What fighting the boss an NPC belongs to means for this player: milestone bonuses and the variant. */
+function against(player, npc) {
   const boss = bossOfNpc(npc);
   if (!boss || !Data.tierOf(boss)) return null;
-  return Data.bonuses(Data.reached(killsOf(player, boss)));
+  return { boss, ...Data.bonuses(Data.reached(killsOf(player, boss))), variant: variantOf(player, boss) };
 }
 
 /** Into the inventory, or the bank when it's full. */
@@ -42,8 +60,8 @@ function give(player, itemId, amount) {
   else player.getBank(core.Bank.getTabForItem(player, itemId)).add(item, true);
 }
 
-function rollCore(player, tier) {
-  if (Math.random() * tier.coreChance >= 1) return;
+function rollCore(player, tier, multiplier = 1) {
+  if (Math.random() * tier.coreChance >= multiplier) return;
   give(player, tier.core.id, 1);
   player.sendMessage(`<col=ef1020>You pull a ${tier.core.name} from the remains!</col>`);
 }
@@ -61,25 +79,47 @@ function killAdded({ player, monster, previous, total }) {
   if (!isRealPlayer(player)) return;
   const tier = Data.tierOf(monster);
   if (!tier) return;
-  for (let kill = previous; kill < total; kill++) rollCore(player, tier);
+  const variant = variantOf(player, monster);
+  for (let kill = previous; kill < total; kill++) rollCore(player, tier, variant.coreChance);
   announceMilestones(player, monster, previous, total);
 }
 
-/** Your hits on a boss you have milestones on. */
+/** Your hits on a tiered boss: milestones raise them, a harder variant lowers them (it lasts longer). */
 function damageDealt(event) {
   const player = event.attacker;
   if (!isRealPlayer(player) || !event.damage || event.target?.isNpc?.() !== true) return;
   const damage = event.damage.getDamage();
   if (!(damage > 0)) return;
-  const bonus = bonusesAgainst(player, event.target);
-  if (bonus?.damage > 0) event.damage.setDamage(Math.floor(damage * (1 + bonus.damage / 100)));
+  const fight = against(player, event.target);
+  if (!fight) return;
+  const scaled = Math.floor(damage * (1 + fight.damage / 100) * fight.variant.damageDealt);
+  if (scaled !== damage) event.damage.setDamage(Math.max(1, scaled));
+}
+
+/** A harder variant's boss hits you harder. */
+function damageTaken({ player, hit }) {
+  if (!isRealPlayer(player) || !hit) return;
+  const attacker = hit.getAttacker?.();
+  if (attacker?.isNpc?.() !== true) return;
+  const total = hit.getTotalDamage();
+  if (!(total > 0)) return;
+  const multiplier = against(player, attacker)?.variant.damageTaken ?? 1;
+  if (multiplier !== 1) hit.setTotalDamage(Math.round(total * multiplier));
+}
+
+/** "rewards:token-multiplier": a harder variant pays more boss tokens. */
+function tokenMultiplier(request) {
+  if (request.kind !== "boss" || !isRealPlayer(request.player) || !request.npc) return;
+  const multiplier = against(request.player, request.npc)?.variant.tokens ?? 1;
+  if (multiplier !== 1) request.multiplier *= multiplier;
 }
 
 /** Its drops ("npc-drops:chance"): every roll a little likelier. */
 function dropChance(request) {
   if (!isRealPlayer(request.player) || !request.npc || !Array.isArray(request.rules)) return;
-  const bonus = bonusesAgainst(request.player, request.npc);
-  if (bonus?.dropRate > 0) request.rules.push({ pattern: /./, multiplier: 1 + bonus.dropRate / 100 });
+  const fight = against(request.player, request.npc);
+  const rate = fight ? fight.dropRate + fight.variant.dropRate : 0;
+  if (rate > 0) request.rules.push({ pattern: /./, multiplier: 1 + rate / 100 });
 }
 
 /** "luck:report": the best drop-rate bonus boss mastery gives, and on how many bosses. */
@@ -97,14 +137,38 @@ function luckReport({ player, sources }) {
   if (best > 0) sources.push({ name: "Boss mastery", percent: best, when: `up to, on ${bosses} boss${bosses === 1 ? "" : "es"} with milestones` });
 }
 
+/** ::setkc <count> <boss name> (owner only, for testing): sets a boss log count without kill rewards. */
+function setKillCount({ player, parts = [] }) {
+  const count = Math.max(0, Math.floor(Number(parts[1])));
+  const boss = parts.slice(2).join(" ");
+  const tier = Data.tierOf(boss);
+  if (!Number.isFinite(count) || !tier) {
+    player.sendMessage("Usage: ::setkc <count> <boss log name>, e.g. ::setkc 120 Vorkath");
+    return true;
+  }
+  player.setAttribute("combat-achievements:kills", { ...(player.getAttribute("combat-achievements:kills") ?? {}), [boss]: count });
+  player.sendMessage(`${boss} kill count set to ${count}.`);
+  return true;
+}
+
 function attach(pluginApi) {
   api = pluginApi;
   core = pluginApi.core;
   pluginApi.registerDefinitionSource("custom-items", { name: "boss-mastery", load: Data.coreRows });
   pluginApi.onCustomEvent("combat-achievements:kill-added", killAdded);
   pluginApi.onCombatHitDamage(damageDealt);
+  pluginApi.onPlayerHitModify(damageTaken);
+  pluginApi.onCustomEvent("rewards:token-multiplier", tokenMultiplier);
+  pluginApi.persistAttribute(VARIANT_ATTRIBUTE, {});
+  pluginApi.registerCommand("setkc", setKillCount, core.PlayerRights?.OWNER, "Set a boss log kill count (testing)");
   pluginApi.onCustomEvent("npc-drops:chance", dropChance);
   pluginApi.onCustomEvent("luck:report", luckReport);
+  // "boss-mastery:npc-tier" { npc } -> boss, tier: whether an NPC is a tiered boss (token rewards, task board).
+  pluginApi.onCustomEvent("boss-mastery:npc-tier", (request) => {
+    const boss = bossOfNpc(request?.npc);
+    const tier = boss ? Data.tierOf(boss) : null;
+    if (tier) Object.assign(request, { boss, tier: tier.index + 1 });
+  });
   // "boss-mastery:tier-of" { boss } -> tier (1-3) and numeral, for a boss log name.
   pluginApi.onCustomEvent("boss-mastery:tier-of", (request) => {
     const tier = Data.tierOf(String(request?.boss ?? ""));
@@ -112,4 +176,4 @@ function attach(pluginApi) {
   });
 }
 
-module.exports = { attach, killsOf };
+module.exports = { attach, killsOf, variantOf, cycleVariant };

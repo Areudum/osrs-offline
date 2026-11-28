@@ -1,0 +1,77 @@
+{
+  "$comment": "The hub menu (custom): the Hub Guide's window, one panel per system. Clicking a panel emits its `event` with { player } (each system opens its own window on it). `icon` is the item shown on the panel.",
+  "panels": [
+    {
+      "name": "Teleports",
+      "icon": 8007,
+      "event": "teleports:open",
+      "text": "Every teleport, by category."
+    },
+    {
+      "name": "Talents",
+      "icon": 50002,
+      "event": "talents:open",
+      "text": "Spend talent points in the PvM, skilling and utility trees."
+    },
+    {
+      "name": "Achievements",
+      "icon": 13069,
+      "event": "achievements:open",
+      "text": "Achievements and their rewards."
+    },
+    {
+      "name": "Item sacrifice",
+      "icon": 22124,
+      "event": "sacrifice:open",
+      "text": "Sacrifice spare items for permanent perks."
+    },
+    {
+      "name": "Prestige",
+      "icon": 13280,
+      "event": "prestige:open",
+      "text": "Reset a 99 for prestige ranks and rewards."
+    },
+    {
+      "name": "The forge",
+      "icon": 53004,
+      "event": "forge:open",
+      "text": "Forge key OSRS gear through tiers I to V."
+    },
+    {
+      "name": "Task board",
+      "icon": 50016,
+      "event": "task-board:open",
+      "text": "Daily and weekly tasks for tokens and coins."
+    },
+    {
+      "name": "Boss mastery",
+      "icon": 52002,
+      "event": "boss-mastery:open",
+      "text": "Boss tiers, kill milestones, variants and teleports."
+    },
+    {
+      "name": "Shops",
+      "icon": 995,
+      "event": "hub:shops",
+      "text": "The hub's shops and token stores."
+    },
+    {
+      "name": "AFK zone",
+      "icon": 50005,
+      "event": "afk-zone:teleport",
+      "text": "Go to the AFK zone south of the hub."
+    },
+    {
+      "name": "Collection log",
+      "icon": 22711,
+      "event": "collection-log:open",
+      "text": "Everything you have collected."
+    },
+    {
+      "name": "XP rate",
+      "icon": 50011,
+      "event": "hub:xp-rate",
+      "text": "Change your XP rate."
+    }
+  ]
+}

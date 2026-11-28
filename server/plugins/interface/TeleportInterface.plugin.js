@@ -272,6 +272,13 @@ module.exports = {
     api.persistAttribute(SKIP_WILDERNESS_WARNING_ATTRIBUTE, false);
     api.registerCommand("teleports", openTeleports, undefined, "Browse teleport destinations (Ctrl+;, optional search text, or 'last')");
     api.onCustomEvent("teleports:open", openTeleports);
+    // "teleports:to-boss" { player, boss } -> found: teleports to the destination whose kill count is that boss log name.
+    api.onCustomEvent("teleports:to-boss", (request) => {
+      const entry = Destinations.DESTINATIONS.find((destination) => destination.kc === request?.boss);
+      if (!entry || !request.player) return;
+      request.found = true;
+      teleport(request.player, entry);
+    });
     api.onCustomEvent(Skilling.LIVE_EVENT, Skilling.landing);
     api.onInterfaceActionButton(TAB_UIDS, clickTab);
     api.onInterfaceActionButton(ROW_UIDS, clickRow);

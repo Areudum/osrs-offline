@@ -83,3 +83,32 @@ test("milestones raise damage against that boss only", (t) => {
   assert.equal(hit(239), 110); // King Black Dragon: four milestones, +10%
   assert.equal(hit(2098), 100); // a hill giant: no bonus
 });
+
+const Kills = require("../plugins/bossmastery/mastery/Kills.BossMastery");
+
+test("variants unlock at 100 and 250 kills and cycle back to Normal", (t) => {
+  const { p } = player(t);
+  p.setAttribute("combat-achievements:kills", { Vorkath: 99 });
+  assert.equal(Kills.cycleVariant(p, "Vorkath").name, "Normal", "Hard is locked below 100 kills");
+  p.setAttribute("combat-achievements:kills", { Vorkath: 260 });
+  assert.equal(Kills.cycleVariant(p, "Vorkath").name, "Hard");
+  assert.equal(Kills.cycleVariant(p, "Vorkath").name, "Elite");
+  assert.equal(Kills.cycleVariant(p, "Vorkath").name, "Normal");
+});
+
+test("a harder variant lasts longer, hits harder and pays more boss tokens", (t) => {
+  const { p } = player(t);
+  p.setAttribute("combat-achievements:kills", { "King Black Dragon": 260 }); // 3 milestones: +7.5% damage
+  Kills.cycleVariant(p, "King Black Dragon"); // Hard
+  const kbd = new core.NPC(239, new core.Location(3223, 3218, 0));
+  const dealt = new core.HitDamage(100, core.HitMask.RED);
+  PM.emitCombatHitDamage({ attacker: p, target: kbd, damage: dealt, combatType: core.CombatType?.MELEE });
+  assert.equal(dealt.getDamage(), Math.floor(100 * 1.075 * 0.67));
+  const tokens = { player: p, npc: kbd, kind: "boss", multiplier: 1 };
+  PM.emitCustomEvent("rewards:token-multiplier", tokens);
+  assert.equal(tokens.multiplier, 1.5);
+  let total = 20;
+  const hit = { getAttacker: () => kbd, getTotalDamage: () => total, setTotalDamage: (value) => { total = value; } };
+  PM.emitPlayerHitModify(p, hit);
+  assert.equal(total, 25);
+});

@@ -445,7 +445,7 @@ function claimHubNpc(event) {
   const role = roles.get(event.npc);
   if (!role) return;
   event.handled = true;
-  if (role === "guide") guideMenu(event.player);
+  if (role === "guide") api.emitCustomEvent("hub-menu:open", { player: event.player });
   else if (role === "quests") questMenu(event.player);
   else if (role === "prestige") api.emitCustomEvent("prestige:open", { player: event.player });
   else if (role.startsWith("open:")) api.emitCustomEvent(`${role.slice(5)}:open`, { player: event.player });
@@ -489,6 +489,9 @@ module.exports = {
     pluginApi.persistAttribute(STARTER_ATTRIBUTE, false);
     pluginApi.persistAttribute(XP_RATE_V2_ATTRIBUTE, false);
     pluginApi.persistAttribute(QUEST_FILTER_ATTRIBUTE, false);
+    pluginApi.onCustomEvent("hub:shops", ({ player }) => shopsMenu(player));
+    pluginApi.onCustomEvent("hub:xp-rate", ({ player }) => xpRateMenu(player));
+    pluginApi.onCustomEvent("hub:guide-menu", ({ player }) => guideMenu(player));
     pluginApi.registerDefinitionSource("shops", { name: "edgeville-hub", load: hubShops });
     pluginApi.onServerStartup(setupHub);
     pluginApi.onCustomEvent("presets:account-barred", barPresets);

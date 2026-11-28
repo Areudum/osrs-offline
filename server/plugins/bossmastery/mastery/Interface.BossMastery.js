@@ -1,7 +1,8 @@
 /**
  * The boss mastery window (::bosses): the shared card window with a tab per boss tier and a card
  * per boss, coloured by progress (green every milestone, brown started, red no kills yet). The
- * details bar shows the kill count, the next milestone, the bonuses so far and the core chance.
+ * details bar shows the kill count, the next milestone, the bonuses so far and the boss's variant;
+ * Teleport goes to the selected boss and Variant cycles its unlocked variants (Normal, Hard, Elite).
  */
 const { createCardWindow } = require("../../interface/cardWindow");
 const Data = require("./Data.BossMastery");
@@ -9,7 +10,7 @@ const Kills = require("./Kills.BossMastery");
 
 const GROUP_ID = 30045;
 const TABS = Data.TIERS.map((tier) => `Tier ${tier.numeral}`);
-const WINDOW = createCardWindow(GROUP_ID, TABS, ["Summary", "Close"]);
+const WINDOW = createCardWindow(GROUP_ID, TABS, ["Teleport", "Variant"]);
 const { COMPONENT, COLOR, uid } = WINDOW;
 const TAB_ATTRIBUTE = "boss-mastery:tab";
 const TAB_UIDS = TABS.map((_, index) => uid(COMPONENT.TAB_START + index));
@@ -19,6 +20,18 @@ const ROW_UIDS = [COMPONENT.CARD_HIT_START, COMPONENT.CARD_NAME_START, COMPONENT
 const BOSSES = Data.TIERS.flatMap((tier) => tier.bosses.map((name) => ({ name, tier })))
   .map((boss, index) => ({ ...boss, key: index + 1 }));
 const byKey = (key) => BOSSES.find((boss) => boss.key === key);
+const selected = new WeakMap(); // player -> boss key
+let api;
+
+/** "Hard: 1.5x HP, 1.25x hits, 1.5x tokens, 2x cores, +15% drops" (the boss's HP as your damage makes it). */
+function variantLine(player, boss, kills) {
+  const variant = Kills.variantOf(player, boss.name);
+  const next = Data.VARIANTS.find((entry) => entry.unlockKills > kills);
+  const unlock = next ? ` (${next.name} at ${fmt(next.unlockKills)} kills)` : " (Hard and Elite unlocked)";
+  if (variant.unlockKills === 0) return `<col=b8ab94>Variant:</col> Normal${unlock}`;
+  const lasts = Math.round((1 / variant.damageDealt) * 10) / 10;
+  return `<col=b8ab94>Variant:</col> <col=ff7a5c>${variant.name}</col>: ${lasts}x HP, ${variant.damageTaken}x hits, ${variant.tokens}x tokens, ${variant.coreChance}x cores, +${variant.dropRate}% drops`;
+}
 const isOpen = (player) => player.getInterfaceId?.() === GROUP_ID;
 const fmt = (value) => value.toLocaleString("en-US");
 
@@ -32,13 +45,13 @@ function panelOf(player, boss) {
     count > 0 ? `<col=b8ab94>Bonuses:</col> +${now.damage}% damage, +${now.dropRate}% drop rate against it` : "<col=b8ab94>Bonuses:</col> none yet",
     next === null ? "Every milestone reached."
       : `<col=b8ab94>Next:</col> ${fmt(next)} kills (${fmt(next - kills)} to go) for +${after.damage}% damage, +${after.dropRate}% drop rate`,
-    `<col=b8ab94>Drops:</col> ${boss.tier.core.name}, 1 in ${boss.tier.coreChance} kills`,
+    variantLine(player, boss, kills),
   ].join("<br>");
   return {
     title: boss.name,
-    info: `${fmt(kills)} kills`,
+    info: `${fmt(kills)} kill${kills === 1 ? "" : "s"}`,
     description,
-    favourite: "Summary",
+    favourite: "Teleport",
     rank: `${count}/${Data.MILESTONES.length}`,
     hit: "",
   };
@@ -95,10 +108,10 @@ function showIntro(player) {
   player.getPacketSender()
     .sendString("Boss mastery", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString(`Each boss has its own milestones at ${[first, ...rest].join(", ")} kills. Every milestone adds +${damage}% damage and +${dropRate}% drop rate against that boss. Every kill can drop its tier's boss core.`,
+    .sendString(`Milestones at ${[first, ...rest].join("/")} kills: +${damage}% damage, +${dropRate}% drops each, against that boss. Pick a boss to teleport there or change its variant (Hard at 100 kills, Elite at 250).`,
       uid(COMPONENT.PANEL_DESCRIPTION))
-    .sendString("Summary", uid(COMPONENT.ADD_LABEL))
-    .sendString("Close", uid(COMPONENT.RESET_LABEL));
+    .sendString("Teleport", uid(COMPONENT.ADD_LABEL))
+    .sendString("Variant", uid(COMPONENT.RESET_LABEL));
 }
 
 function open(player) {
@@ -106,6 +119,7 @@ function open(player) {
   player.getPacketSender().sendSubInterface(WINDOW.MAIN_MODAL_UID, GROUP_ID, 0, {
     postScripts: [{ scriptId: 227, args: [uid(COMPONENT.FRAME), "Boss mastery"] }],
   });
+  selected.delete(player);
   send(player, selectedTab(player));
   showIntro(player);
 }
@@ -121,7 +135,9 @@ function showPanel(player, boss) {
 function clickRow({ player, slot }) {
   if (!isOpen(player)) return false;
   const boss = byKey(slot);
-  if (boss) showPanel(player, boss);
+  if (!boss) return true;
+  selected.set(player, boss.key);
+  showPanel(player, boss);
   return true;
 }
 
@@ -132,16 +148,30 @@ function clickTab({ player, buttonId }) {
   return true;
 }
 
-function clickSummary({ player }) {
+function clickTeleport({ player }) {
   if (!isOpen(player)) return false;
-  const { milestones, mastered } = totals(player);
-  const started = BOSSES.filter((boss) => Kills.killsOf(player, boss.name) > 0).length;
-  player.sendMessage(`Boss mastery: ${started} bosses killed, ${milestones} milestones reached, ${mastered} bosses mastered.`);
+  const boss = byKey(selected.get(player));
+  if (!boss) {
+    player.sendMessage("Pick a boss first.");
+    return true;
+  }
+  const request = { player, boss: Data.teleportName(boss.name), found: false };
+  api.emitCustomEvent("teleports:to-boss", request);
+  if (!request.found) player.sendMessage(`There's no teleport to ${boss.name} yet.`);
   return true;
 }
 
-function clickClose({ player }) {
-  if (isOpen(player)) player.getPacketSender().closeInterface(GROUP_ID);
+function clickVariant({ player }) {
+  if (!isOpen(player)) return false;
+  const boss = byKey(selected.get(player));
+  if (!boss) {
+    player.sendMessage("Pick a boss first.");
+    return true;
+  }
+  const variant = Kills.cycleVariant(player, boss.name);
+  if (Data.unlockedVariants(Kills.killsOf(player, boss.name)).length === 1) player.sendMessage(`${boss.name}: Hard unlocks at ${Data.VARIANTS[1].unlockKills} kills.`);
+  else player.sendMessage(`${boss.name}: you'll now fight the ${variant.name} variant.`);
+  showPanel(player, boss);
   return true;
 }
 
@@ -151,14 +181,15 @@ function openCommand({ player }) {
 }
 
 function attach(pluginApi) {
+  api = pluginApi;
   pluginApi.registerCustomInterface(WINDOW.definition);
   pluginApi.persistAttribute(TAB_ATTRIBUTE, 0);
   pluginApi.registerCommand("bosses", openCommand, undefined, "Open boss mastery");
   pluginApi.onCustomEvent("boss-mastery:open", openCommand);
   pluginApi.onInterfaceActionButton(TAB_UIDS, clickTab);
   pluginApi.onInterfaceActionButton(ROW_UIDS, clickRow);
-  pluginApi.onInterfaceActionButton([uid(COMPONENT.ADD_BUTTON)], clickSummary);
-  pluginApi.onInterfaceActionButton([uid(COMPONENT.RESET_BUTTON)], clickClose);
+  pluginApi.onInterfaceActionButton([uid(COMPONENT.ADD_BUTTON)], clickTeleport);
+  pluginApi.onInterfaceActionButton([uid(COMPONENT.RESET_BUTTON)], clickVariant);
 }
 
 module.exports = { attach, rows, GROUP_ID, BOSSES };

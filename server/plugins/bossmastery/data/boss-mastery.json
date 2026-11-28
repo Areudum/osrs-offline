@@ -1,5 +1,5 @@
 {
-  "$comment": "Boss mastery (custom, not OSRS). Bosses are split into tiers I-III by difficulty; names are the boss log's (Combat Achievements' kill-count monsters, which count every kill). Each boss has its own milestones: reaching a kill count gives permanent bonuses against that boss only, added up (+`damage`% damage and +`dropRate`% drop chance per milestone, so 500 kills = +10% damage, +20% drop rate, pets included). Every counted kill of a tiered boss may drop that tier's boss core (`coreChance` = 1 in N), straight to the inventory or bank; the forge uses them. Cores are custom items registered by this plugin (ids `cores[].id`, a cut onyx with the tier's glow).",
+  "$comment": "Boss mastery (custom, not OSRS). Bosses are split into tiers I-III by difficulty; names are the boss log's (Combat Achievements' kill-count monsters, which count every kill). Each boss has its own milestones: reaching a kill count gives permanent bonuses against that boss only, added up (+`damage`% damage and +`dropRate`% drop chance per milestone, so 500 kills = +10% damage, +20% drop rate, pets included). Every counted kill of a tiered boss may drop that tier's boss core (`coreChance` = 1 in N), straight to the inventory or bank; the forge uses them. Cores are custom items registered by this plugin (ids `cores[].id`, a cut onyx with the tier's glow). Variants: from the window, pick a boss's variant (Normal, Hard, Elite); Hard unlocks at `unlockKills` kills of that boss, Elite likewise. While a harder variant is picked, that boss takes `damageDealt` times your damage (so it lasts longer), hits you `damageTaken` times as hard, pays `tokens` times the boss tokens, rolls its core `coreChance` times as often and has +`dropRate`% drop rate. `teleports` maps a boss log name to the teleport list's kill-count name where they differ (plugins/interface/data/teleports.json).",
   "milestones": [
     50,
     100,
@@ -114,5 +114,50 @@
       "examine": "Pulled from a tier III boss. The forge uses it."
     }
   ],
-  "coreBaseItemId": 6573
+  "coreBaseItemId": 6573,
+  "variants": [
+    {
+      "name": "Normal",
+      "unlockKills": 0,
+      "damageDealt": 1,
+      "damageTaken": 1,
+      "tokens": 1,
+      "coreChance": 1,
+      "dropRate": 0
+    },
+    {
+      "name": "Hard",
+      "unlockKills": 100,
+      "damageDealt": 0.67,
+      "damageTaken": 1.25,
+      "tokens": 1.5,
+      "coreChance": 2,
+      "dropRate": 15
+    },
+    {
+      "name": "Elite",
+      "unlockKills": 250,
+      "damageDealt": 0.5,
+      "damageTaken": 1.5,
+      "tokens": 2.5,
+      "coreChance": 3,
+      "dropRate": 30
+    }
+  ],
+  "teleports": {
+    "Hueycoatl, The": "The Hueycoatl",
+    "Nightmare, The": "The Nightmare",
+    "Mimic, The": "The Mimic",
+    "DK: Prime": "Dagannoth Rex",
+    "DK: Rex": "Dagannoth Rex",
+    "DK: Supreme": "Dagannoth Rex",
+    "Moons of Peril": "Blood Moon",
+    "Fortis Colosseum": "Sol Heredit",
+    "CM: Chambers of Xeric": "Chambers of Xeric",
+    "HM: Theatre of Blood": "Theatre of Blood",
+    "EM: Theatre of Blood": "Theatre of Blood",
+    "XM: Tombs of Amascut": "Tombs of Amascut",
+    "EM: Tombs of Amascut": "Tombs of Amascut",
+    "Corrupted Hunllef": "Crystalline Hunllef"
+  }
 }

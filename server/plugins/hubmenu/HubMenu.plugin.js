@@ -1,0 +1,81 @@
+/**
+ * The hub menu (custom): one window with a panel per system (teleports, talents, achievements,
+ * sacrifice, prestige, the forge, the task board, boss mastery, collection log, AFK zone, shops,
+ * XP rate). One click on a panel opens that system. The Hub Guide opens it ("hub-menu:open"),
+ * and so does ::menu. Panels: data/hub-menu.json.
+ */
+const { createCardWindow } = require("../interface/cardWindow");
+const { panels: PANELS } = require("./data/hub-menu.json");
+
+const GROUP_ID = 30047;
+const WINDOW = createCardWindow(GROUP_ID, ["Hub"], ["Text menu", "Close"]);
+const { COMPONENT, COLOR, uid } = WINDOW;
+const ROW_UIDS = [COMPONENT.CARD_HIT_START, COMPONENT.CARD_NAME_START, COMPONENT.CARD_BORDER_START]
+  .flatMap((start) => Array.from({ length: WINDOW.SLOTS }, (_, slot) => uid(start + slot)));
+const ITEMS = PANELS.map((panel, index) => ({ ...panel, key: index + 1 }));
+
+let api;
+const isOpen = (player) => player.getInterfaceId?.() === GROUP_ID;
+
+function rows() {
+  return ITEMS.map((panel) => ({
+    id: panel.key, name: panel.name, icon: panel.icon, terms: panel.name.toLowerCase(),
+    panel: { title: panel.name, info: "", description: panel.text, favourite: "Text menu", rank: "", hit: "" },
+    colors: COLOR.open,
+  }));
+}
+
+function open({ player }) {
+  player.setInterfaceId(GROUP_ID);
+  player.getPacketSender().sendSubInterface(WINDOW.MAIN_MODAL_UID, GROUP_ID, 0, {
+    postScripts: [{ scriptId: 227, args: [uid(COMPONENT.FRAME), "Edgeville hub"] }],
+  });
+  WINDOW.sendRows(player, rows());
+  player.getPacketSender()
+    .sendString(JSON.stringify({ tabs: [ITEMS.map((panel) => panel.key)], active: 0 }), uid(COMPONENT.LAYOUT))
+    .sendString("Edgeville hub  -  pick a panel", uid(COMPONENT.POINTS))
+    .sendString("Edgeville hub", uid(COMPONENT.PANEL_TITLE))
+    .sendString("", uid(COMPONENT.PANEL_RANK))
+    .sendString("Click a panel to open it.", uid(COMPONENT.PANEL_DESCRIPTION))
+    .sendString("Text menu", uid(COMPONENT.ADD_LABEL))
+    .sendString("Close", uid(COMPONENT.RESET_LABEL));
+  return true;
+}
+
+/** One click opens the panel's system (its window replaces this one). */
+function clickRow({ player, slot }) {
+  if (!isOpen(player)) return false;
+  const panel = ITEMS.find((entry) => entry.key === slot);
+  if (!panel) return true;
+  player.getPacketSender().closeInterface(GROUP_ID);
+  api.emitCustomEvent(panel.event, { player });
+  return true;
+}
+
+function close({ player }) {
+  if (isOpen(player)) player.getPacketSender().closeInterface(GROUP_ID);
+  return true;
+}
+
+/** The Hub Guide's old chat menu, for those who prefer it. */
+function textMenu({ player }) {
+  if (!isOpen(player)) return false;
+  player.getPacketSender().closeInterface(GROUP_ID);
+  api.emitCustomEvent("hub:guide-menu", { player });
+  return true;
+}
+
+module.exports = {
+  name: "HubMenu",
+  description: "One window with a panel for every hub system (the Hub Guide, ::menu).",
+  rows,
+  register(pluginApi) {
+    api = pluginApi;
+    pluginApi.registerCustomInterface(WINDOW.definition);
+    pluginApi.registerCommand("menu", open, undefined, "Open the hub menu");
+    pluginApi.onCustomEvent("hub-menu:open", open);
+    pluginApi.onInterfaceActionButton(ROW_UIDS, clickRow);
+    pluginApi.onInterfaceActionButton([uid(COMPONENT.ADD_BUTTON)], textMenu);
+    pluginApi.onInterfaceActionButton([uid(COMPONENT.RESET_BUTTON)], close);
+  },
+};

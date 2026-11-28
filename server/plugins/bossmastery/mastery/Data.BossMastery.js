@@ -7,6 +7,13 @@ const DATA = require("../data/boss-mastery.json");
 const TIERS = DATA.tiers.map((tier, index) => ({ ...tier, index, core: DATA.cores[index] }));
 const BY_BOSS = new Map(TIERS.flatMap((tier) => tier.bosses.map((boss) => [boss, tier])));
 const MILESTONES = DATA.milestones;
+const VARIANTS = DATA.variants;
+
+/** The teleport list's name for a boss (its kill-count field). */
+const teleportName = (boss) => DATA.teleports[boss] ?? boss;
+
+/** The variants `kills` has unlocked (Normal always). */
+const unlockedVariants = (kills) => VARIANTS.filter((variant) => kills >= variant.unlockKills);
 
 /** The tier of a boss log name, or null when the boss isn't tiered. */
 const tierOf = (boss) => BY_BOSS.get(boss) ?? null;
@@ -32,4 +39,4 @@ function coreRows() {
   }));
 }
 
-module.exports = { DATA, TIERS, MILESTONES, tierOf, reached, nextMilestone, bonuses, coreRows };
+module.exports = { DATA, TIERS, MILESTONES, VARIANTS, tierOf, reached, nextMilestone, bonuses, coreRows, teleportName, unlockedVariants };

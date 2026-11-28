@@ -1,0 +1,198 @@
+{
+  "$comment": "Custom gear (custom, not OSRS): all-style equipment better than its OSRS counterpart in its slot, sold in the PvM Token Store for `price` PvM tokens. Each is its `base` OSRS item recoloured (`recolor`: [from, to] model colours), with its own `bonuses` (stab, slash, crush, magic, ranged attack; the same five defences; melee strength, ranged strength, magic damage %, prayer). It wears as the base item (same slot, animations and requirements). Registered by this plugin as custom item rows.",
+  "gear": [
+    {
+      "id": 50021,
+      "name": "Warden's cape",
+      "base": 6568,
+      "examine": "Worn by the wardens of the hub. Better than a fire cape, short of the infernal.",
+      "recolor": [
+        [
+          920,
+          31514
+        ],
+        [
+          937,
+          31532
+        ],
+        [
+          272,
+          31120
+        ]
+      ],
+      "bonuses": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        12,
+        12,
+        12,
+        12,
+        12,
+        6,
+        2,
+        1,
+        3
+      ],
+      "price": 250000
+    },
+    {
+      "id": 50022,
+      "name": "Slayer's gauntlets",
+      "base": 7462,
+      "examine": "Gauntlets for every style, a step past barrows gloves.",
+      "recolor": [
+        [
+          10394,
+          14
+        ],
+        [
+          8656,
+          941
+        ]
+      ],
+      "bonuses": [
+        14,
+        14,
+        14,
+        8,
+        14,
+        13,
+        13,
+        13,
+        8,
+        13,
+        13,
+        2,
+        1,
+        0
+      ],
+      "price": 300000
+    },
+    {
+      "id": 50023,
+      "name": "Amulet of ruin",
+      "base": 6585,
+      "examine": "An amulet for every style: between fury and torture.",
+      "recolor": [
+        [
+          43164,
+          51996
+        ],
+        [
+          43074,
+          51650
+        ],
+        [
+          43026,
+          51602
+        ],
+        [
+          43086,
+          51662
+        ]
+      ],
+      "bonuses": [
+        12,
+        12,
+        12,
+        12,
+        12,
+        12,
+        12,
+        12,
+        12,
+        12,
+        9,
+        3,
+        3,
+        4
+      ],
+      "price": 400000
+    },
+    {
+      "id": 50024,
+      "name": "Ring of the hunt",
+      "base": 6737,
+      "examine": "A ring that sharpens every style.",
+      "recolor": [
+        [
+          43047,
+          23079
+        ],
+        [
+          43119,
+          23140
+        ],
+        [
+          43189,
+          23221
+        ],
+        [
+          43239,
+          23135
+        ],
+        [
+          43080,
+          23112
+        ]
+      ],
+      "bonuses": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        0,
+        0,
+        4,
+        0,
+        0,
+        6,
+        3,
+        2,
+        0
+      ],
+      "price": 200000
+    },
+    {
+      "id": 50025,
+      "name": "Vanguard boots",
+      "base": 11840,
+      "examine": "Boots for every style, near primordials.",
+      "recolor": [
+        [
+          926,
+          41758
+        ],
+        [
+          912,
+          41744
+        ],
+        [
+          900,
+          41732
+        ]
+      ],
+      "bonuses": [
+        2,
+        2,
+        2,
+        0,
+        2,
+        20,
+        20,
+        20,
+        4,
+        4,
+        4,
+        2,
+        1,
+        0
+      ],
+      "price": 250000
+    }
+  ]
+}

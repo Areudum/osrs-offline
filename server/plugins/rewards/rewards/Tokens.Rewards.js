@@ -31,10 +31,17 @@ function onTask(player, npc) {
   return request.onTask === true;
 }
 
+/** A boss: a tiered boss of boss mastery ("boss-mastery:npc-tier"), or any NPC with `bossHitpoints` or more. */
+function isBoss(npc) {
+  const request = { npc, tier: 0 };
+  api.emitCustomEvent("boss-mastery:npc-tier", request);
+  return request.tier > 0 || (npc.getMaxHitpoints?.() ?? 0) >= DATA.bossHitpoints;
+}
+
 function npcKilled({ killer, npc }) {
   if (killer?.isPlayer?.() !== true || killer.isPlayerBot?.() === true || !npc) return;
   const level = Math.max(1, npc.getDefinition?.()?.getCombatLevel?.() ?? 1);
-  const boss = (npc.getMaxHitpoints?.() ?? 0) >= DATA.bossHitpoints;
+  const boss = isBoss(npc);
   const token = boss ? DATA.tokens.boss : DATA.tokens.pvm;
   let amount = level * token.perCombatLevel;
   if (!boss && token.slayerTaskMultiplier && onTask(killer, npc)) amount *= token.slayerTaskMultiplier;

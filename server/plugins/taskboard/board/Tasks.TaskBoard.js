@@ -121,6 +121,9 @@ function bossKill({ player, monster, previous, total }) {
 
 function monsterKill({ killer, npc }) {
   if (!npc || (npc.getMaxHitpoints?.() ?? 0) >= BOSS_HITPOINTS) return;
+  const tiered = { npc, tier: 0 };
+  api.emitCustomEvent("boss-mastery:npc-tier", tiered);
+  if (tiered.tier > 0) return;
   advance(killer, 1, (task) => task.track === "monster");
 }
 
