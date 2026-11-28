@@ -1,5 +1,5 @@
 {
- "$comment": "The forge (custom, not OSRS): an endgame layer on top of normal OSRS gear. Each item here can be forged through tiers I-V once its skill is prestiged: tier N needs prestige N in `skill`. A tier raises the item's positive attack, strength, ranged strength and magic damage bonuses by `offence`% and its positive defence bonuses by `defence`% (at least +1 each), adds `prayer` to its prayer bonus, and gives the icon a coloured outline (`glow`, RGB) and the name its numeral. Costs per tier: `coins` and `bossTokens`, plus the item itself. Forged ids are 53000 + 5 x the item's index + (tier - 1): only ever APPEND items, never reorder or remove them, or saved items change identity.",
+ "$comment": "The forge (custom, not OSRS): an endgame layer on top of normal OSRS gear. Each item here can be forged through tiers I-V once its skill is prestiged: tier N needs prestige N in `skill`. A tier raises the item's positive attack, strength, ranged strength and magic damage bonuses by `offence`% and its positive defence bonuses by `defence`% (at least `minStep` each, so small bonuses still move), adds `prayer` to its prayer bonus, and gives the icon a coloured outline (`glow`, RGB) and the name its numeral. Costs per tier: `coins` and `bossTokens`, plus the item itself. Forged ids are 53000 + 5 x the item's index + (tier - 1): only ever APPEND items, never reorder or remove them, or saved items change identity.",
  "baseId": 53000,
  "tabs": [
   "Weapons",
@@ -9,46 +9,51 @@
  "tiers": [
   {
    "numeral": "I",
+   "minStep": 2,
    "glow": 3985212,
-   "offence": 6,
-   "defence": 8,
-   "prayer": 1,
+   "offence": 12,
+   "defence": 16,
+   "prayer": 2,
    "coins": 2000000,
    "bossTokens": 5000
   },
   {
    "numeral": "II",
+   "minStep": 4,
    "glow": 3968255,
-   "offence": 12,
-   "defence": 16,
-   "prayer": 2,
+   "offence": 24,
+   "defence": 32,
+   "prayer": 4,
    "coins": 5000000,
    "bossTokens": 10000
   },
   {
    "numeral": "III",
+   "minStep": 6,
    "glow": 10506495,
-   "offence": 18,
-   "defence": 24,
-   "prayer": 3,
+   "offence": 36,
+   "defence": 48,
+   "prayer": 6,
    "coins": 10000000,
    "bossTokens": 20000
   },
   {
    "numeral": "IV",
+   "minStep": 8,
    "glow": 16747550,
-   "offence": 24,
-   "defence": 32,
-   "prayer": 4,
+   "offence": 48,
+   "defence": 64,
+   "prayer": 8,
    "coins": 20000000,
    "bossTokens": 40000
   },
   {
    "numeral": "V",
+   "minStep": 10,
    "glow": 16727100,
-   "offence": 30,
-   "defence": 40,
-   "prayer": 5,
+   "offence": 60,
+   "defence": 80,
+   "prayer": 10,
    "coins": 40000000,
    "bossTokens": 80000
   }

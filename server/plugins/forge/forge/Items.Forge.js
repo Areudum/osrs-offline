@@ -36,10 +36,10 @@ function tierOf(id) {
 const itemId = (item, tier) => (tier === 0 ? item.id : idOf(item, tier));
 const nameOf = (item, tier) => (tier === 0 ? item.name : `${item.name} ${TIERS[tier - 1].numeral}`);
 
-/** A positive bonus raised by `percent`, by at least `tier`; zero and negative bonuses stay. */
-function raise(value, percent, tier) {
+/** A positive bonus raised by `percent`, by at least `minStep`; zero and negative bonuses stay. */
+function raise(value, percent, minStep) {
   if (!(value > 0)) return value ?? 0;
-  return value + Math.max(tier, Math.round(value * percent / 100));
+  return value + Math.max(minStep, Math.round(value * percent / 100));
 }
 
 /** The item's bonuses at `tier`. */
@@ -47,9 +47,9 @@ function bonusesAt(item, tier) {
   const base = core.ItemDefinition.forId(item.id).getBonuses() ?? [];
   const bonuses = Array.from({ length: BONUS_COUNT }, (_, i) => Number(base[i]) || 0);
   if (tier === 0) return bonuses;
-  const { offence, defence, prayer } = TIERS[tier - 1];
-  for (const i of OFFENCE) bonuses[i] = raise(bonuses[i], offence, tier);
-  for (const i of DEFENCE) bonuses[i] = raise(bonuses[i], defence, tier);
+  const { offence, defence, prayer, minStep = tier } = TIERS[tier - 1];
+  for (const i of OFFENCE) bonuses[i] = raise(bonuses[i], offence, minStep);
+  for (const i of DEFENCE) bonuses[i] = raise(bonuses[i], defence, minStep);
   bonuses[PRAYER] += prayer;
   return bonuses;
 }
