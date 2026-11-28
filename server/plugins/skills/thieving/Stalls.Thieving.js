@@ -413,6 +413,8 @@ function finishTheft(event, stall) {
     pluginApi.emitCustomEvent("thieving:stall-roll", roll);
     if (!roll.success) {
       player.sendMessage(MISSED_THEFT_MESSAGE);
+      // A miss can be tried again too ("thieving:done" with succeeded false).
+      repeatIfAsked(event, { player, kind: "stall", object, succeeded: false, again: false });
       return;
     }
   }
@@ -441,10 +443,17 @@ function finishTheft(event, stall) {
   const depletion = { player, object, handled: false };
   pluginApi.emitCustomEvent("thieving:deplete-stall", depletion);
   if (!depletion.handled && stall.depletes !== false) depleteStall(object, ticks);
-  const done = { player, kind: "stall", object, succeeded: true, again: false };
+  repeatIfAsked(event, { player, kind: "stall", object, succeeded: true, again: false });
+}
+
+/**
+ * "thieving:done": content may ask for another go (a league relic, auto-repeat). A repeat only while
+ * the player stands where they stole from. Keyed by the player's index, as their other actions:
+ * walking off cancels it; and checked again when it fires.
+ */
+function repeatIfAsked(event, done) {
+  const { player } = event;
   pluginApi.emitCustomEvent("thieving:done", done);
-  // A repeat only while the player stands where they stole from.
-  // Keyed by the player's index, as their other actions: walking off cancels it; and checked again when it fires.
   if (done.again && samePlace(player.getLocation(), event.from)) core.TaskManager.submit(new core.CountdownTask(player.getIndex(), 1, () => {
     if (samePlace(player.getLocation(), event.from) && player.getMovementQueue?.()?.isMovings?.() !== true) handleStealFromStall({ ...event, repeat: true });
   }));

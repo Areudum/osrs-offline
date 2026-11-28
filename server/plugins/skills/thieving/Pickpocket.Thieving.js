@@ -516,7 +516,9 @@ function pickpocketTask(player, npc, target, name, event) { return new (class ex
     // while the player still tracks this NPC, since a click between the attempt and this outcome (a Walk) has
     // already cleared that, and this task, not keyed to the player, still resolves.
     if (done.again && player.getInteractingMobile?.() === npc) {
-      core.TaskManager.submit(new core.CountdownTask(player.getIndex(), 1, () => pickpocketAgain(event)));
+      // Ours: after a failure, the next go waits out the stun instead of being refused by it.
+      const wait = succeeded ? 1 : PICKPOCKET_STUN_TICKS + 1;
+      core.TaskManager.submit(new core.CountdownTask(player.getIndex(), wait, () => pickpocketAgain(event)));
       return;
     }
     // Capture (a hero): with the outcome the player stops tracking the NPC and keeps facing the

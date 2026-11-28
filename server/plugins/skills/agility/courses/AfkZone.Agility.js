@@ -2,14 +2,14 @@ const { ObjectIds } = require("../../../../src/main/typescript/elvarg/util/IdEnu
 const { Skill } = require("../../../../src/main/typescript/elvarg/game/model/Skill");
 const { Anim } = require("../Constants.Agility");
 const { balance } = require("../Steps.Agility");
-const { pipe } = require("../shortcuts/Builders.Agility");
 
 /**
  * AFK zone training track (custom, not OSRS): a pen in the AFK zone south of Edgeville
  * (plugins/afkzone), from level 1. A lap is the log balance south (3089, 3436 to 3429), then the
- * obstacle pipe back north (3091, 3428 to 3436). It reuses the Gnome Stronghold's log and pipe locs,
- * so every placed copy has its own `at` (an entry without one matches anywhere, and the Gnome
- * course's would send the player to its own tiles); this course is listed first so these win.
+ * obstacle pipe heading back north (3091, 3431 to 3434). It reuses the Gnome Stronghold's log and
+ * the Barbarian Outpost's freestanding pipe (one squeeze through, as there), so each placed copy
+ * has its own `at` (an entry without one matches anywhere, and the other courses' would send the
+ * player to their own tiles); this course is listed first so these win.
  *
  * Its obstacles pay by Agility level, about what the best ordinary course at that level pays an
  * hour (Wiki course pages: Gnome Stronghold to Ardougne), for a ~12-second lap of two obstacles.
@@ -39,20 +39,8 @@ function halfLap(player) {
 }
 
 const LOG = { at: [3089, 3435, 0], start: [3089, 3436, 0], end: [3089, 3429] };
-const PIPE = { start: [3091, 3428, 0], middle: [3091, 3432], end: [3091, 3436] };
-
-function pipeEntry(at) {
-  return {
-    object: ObjectIds.OBSTACLE_PIPE_10,
-    at,
-    index: 2,
-    level: 1,
-    xp: halfLap,
-    route: PIPE.start,
-    start: "You pull yourself through the pipe...",
-    steps: pipe(PIPE.middle, PIPE.end),
-  };
-}
+const BARBARIAN_PIPE = 20210; // the Barbarian Outpost's obstacle pipe: a short pipe through a palisade
+const PIPE = { at: [3091, 3432, 0], start: [3091, 3431, 0], end: [3091, 3434, 0] };
 
 module.exports = {
   key: "afk-zone",
@@ -72,9 +60,20 @@ module.exports = {
       end: "...You make it safely to the other side.",
       steps: balance(LOG.end),
     },
-    // Both halves of the pipe start the same crawl from its south end.
-    pipeEntry([3091, 3429, 0]),
-    pipeEntry([3091, 3433, 0]),
+    {
+      object: BARBARIAN_PIPE,
+      at: PIPE.at,
+      index: 2,
+      level: 1,
+      xp: halfLap,
+      route: PIPE.start,
+      start: "You squeeze through the pipe...",
+      // As the Barbarian Outpost's squeeze (CourseEntrances.Agility.js): one move, out the far end.
+      steps: [
+        { wait: 1 },
+        { move: PIPE.end, anim: Anim.SQUEEZE_PIPE, delay: 30, speed: [30, 126], ticks: 4, dir: "north" },
+      ],
+    },
   ],
   xpPerHour,
 };

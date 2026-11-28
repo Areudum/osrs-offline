@@ -455,7 +455,11 @@ export function buildNpcMenuEntries(
     }
 
     // NPC actions from definition
-    for (const { option, actionIndex: actionIdx, opcode, isAttack } of getNpcMenuOptions(npcType)) {
+    const npcOptions = getNpcMenuOptions(npcType);
+    // Ours (not OSRS): on "Depends on combat levels", an NPC you can pickpocket keeps Attack on
+    // right-click, so a thieving click never starts a fight (the AFK zone's pickpocket row).
+    const pickpocketable = npcOptions.some(({ option }) => option.toLowerCase() === "pickpocket");
+    for (const { option, actionIndex: actionIdx, opcode, isAttack } of npcOptions) {
 
         // OSRS Attack option handling
         // 0 = Depends on combat level, 1 = Always right-click, 2 = Left-click, 3 = Hidden
@@ -472,7 +476,7 @@ export function buildNpcMenuEntries(
             } else if (ctx.npcAttackOption === 0) {
                 // Depends on combat level: deprioritize if NPC level > player level
                 const npcLevel = typeof npcType.combatLevel === "number" ? npcType.combatLevel : 0;
-                if (npcLevel > ctx.localPlayerCombatLevel) {
+                if (npcLevel > ctx.localPlayerCombatLevel || pickpocketable) {
                     deprioritized = true;
                 }
             }

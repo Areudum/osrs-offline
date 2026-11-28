@@ -91,6 +91,20 @@ function activityOf(session) {
   return verb ?? `training ${skill}`;
 }
 
+/**
+ * Whether an item's change belongs to the activity (made or used up at a rate) rather than a
+ * one-off: tools and other unstackable gear (an axe swapped, banked or picked up mid-run never
+ * "runs out" or multiplies) and changes of fewer than `minimumItemChange` (one fish eaten).
+ * Stackable gear (arrows, darts) can be the activity's product, so it counts.
+ */
+function isActivityItem(id, delta) {
+  if (Math.abs(delta) < DATA.minimumItemChange) return false;
+  const definition = core.ItemDefinition.forId(Number(id));
+  const base = definition?.isNoted?.() ? core.ItemDefinition.forId(definition.unNote()) : definition;
+  const wearable = (base?.getEquipmentType?.()?.getSlot?.() ?? -1) >= 0;
+  return !(wearable && base?.isStackable?.() !== true);
+}
+
 /** The run as an idle task, or null when it doesn't qualify. */
 function taskFrom(player, session) {
   const now = Date.now();
@@ -104,6 +118,7 @@ function taskFrom(player, session) {
     const delta = (after.get(id) ?? 0) - (session.before.get(id) ?? 0);
     // Coins spent mid-run (a shop, a toll) aren't part of the activity.
     if (delta === 0 || (id === core.ItemIdentifiers.COINS && delta < 0)) continue;
+    if (!isActivityItem(id, delta)) continue;
     items[id] = delta;
   }
   return { logoutAt: now, span, xp: Object.fromEntries(session.xp), items, activity: activityOf(session) };
@@ -140,8 +155,10 @@ function payOut(player, task) {
   const away = Math.min(Date.now() - task.logoutAt, DATA.capHours * 60 * MINUTE);
   if (away < DATA.minimumAwayMinutes * MINUTE || !(task.span > 0)) return null;
   const perMs = DATA.rate / task.span;
-  const inputs = Object.entries(task.items).filter(([, delta]) => delta < 0).map(([id, delta]) => [Number(id), -delta]);
-  const outputs = Object.entries(task.items).filter(([, delta]) => delta > 0).map(([id, delta]) => [Number(id), delta]);
+  // Saved tasks from before the one-off filter are cleaned the same way.
+  const entries = Object.entries(task.items).filter(([id, delta]) => isActivityItem(id, delta));
+  const inputs = entries.filter(([, delta]) => delta < 0).map(([id, delta]) => [Number(id), -delta]);
+  const outputs = entries.filter(([, delta]) => delta > 0).map(([id, delta]) => [Number(id), delta]);
   const owedIn = new Map();
   const owedOut = new Map();
   const used = new Map();
@@ -264,4 +281,5 @@ module.exports = {
     pluginApi.onPlayerLogin(loggedIn);
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },
+  _test: { payOut, isActivityItem },
 };

@@ -244,8 +244,6 @@
   {"id":980,"position":{"x":3092,"y":3427,"z":0},"type":0,"face":1,"source":"agent-mcp"},
   {"id":980,"position":{"x":3093,"y":3427,"z":0},"type":0,"face":1,"source":"agent-mcp"},
   {"id":23145,"position":{"x":3089,"y":3435,"z":0},"type":22,"face":0,"source":"agent-mcp"},
-  {"id":23138,"position":{"x":3091,"y":3429,"z":0},"type":10,"face":0,"source":"agent-mcp"},
-  {"id":23138,"position":{"x":3091,"y":3433,"z":0},"type":10,"face":0,"source":"agent-mcp"},
   {"id":4735,"position":{"x":3071,"y":3450,"z":0},"type":22,"face":1,"remove":true,"source":"agent-mcp"},
   {"id":4737,"position":{"x":3071,"y":3451,"z":0},"type":22,"face":2,"remove":true,"source":"agent-mcp"},
   {"id":4738,"position":{"x":3071,"y":3452,"z":0},"type":22,"face":3,"remove":true,"source":"agent-mcp"},
@@ -324,5 +322,6 @@
   {"id":8551,"position":{"x":3075,"y":3456,"z":0},"type":10,"face":0,"source":"agent-mcp"},
   {"id":7847,"position":{"x":3071,"y":3454,"z":0},"type":10,"face":0,"source":"agent-mcp"},
   {"id":8150,"position":{"x":3071,"y":3458,"z":0},"type":10,"face":0,"source":"agent-mcp"},
-  {"id":7836,"position":{"x":3074,"y":3459,"z":0},"type":10,"face":0,"source":"agent-mcp"}
+  {"id":7836,"position":{"x":3074,"y":3459,"z":0},"type":10,"face":0,"source":"agent-mcp"},
+  {"id":20210,"position":{"x":3091,"y":3432,"z":0},"type":10,"face":1,"source":"agent-mcp"}
 ]

@@ -43,7 +43,7 @@ function skillMenu(player, title, onPick, page = 0) {
 
 function rubLamp(event, amount) {
   const { player, itemId } = event;
-  skillMenu(player, `Choose a skill for ${amount.toLocaleString()} XP`, (skill) => {
+  skillMenu(player, `Choose a skill: ${amount.toLocaleString()} XP x your XP rate`, (skill) => {
     const inventory = player.getInventory();
     if (inventory.getAmount(itemId) <= 0) return;
     inventory.delete(itemId, 1);
@@ -79,11 +79,20 @@ function readToken(event, token) {
   player.sendMessage(`<col=ff981f>+${saved[token.kind].boost}% ${token.kind} XP for the next ${minutes} minutes.</col>`);
 }
 
+/** Each answer claims the click, so nothing after it (the base genie lamp's own Rub) undoes the menu. */
 function itemAction(event) {
+  if (event.handled) return;
   const id = String(event.itemId);
-  if (DATA.orbs[id] && usedOption(event, "Absorb")) return absorbOrb(event, DATA.orbs[id]);
-  if (DATA.lamps[id] && usedOption(event, "Rub")) return rubLamp(event, DATA.lamps[id]);
-  if (DATA.xpTokens[id] && usedOption(event, "Read")) return readToken(event, DATA.xpTokens[id]);
+  if (DATA.orbs[id] && usedOption(event, "Absorb")) {
+    event.handled = true;
+    absorbOrb(event, DATA.orbs[id]);
+  } else if (DATA.lamps[id] && usedOption(event, "Rub")) {
+    event.handled = true;
+    rubLamp(event, DATA.lamps[id]);
+  } else if (DATA.xpTokens[id] && usedOption(event, "Read")) {
+    event.handled = true;
+    readToken(event, DATA.xpTokens[id]);
+  }
 }
 
 /** Active XP tokens multiply matching XP. */

@@ -460,8 +460,60 @@ function itemOnHubNpc(event) {
   api.emitCustomEvent(`${role.slice(5)}:item-on`, { player: event.player, slot: event.slot, itemId: event.itemId });
 }
 
+/** The shop loader's own name key (ShopDefinitionLoader.normalizeItemName), so both pick the same item. */
+const nameKey = (name) => String(name).toLowerCase().replace(/[’']/g, "").replace(/\b([a-z]+)s\b/g, "$1").replace(/[^a-z0-9+]+/g, "");
+let itemIdsByName = null;
+
+/** An item listed by name (or id) as the shop loader resolves it: the first cache item of that name. */
+function itemIdOf(entry) {
+  if (Number.isInteger(entry)) return entry;
+  if (!itemIdsByName) {
+    itemIdsByName = new Map();
+    const { CacheDefinitions } = api.core;
+    const count = CacheDefinitions.getCounts().items;
+    for (let id = 0; id < count; id++) {
+      const name = CacheDefinitions.getItem(id)?.name;
+      if (name && !itemIdsByName.has(nameKey(name))) itemIdsByName.set(nameKey(name), id);
+    }
+  }
+  return itemIdsByName.get(nameKey(entry)) ?? null;
+}
+
+/**
+ * `"pricing": "ge"` shops charge each item's Grand Exchange buy price (the higher of its two quotes in
+ * data/definitions/item-prices.json, as the GE plugin buys), so nothing bought here sells on the GE for
+ * a profit. Items with no quote keep the shop's own price; an explicit `prices` entry wins.
+ */
+function gePrices(items, explicit = {}) {
+  const quotes = readQuotes();
+  const prices = {};
+  for (const entry of items) {
+    const id = itemIdOf(entry);
+    const quote = id === null ? null : quotes[id];
+    const values = [quote?.high, quote?.low].filter((value) => Number.isSafeInteger(value) && value > 0);
+    if (values.length) prices[String(entry)] = Math.max(...values);
+  }
+  return { ...prices, ...explicit };
+}
+
+let quotesCache = null;
+function readQuotes() {
+  if (!quotesCache) {
+    try {
+      const file = require("node:path").resolve(process.cwd(), api.core.GameConstants.DEFINITIONS_DIRECTORY, "item-prices.json");
+      quotesCache = JSON.parse(require("node:fs").readFileSync(file, "utf8")).data ?? {};
+    } catch {
+      quotesCache = {};
+    }
+  }
+  return quotesCache;
+}
+
 function hubShops() {
-  return HUB.shops.map(({ id, name, items, prices, stockAmount, currency }) => ({ id, name, items, prices, stockAmount, currency: currency ?? "COINS" }));
+  return HUB.shops.map(({ id, name, items, prices, stockAmount, currency, pricing }) => ({
+    id, name, items, stockAmount, currency: currency ?? "COINS",
+    prices: pricing === "ge" ? gePrices(items, prices) : prices,
+  }));
 }
 
 function hubCommand({ player }) {
