@@ -100,6 +100,8 @@ function attach(pluginApi) {
   pluginApi.persistAttribute(BOOST_ATTRIBUTE, {});
   pluginApi.onItemAction(itemAction);
   pluginApi.onCanGainExperience(boostXp);
+  // "rewards:lamp-xp" { player } -> lamp: whether the XP landing now is from one of our lamps.
+  pluginApi.onCustomEvent("rewards:lamp-xp", (request) => { if (request?.player && lampXp.has(request.player)) request.lamp = true; });
 }
 
 module.exports = { attach, isLampXp: (player) => lampXp.has(player), isCombat: (skill) => isCombat(skill) };

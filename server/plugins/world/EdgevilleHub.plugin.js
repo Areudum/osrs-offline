@@ -360,7 +360,7 @@ function shopsMenu(player) {
 function guideMenu(player) {
   api.sendMultiChatboxPrompt(player, "Hub Guide",
     "Teleports", () => teleportMenu(player),
-    "Talents, achievements and perks", () => progressMenu(player),
+    "Talents, tasks, bosses and perks", () => progressMenu(player),
     `Change my XP rate (${xpRate(player)}x)`, () => xpRateMenu(player),
     "Shops", () => shopsMenu(player),
     "Nothing, thanks.", () => {});
@@ -373,6 +373,14 @@ function progressMenu(player) {
     "Achievements", () => api.emitCustomEvent("achievements:open", { player }),
     "Item sacrifice perks", () => api.emitCustomEvent("sacrifice:open", { player }),
     "Prestige", () => api.emitCustomEvent("prestige:open", { player }),
+    "More...", () => moreProgressMenu(player));
+}
+
+function moreProgressMenu(player) {
+  api.sendMultiChatboxPrompt(player, "Progress",
+    "Task board", () => api.emitCustomEvent("task-board:open", { player }),
+    "Boss mastery", () => api.emitCustomEvent("boss-mastery:open", { player }),
+    "The forge", () => api.emitCustomEvent("forge:open", { player }),
     "Take me to the AFK zone", () => api.emitCustomEvent("afk-zone:teleport", { player }));
 }
 

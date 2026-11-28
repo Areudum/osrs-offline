@@ -81,10 +81,31 @@ function bank(player, itemId, amount) {
   return true;
 }
 
-/** Is this thing on?: every drop is a little likelier. */
+let api;
+
+function onTask(player, npc) {
+  if (!npc) return false;
+  const request = { player, npc, npcId: npc.getId?.(), onTask: false };
+  api.emitCustomEvent("slayer:on-task", request);
+  return request.onTask === true;
+}
+
+/** Is this thing on?: every drop is a little likelier. Task Treasure: more so from your task's monsters. */
 function dropChance(request) {
-  const boost = T.value(request.player, "is_this_thing_on");
-  if (boost > 0 && Array.isArray(request.rules)) request.rules.push({ pattern: /./, multiplier: 1 + boost / 100 });
+  if (!Array.isArray(request.rules) || request.player?.isPlayer?.() !== true) return;
+  let boost = T.value(request.player, "is_this_thing_on");
+  const treasure = T.value(request.player, "task_treasure");
+  if (treasure > 0 && onTask(request.player, request.npc)) boost += treasure;
+  if (boost > 0) request.rules.push({ pattern: /./, multiplier: 1 + boost / 100 });
+}
+
+/** "luck:report": the talents' drop-rate boosts (sacrifice perks add to these values). */
+function luckReport({ player, sources }) {
+  if (!Array.isArray(sources)) return;
+  const always = T.value(player, "is_this_thing_on");
+  const treasure = T.value(player, "task_treasure");
+  if (always > 0) sources.push({ name: "Is this thing on? (talent)", percent: always, when: "all drops" });
+  if (treasure > 0) sources.push({ name: "Task Treasure (talent, sacrifice)", percent: treasure, when: "your slayer task's monsters" });
 }
 
 function charge(consume) {
@@ -145,6 +166,8 @@ function tolerance(event) {
 }
 
 module.exports = function attachUtility(pluginApi) {
+  api = pluginApi;
+  pluginApi.onCustomEvent("luck:report", luckReport);
   pluginApi.persistAttribute(GUARDIAN_ATTRIBUTE, 0);
   pluginApi.onCustomEvent("magic:alchemy-completed", alchemy);
   pluginApi.onCustomEvent("equipment:requirement-reduction", requirement);

@@ -82,6 +82,21 @@ function dropChance(request) {
   if (bonus?.dropRate > 0) request.rules.push({ pattern: /./, multiplier: 1 + bonus.dropRate / 100 });
 }
 
+/** "luck:report": the best drop-rate bonus boss mastery gives, and on how many bosses. */
+function luckReport({ player, sources }) {
+  if (!Array.isArray(sources) || !isRealPlayer(player)) return;
+  let best = 0;
+  let bosses = 0;
+  for (const tier of Data.TIERS) {
+    for (const boss of tier.bosses) {
+      const { dropRate } = Data.bonuses(Data.reached(killsOf(player, boss)));
+      if (dropRate > 0) bosses++;
+      best = Math.max(best, dropRate);
+    }
+  }
+  if (best > 0) sources.push({ name: "Boss mastery", percent: best, when: `up to, on ${bosses} boss${bosses === 1 ? "" : "es"} with milestones` });
+}
+
 function attach(pluginApi) {
   api = pluginApi;
   core = pluginApi.core;
@@ -89,6 +104,12 @@ function attach(pluginApi) {
   pluginApi.onCustomEvent("combat-achievements:kill-added", killAdded);
   pluginApi.onCombatHitDamage(damageDealt);
   pluginApi.onCustomEvent("npc-drops:chance", dropChance);
+  pluginApi.onCustomEvent("luck:report", luckReport);
+  // "boss-mastery:tier-of" { boss } -> tier (1-3) and numeral, for a boss log name.
+  pluginApi.onCustomEvent("boss-mastery:tier-of", (request) => {
+    const tier = Data.tierOf(String(request?.boss ?? ""));
+    if (tier) Object.assign(request, { tier: tier.index + 1, numeral: tier.numeral });
+  });
 }
 
 module.exports = { attach, killsOf };

@@ -1,0 +1,28 @@
+{
+  "$comment": "Task board (custom, not OSRS): three daily and three weekly tasks, one from each `kind` (skilling, slayer, bossing), drawn at random from the pool when the day (server midnight) or week (Monday) turns over. A task's `track`: `xp` = base XP (before the XP rate) in `skill`, lamps excluded (`skill` \"any\" = any non-combat skill); `slayer-task` = slayer tasks completed; `superior` = superiors slain; `monster` = non-boss monsters killed; `boss` = boss log kills of a tiered boss of tier `minTier` or higher (plugins/bossmastery). `{skill}` in a name is picked from `skills`. Rewards are paid on completion: `reward` of the task's own token plus `others` of the other two, and `coins`. Reroll: an unfinished task for `rerollCost` coins.",
+  "rerollCost": 250000,
+  "tokens": { "skilling": 50016, "slayer": 50015, "bossing": 50014 },
+  "skills": ["MINING", "SMITHING", "FISHING", "COOKING", "WOODCUTTING", "FIREMAKING", "FLETCHING", "CRAFTING", "HERBLORE", "AGILITY", "THIEVING", "RUNECRAFTING", "HUNTER", "FARMING", "CONSTRUCTION"],
+  "periods": {
+    "daily": { "reward": 5000, "others": 1000, "coins": 1000000 },
+    "weekly": { "reward": 30000, "others": 5000, "coins": 5000000 }
+  },
+  "pool": {
+    "daily": [
+      { "kind": "skilling", "track": "xp", "skill": "pick", "amount": 30000, "name": "Gain 30,000 {skill} XP" },
+      { "kind": "skilling", "track": "xp", "skill": "any", "amount": 60000, "name": "Gain 60,000 skilling XP" },
+      { "kind": "slayer", "track": "slayer-task", "amount": 1, "name": "Complete a slayer task" },
+      { "kind": "slayer", "track": "monster", "amount": 150, "name": "Kill 150 monsters" },
+      { "kind": "bossing", "track": "boss", "minTier": 1, "amount": 15, "name": "Kill 15 bosses" },
+      { "kind": "bossing", "track": "boss", "minTier": 2, "amount": 8, "name": "Kill 8 tier II+ bosses" }
+    ],
+    "weekly": [
+      { "kind": "skilling", "track": "xp", "skill": "pick", "amount": 200000, "name": "Gain 200,000 {skill} XP" },
+      { "kind": "skilling", "track": "xp", "skill": "any", "amount": 400000, "name": "Gain 400,000 skilling XP" },
+      { "kind": "slayer", "track": "slayer-task", "amount": 6, "name": "Complete 6 slayer tasks" },
+      { "kind": "slayer", "track": "superior", "amount": 5, "name": "Slay 5 superiors" },
+      { "kind": "bossing", "track": "boss", "minTier": 1, "amount": 100, "name": "Kill 100 bosses" },
+      { "kind": "bossing", "track": "boss", "minTier": 3, "amount": 10, "name": "Kill 10 tier III bosses" }
+    ]
+  }
+}
