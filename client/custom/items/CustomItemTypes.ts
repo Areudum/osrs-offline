@@ -56,6 +56,9 @@ export interface CustomObjTypeProps {
     resizeY?: number;
     resizeZ?: number;
 
+    // Icon: a coloured outline (RGB) drawn round the inventory sprite, e.g. a forged tier's glow.
+    iconOutline?: number;
+
     // Recoloring/retexturing
     recolorFrom?: number[];
     recolorTo?: number[];

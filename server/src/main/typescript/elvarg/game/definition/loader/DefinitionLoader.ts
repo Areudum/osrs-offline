@@ -73,6 +73,24 @@ export abstract class DefinitionLoader implements Runnable {
         this.sourcesByDefinition.set(type, sources);
     }
 
+    /**
+     * Every row the sources of `definitionType` load, in priority order, for loaders outside this
+     * class (the custom item loader). A source that throws or returns a non-array is skipped.
+     */
+    public static loadSourceRows<T = unknown>(definitionType: string): T[] {
+        const rows: T[] = [];
+        for (const source of DefinitionLoader.orderedSources(definitionType)) {
+            try {
+                const definitions = source.load();
+                if (Array.isArray(definitions)) rows.push(...(definitions as T[]));
+                else console.warn(`[definitions] ${definitionType}:${source.name} returned a non-array value`);
+            } catch (error) {
+                console.error(`[definitions] Failed to load ${definitionType}:${source.name}`, error);
+            }
+        }
+        return rows;
+    }
+
     public static getSourceNames(definitionType: string): string[] {
         return this.orderedSources(definitionType).map((source) => source.name);
     }

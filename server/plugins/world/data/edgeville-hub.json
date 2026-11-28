@@ -247,6 +247,13 @@
       "x": 3099,
       "y": 3442,
       "exact": true
+    },
+    {
+      "id": 4733,
+      "name": "The forge (Thurgo)",
+      "role": "open:forge",
+      "x": 3091,
+      "y": 3499
     }
   ],
   "shops": [

@@ -329,6 +329,9 @@ export class ItemIconRenderer {
 
         // Outline/shadow post-process.
         const spr = SpritePixels.fromPixels(base, sw, sh);
+        // A custom item's glow (a forged tier) hugs the model, inside the black outline.
+        const glow = obj.iconOutline;
+        if (typeof glow === "number" && glow > 0) spr.outline(glow);
         if (outline >= 1) spr.outline(0x0000001);
         if (outline >= 2) spr.outline(0xffffff);
         if (shadow !== 0) spr.shadow(shadow | 0);

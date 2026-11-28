@@ -32,6 +32,8 @@ const getWeaponInterfaces = () =>
     .WeaponInterfaces;
 const getCombatSpecial = () =>
   requireGameModule(path.join("game", "content", "combat", "CombatSpecial")).CombatSpecial;
+const getDefinitionLoader = () =>
+  requireGameModule(path.join("game", "definition", "loader", "DefinitionLoader")).DefinitionLoader;
 const { CacheDefinitions } = requireGameModule("game/cache/CacheDefinitions");
 
 /**
@@ -407,6 +409,10 @@ function buildItemDefinitions(policy) {
     const parsed = JSON.parse(fs.readFileSync(customPath, "utf8"));
     customRows = Array.isArray(parsed) ? parsed : Object.values(parsed ?? {});
   }
+  // Plugins may add custom items they generate ("custom-items" definition sources, e.g. the forge's
+  // tiers), read here once the base items' gameplay values above are loaded. A source must be
+  // registered before this plugin registers (plugins load in path order).
+  customRows = customRows.concat(getDefinitionLoader().loadSourceRows("custom-items"));
   const modelRoot = path.resolve(process.cwd(), getGameConstants().DEFINITIONS_DIRECTORY, "../models");
   const customModels = [];
   const modelIds = new Set();

@@ -13,6 +13,9 @@ const BOOK_OF_THE_DEAD = 25818;
 export class ObjType extends Type {
     model?: number;
 
+    /** Custom items only: an RGB outline drawn round the icon (a forged tier's glow). */
+    iconOutline?: number;
+
     name: string;
     examine?: string;
 

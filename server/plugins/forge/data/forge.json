@@ -1,0 +1,616 @@
+{
+ "$comment": "The forge (custom, not OSRS): an endgame layer on top of normal OSRS gear. Each item here can be forged through tiers I-V once its skill is prestiged: tier N needs prestige N in `skill`. A tier raises the item's positive attack, strength, ranged strength and magic damage bonuses by `offence`% and its positive defence bonuses by `defence`% (at least +1 each), adds `prayer` to its prayer bonus, and gives the icon a coloured outline (`glow`, RGB) and the name its numeral. Costs per tier: `coins` and `bossTokens`, plus the item itself. Forged ids are 53000 + 5 x the item's index + (tier - 1): only ever APPEND items, never reorder or remove them, or saved items change identity.",
+ "baseId": 53000,
+ "tabs": [
+  "Weapons",
+  "Armour",
+  "Accessories"
+ ],
+ "tiers": [
+  {
+   "numeral": "I",
+   "glow": 3985212,
+   "offence": 6,
+   "defence": 8,
+   "prayer": 1,
+   "coins": 2000000,
+   "bossTokens": 5000
+  },
+  {
+   "numeral": "II",
+   "glow": 3968255,
+   "offence": 12,
+   "defence": 16,
+   "prayer": 2,
+   "coins": 5000000,
+   "bossTokens": 10000
+  },
+  {
+   "numeral": "III",
+   "glow": 10506495,
+   "offence": 18,
+   "defence": 24,
+   "prayer": 3,
+   "coins": 10000000,
+   "bossTokens": 20000
+  },
+  {
+   "numeral": "IV",
+   "glow": 16747550,
+   "offence": 24,
+   "defence": 32,
+   "prayer": 4,
+   "coins": 20000000,
+   "bossTokens": 40000
+  },
+  {
+   "numeral": "V",
+   "glow": 16727100,
+   "offence": 30,
+   "defence": 40,
+   "prayer": 5,
+   "coins": 40000000,
+   "bossTokens": 80000
+  }
+ ],
+ "items": [
+  {
+   "id": 4151,
+   "name": "Abyssal whip",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 4587,
+   "name": "Dragon scimitar",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 1305,
+   "name": "Dragon longsword",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 1215,
+   "name": "Dragon dagger",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 1434,
+   "name": "Dragon mace",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 1377,
+   "name": "Dragon battleaxe",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 13576,
+   "name": "Dragon warhammer",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 13652,
+   "name": "Dragon claws",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 11838,
+   "name": "Saradomin sword",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 11802,
+   "name": "Armadyl godsword",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 11804,
+   "name": "Bandos godsword",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 11806,
+   "name": "Saradomin godsword",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 11808,
+   "name": "Zamorak godsword",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 13263,
+   "name": "Abyssal bludgeon",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 13265,
+   "name": "Abyssal dagger",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 22324,
+   "name": "Ghrazi rapier",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 21003,
+   "name": "Elder maul",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 4153,
+   "name": "Granite maul",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 861,
+   "name": "Magic shortbow",
+   "tab": "Weapons",
+   "skill": "RANGED"
+  },
+  {
+   "id": 9185,
+   "name": "Rune crossbow",
+   "tab": "Weapons",
+   "skill": "RANGED"
+  },
+  {
+   "id": 21902,
+   "name": "Dragon crossbow",
+   "tab": "Weapons",
+   "skill": "RANGED"
+  },
+  {
+   "id": 11785,
+   "name": "Armadyl crossbow",
+   "tab": "Weapons",
+   "skill": "RANGED"
+  },
+  {
+   "id": 19481,
+   "name": "Heavy ballista",
+   "tab": "Weapons",
+   "skill": "RANGED"
+  },
+  {
+   "id": 6914,
+   "name": "Master wand",
+   "tab": "Weapons",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 4675,
+   "name": "Ancient staff",
+   "tab": "Weapons",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 1163,
+   "name": "Rune full helm",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 1127,
+   "name": "Rune platebody",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 1079,
+   "name": "Rune platelegs",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 1201,
+   "name": "Rune kiteshield",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 1149,
+   "name": "Dragon med helm",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 11335,
+   "name": "Dragon full helm",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 2513,
+   "name": "Dragon chainbody",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 21892,
+   "name": "Dragon platebody",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 4087,
+   "name": "Dragon platelegs",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 4585,
+   "name": "Dragon plateskirt",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 1187,
+   "name": "Dragon sq shield",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 12954,
+   "name": "Dragon defender",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 22322,
+   "name": "Avernic defender",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 10551,
+   "name": "Fighter torso",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 11832,
+   "name": "Bandos chestplate",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 11834,
+   "name": "Bandos tassets",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 11836,
+   "name": "Bandos boots",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 11826,
+   "name": "Armadyl helmet",
+   "tab": "Armour",
+   "skill": "RANGED"
+  },
+  {
+   "id": 11828,
+   "name": "Armadyl chestplate",
+   "tab": "Armour",
+   "skill": "RANGED"
+  },
+  {
+   "id": 11830,
+   "name": "Armadyl chainskirt",
+   "tab": "Armour",
+   "skill": "RANGED"
+  },
+  {
+   "id": 6918,
+   "name": "Infinity hat",
+   "tab": "Armour",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 6916,
+   "name": "Infinity top",
+   "tab": "Armour",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 6924,
+   "name": "Infinity bottoms",
+   "tab": "Armour",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 21018,
+   "name": "Ancestral hat",
+   "tab": "Armour",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 21021,
+   "name": "Ancestral robe top",
+   "tab": "Armour",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 21024,
+   "name": "Ancestral robe bottom",
+   "tab": "Armour",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 4708,
+   "name": "Ahrim's hood",
+   "tab": "Armour",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 4712,
+   "name": "Ahrim's robetop",
+   "tab": "Armour",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 4714,
+   "name": "Ahrim's robeskirt",
+   "tab": "Armour",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 4710,
+   "name": "Ahrim's staff",
+   "tab": "Armour",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 4716,
+   "name": "Dharok's helm",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 4720,
+   "name": "Dharok's platebody",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 4722,
+   "name": "Dharok's platelegs",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 4718,
+   "name": "Dharok's greataxe",
+   "tab": "Armour",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 4724,
+   "name": "Guthan's helm",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 4728,
+   "name": "Guthan's platebody",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 4730,
+   "name": "Guthan's chainskirt",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 4726,
+   "name": "Guthan's warspear",
+   "tab": "Armour",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 4732,
+   "name": "Karil's coif",
+   "tab": "Armour",
+   "skill": "RANGED"
+  },
+  {
+   "id": 4736,
+   "name": "Karil's leathertop",
+   "tab": "Armour",
+   "skill": "RANGED"
+  },
+  {
+   "id": 4738,
+   "name": "Karil's leatherskirt",
+   "tab": "Armour",
+   "skill": "RANGED"
+  },
+  {
+   "id": 4734,
+   "name": "Karil's crossbow",
+   "tab": "Armour",
+   "skill": "RANGED"
+  },
+  {
+   "id": 4745,
+   "name": "Torag's helm",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 4749,
+   "name": "Torag's platebody",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 4751,
+   "name": "Torag's platelegs",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 4747,
+   "name": "Torag's hammers",
+   "tab": "Armour",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 4753,
+   "name": "Verac's helm",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 4757,
+   "name": "Verac's brassard",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 4759,
+   "name": "Verac's plateskirt",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 4755,
+   "name": "Verac's flail",
+   "tab": "Armour",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 6585,
+   "name": "Amulet of fury",
+   "tab": "Accessories",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 19553,
+   "name": "Amulet of torture",
+   "tab": "Accessories",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 19547,
+   "name": "Necklace of anguish",
+   "tab": "Accessories",
+   "skill": "RANGED"
+  },
+  {
+   "id": 12002,
+   "name": "Occult necklace",
+   "tab": "Accessories",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 11773,
+   "name": "Berserker ring (i)",
+   "tab": "Accessories",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 11771,
+   "name": "Archers ring (i)",
+   "tab": "Accessories",
+   "skill": "RANGED"
+  },
+  {
+   "id": 11770,
+   "name": "Seers ring (i)",
+   "tab": "Accessories",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 11772,
+   "name": "Warrior ring (i)",
+   "tab": "Accessories",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 6570,
+   "name": "Fire cape",
+   "tab": "Accessories",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 21295,
+   "name": "Infernal cape",
+   "tab": "Accessories",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 22109,
+   "name": "Ava's assembler",
+   "tab": "Accessories",
+   "skill": "RANGED"
+  },
+  {
+   "id": 7462,
+   "name": "Barrows gloves",
+   "tab": "Accessories",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 11840,
+   "name": "Dragon boots",
+   "tab": "Accessories",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 6920,
+   "name": "Infinity boots",
+   "tab": "Accessories",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 6922,
+   "name": "Infinity gloves",
+   "tab": "Accessories",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 13235,
+   "name": "Eternal boots",
+   "tab": "Accessories",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 13239,
+   "name": "Primordial boots",
+   "tab": "Accessories",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 13237,
+   "name": "Pegasian boots",
+   "tab": "Accessories",
+   "skill": "RANGED"
+  }
+ ]
+}

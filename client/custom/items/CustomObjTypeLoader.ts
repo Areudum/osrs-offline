@@ -207,6 +207,9 @@ export class CustomObjTypeLoader implements ObjTypeLoader {
         if (props.recolorTo !== undefined) objType.recolorTo = [...props.recolorTo];
         if (props.retextureFrom !== undefined) objType.retextureFrom = [...props.retextureFrom];
         if (props.retextureTo !== undefined) objType.retextureTo = [...props.retextureTo];
+
+        // Icon glow (custom field, no OSRS equivalent)
+        if (props.iconOutline !== undefined) objType.iconOutline = props.iconOutline;
     }
 
     getCount(): number {
