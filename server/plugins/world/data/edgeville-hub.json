@@ -90,7 +90,7 @@
       "id": 2814,
       "name": "AFK Store (AFK zone entrance)",
       "role": "store-afk",
-      "x": 4436,
+      "x": 4430,
       "y": 5028,
       "exact": true
     },
@@ -98,7 +98,7 @@
       "id": 7995,
       "name": "Item sacrifice (AFK zone entrance)",
       "role": "open:sacrifice",
-      "x": 4432,
+      "x": 4433,
       "y": 5028,
       "exact": true
     },
@@ -106,16 +106,16 @@
       "id": 2817,
       "name": "AFK Supplies (AFK zone)",
       "role": "afk-supplies",
-      "x": 4450,
-      "y": 5008,
+      "x": 4437,
+      "y": 5028,
       "exact": true
     },
     {
       "id": 3097,
       "name": "Builder (AFK zone house)",
       "role": "open:afk-house",
-      "x": 4453,
-      "y": 5009,
+      "x": 4440,
+      "y": 5028,
       "exact": true
     }
   ],
@@ -1332,8 +1332,8 @@
     {
       "name": "Gilded altar",
       "id": 13197,
-      "x": 4391,
-      "y": 5012,
+      "x": 4393,
+      "y": 5011,
       "face": 0,
       "note": "POH gilded altar: Pray restores prayer; bones can be offered on it.",
       "exact": true
@@ -1341,8 +1341,8 @@
     {
       "name": "Altar of the Occult",
       "id": 29150,
-      "x": 4394,
-      "y": 5012,
+      "x": 4396,
+      "y": 5011,
       "face": 0,
       "note": "Switches between the standard, Ancient, Lunar and Arceuus spellbooks.",
       "exact": true
@@ -1350,8 +1350,8 @@
     {
       "name": "Ornate pool of Rejuvenation",
       "id": 29241,
-      "x": 4373,
-      "y": 5012,
+      "x": 4372,
+      "y": 5011,
       "face": 0,
       "exact": true,
       "note": "Drink: restores hitpoints, prayer, run energy, special attack and stats."
@@ -1359,7 +1359,7 @@
     {
       "name": "Slayer teleporter",
       "id": 48201,
-      "x": 4373,
+      "x": 4371,
       "y": 5022,
       "face": 0,
       "exact": true,

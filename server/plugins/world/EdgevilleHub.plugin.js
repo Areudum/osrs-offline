@@ -537,6 +537,22 @@ function hubShops() {
   }));
 }
 
+/**
+ * The portal nexus (custom): god portals on the courtyard's north side, each opening the teleport
+ * window on one tab. Castle Wars keeps its own (it only answers inside its lobby).
+ */
+const PORTAL_TABS = { 4387: "bosses", 4408: "skilling", 4388: "wilderness", 4389: "minigames" };
+
+function usePortal(event) {
+  const { x, y } = event.location ?? {};
+  if (!(x >= HUB_BOX.minX && x <= HUB_BOX.maxX && y >= HUB_BOX.minY && y <= HUB_BOX.maxY)) return false;
+  const tab = PORTAL_TABS[event.objectId];
+  if (!tab) return false;
+  event.player.setAttribute("teleports:tab", tab);
+  api.emitCustomEvent("teleports:open", { player: event.player, parts: [] });
+  return true;
+}
+
 function hubCommand({ player }) {
   const location = hubLocation();
   teleportTo(player, ["Home", location.getX(), location.getY(), location.getZ()]);
@@ -571,6 +587,7 @@ module.exports = {
     pluginApi.registerDefinitionSource("shops", { name: "edgeville-hub", load: hubShops });
     pluginApi.onServerStartup(setupHub);
     pluginApi.onCustomEvent("presets:account-barred", barPresets);
+    pluginApi.onObjectClick(Object.keys(PORTAL_TABS).map(Number), 1, usePortal);
     pluginApi.onPlayerLogin(onLogin);
     pluginApi.onBeforeNpcInteraction(claimHubNpc);
     pluginApi.onItemOnNpc(itemOnHubNpc);

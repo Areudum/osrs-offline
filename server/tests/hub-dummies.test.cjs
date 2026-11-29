@@ -36,7 +36,7 @@ const byName = (name) => [...Dummies._test.dummies].find((npc) => npc.getDefinit
 test("four dummies stand in the hub and never fight back", () => {
   assert.equal(Dummies._test.dummies.size, 4);
   for (const npc of Dummies._test.dummies) {
-    assert.equal(npc.getLocation().getY(), 5034);
+    assert.ok([5017, 5019, 5027, 5029].includes(npc.getLocation().getY()));
     assert.equal(npc.getFlag?.("combat:no-retaliate") ?? true, true);
   }
 });

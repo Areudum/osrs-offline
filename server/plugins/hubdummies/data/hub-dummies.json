@@ -1,9 +1,9 @@
 {
   "$comment": "Combat dummies in the hub (custom, after August's home): real monsters that never fight back and heal every tick, so your gear's own bonuses apply as they would in a fight. standard: a plain dummy; slayer: always counts as your Slayer task (slayer helmet, slayer gear); demon: a demon (demonbane, arclight); dragon: a dragon (dragon hunter gear, dragonbane).",
   "dummies": [
-    { "type": "standard", "name": "Standard dummy", "id": 2668, "x": 4377, "y": 5034 },
-    { "type": "slayer", "name": "Slayer dummy", "id": 2098, "x": 4380, "y": 5034 },
-    { "type": "demon", "name": "Demon dummy", "id": 2005, "x": 4384, "y": 5034 },
-    { "type": "dragon", "name": "Dragon dummy", "id": 5194, "x": 4388, "y": 5034 }
+    { "type": "standard", "name": "Standard dummy", "id": 2668, "x": 4397, "y": 5017 },
+    { "type": "slayer", "name": "Slayer dummy", "id": 2098, "x": 4397, "y": 5019 },
+    { "type": "demon", "name": "Demon dummy", "id": 2005, "x": 4396, "y": 5027 },
+    { "type": "dragon", "name": "Dragon dummy", "id": 5194, "x": 4396, "y": 5029 }
   ]
 }

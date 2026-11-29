@@ -9,6 +9,15 @@
       }
     },
     {
+      "id": "home_hub", "enabled": true, "x": 4384, "y": 5023, "radius": 8,
+      "bots": { "roaming": 8 }
+    },
+    {
+      "id": "afk_zone", "enabled": true, "x": 4449, "y": 5024, "radius": 18,
+      "switchMinutes": [15, 30],
+      "bots": { "woodcutting": 4, "mining": 4, "fishing": 3 }
+    },
+    {
       "id": "edge_low", "enabled": true, "x": 3073, "y": 3531, "radius": 5, "bots": 5,
       "pvp": {
         "style": "pure",

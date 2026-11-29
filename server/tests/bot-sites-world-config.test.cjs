@@ -58,7 +58,7 @@ test("a value that isn't an object, or a new site without x and y, is warned abo
 });
 
 test("the shipped bot-sites.json: skilling sites on and the PvP pens off, as a deployment would set it", () => {
-  const ids = ["lumbridge", "edge_low", "edge_mid", "edge_mains", "varrock_ditch"];
+  const ids = ["lumbridge", "home_hub", "afk_zone", "edge_low", "edge_mid", "edge_mains", "varrock_ditch"];
   const on = (id) => !id.startsWith("edge") && id !== "varrock_ditch";
   const config = Object.fromEntries(ids.map((id) => [id, { enabled: on(id) }]));
   const { result, warnings } = quietly(() => readBotSites(SITES, config));
