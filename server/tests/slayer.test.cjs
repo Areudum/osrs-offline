@@ -1509,7 +1509,7 @@ test("picking a task sets it with its modifier, as live does", () => {
   assert.equal(task.masterId, MORTIMER);
   assert.deepEqual(task.modifier, { id: 2, value: 75, negative: false });
   assert.equal(task.count, task.original + 75, "the base roll, then the modifier");
-  assert.ok(task.original >= 80 && task.original <= 120);
+  assert.ok(task.original >= 30 && task.original <= 40, "monster tasks are short (custom)");
   for (const name of ["slayer_choose_task_1", "slayer_choose_task_2", "slayer_choose_task_2_modifier_value", "slayer_choose_rolled_master"]) {
     assert.equal(varbit(player, name), 0, name);
   }
@@ -2358,4 +2358,20 @@ test("the Dark Warriors' Fortress first floor is Wilderness, so Krystilia's task
     "the fortress's first floor is in the Wilderness");
   assert.equal(Tasks.countsFor(task, upper, null), true,
     "a fortress first-floor dark warrior counts for Krystilia's task");
+});
+
+test("monster tasks are short, and extending one once makes it 80-90 in all (custom)", () => {
+  const player = createPlayer({ slayer: 99, combat: 126 });
+  Tasks.assign(player, master(8), Math.random);
+  const task = Tasks.current(player);
+  if (task.bossId) return; // boss tasks keep their own amounts
+  assert.ok(task.original <= 40, `short task: ${task.original}`);
+  assert.equal(Tasks.canExtend(player), true);
+  const left = Tasks.extendTask(player);
+  const extended = Tasks.current(player);
+  assert.ok(extended.original >= 80 && extended.original <= 90, `extended: ${extended.original}`);
+  assert.equal(left, extended.count);
+  assert.equal(extended.count, task.count + (extended.original - task.original));
+  assert.equal(Tasks.canExtend(player), false, "only once");
+  assert.equal(Tasks.extendTask(player), null);
 });

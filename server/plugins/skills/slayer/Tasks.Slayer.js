@@ -50,6 +50,11 @@ const KRYSTILIA = 7;
 const TASK_XP_ATTRIBUTE = "slayer:task-xp";
 /** The last task assigned (its slayer_task row), which a Slayer cape may offer again. */
 const PREVIOUS_TASK_ATTRIBUTE = "slayer:previous-task";
+// Custom (not OSRS): monster tasks are short (at most 30-40 kills) and a master can extend the
+// current one once, to 80-90 in all (Masters.Slayer.js offers it). Boss tasks keep their amounts.
+const SHORT_TASK = { min: 30, max: 40 };
+const EXTENDED_TASK = { min: 80, max: 90 };
+const EXTENDED_ATTRIBUTE = "slayer:extended"; // true once the current task was extended
 const CAPE_REPEAT_CHANCE = 0.1;
 const { MORTIMER, MODIFIER } = Data;
 /** The modifier of the task each NPC was killed on, for drop rolls that come after the last kill. */
@@ -342,9 +347,27 @@ function rollAmount(player, entry, bossId, random) {
   }
   const extension = entry.task.extension;
   const extended = extension && unlockActive(player, extension.unlockRow);
-  if (extended && !extension.additive) return between(extension.min, extension.max, random);
-  return between(entry.min, entry.max, random) + (extended ? between(extension.min, extension.max, random) : 0);
+  const rolled = extended && !extension.additive ? between(extension.min, extension.max, random)
+    : between(entry.min, entry.max, random) + (extended ? between(extension.min, extension.max, random) : 0);
+  // A bought extension (the Rewards screen's "Extend" unlocks) keeps its longer task.
+  return extended ? rolled : Math.min(rolled, between(SHORT_TASK.min, SHORT_TASK.max, random));
 }
+
+/**
+ * Extends the current monster task once: its total becomes 80-90, the kills already done kept.
+ * Returns the kills now left, or null (no task, a boss task, already extended).
+ */
+function extendTask(player, random = Math.random) {
+  const task = current(player);
+  if (!task || task.bossId || player.getAttribute(EXTENDED_ATTRIBUTE) === true) return null;
+  const total = Math.max(task.original, between(EXTENDED_TASK.min, EXTENDED_TASK.max, random));
+  const left = task.count + (total - task.original);
+  State.update(player, {}, { slayer_count_original: total, slayer_count: left });
+  player.setAttribute(EXTENDED_ATTRIBUTE, true);
+  return left;
+}
+
+const canExtend = (player) => { const task = current(player); return !!task && !task.bossId && player.getAttribute(EXTENDED_ATTRIBUTE) !== true; };
 
 /**
  * Sets the task. A Mortimer modifier is set first; a quantity modifier then changes the count
@@ -353,6 +376,7 @@ function rollAmount(player, entry, bossId, random) {
  */
 function setTask(player, master, entry, bossId, area, chosenModifier, random, chosenAmount = null) {
   player.setAttribute(PREVIOUS_TASK_ATTRIBUTE, entry.task.id);
+  player.setAttribute(EXTENDED_ATTRIBUTE, false);
   const task = bossId ? Data.get().bosses.get(bossId) ?? entry.task : entry.task;
   const base = Number.isInteger(chosenAmount) && chosenAmount > 0 ? chosenAmount : rollAmount(player, entry, bossId, random);
   if (chosenModifier) {
@@ -711,6 +735,7 @@ function grantPointsEvent({ player, points }) {
 function attach(pluginApi) {
   pluginApi.persistAttribute(TASK_XP_ATTRIBUTE);
   pluginApi.persistAttribute(PREVIOUS_TASK_ATTRIBUTE, 0);
+  pluginApi.persistAttribute(EXTENDED_ATTRIBUTE, false);
   pluginApi.onNpcDeath(npcKilled);
   pluginApi.onCustomEvent("slayer:on-task", onTaskEvent);
   pluginApi.onCustomEvent("slayer:grant-points", grantPointsEvent);
@@ -739,6 +764,8 @@ function attach(pluginApi) {
 
 module.exports = {
   TASK_XP_ATTRIBUTE,
+  extendTask,
+  canExtend,
   TOGGLES,
   unlockActive,
   init,

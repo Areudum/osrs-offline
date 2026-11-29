@@ -57,6 +57,8 @@ const TASK_CANCELLED = "Your task has been cancelled.";
 const WILDERNESS_TIP = "You've got to do the task in the Wilderness.";
 /** The menu's cancel option, played by action() (not a transcript action). */
 const CANCEL_ACTION = "slayer_cancel_task";
+const EXTEND_ACTION = "slayer_extend_task"; // custom: a short task made long (Tasks.Slayer.js extendTask)
+const EXTEND_OPTION = "Extend my task (80-90 kills).";
 const { MORTIMER, MODIFIER } = Data;
 /** Konar's master id (slayer-masters.json). */
 const KONAR = 8;
@@ -216,9 +218,24 @@ function afterTaskMenu(player, master) {
     const ask = master.locations ? [{ player: "Can I cancel that task?" }] : [];
     options.push({ text: CANCEL_TASK_OPTION, steps: [...ask, { type: "action", action: CANCEL_ACTION, target: master.names[0] }] });
   }
+  if (Tasks.canExtend(player)) options.push({ text: EXTEND_OPTION, steps: [{ player: "Can I take on more of them?" }, { type: "action", action: EXTEND_ACTION, target: master.names[0] }] });
   if (master.locations) options.push({ text: AREA_OPTION, steps: [{ player: AREA_OPTION }, tip, ...okaySteps(master)] });
   options.push({ text: OKAY_OPTION, steps: okaySteps(master) });
   return { type: "choice", options };
+}
+
+/** Asking for an assignment with a task: how many are left, and the chance to extend it. */
+function stillHuntingSteps(player, master) {
+  const task = Tasks.current(player);
+  const line = `You're still hunting ${Tasks.taskName(task.task)}; you have ${task.count} to go.`;
+  if (!Tasks.canExtend(player)) return [{ npc: `${line} Come back when you've finished your task.` }, { type: "end" }];
+  return [{ npc: `${line} I can make it a bigger task if you like.` }, {
+    type: "choice",
+    options: [
+      { text: EXTEND_OPTION, steps: [{ player: "Give me more of them." }, { type: "action", action: EXTEND_ACTION, target: master.names[0] }] },
+      { text: OKAY_OPTION, steps: okaySteps(master) },
+    ],
+  }];
 }
 
 /**
@@ -425,6 +442,17 @@ function action(request) {
       request.end = true;
       offerLater(player, master, request.npcId ?? request.definition.getId());
     }
+    return;
+  }
+  if (request.action === "slayer_assignment" && Tasks.current(player) && master.id !== MORTIMER) {
+    request.handled = true;
+    request.steps = stillHuntingSteps(player, master);
+    return;
+  }
+  if (request.action === EXTEND_ACTION) {
+    const left = Tasks.extendTask(player);
+    request.handled = true;
+    request.steps = left === null ? [{ type: "end" }] : [{ npc: `Very well: you now have ${left} ${Tasks.taskName(Tasks.current(player).task)} to go.` }, ...okaySteps(master)];
     return;
   }
   if (request.action === CANCEL_ACTION) {
