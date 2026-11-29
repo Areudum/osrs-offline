@@ -547,7 +547,7 @@
         0
       ],
       "icon": "abyssalsire_unsired",
-      "description": "The Abyssal Nexus. The Sire only wakes for players on an abyssal demon task.",
+      "description": "The Abyssal Nexus. Any player wakes the Sire; no Slayer task needed.",
       "kc": "Abyssal Sire",
       "terms": "slayer nexus"
     },
@@ -562,7 +562,7 @@
         0
       ],
       "icon": "glacial_temotli",
-      "description": "Outside the frozen door. It opens once The Heart of Darkness is complete.",
+      "description": "Outside the frozen door to Amoxliatl's chamber. No quest needed.",
       "kc": "Amoxliatl"
     },
     {
@@ -576,7 +576,7 @@
         0
       ],
       "icon": "araxyte_fang",
-      "description": "Morytania Spider Nest.",
+      "description": "Morytania Spider Nest. No Slayer task, level or quest needed.",
       "kc": "Araxxor",
       "terms": "spider slayer"
     },
@@ -591,7 +591,7 @@
         0
       ],
       "icon": "mossy_key",
-      "description": "Outside Bryophyta's gate in the Varrock Sewers. Needs a mossy key.",
+      "description": "Outside Bryophyta's gate in the Varrock Sewers. The gate opens without a key; the chest still takes a mossy key.",
       "kc": "Bryophyta",
       "terms": "moss giant"
     },
@@ -653,7 +653,7 @@
         1
       ],
       "icon": "mokhaiotl_cloth",
-      "description": "The delve beneath Varlamore.",
+      "description": "The delve beneath Varlamore. No quest needed.",
       "kc": "Doom of Mokhaiotl",
       "terms": "doom"
     },
@@ -737,7 +737,7 @@
         0
       ],
       "icon": "kraken_tentacle",
-      "description": "Kraken Cove.",
+      "description": "Kraken Cove. The Kraken needs no Slayer task or level.",
       "kc": "Kraken",
       "terms": "slayer cove"
     },
@@ -781,7 +781,7 @@
         1
       ],
       "icon": "blood_moon_chestplate",
-      "description": "The antechamber by the monolith. Facing a Moon needs Perilous Moons.",
+      "description": "The antechamber by the monolith. The Moons can be faced without Perilous Moons.",
       "kc": "Blood Moon",
       "terms": "moons perilous blue eclipse blood"
     },
@@ -826,7 +826,7 @@
         0
       ],
       "icon": "hillgiant_boss_key",
-      "description": "Outside Obor's gate in Edgeville Dungeon. Needs a giant key.",
+      "description": "Outside Obor's gate in Edgeville Dungeon. The gate opens without a key; the chest still takes a giant key.",
       "kc": "Obor",
       "terms": "hill giant"
     },
@@ -841,7 +841,7 @@
         0
       ],
       "icon": "ancient_icon",
-      "description": "By the crevice in Ghorrock Dungeon. Needs Secrets of the North.",
+      "description": "By the crevice in Ghorrock Dungeon. No quest needed.",
       "kc": "Phantom Muspah",
       "terms": "muspah"
     },
@@ -901,7 +901,7 @@
         0
       ],
       "icon": "cata_totem",
-      "description": "The Catacombs of Kourend altar. Needs a dark totem.",
+      "description": "The Catacombs of Kourend altar. Its Teleport option opens Skotizo's lair; no dark totem needed.",
       "kc": "Skotizo",
       "terms": "catacombs"
     },
@@ -916,7 +916,7 @@
         0
       ],
       "icon": "smoke_battlestaff",
-      "description": "The smoke devil boss room.",
+      "description": "The smoke devil boss room. No Slayer task or level needed.",
       "kc": "Thermonuclear Smoke Devil",
       "terms": "thermy slayer"
     },
@@ -945,7 +945,7 @@
         0
       ],
       "icon": "ultor_vestige",
-      "description": "Outside the Stranglewood gate. Needs Desert Treasure II.",
+      "description": "Outside the rocks into Vardorvis's ritual site. No quest needed.",
       "kc": "Vardorvis",
       "terms": "dt2"
     },
@@ -960,7 +960,7 @@
         0
       ],
       "icon": "vorkathpet",
-      "description": "Ungael, by Vorkath's island.",
+      "description": "Ungael, by Vorkath's crater. No quest needed.",
       "kc": "Vorkath",
       "terms": "dragon"
     },
@@ -975,7 +975,7 @@
         0
       ],
       "icon": "oathplate_helm",
-      "description": "Yama's throne room.",
+      "description": "Yama's throne room. No quest needed.",
       "kc": "Yama"
     },
     {
@@ -989,7 +989,7 @@
         0
       ],
       "icon": "snakeboss_scale",
-      "description": "Zul-Andra, ready to board the boat to Zulrah's shrine.",
+      "description": "Zul-Andra, ready to board the boat to Zulrah's shrine. No quest or sacrifice needed.",
       "kc": "Zulrah",
       "terms": "snake"
     },
@@ -1004,7 +1004,7 @@
         0
       ],
       "icon": "godwars_godsword_blade1",
-      "description": "The dungeon entrance on Trollheim. 40 kill count opens a general's door.",
+      "description": "The dungeon entrance on Trollheim. No quest, rope, kill count or key needed for any door.",
       "terms": "gwd"
     },
     {
@@ -1018,7 +1018,7 @@
         2
       ],
       "icon": "bgs",
-      "description": "Outside Bandos' stronghold door.",
+      "description": "Outside Bandos' stronghold door. It opens without kill count.",
       "kc": "General Graardor",
       "terms": "gwd bandos"
     },
@@ -1033,7 +1033,7 @@
         0
       ],
       "icon": "sgs",
-      "description": "Outside Saradomin's encampment door.",
+      "description": "Outside Saradomin's encampment door. It opens without kill count.",
       "kc": "Commander Zilyana",
       "terms": "gwd sara saradomin"
     },
@@ -1048,7 +1048,7 @@
         2
       ],
       "icon": "zgs",
-      "description": "Outside Zamorak's fortress door.",
+      "description": "Outside Zamorak's fortress door. It opens without kill count.",
       "kc": "K'ril Tsutsaroth",
       "terms": "gwd zammy zamorak kril"
     },
@@ -1063,7 +1063,7 @@
         2
       ],
       "icon": "ags",
-      "description": "Outside Armadyl's eyrie door.",
+      "description": "Outside Armadyl's eyrie door. It opens without kill count.",
       "kc": "Kree'arra",
       "terms": "gwd arma armadyl"
     },
@@ -1078,7 +1078,7 @@
         2
       ],
       "icon": "zaryte_vambraces",
-      "description": "The God Wars side of the frozen door to Nex's prison.",
+      "description": "The God Wars side of the frozen door to Nex's prison. It opens without the frozen key, kill count or key.",
       "kc": "Nex",
       "terms": "gwd ancient zaros"
     },
@@ -1108,7 +1108,7 @@
         0
       ],
       "icon": "feather",
-      "description": "Outside the Shellbane Gryphon's lair.",
+      "description": "Outside the Shellbane Gryphon's lair. No Slayer task, level or quest needed.",
       "kc": "Shellbane Gryphon",
       "terms": "gryphon lair"
     },
@@ -1138,7 +1138,7 @@
         0
       ],
       "icon": "primordial_crystal",
-      "description": "The Key Master's hall, beside Cerberus's north winch. Needs a hellhound task.",
+      "description": "The Key Master's hall, beside Cerberus's north winch. No Slayer task or level needed.",
       "kc": "Cerberus",
       "terms": "slayer hellhound"
     },
@@ -1153,7 +1153,7 @@
         2
       ],
       "icon": "dawnpet",
-      "description": "The Slayer Tower's top floor, by the roof entrance.",
+      "description": "The Slayer Tower's top floor, by the roof entrance. No brittle key, task or Slayer level needed.",
       "kc": "Dusk",
       "terms": "slayer gargoyle dusk dawn"
     },
@@ -1168,7 +1168,7 @@
         0
       ],
       "icon": "hydrapet",
-      "description": "Outside the Alchemical Hydra's lair in the Karuulm Slayer Dungeon. Needs a hydra task.",
+      "description": "Outside the Alchemical Hydra's lair in the Karuulm Slayer Dungeon. No Slayer task or level needed (bring boots of stone for the dungeon floor).",
       "kc": "Alchemical Hydra",
       "terms": "slayer karuulm"
     },
@@ -1183,7 +1183,7 @@
         0
       ],
       "icon": "dukesucelluspet",
-      "description": "Outside Duke Sucellus's prison in Ghorrock.",
+      "description": "Outside Duke Sucellus's prison in Ghorrock. No quest needed.",
       "kc": "Duke Sucellus",
       "terms": "desert treasure dt2"
     },
@@ -1198,7 +1198,7 @@
         0
       ],
       "icon": "leviathanpet",
-      "description": "The Scar's camp, by the boat to the Leviathan.",
+      "description": "The Scar's camp, by the boat to the Leviathan. No quest needed.",
       "kc": "The Leviathan",
       "terms": "desert treasure dt2 scar"
     },
@@ -1213,7 +1213,7 @@
         0
       ],
       "icon": "whispererpet",
-      "description": "Outside the Whisperer's lair in the Lassar Undercity.",
+      "description": "Outside the Whisperer's lair in the Lassar Undercity. No quest needed; a blackstone fragment is handed over if you have none.",
       "kc": "The Whisperer",
       "terms": "desert treasure dt2 lassar"
     },
@@ -1301,7 +1301,7 @@
         0
       ],
       "icon": "spade",
-      "description": "The barrows mounds.",
+      "description": "The barrows mounds. Each brother stands on his own mound to be fought, no digging needed.",
       "kc": "Barrows",
       "terms": "brothers"
     },

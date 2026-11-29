@@ -74,10 +74,10 @@ test('the Leviathan scoreboard uses the native cached statistics interface and e
   assert.equal(board.bindings.get('Scoreboard')['Read (Awakened)'], undefined);
 });
 
-test('the Leviathan scoreboard rejects other bosses and incomplete quests without opening an interface', t => {
+test('the Leviathan scoreboard rejects other bosses and a quest part-way through without opening an interface', t => {
   const h = H.harness(t), board = scoreboard(h);
   assert.equal(board.read({ player: h.p, objectId: 55198 }), false);
-  h.api.onCustomEvent('quest:is-complete', request => { request.complete = false; });
+  h.api.onCustomEvent('quest:boss-unlocked', request => { request.unlocked = false; }); // part-way through the quest
   assert.equal(board.read({ player: h.p, objectId: 47588 }), false);
   assert.deepEqual(board.packets, []);
 });
@@ -96,7 +96,7 @@ test('a raw null-name Leviathan scoreboard parent Read dispatch opens normal rec
   const nonRead = { ...event, clickType: 2, handled: false };
   h.dispatch('onBeforeObjectInteraction', nonRead);
   assert.equal(nonRead.handled, false);
-  h.api.onCustomEvent('quest:is-complete', request => { request.complete = false; });
+  h.api.onCustomEvent('quest:boss-unlocked', request => { request.unlocked = false; }); // part-way through the quest
   const locked = { ...event, handled: false };
   h.dispatch('onBeforeObjectInteraction', locked);
   assert.equal(locked.handled, false);
@@ -238,9 +238,10 @@ test('quest-complete player reaches island, climbs into private fight and leaves
   assert.equal(Site.sessionOf(h.p), null);
   assert.deepEqual([h.p.getLocation().getX(), h.p.getLocation().getY()], [2063, 6435]);
 });
-test('incomplete quests do not create sessions; persisted inside flags recover outside', t => {
+test('part-way through the quest no session is created; persisted inside flags recover outside', t => {
   const h = H.harness(t), Site = require('../plugins/bosses/leviathan/Site.Leviathan');
   Site.attach(h.api);
+  h.api.onCustomEvent('quest:boss-unlocked', request => { request.unlocked = false; });
   assert.equal(Site.travel({ player: h.p, objectId: 49212 }), false);
   assert.equal(Site.sessionOf(h.p), null);
   h.p.setAttribute(h.Common.INSIDE_ATTRIBUTE, true);

@@ -3,8 +3,9 @@
 /**
  * The generals' chambers: the doors, the private instances and the altars.
  *
- * - Open: into the shared chamber for 40 of the god's essence, or an ecumenical key when the
- *   essence is short ("Your ecumenical key melts into the door.", captured). From inside, the
+ * - Open: into the shared chamber. Live asks 40 of the god's essence, or an ecumenical key when the
+ *   essence is short ("Your ecumenical key melts into the door.", captured); this server asks
+ *   nothing (Rules.canOpenBossDoor: no boss prerequisites). From inside, the
  *   door lets the player out. An Ironman finds the shared chamber closed while someone fights
  *   there (captured message).
  * - The instance option: a private copy of the chamber for 150,000 coins on top of the essence.
@@ -169,7 +170,10 @@ function isIronman(player) {
   return query.mode !== "none";
 }
 
-/** Spends the door's price: 40 essence, else the key. False (with the captured message) if short. */
+/**
+ * The door's price. Rules.canOpenBossDoor has no kill count or key requirement on this server, so
+ * it always opens and nothing is spent; the live branches stay for a rule that charges again.
+ */
 function payEntry(player, faction) {
   const result = Rules.canOpenBossDoor({
     killCount: Common.getEssence(player, faction),
@@ -180,6 +184,7 @@ function payEntry(player, faction) {
     player.sendMessage(`This door is locked by the power of ${faction.name}! You will need to collect the essence of at least ${result.required} of his followers before the door will open.`);
     return false;
   }
+  if (!result.consumesKey && !result.spendsEssence) return true;
   if (result.consumesKey) {
     player.getInventory().delete(Common.core.ItemIdentifiers.ECUMENICAL_KEY, 1);
     // rsprox: spam (224/01461.txt:3604).
@@ -319,4 +324,4 @@ function attachChambers(api) {
   api.onNpcDeath(respawnInChamber);
 }
 
-module.exports = { attachChambers, instanceOf };
+module.exports = { attachChambers, instanceOf, payEntry };

@@ -414,7 +414,9 @@ test('active cache identifies the separated lair floor, bone wall, head definiti
 
 test('registered quest-gated entry reaches the separated combat arena without admitting another player', t => {
   const locked = player(t, false);
-  assert.equal(enter(locked), null, 'native quest query refuses unfinished quest');
+  locked.setAttribute(QUEST_ATTRIBUTE, 100);
+  assert.equal(enter(locked), null, 'native quest query refuses a quest part-way through');
+  assert.ok(enter(player(t, false)), 'never started: no boss prerequisites, the lair opens');
   const owner = player(t);
   const other = player(t);
   const session = enter(owner);
@@ -2633,7 +2635,7 @@ test('legacy Sailing Sangvesti state survives both registered login orders and r
 test('Sangvesti Build refuses incomplete Blood Moon Rises and accepts the completed quest without a new lair prerequisite', t => {
   const locked = resupplyActor(t, 70, core.ItemIdentifiers.SAW, false);
   locked.p.setAttribute(QUEST_ATTRIBUTE, 100); // supplied mid-quest scene access, not natural quest traversal
-  assert.equal(Common.questComplete(locked.p), false);
+  assert.equal(Common.bossUnlocked(locked.p), false);
   const before = resupplySnapshot(locked.p), lines = [], send = locked.p.sendMessage;
   const watch = t.mock.method(locked.p, 'sendMessage', function(text, ...args) {
     lines.push(text); return Reflect.apply(send, this, [text, ...args]);
@@ -2644,7 +2646,7 @@ test('Sangvesti Build refuses incomplete Blood Moon Rises and accepts the comple
     assert.ok(lines.some(text => text.includes('complete The Blood Moon Rises')));
   } finally { watch.mock.restore(); }
   const allowed = resupplyActor(t);
-  assert.equal(Common.questComplete(allowed.p), true);
+  assert.equal(Common.bossUnlocked(allowed.p), true);
   assert.equal(Instance.sessionOf(allowed.p), null, 'the completed quest suffices without entering a lair');
   const positive = resupplySnapshot(allowed.p);
   resupplyClick(t, allowed); ticks(3); resupplyAssertBuilt(allowed.p);
@@ -2657,11 +2659,11 @@ test('Sangvesti quest eligibility is rechecked before third-tick payment and a l
   const f = resupplyActor(t);
   resupplyClick(t, f); ticks(2);
   f.p.setAttribute(QUEST_ATTRIBUTE, 100); // explicit invalidation checkpoint while the task is pending
-  assert.equal(Common.questComplete(f.p), false);
+  assert.equal(Common.bossUnlocked(f.p), false);
   const before = resupplySnapshot(f.p);
   ticks(3); resupplyAssertNoCost(f, before); resupplyAssertBuilt(f.p, false);
   f.p.setAttribute(QUEST_ATTRIBUTE, QUEST_COMPLETE);
-  assert.equal(Common.questComplete(f.p), true);
+  assert.equal(Common.bossUnlocked(f.p), true);
   resupplyClick(t, f); ticks(3); resupplyAssertBuilt(f.p);
   assert.equal(f.p.getInventory().getAmount(core.ItemIdentifiers.MAGIC_STONE), 0);
 });

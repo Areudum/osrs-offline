@@ -1,16 +1,15 @@
 "use strict";
 
 // Pure access rules, kept free of game objects so an existing smoke can assert them.
+//
+// This server has no boss prerequisites (the player fights alone and asked to just teleport and
+// fight): the Troll Stronghold requirement, the entrance rope, the generals' 40 kill count and
+// the ecumenical key are all gone. REQUIRED_KILL_COUNT stays for the essence display.
 const REQUIRED_KILL_COUNT = 40;
 const TROLL_STRONGHOLD_DAD_STAGE = 20;
 
-function canMoveBoulder(questStage, strength, agility) {
-  if (!Number.isFinite(questStage) || questStage < TROLL_STRONGHOLD_DAD_STAGE) {
-    return {
-      ok: false,
-      reason: "You need to have helped the Troll Stronghold before venturing further.",
-    };
-  }
+/** The boulder: only the Wiki's 60 Strength or Agility; the quest stage is no longer asked. */
+function canMoveBoulder(_questStage, strength, agility) {
   if (strength < 60 && agility < 60) {
     return {
       ok: false,
@@ -20,35 +19,23 @@ function canMoveBoulder(questStage, strength, agility) {
   return { ok: true };
 }
 
-function canClimbEntrance(questStage, hasRope, roped) {
-  if (!Number.isFinite(questStage) || questStage < TROLL_STRONGHOLD_DAD_STAGE) {
-    return {
-      ok: false,
-      reason: "You need to have helped the Troll Stronghold before venturing down there.",
-    };
-  }
-  if (roped) {
+/**
+ * The hole: no quest and no rope needed. A rope carried is still tied the first time, as on
+ * live; without one the player climbs straight down.
+ */
+function canClimbEntrance(_questStage, hasRope, roped) {
+  if (roped || !hasRope) {
     return { ok: true, tiesRope: false };
-  }
-  if (!hasRope) {
-    return { ok: false, reason: "You need a rope to climb down this hole." };
   }
   return { ok: true, tiesRope: true };
 }
 
 /**
- * A boss door: enough essence is spent first, else an ecumenical key melts into it (Wiki: the
- * essence takes priority over the key).
+ * A boss door. On live it takes 40 essence first, else an ecumenical key melts into it; here
+ * every door opens and nothing is spent (no kill count, no key). Essence still counts up.
  */
-function canOpenBossDoor(input) {
-  const required = input.required ?? REQUIRED_KILL_COUNT;
-  if (input.killCount >= required) {
-    return { ok: true, spendsEssence: required };
-  }
-  if (input.hasKey) {
-    return { ok: true, consumesKey: true };
-  }
-  return { ok: false, required };
+function canOpenBossDoor(_input) {
+  return { ok: true };
 }
 
 module.exports = {

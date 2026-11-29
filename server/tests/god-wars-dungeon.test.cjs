@@ -18,11 +18,36 @@ function fakePlayer() {
   };
 }
 
-test("a boss door spends 40 essence first, the ecumenical key only when the essence is short", () => {
-  assert.equal(Rules.canOpenBossDoor({ killCount: 39, hasKey: false }).ok, false);
-  assert.equal(Rules.canOpenBossDoor({ killCount: 39, hasKey: false }).required, 40);
-  assert.deepEqual(Rules.canOpenBossDoor({ killCount: 40, hasKey: true }), { ok: true, spendsEssence: 40 });
-  assert.deepEqual(Rules.canOpenBossDoor({ killCount: 0, hasKey: true }), { ok: true, consumesKey: true });
+test("no boss prerequisites: a boss door opens with no kill count or key, and spends neither", () => {
+  assert.deepEqual(Rules.canOpenBossDoor({ killCount: 0, hasKey: false }), { ok: true });
+  assert.deepEqual(Rules.canOpenBossDoor({ killCount: 39, hasKey: false, required: 40 }), { ok: true });
+  assert.deepEqual(Rules.canOpenBossDoor({ killCount: 40, hasKey: true }), { ok: true }, "the essence is kept");
+  assert.deepEqual(Rules.canOpenBossDoor({ killCount: 0, hasKey: true }), { ok: true }, "the key is kept");
+});
+
+test("no boss prerequisites: the entrance needs neither Troll Stronghold nor a rope", () => {
+  assert.deepEqual(Rules.canClimbEntrance(0, false, false), { ok: true, tiesRope: false }, "climbs straight down");
+  assert.deepEqual(Rules.canClimbEntrance(0, true, false), { ok: true, tiesRope: true }, "a carried rope is still tied");
+  assert.deepEqual(Rules.canClimbEntrance(0, true, true), { ok: true, tiesRope: false });
+  assert.deepEqual(Rules.canMoveBoulder(0, 60, 1), { ok: true }, "no quest for the boulder");
+  assert.equal(Rules.canMoveBoulder(0, 1, 1).ok, false, "the boulder still asks 60 Strength or Agility");
+});
+
+test("no boss prerequisites: a general's door lets an empty-handed player in and leaves their essence", () => {
+  const Chambers = require("../plugins/bosses/godwars/Chambers.GodWars");
+  Common.init({ core: { ItemIdentifiers: { ECUMENICAL_KEY: 11942 } } });
+  const player = fakePlayer();
+  const deleted = [];
+  const messages = [];
+  Object.assign(player, {
+    getInventory: () => ({ contains: () => false, delete: (...args) => deleted.push(args) }),
+    sendMessage: (text) => messages.push(text),
+  });
+  const bandos = Common.factionByKey("bandos");
+  Common.setEssence(player, bandos, 3);
+  assert.equal(Chambers.payEntry(player, bandos), true, "the door opens at 3 essence and no key");
+  assert.equal(Common.getEssence(player, bandos), 3, "nothing spent");
+  assert.deepEqual([deleted, messages], [[], []], "no key taken, no locked message");
 });
 
 test("followers, generals and bodyguards count for their own god", () => {

@@ -139,9 +139,9 @@ test('the native Duke scoreboard parent Read click opens normal records before n
   h.dispatch('onBeforeObjectInteraction',other);assert.equal(other.handled,false);
 });
 
-test('Duke scoreboard rejects forged parent and resolved Read clicks until the quest is complete',t=>{
+test('Duke scoreboard rejects forged parent and resolved Read clicks while the quest is part-way through',t=>{
   const h=H.harness(t),R=require('../plugins/bosses/dukesucellus/Records.DukeSucellus');R.attach(h.api);
-  let complete=false;h.api.onCustomEvent('quest:is-complete',event=>{event.complete=complete;});
+  let complete=false;h.api.onCustomEvent('quest:boss-unlocked',event=>{event.unlocked=complete;});
   h.p.setAttribute(h.C.KILLS,50);
   assert.equal(R.read({player:h.p,objectId:47563}),false);
   const event={player:h.p,objectId:46091,clickType:1,handled:false};

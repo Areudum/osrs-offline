@@ -32,7 +32,7 @@ function instanceClass() {
     groundItemDespawnDelay() { return 3000; }
     canAttack(attacker, target) {
       if (!attacker?.isPlayer?.() || !target?.isNpc?.()) return null;
-      return Shared.onTask(attacker.getAsPlayer(), target) ? null : false;
+      return Shared.mayAttack(attacker.getAsPlayer(), target) ? null : false;
     }
 
     postLeave(mobile, logout) {

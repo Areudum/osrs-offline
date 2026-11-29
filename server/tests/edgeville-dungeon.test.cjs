@@ -226,10 +226,12 @@ test("as captured: the brass key door is locked without the key; with it, the pl
   assert.deepEqual(player.inventory, [door.key], "the key is kept");
 });
 
-test("as captured: Obor's gate - locked, then the question, the fade, the lair and Obor; unlocked for good", () => {
-  const locked = createPlayer();
-  Lair.gate({ player: locked, ...object(29487, 3095, 9832) });
-  assert.deepEqual(locked.log, ["The gate is locked shut."]);
+test("Obor's gate opens without a key (no boss prerequisites), then as captured: the question, the fade, the lair and Obor", () => {
+  const keyless = createPlayer();
+  Lair.gate({ player: keyless, ...object(29487, 3095, 9832) });
+  assert.equal(keyless.log.includes("The gate is locked shut."), false);
+  assert.equal(lastPrompt().title, "Enter Obor's Lair?", "asked in with no key");
+  prompts.length = 0;
 
   const player = createPlayer({ items: [OBOR.key] });
   Lair.gate({ player, ...object(29487, 3095, 9832) });

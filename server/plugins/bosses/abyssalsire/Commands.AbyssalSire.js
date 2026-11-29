@@ -2,7 +2,7 @@
  * Developer command: ::sire [sw|nw|ne|se] goes to that chamber (south-west unless named), in
  * front of its Sire's alcove; ::sire reset puts every chamber back as it was. In a fight,
  * ::sire lungs destroys the lungs that are left (phase 1's end) and ::sire hp <n> sets the Sire's
- * hitpoints. A Sire wakes only for a player on task: ::slayertask 20 abyssal demons.
+ * hitpoints. Any player wakes a Sire on this server (no task needed).
  */
 const Common = require("./Common.AbyssalSire");
 const Lair = require("./Lair.AbyssalSire");

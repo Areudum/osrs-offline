@@ -107,17 +107,18 @@ class Session {
   }
 }
 const sessionOf = player => sessions.get(player) ?? null;
-function complete(player) {
-  const request = { player, key: Common.data.quest, complete: false };
-  Common.api.emitCustomEvent('quest:is-complete', request);
-  return request.complete === true;
+/** No boss prerequisites: open unless part-way through the quest (QuestRuntime quest:boss-unlocked). */
+function bossUnlocked(player) {
+  const request = { player, key: Common.data.quest, unlocked: true };
+  Common.api.emitCustomEvent('quest:boss-unlocked', request);
+  return request.unlocked === true;
 }
 function travel({ player, objectId }) {
   if (objectId === ISLAND_BOAT || objectId === Common.ids.locs.boatLeave) {
     if (!sessionOf(player)) return false;
     leave(player); return true;
   }
-  if (objectId !== CAMP_BOAT || !complete(player)) return false;
+  if (objectId !== CAMP_BOAT || !bossUnlocked(player)) return false;
   if (sessionOf(player)) return true;
   const session = new Session(player); sessions.set(player, session);
   session.area.enter(player);
@@ -169,13 +170,13 @@ function leave(player) {
   session.end();
 }
 function guardian({ player }) {
-  if (!complete(player) || sessionOf(player)) return false;
+  if (!bossUnlocked(player) || sessionOf(player)) return false;
   player.moveTo(Common.location(Common.data.site.guardianArrival));
   return true;
 }
 function cross({ player, objectId, location }) {
   if (objectId !== SCAR_STONE || location?.y !== 6430 || location.z !== 0 ||
-      ![2031, 2033].includes(location.x) || !complete(player)) return false;
+      ![2031, 2033].includes(location.x) || !bossUnlocked(player)) return false;
   const at = player.getLocation();
   if (at.getZ() !== 0 || Math.abs(at.getY() - 6430) > 2 || at.getX() < 2027 || at.getX() > 2037) return false;
   // Finish on the verified shore, never on the blocked water between the two stones.
@@ -203,7 +204,7 @@ function death({ player }) {
 }
 function readScoreboard({ player, objectId }) {
   const locs = Common.ids.locs;
-  if (![locs.scoreboard, locs.scoreboardNormal, locs.scoreboardAwakened].includes(objectId) || !complete(player)) return false;
+  if (![locs.scoreboard, locs.scoreboardNormal, locs.scoreboardAwakened].includes(objectId) || !bossUnlocked(player)) return false;
   return Records.read(player);
 }
 function readScoreboardParent(event) {

@@ -49,10 +49,11 @@ const area = new (areaClass())();
 const player = { isPlayer: () => true, getAsPlayer: () => player };
 const npc = (id) => ({ isNpc: () => true, getId: () => id });
 
-test("the cove refuses attacks off a Kraken or cave kraken task", () => {
+test("the cove refuses cave krakens off task; the Kraken and its tentacles need none (no boss prerequisites)", () => {
   onTaskAnswer = () => false;
-  for (const id of [Shared.ids().CAVE_KRAKEN, Shared.ids().BOSS, Shared.ids().TENTACLE]) {
-    assert.equal(area.canAttack(player, npc(id)), false);
+  assert.equal(area.canAttack(player, npc(Shared.ids().CAVE_KRAKEN)), false);
+  for (const id of [Shared.ids().BOSS, Shared.ids().TENTACLE]) {
+    assert.equal(area.canAttack(player, npc(id)), null);
   }
   assert.equal(area.canAttack({ isPlayer: () => false }, npc(Shared.ids().BOSS)), null);
   assert.equal(area.canAttack(player, { isNpc: () => false }), null);
@@ -364,7 +365,7 @@ test("a second player in the public cove cannot see the owner's private actors",
   assert.equal(other.player.getLocalNpcs().includes(boss), false, "public player does not see the private boss actor");
 });
 
-test("the real Slayer task producer controls public and private attack guards", async t => {
+test("the real Slayer task producer: the boss is open in the public and private cove, on task or not", async t => {
   const { core, PluginManager } = await nativeBootstrap(), actor = nativeActor(t, core);
   const Data = require("../plugins/skills/slayer/Data.Slayer");
   const State = require("../plugins/skills/slayer/State.Slayer");
@@ -378,8 +379,8 @@ test("the real Slayer task producer controls public and private attack guards", 
   const boss = room.getNpcs().find(npc => npc.getRealId() === core.NpcIdentifiers.WHIRLPOOL_2);
   assert.ok(boss);
   boss.setNpcTransformationId(core.NpcIdentifiers.KRAKEN);
-  assert.equal(publicArea.canAttack(actor.player, boss), false);
-  assert.equal(room.canAttack(actor.player, boss), false);
+  assert.equal(publicArea.canAttack(actor.player, boss), null, "the boss needs no task");
+  assert.equal(room.canAttack(actor.player, boss), null);
   const taskId = Data.npcTaskId(core.NpcIdentifiers.KRAKEN);
   assert.ok(Number.isInteger(taskId) && taskId > 0, "active cache binds Kraken to a Slayer task");
   State.setVarp(actor.player, "slayer_target", taskId);

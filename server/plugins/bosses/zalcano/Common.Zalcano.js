@@ -114,10 +114,11 @@ function box(player, text, then = null) {
   player.getDialogueManager().startDialogues(chain);
 }
 
-function questComplete(player) {
-  const request = { player, key: SONG_OF_THE_ELVES, complete: false };
-  api.emitCustomEvent("quest:is-complete", request);
-  return request.complete === true;
+/** No boss prerequisites: open unless part-way through the quest (QuestRuntime quest:boss-unlocked). */
+function bossUnlocked(player) {
+  const request = { player, key: SONG_OF_THE_ELVES, unlocked: true };
+  api.emitCustomEvent("quest:boss-unlocked", request);
+  return request.unlocked === true;
 }
 
 /** Removes every one of `itemId` the player carries; returns how many. */
@@ -130,7 +131,7 @@ function removeAll(player, itemId) {
 
 module.exports = {
   init, later, toLocation, randomInt, pick, chebyshev, distanceToNpc, inBox, inPrison, onFloor,
-  tileGraphic, hurtPlayer, message, spam, box, questComplete, removeAll,
+  tileGraphic, hurtPlayer, message, spam, box, bossUnlocked, removeAll,
   KILLS_ATTRIBUTE, XP_FOCUS_ATTRIBUTE,
   get api() { return api; },
   get core() { return core; },

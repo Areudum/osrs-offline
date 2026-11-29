@@ -184,15 +184,16 @@ class Session {
 
 const sessionOf = (player) => sessions.get(player) ?? null;
 
-function questComplete(player) {
-  const request = { player, key: QUEST_KEY, complete: false };
-  Common.api.emitCustomEvent("quest:is-complete", request);
-  return request.complete === true;
+/** No boss prerequisites: open unless part-way through the quest (QuestRuntime quest:boss-unlocked). */
+function bossUnlocked(player) {
+  const request = { player, key: QUEST_KEY, unlocked: true };
+  Common.api.emitCustomEvent("quest:boss-unlocked", request);
+  return request.unlocked === true;
 }
 
 /** Through the door: a chamber of the player's own, behind the fade. A league character carrying the echo orb is asked first ("echo-boss:entry"). */
 function passThrough({ player, objectId }) {
-  if (objectId !== Common.data.door.id || sessionOf(player) || !questComplete(player)) return false;
+  if (objectId !== Common.data.door.id || sessionOf(player) || !bossUnlocked(player)) return false;
   const entry = { player, boss: "amoxliatl", enter: () => enterChamber(player), handled: false };
   Common.api.emitCustomEvent("echo-boss:entry", entry);
   if (!entry.handled) entry.enter();
@@ -201,7 +202,7 @@ function passThrough({ player, objectId }) {
 
 function enterChamber(player, echoToken = null) {
   // The menu's No comes later: the door's own rule is asked again.
-  if (sessionOf(player) || !questComplete(player)) {
+  if (sessionOf(player) || !bossUnlocked(player)) {
     if (echoToken) Common.api.emitCustomEvent("echo-boss:release", { player, token: echoToken });
     return;
   }
@@ -217,7 +218,7 @@ function enterChamber(player, echoToken = null) {
   player.getMovementQueue().reset();
   Common.travel(player, () => {
     if (session.ended) return;
-    if (echoToken && (!validateEcho(player, echoToken) || !questComplete(player) || !player.getLocation().equals(origin) || player.getHitpoints() <= 0)) { session.end(); return; }
+    if (echoToken && (!validateEcho(player, echoToken) || !bossUnlocked(player) || !player.getLocation().equals(origin) || player.getHitpoints() <= 0)) { session.end(); return; }
     const { arrival, arrivalFace, music, spawn } = Common.data;
     session.area.enter(player);
     player.moveTo(session.tile(arrival));
@@ -233,7 +234,7 @@ function enterChamber(player, echoToken = null) {
 function startEcho(request) {
   if (request.boss !== "amoxliatl" || request.handled) return;
   request.handled = true;
-  if (sessionOf(request.player) || !questComplete(request.player)) return;
+  if (sessionOf(request.player) || !bossUnlocked(request.player)) return;
   const claim = { player: request.player, boss: request.boss, token: null };
   Common.api.emitCustomEvent("echo-boss:claim", claim);
   if (claim.token) enterChamber(request.player, claim.token);

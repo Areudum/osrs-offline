@@ -87,19 +87,22 @@ test("only an active Dragon Slayer II fight uses the quest form; everyone else g
   assert.equal(Shared.isAwakeNpc({ getId: () => 8061 }), true);
 });
 
-test("Vorkath's crater refuses players before Dragon Slayer II and allows its quest or postquest state", () => {
-  const completed = new Set();
+test("Vorkath's crater: open without Dragon Slayer II (no boss prerequisites); part-way through, only the quest's trip", () => {
   Area.attach({
     core: { PrivateArea: class {}, Boundary: class {} },
-    emitCustomEvent(name, request) { if (name === "quest:is-complete") request.complete = completed.has(request.key); },
+    // A stage between 1 and the end stands in for a player part-way through the quest.
+    emitCustomEvent(name, request) {
+      if (name !== "quest:boss-unlocked") return;
+      const stage = request.player.getAttribute("quest.dragon_slayer_ii.stage");
+      request.unlocked = stage === 0 || stage > Shared.QUEST_FIGHT_STAGE;
+    },
     onPlayerProcess() {}, onPlayerLogout() {}, onPlayerDisconnect() {},
   });
   const player = (stage, trip = false) => ({ getAttribute: (key) => key === "quest.dragon_slayer_ii.stage" ? stage
     : key === "dragon-slayer-ii:ungael-trip" ? trip : undefined });
-  assert.equal(Area.canEnter(player(0)), false);
+  assert.equal(Area.canEnter(player(0)), true, "never started");
   assert.equal(Area.canEnter(player(Shared.QUEST_FIGHT_STAGE)), false);
   assert.equal(Area.canEnter(player(Shared.QUEST_FIGHT_STAGE, true)), true);
-  completed.add("dragon_slayer_ii");
   assert.equal(Area.canEnter(player(Shared.QUEST_FIGHT_STAGE + 1)), true);
 });
 

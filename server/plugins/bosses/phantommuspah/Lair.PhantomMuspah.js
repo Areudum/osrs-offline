@@ -137,10 +137,11 @@ class Session {
 
 const sessionOf = (player) => sessions.get(player) ?? null;
 
-function questComplete(player) {
-  const request = { player, key: SECRETS_OF_THE_NORTH, complete: false };
-  Common.api.emitCustomEvent("quest:is-complete", request);
-  return request.complete === true;
+/** No boss prerequisites: open unless part-way through the quest (QuestRuntime quest:boss-unlocked). */
+function bossUnlocked(player) {
+  const request = { player, key: SECRETS_OF_THE_NORTH, unlocked: true };
+  Common.api.emitCustomEvent("quest:boss-unlocked", request);
+  return request.unlocked === true;
 }
 
 function spawnRaymond() {
@@ -163,7 +164,7 @@ function raymondDialogue(player, variant, npc) {
 }
 
 function talkToRaymond({ player, npc }) {
-  if (!questComplete(player)) return false;
+  if (!bossUnlocked(player)) return false;
   return raymondDialogue(player, player.getAttribute(INTRO_ATTRIBUTE) ? LATER_DIALOGUE : WARNING_DIALOGUE, npc);
 }
 
@@ -219,10 +220,10 @@ function leave(player) {
   sessionOf(player)?.end();
 }
 
-/** The crevice into the lair (46597, Enter), once Secrets of the North is done. */
+/** The crevice into the lair (46597, Enter): live waits for Secrets of the North; here bossUnlocked. */
 function enterCrevice({ player, objectId }) {
   if (objectId !== Common.data.locs.entry) return false;
-  if (!questComplete(player)) return false;
+  if (!bossUnlocked(player)) return false;
   if (sessionOf(player)) return true;
   if (player.getAttribute(SKIP_PROMPT_ATTRIBUTE)) {
     enter(player);

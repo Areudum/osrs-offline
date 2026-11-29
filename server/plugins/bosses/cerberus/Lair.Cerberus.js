@@ -1,8 +1,9 @@
 /**
  * Cerberus' Lair (Wiki: Cerberus' Lair, Cerberus/Strategies), three arenas off the Key Master's
  * hall, each an Area with its own Cerberus (the world spawns in npc-spawns.json):
- * - an Iron Winch opens each arena; only a player on a hellhound or Cerberus Slayer task is let
- *   in, and Peek counts who is inside;
+ * - an Iron Winch opens each arena; live lets in only a player on a hellhound or Cerberus Slayer
+ *   task, this server anyone (Common.mayFight: no boss prerequisites),
+ *   and Peek counts who is inside;
  * - the Portcullis inside leads back to the winch, and the hall's cave back to Taverley Dungeon;
  * - Cerberus sits, unattackable, while her arena is empty, stands when a player is in it, and
  *   when the last one leaves she sits again at full health with her summons gone;
@@ -120,7 +121,7 @@ function createArea(arena) {
       if (Common.isSoul(target)) return false;
       if (!attacker?.isPlayer?.() || target !== arena.cerberus) return null;
       if (!arena.fight) return false;
-      if (!Common.onTask(attacker.getAsPlayer(), target)) {
+      if (!Common.mayFight(attacker.getAsPlayer(), target)) {
         attacker.sendMessage(Common.message("noTask"));
         return false;
       }
@@ -148,7 +149,7 @@ function turnWinch({ player, location }) {
 
 /** Whether the arena lets this player in now: Cerberus there and the player on task, else the refusal. */
 function mayEnter(player, arena) {
-  if (arena.cerberus && Common.onTask(player, arena.cerberus)) return true;
+  if (arena.cerberus && Common.mayFight(player, arena.cerberus)) return true;
   player.sendMessage(Common.message("noTask"));
   return false;
 }
@@ -191,7 +192,7 @@ function keyMasterCondition(event) {
 function cerberusHit({ npc, hit }) {
   if (!Common.isCerberus(npc)) return;
   const attacker = hit.getAttacker?.();
-  if (!attacker?.isPlayer?.() || Common.onTask(attacker.getAsPlayer(), npc)) return;
+  if (!attacker?.isPlayer?.() || Common.mayFight(attacker.getAsPlayer(), npc)) return;
   for (const part of hit.getHits?.() ?? []) part.setDamage(0);
   hit.updateTotalDamage?.();
 }

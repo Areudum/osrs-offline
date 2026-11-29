@@ -8,7 +8,7 @@ const NO_ACCESS = "You need to complete The Blood Moon Rises to enter the Maggot
 
 function enterLair({ player, objectId }) {
   if (objectId !== Common.core().ObjectIdentifiers.DARKWOOD_TREES_4) return false;
-  if (!Common.questComplete(player)) {
+  if (!Common.bossUnlocked(player)) {
     player.sendMessage(NO_ACCESS);
     return true;
   }

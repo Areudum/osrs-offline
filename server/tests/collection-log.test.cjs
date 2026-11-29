@@ -578,6 +578,8 @@ test("every configured reward shop exists in canonical shop data", () => {
 test("Barrows logs its chest rewards once, including overflow, and uses its persisted chest tally", (t) => {
   const Barrows = require("../plugins/minigames/Barrows.plugin");
   Barrows.register(new Proxy({
+    // The hills Area (Hills.Barrows.js) only needs constructors here.
+    core: { Area: class {}, Boundary: class {} },
     getRegionManager: () => ({ getRegionid: () => ({}) }),
     onCustomEvent: (name, handler) => customEvents.set(name, [...(customEvents.get(name) ?? []), handler]),
     emitCustomEvent: emit,

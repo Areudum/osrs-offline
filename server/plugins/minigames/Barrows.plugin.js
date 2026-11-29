@@ -48,6 +48,7 @@ const { CombatSpells } = require("../../src/main/typescript/elvarg/game/content/
 const { MOBILE_CLIENT_ATTRIBUTE } = require("../../src/main/typescript/elvarg/net/protocol/ClientProtocol");
 const { decodeRegionObjects, initRegionBuildingAnalysisCoreAccess } = require("../world/procedural/RegionBuildingAnalysisUtil.ProceduralRegionStream");
 const CameraShake = require("../interface/CameraShake.plugin");
+const Hills = require("./barrows/Hills.Barrows");
 
 const REGION_ID = 14231;
 const ATTRIBUTE = "barrows";
@@ -785,34 +786,50 @@ function rollRewards(run, runeBonus, boost = null) {
   const potential = Math.min(1000, run.points) + run.killed.length * 2;
   if (potential === 0) return [];
   const equipment = run.killed.flatMap((index) => EQUIPMENT.slice(index * 4, index * 4 + 4));
-  const rewards = new Map();
-  const runeIds = [Items.MIND_RUNE, Items.CHAOS_RUNE, Items.DEATH_RUNE, Items.BLOOD_RUNE];
-  // Apply the diary bonus per integer roll; odd amounts round down as a server convention.
-  const add = (id, amount) => rewards.set(id, (rewards.get(id) ?? 0)
-    + (runeBonus && runeIds.includes(id) ? Math.floor(amount * 1.5) : amount));
+  const tally = rewardTally(runeBonus);
   for (let i = 0; i <= run.killed.length; i++) {
     const odds = 450 - 58 * run.killed.length;
     let index = -1;
     if (equipment.length) index = boost ? boostedEquipment(equipment, odds, boost)
       : randomInt(1, odds) === 1 ? randomInt(0, equipment.length - 1) : -1;
     if (index >= 0) {
-      add(equipment.splice(index, 1)[0], 1);
+      tally.add(equipment.splice(index, 1)[0], 1);
     } else {
-      // The table uses a zero-based potential roll; quantities scale with that roll.
-      const roll = randomInt(0, potential - 1);
-      if (roll < 380) add(Items.COINS, Math.max(2, roll * 2 + randomInt(0, 16)));
-      else if (roll < 505) add(Items.MIND_RUNE, Math.floor(roll * 2 / 3));
-      else if (roll < 630) add(Items.CHAOS_RUNE, Math.floor(roll * 2 / 9));
-      else if (roll < 755) add(Items.DEATH_RUNE, Math.floor(roll / 9));
-      else if (roll < 880) add(Items.BLOOD_RUNE, Math.floor(roll / 20));
-      else if (roll < 1005) add(Items.BOLT_RACK, Math.floor(roll / 25));
-      else if (roll < 1008) add(Items.LOOP_HALF_OF_KEY, 1);
-      else if (roll < 1011) add(Items.TOOTH_HALF_OF_KEY, 1);
-      else add(Items.DRAGON_MED_HELM, 1);
+      rollCommon(potential, tally.add);
     }
-    if (!rewards.has(Items.CLUE_SCROLL_ELITE_) && randomInt(1, 200) === 1) add(Items.CLUE_SCROLL_ELITE_, 1);
+    rollEliteClue(tally);
   }
-  return [...rewards].map(([id, amount]) => new Item(id, amount));
+  return tally.items();
+}
+
+/** The chest's running loot: `add(id, amount)` with the Morytania hard diary's rune bonus, `items()` as Items. */
+function rewardTally(runeBonus) {
+  const rewards = new Map();
+  const runeIds = [Items.MIND_RUNE, Items.CHAOS_RUNE, Items.DEATH_RUNE, Items.BLOOD_RUNE];
+  // Apply the diary bonus per integer roll; odd amounts round down as a server convention.
+  const add = (id, amount) => rewards.set(id, (rewards.get(id) ?? 0)
+    + (runeBonus && runeIds.includes(id) ? Math.floor(amount * 1.5) : amount));
+  return { add, has: (id) => rewards.has(id), items: () => [...rewards].map(([id, amount]) => new Item(id, amount)) };
+}
+
+/** One roll of the chest's common table at `potential` (zero-based roll; quantities scale with it). */
+function rollCommon(potential, add) {
+  const roll = randomInt(0, potential - 1);
+  if (roll < 380) add(Items.COINS, Math.max(2, roll * 2 + randomInt(0, 16)));
+  else if (roll < 505) add(Items.MIND_RUNE, Math.floor(roll * 2 / 3));
+  else if (roll < 630) add(Items.CHAOS_RUNE, Math.floor(roll * 2 / 9));
+  else if (roll < 755) add(Items.DEATH_RUNE, Math.floor(roll / 9));
+  else if (roll < 880) add(Items.BLOOD_RUNE, Math.floor(roll / 20));
+  else if (roll < 1005) add(Items.BOLT_RACK, Math.floor(roll / 25));
+  else if (roll < 1008) add(Items.LOOP_HALF_OF_KEY, 1);
+  else if (roll < 1011) add(Items.TOOTH_HALF_OF_KEY, 1);
+  else add(Items.DRAGON_MED_HELM, 1);
+}
+
+/** The chest's elite clue: 1 in 200 a roll, at most one per loot (`tally`, a rewardTally). */
+const ELITE_CLUE_ODDS = 200;
+function rollEliteClue(tally) {
+  if (!tally.has(Items.CLUE_SCROLL_ELITE_) && randomInt(1, ELITE_CLUE_ODDS) === 1) tally.add(Items.CLUE_SCROLL_ELITE_, 1);
 }
 
 /** The remaining equipment piece won on a boosted 1 in `odds` (as rollRewards says), or -1. */
@@ -924,9 +941,8 @@ function searchChest(player, clickType) {
     }
     return;
   }
-  const diary = { player, diary: "morytania", tier: "hard", complete: false };
-  pluginApi.emitCustomEvent("diary:is-complete", diary);
-  const rewards = eliteClueForm(player, rollRewards(run, diary.complete === true, chestBoost(player)));
+  const runeBonus = morytaniaHard(player);
+  const rewards = eliteClueForm(player, rollRewards(run, runeBonus, chestBoost(player)));
   // Other plugins' items join the loot, in its window (His Faithful Servants' strange icon comes
   // first: BarrowsMiniQuest.bin tick 885, trail_rewardinv's slot 0).
   pluginApi.emitCustomEvent("barrows:chest-rewards", { player, run, rewards });
@@ -941,7 +957,7 @@ function searchChest(player, clickType) {
   syncTunnels(player, run);
   pluginApi.emitCustomEvent("barrows:chest-looted", { player });
   // rsprox_transcripts/226/01694.txt:170767-170768: the diary's rune line (spam), then the count.
-  if (diary.complete === true) spam(player, "You receive more runes for completing the hard tier of the Morytania achievement diary.");
+  if (runeBonus) spam(player, "You receive more runes for completing the hard tier of the Morytania achievement diary.");
   sender.sendMessage(`Your Barrows chest count is: <col=ff0000>${run.chests}</col>.`);
   combatAchievementsAtChest(player, run);
   // Then the jingle (after the area's track), the reward window, the shaking, and the overlay closes.
@@ -949,6 +965,25 @@ function searchChest(player, clickType) {
   showRewards(player, rewards);
   CameraShake.send(sender, "barrows", ...LOOTED_SHAKE);
   sender.closeInterface(OVERLAY_ID);
+}
+
+/** Whether the hard Morytania diary is done (half as many runes again from the chest's rolls). */
+function morytaniaHard(player) {
+  const diary = { player, diary: "morytania", tier: "hard", complete: false };
+  pluginApi.emitCustomEvent("diary:is-complete", diary);
+  return diary.complete === true;
+}
+
+/**
+ * A chest counted without the chest: a full set of the six brothers killed on their mounds
+ * (Hills.Barrows.js). The count, its message and the Combat Achievements' Barrows count, as a loot.
+ */
+function countChest(player) {
+  const run = getRun(player);
+  run.chests++;
+  player.setAttribute(ATTRIBUTE, run);
+  player.getPacketSender().sendMessage(`Your Barrows chest count is: <col=ff0000>${run.chests}</col>.`);
+  pluginApi.emitCustomEvent("combat-achievements:kill", { player, monster: "Barrows", count: run.chests });
 }
 
 /** A looted run's tunnels shake again on each arrival in them; leaving them stills the camera. */
@@ -1326,9 +1361,14 @@ function describeEncounters({ npcIds }) {
   for (const id of CREATURES) npcIds.add(id);
 }
 
+/** What the brothers on their mounds (Hills.Barrows.js) share with the chest. */
+const HILLS_DEPS = Object.freeze({
+  BROTHERS, EQUIPMENT, rewardTally, rollCommon, rollEliteClue, chestBoost, eliteClueForm, morytaniaHard, countChest,
+});
+
 module.exports = {
   name: "Barrows",
-  description: "Adds the Barrows minigame: the six brothers' crypts and puzzle door, the prayer drain, the reward chest, the Barrows minimap, the strange old lockpick on the tunnel doors and the Strange Old Man's condensed tunnel warnings.",
+  description: "Adds the Barrows minigame: the six brothers standing on their mounds to fight without digging (each kill drops loot, six count a chest), their crypts and puzzle door, the prayer drain, the reward chest, the Barrows minimap, the strange old lockpick on the tunnel doors and the Strange Old Man's condensed tunnel warnings.",
   members: true,
   register(api) {
     api.onCustomEvent("bestiary:encounters", describeEncounters);
@@ -1376,8 +1416,10 @@ module.exports = {
     api.onPlayerDisconnect(cleanupPlayer);
     api.onPlayerLogout(cleanupPlayer);
     api.registerNpcCombatMethodProvider(Npcs.AHRIM_THE_BLIGHTED, AhrimCombat);
+    Hills.attach(api, HILLS_DEPS);
   },
   _test: { rollRewards, searchChest, searchCrypt, chestCount, phaseOf, syncMinimap, processPlayer, dig, useDoor, doorSides, getTunnelMap, getRun, IGNORE_CLIPPING_FLAG,
     answerPuzzle, enterTunnel, doorLeaves, session, trackBrotherAttack, trackBrotherHit, BROTHERS, roomAt,
-    useLockpickOnDoor, inspectLockpick, refuseMoundDig, WARNINGS_ATTRIBUTE, playerDeath, crumbleWarnedLockpickOnDeath, crumbleKeptLockpicksOnDeath },
+    useLockpickOnDoor, inspectLockpick, refuseMoundDig, WARNINGS_ATTRIBUTE, playerDeath, crumbleWarnedLockpickOnDeath, crumbleKeptLockpicksOnDeath,
+    rollCommon, rewardTally, countChest, chestBoost, EQUIPMENT, Hills },
 };

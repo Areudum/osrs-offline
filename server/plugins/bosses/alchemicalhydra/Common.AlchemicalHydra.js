@@ -147,6 +147,11 @@ function onTask(player, npc) {
   return request.onTask === true;
 }
 
+/** Whether the player may fight the Hydra: live asks for a hydra task (onTask); this server has no boss prerequisites. */
+function mayFight(_player, _npc) {
+  return true;
+}
+
 /** Whether the player has precise timing on (the "option_precise_timing" varbit). */
 function preciseTiming(player) {
   const id = core?.CacheDefinitions?.getVarbitId?.("option_precise_timing");
@@ -167,7 +172,7 @@ function formatTicks(ticks, precise = true) {
 
 module.exports = {
   init, later, toLocation, randomInt, worldTick, phaseForms, isHydra, distanceToFootprint, tileGraphic, areaSound,
-  showLoc, animateLoc, hurtPlayer, message, spam, onTask, formatTicks, preciseTiming,
+  showLoc, animateLoc, hurtPlayer, message, spam, onTask, mayFight, formatTicks, preciseTiming,
   KILLS_ATTRIBUTE, BEST_TICKS_ATTRIBUTE,
   get api() { return api; },
   get core() { return core; },

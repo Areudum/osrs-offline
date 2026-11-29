@@ -1,11 +1,12 @@
 /**
  * The Shellbane Gryphon Cave under the Great Conch (Wiki: Shellbane_Gryphon_Cave, Elder_Nama,
  * Cave_entrance_(Troubled_Tortugans)), a private copy for each player (the PrivateArea pattern):
- * - the cave entrance by Elder Nama takes a player who has finished Troubled Tortugans, has 51
+ * - live: the cave entrance by Elder Nama takes a player who has finished Troubled Tortugans, has 51
  *   Slayer and a gryphon or Shellbane task, or Elder Nama's one fight for the elite clue step
- *   (Nama.ShellbaneGryphon.js); anyone else is turned away;
- * - the gryphon is waiting; after a kill it comes back 20 ticks later, but only while the task
- *   still wants more;
+ *   (Nama.ShellbaneGryphon.js); anyone else is turned away. This server has no boss prerequisites:
+ *   anyone goes in (bar a player part-way through the quest), and the gryphon always respawns and drops;
+ * - the gryphon is waiting; after a kill it comes back 20 ticks later (live: only while the task
+ *   still wants more);
  * - the cave exit, a teleport, death or logging out ends the copy (logging out puts the player
  *   back outside, Wiki).
  */
@@ -62,7 +63,7 @@ class Cave {
     return npc;
   }
 
-  /** After a kill: back in 20 ticks while the task wants more. */
+  /** After a kill: back in 20 ticks (live: while the task wants more). */
   bossDied() {
     this.fight?.stop();
     this.fight = null;
@@ -71,7 +72,8 @@ class Cave {
     Common.later(Common.data.cave.respawnTicks, () => {
       this.respawning = false;
       if (this.area.isDestroyed?.() === true || !this.players().length) return;
-      if (Common.onTask(this.player)) this.spawnBoss();
+      // Live: only while the task wants more. No boss prerequisites here: it always comes back.
+      this.spawnBoss();
     });
   }
 
@@ -161,28 +163,17 @@ function goIn(player) {
 }
 
 /**
- * The cave entrance: 51 Slayer and the task, or Nama's one fight for the clue step (Elder Nama's
- * rule); anyone else Nama turns away. Before Troubled Tortugans is
- * done the cave is the quest's (TroubledTortugans.Quest.js), so it is left to it.
+ * The cave entrance. Live asks for 51 Slayer and the task, or Nama's one fight for the clue step
+ * (Elder Nama's rule), and Nama turns anyone else away. This server has no boss prerequisites, so
+ * everyone goes in; the clue fight is still spent off task so the clue step counts. While
+ * Troubled Tortugans is under way the cave is the quest's (TroubledTortugans.Quest.js).
  */
 function enter({ player, objectId }) {
   if (objectId !== Common.ids.locs.entrance) return false;
-  if (!Common.questComplete(player)) return false;
-  if (player.getSkillManager().getCurrentLevel(Common.core.Skill.SLAYER) < Common.data.slayerLevel) {
-    player.sendMessage(Common.message("noLevel"));
-    return true;
-  }
-  if (Common.onTask(player)) {
-    Nama.clearClueFight(player);
-    goIn(player);
-    return true;
-  }
-  // Off task, only with Elder Nama's one fight for the elite clue step (Wiki: Elder_Nama).
-  if (Nama.spendClueFight(player)) {
-    goIn(player);
-    return true;
-  }
-  Nama.refuse(player);
+  if (!Common.bossUnlocked(player)) return false;
+  if (Common.onTask(player)) Nama.clearClueFight(player);
+  else Nama.spendClueFight(player);
+  goIn(player);
   return true;
 }
 

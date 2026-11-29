@@ -7,8 +7,9 @@
  * the lobby at (1311, 9540) and fades back in. Jump-over on the gap (57289, (1310, 9557)) says
  * "You jump the gap..." as the arena loads (DoomRun).
  * Wiki: the Doom needs The Final Dawn. Its QuestRuntime completion state is the source of
- * truth; this plugin never writes 16663. 56616 (Pass-through) is accepted only when the real
- * quest answers quest:is-complete for the_final_dawn. Unfinished quest clicks (including the
+ * truth; this plugin never writes 16663. 56616 (Pass-through) is accepted unless the player is part-way
+ * through the quest (no boss prerequisites: QuestRuntime quest:boss-unlocked; live needs the
+ * real quest complete for the_final_dawn). Unfinished quest clicks (including the
  * ruins Inspect) fall through to the quest handler.
  * Guesses: the lobby's exit (56618, Pass-through) putting the player outside the entrance
  * with the same fade.
@@ -22,9 +23,10 @@ const JUMP_ANIM = 12196;
 
 function passThroughEntrance({ player, option }) {
   if (option !== "Pass-through") return false;
-  const request = { player, key: "the_final_dawn", complete: false };
-  Shared.api().emitCustomEvent("quest:is-complete", request);
-  if (request.complete !== true) return false;
+  // No boss prerequisites: open unless part-way through The Final Dawn (QuestRuntime quest:boss-unlocked).
+  const request = { player, key: "the_final_dawn", unlocked: true };
+  Shared.api().emitCustomEvent("quest:boss-unlocked", request);
+  if (request.unlocked !== true) return false;
   Shared.fadeMove(player, () => player.moveTo(Shared.loc(TILES.LOBBY)));
   return true;
 }

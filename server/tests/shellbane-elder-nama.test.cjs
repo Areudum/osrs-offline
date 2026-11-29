@@ -112,10 +112,6 @@ test('the clue option shows only with the gryphon clue step; Nama allows one fig
   const text = 'If the player has the shellbane gryphon elite clue step in their inventory:';
   assert.equal(condition(player, text), false);
   assert.equal(condition(player, 'If the player has something else:'), undefined, 'other prose is not ours');
-  enter(player);
-  assert.equal(Cave.caveOf(player), null, 'no task, no permission: turned away');
-  assert.equal(state.started.at(-1).variant, 'attempting-to-enter-cave-entrance');
-  assert.equal(state.started.at(-1).npcId, Common.ids.npcs.nama);
   line(player, PERMISSION_LINE);
   assert.equal(player.getAttribute(Nama.CLUE_PERMISSION_ATTRIBUTE) ?? null, null, 'a forged line without the clue grants nothing');
   state.clue.set(player, 'clue-a');
@@ -128,42 +124,15 @@ test('the clue option shows only with the gryphon clue step; Nama allows one fig
   assert.ok(cave.boss, 'the gryphon is waiting');
   assert.equal(player.getAttribute(Nama.CLUE_PERMISSION_ATTRIBUTE), null, 'the one fight is spent');
   Cave.exit({ player, objectId: Common.ids.locs.exit });
-  const refusals = state.started.length;
-  enter(player);
-  assert.equal(Cave.caveOf(player), null, 'no more than that');
-  assert.equal(state.started.length, refusals + 1);
 });
 
-test("Nama's permission is for one entry with the clue it was given for, never a later clue", () => {
-  const permit = (player, token) => { state.clue.set(player, token); line(player, PERMISSION_LINE); };
-  // Asked, then went in on task: that entry ends it, so a later clue with no task asks again.
-  const tasked = actor();
-  permit(tasked, 'clue-a');
-  state.onTask = true;
-  enter(tasked);
-  assert.ok(Cave.caveOf(tasked));
-  Cave.exit({ player: tasked, objectId: Common.ids.locs.exit });
+test('no boss prerequisites: off task, with no clue or permission, the entrance lets the player in without Nama', () => {
+  const player = actor();
   state.onTask = false;
-  state.clue.set(tasked, 'clue-b');
-  enter(tasked);
-  assert.equal(Cave.caveOf(tasked), null, 'an on-task entry spent the clue fight');
-  // Asked, never went in, and now carries a different gryphon clue.
-  const swapped = actor();
-  permit(swapped, 'clue-a');
-  state.clue.set(swapped, 'clue-b');
-  enter(swapped);
-  assert.equal(Cave.caveOf(swapped), null, 'another clue must ask again');
-  state.clue.set(swapped, 'clue-a');
-  enter(swapped);
-  assert.equal(Cave.caveOf(swapped), null, 'a refused entry ended the permission too');
-  // Without the clue at the entrance the permission goes.
-  const dropped = actor();
-  permit(dropped, 'clue-a');
-  state.clue.delete(dropped);
-  enter(dropped);
-  assert.equal(Cave.caveOf(dropped), null);
-  assert.equal(dropped.getAttribute(Nama.CLUE_PERMISSION_ATTRIBUTE), null);
-  assert.equal(hooks.persisted.get(Nama.CLUE_PERMISSION_ATTRIBUTE), null);
+  enter(player);
+  assert.ok(Cave.caveOf(player), 'in with neither task nor clue');
+  assert.equal(state.started.length, 0, 'Nama does not turn them away');
+  Cave.exit({ player, objectId: Common.ids.locs.exit });
 });
 
 test('on task the entrance lets the player in without Nama', () => {
@@ -174,8 +143,8 @@ test('on task the entrance lets the player in without Nama', () => {
   assert.equal(state.started.length, 0);
 });
 
-test('off task the gryphon drops nothing without the clue step as it dies; with it, or on task, it drops', () => {
-  for (const [onTask, clue, dropped] of [[false, false, false], [false, true, true], [true, false, true]]) {
+test('no boss prerequisites: the gryphon drops on or off task, with or without the clue step', () => {
+  for (const [onTask, clue] of [[false, false], [false, true], [true, false]]) {
     const player = actor();
     state.onTask = true;
     enter(player);
@@ -186,7 +155,7 @@ test('off task the gryphon drops nothing without the clue step as it dies; with 
     Kills.bossDied({ npc, killer: player });
     const claim = { killer: player, npc, npcId: Common.ids.npcs.boss, damagers: [], handled: false };
     for (const handler of hooks.events.get('npc-drops:claim')) handler(claim);
-    assert.equal(claim.handled, !dropped, `onTask=${onTask} clue=${clue}`);
+    assert.equal(claim.handled, false, `onTask=${onTask} clue=${clue}`);
     Cave.leaveCave(player);
   }
   const other = { npc: { __sgNoLoot: true }, npcId: Common.ids.npcs.boss + 1, handled: false };

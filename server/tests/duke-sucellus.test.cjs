@@ -12,8 +12,10 @@ test('source-cache approach, arrival and front combat tiles are walkable',t=>{
 test('postquest heavy door reaches asylum gates without replaying the quest prison',t=>{
   const h=H.harness(t);const event={player:h.p,objectId:49513,location:{x:2926,y:10354,z:0},handled:false};
   h.p.setLocation(new h.core.Location(2925,10354,0));
+  // Part-way through Desert Treasure II the quest keeps the door; otherwise it is open (no boss prerequisites).
+  let midQuest=true;h.api.onCustomEvent('quest:boss-unlocked',e=>{if(midQuest)e.unlocked=false;});
   h.interact(event);assert.equal(event.handled,false);
-  h.api.onCustomEvent('quest:is-complete',e=>{e.complete=true;});
+  midQuest=false;
   h.interact(event);assert.equal(event.handled,true);
   assert.equal(h.p.getLocation().getX(),3039);assert.equal(h.p.getLocation().getY(),6432);
   assert.equal(h.session,null);
@@ -29,7 +31,9 @@ test('actual object-hook coordinate payload opens the gate and dispatches prepar
 });
 test('quest gate, real private area, owner-only combat and exit cleanup',t=>{
   const h=H.harness(t);
-  assert.equal(h.Site.enter(h.p),false);
+  let midQuest=true;h.api.onCustomEvent('quest:boss-unlocked',e=>{if(midQuest)e.unlocked=false;});
+  assert.equal(h.Site.enter(h.p),false,'part-way through the quest');
+  midQuest=false;
   const s=h.enter(); assert.ok(s); assert.equal(s.boss.getContentId(h.p),12167);
   assert.equal(s.area.canAttack(h.p,s.boss),false);
   h.add(h.C.data.items.awakenerOrb); h.add(h.C.data.items.poison,2);

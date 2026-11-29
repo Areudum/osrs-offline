@@ -1,6 +1,7 @@
 /**
  * Obor's and Bryophyta's lairs, from plugins/bosses/data/giant-boss-lairs.json, as captured:
- * - a key-locked gate (the key is kept, and needed only until the gate is first unlocked)
+ * - a key-locked gate on live (the key is kept, and needed only until the gate is first unlocked;
+ *   this server opens it for anyone, no boss prerequisites)
  *   leads into a lair of the player's own, a private area over the lair's real tiles, with the
  *   boss waiting;
  * - the lair's chest opens once per kill with a key, which it uses up: the loot spills onto the
@@ -172,26 +173,22 @@ function hasKey(player, lair) {
   return player.getInventory().contains(lair.key);
 }
 
-function unlocked(player, lair) {
-  return player.getAttribute(UNLOCKED_ATTRIBUTE[lair.slug]) === true;
-}
-
 function options(player, prompt, onYes) {
   api.sendMultiChatboxPrompt(player, prompt.question, prompt.yes, () => onYes(), prompt.no, () => {
     player.getPacketSender().sendInterfaceRemoval();
   });
 }
 
-/** The gate in: locked without a key until first unlocked; the lair's questions; then in. */
+/**
+ * The gate in: the lair's questions, then in. Live keeps it locked without a key until first
+ * unlocked (lair.messages.locked); this server has no boss prerequisites, so it opens for anyone.
+ * A key carried still unlocks it for good, as live. The chest still takes a key per opening.
+ */
 function openGate(event) {
   const lair = lairBy("gates", event.objectId);
   if (!lair) return false;
   const { player } = event;
   const keyed = hasKey(player, lair);
-  if (!keyed && !unlocked(player, lair)) {
-    player.sendMessage(lair.messages.locked);
-    return true;
-  }
   const ask = () => options(player, lair.enter, () => enter(player, lair, keyed));
   if (!lair.warning) {
     ask();

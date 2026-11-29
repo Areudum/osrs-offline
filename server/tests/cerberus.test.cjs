@@ -266,15 +266,11 @@ test('lava: 10 as a pool lands under the player, then 15 every 2 ticks on it, no
   assert.equal(fight.pools.length, 0);
 });
 
-test('the winch lets in only a player on task, and Peek counts who is inside', () => {
+test('the winch lets in a player off task (no boss prerequisites), and Peek counts who is inside', () => {
   const arena = westArena();
   const player = fakePlayer(1292, 1254);
   onTaskAnswer = () => false;
   assert.equal(Lair.turnWinch({ player, location: { x: 1291, y: 1254, z: 0 } }), true);
-  assert.equal(player.messages.at(-1), 'You need a hellhound or Cerberus Slayer task to fight Cerberus.');
-  assert.equal(player.getLocation().getY(), 1254);
-  onTaskAnswer = (request) => request.npcId === Common.ids.npcs.attacking;
-  Lair.turnWinch({ player, location: { x: 1291, y: 1254, z: 0 } });
   assert.deepEqual([player.getLocation().getX(), player.getLocation().getY()], [1240, 1226]);
   arena.testPlayers = [player];
   Lair.peekWinch({ player, location: { x: 1291, y: 1254, z: 0 } });
@@ -367,27 +363,18 @@ test('standing in lava: 15 a tick, 12 with an anti-dragon shield', () => {
   }
 });
 
-test("the echo orb menu's later No asks for the task again before going in", () => {
+test("the echo orb menu is offered off task, and its Yes lets the player in", () => {
   westArena();
   const player = fakePlayer(1292, 1254);
   let held = null;
   events['echo-boss:entry'] = [(entry) => { entry.handled = true; held = entry; }];
   try {
-    onTaskAnswer = (request) => request.npcId === Common.ids.npcs.attacking;
-    assert.equal(Lair.turnWinch({ player, location: { x: 1291, y: 1254, z: 0 } }), true);
-    assert.equal(held?.boss, 'cerberus', 'on task: the menu is asked for');
-    assert.equal(player.getLocation().getY(), 1254, 'nothing until it is answered');
-    onTaskAnswer = () => false; // the task ends while the menu waits
-    held.enter();
-    assert.equal(player.getLocation().getY(), 1254, 'No: not let in');
-    assert.equal(player.messages.at(-1), 'You need a hellhound or Cerberus Slayer task to fight Cerberus.');
-    onTaskAnswer = (request) => request.npcId === Common.ids.npcs.attacking;
-    held.enter();
-    assert.deepEqual([player.getLocation().getX(), player.getLocation().getY()], [1240, 1226], 'still on task: in');
-    held = null;
     onTaskAnswer = () => false;
-    Lair.turnWinch({ player: fakePlayer(1292, 1254), location: { x: 1291, y: 1254, z: 0 } });
-    assert.equal(held?.boss, 'cerberus', 'Echo entry can be offered off-task; its No still checks the normal task gate');
+    assert.equal(Lair.turnWinch({ player, location: { x: 1291, y: 1254, z: 0 } }), true);
+    assert.equal(held?.boss, 'cerberus', 'the menu is asked for');
+    assert.equal(player.getLocation().getY(), 1254, 'nothing until it is answered');
+    held.enter();
+    assert.deepEqual([player.getLocation().getX(), player.getLocation().getY()], [1240, 1226], 'in, with no task');
   } finally {
     delete events['echo-boss:entry'];
   }

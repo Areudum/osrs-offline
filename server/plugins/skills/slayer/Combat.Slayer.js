@@ -27,11 +27,28 @@ function levelTooLow(npc, required) {
   return LEVEL_MESSAGES[definitionOf(npc)?.getName?.()]?.replace("#", required) ?? LEVEL_TOO_LOW;
 }
 
+/**
+ * Bosses: the cache marks them with param 1361, and npc-drop-overrides.json's bossNpcs lists the
+ * Wiki bosses it leaves unmarked (Araxxor, the Shellbane gryphon). This server has no boss
+ * prerequisites, so a boss's Slayer level (Kraken 87, Cerberus 91, the Sire 85, the Hydra 95,
+ * Araxxor 92...) is not asked; ordinary Slayer monsters still need theirs.
+ */
+const NPC_BOSS_PARAM = 1361;
+const UNMARKED_BOSSES = new Set(Object.keys(require("../../../data/definitions/npc-drop-overrides.json").bossNpcs ?? {})
+  .filter((key) => /^\d+$/.test(key)).map(Number));
+
+function isBoss(npc) {
+  const id = npc.getId?.();
+  if (!Number.isInteger(id)) return false;
+  if (UNMARKED_BOSSES.has(id)) return true;
+  return Number.isInteger(core?.CacheDefinitions?.getNpc?.(id)?.params?.get?.(NPC_BOSS_PARAM));
+}
+
 function canAttack(event) {
   const { attacker, target } = event;
   if (!attacker?.isPlayer?.() || !target?.isNpc?.()) return;
   const required = slayerLevel(target);
-  if (required <= 1) return;
+  if (required <= 1 || isBoss(target)) return;
   if (attacker.getSkillManager().getCurrentLevel(core.Skill.SLAYER) >= required) return;
   event.allow = false;
   event.message = levelTooLow(target, required);

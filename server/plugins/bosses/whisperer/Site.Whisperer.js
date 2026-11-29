@@ -116,10 +116,11 @@ class Session {
   }
 }
 const sessionOf = Common.sessionOf;
-function complete(player) {
-  const request = { player, key: Common.data.quest, complete: false };
-  Common.api.emitCustomEvent('quest:is-complete', request);
-  return request.complete === true;
+/** No boss prerequisites: open unless part-way through the quest (QuestRuntime quest:boss-unlocked). */
+function bossUnlocked(player) {
+  const request = { player, key: Common.data.quest, unlocked: true };
+  Common.api.emitCustomEvent('quest:boss-unlocked', request);
+  return request.unlocked === true;
 }
 function fragments() {
   return [Common.data.items.fragmentActive, Common.data.items.fragment];
@@ -139,8 +140,15 @@ function ownsFragment(player) {
 function disturb({ player, npc }) {
   if (npc?.getId() !== Common.data.npcs.figure && npc?.getContentId?.(player) !== Common.data.npcs.figure)
     return false;
-  if (!complete(player))
+  if (!bossUnlocked(player))
     return false;
+  // The fight needs a blackstone fragment to cross into the Shadow Realm. Live hands it out at the
+  // end of Desert Treasure II (Ketla reclaims a lost one); with no boss prerequisites a player who
+  // owns none is given one here.
+  if (!ownsFragment(player) && player.getInventory().getFreeSlots() > 0) {
+    player.getInventory().adds(Common.data.items.fragment, 1);
+    player.sendMessage("A blackstone fragment materialises in your pack, ready to traverse the Shadow Realm.");
+  }
   if (!hasFragment(player)) {
     Common.objectBox(player, Common.data.items.fragment, Common.data.messages.noFragment);
     return true;
@@ -191,13 +199,13 @@ function fragmentAction(event) {
 }
 function ketlaVariant({ player, npcId }) {
   const { NpcIdentifiers } = Common.core;
-  if (![NpcIdentifiers.KETLA, NpcIdentifiers.KETLA_2].includes(npcId) || !complete(player) || ownsFragment(player))
+  if (![NpcIdentifiers.KETLA, NpcIdentifiers.KETLA_2].includes(npcId) || !bossUnlocked(player) || ownsFragment(player))
     return null;
   return { page: 'Transcript:Desert Treasure II - The Fallen Empire', variant: RECLAIM_VARIANT };
 }
 function reclaim(event) {
   const { player, npcId, stepId } = event, { NpcIdentifiers } = Common.core;
-  if (stepId !== RECLAIM_STEP || ![NpcIdentifiers.KETLA, NpcIdentifiers.KETLA_2].includes(npcId) || !complete(player))
+  if (stepId !== RECLAIM_STEP || ![NpcIdentifiers.KETLA, NpcIdentifiers.KETLA_2].includes(npcId) || !bossUnlocked(player))
     return;
   if (ownsFragment(player)) {
     event.handled = true;

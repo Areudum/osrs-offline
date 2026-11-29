@@ -4,8 +4,8 @@
  *   tentacles, spawned here rather than from npc-spawns.json so the chamber can reset them all;
  * - one player fights a Sire at a time (Wiki: solo-only, in a multi-combat area); the others are
  *   told "Someone else is fighting that.", the engine's single-combat line;
- * - only a player on an abyssal demon or Sire task wakes it: "The Sire takes no interest in
- *   you." (captured);
+ * - on live only a player on an abyssal demon or Sire task wakes it ("The Sire takes no interest in
+ *   you.", captured); this server has no boss prerequisites, so any player wakes it (mayWake);
  * - leaving the chamber (a teleport, death, logging out) ends the fight and puts the chamber
  *   back as it was, as a kill does a tick after the Sire is gone (captured).
  */
@@ -158,6 +158,14 @@ function onTask(player, npc) {
   return request.onTask === true;
 }
 
+/**
+ * Whether `player` may wake a Sire. Live asks for an abyssal demon or Sire task (onTask); this
+ * server has no boss prerequisites, so every player may.
+ */
+function mayWake(_player, _npc) {
+  return true;
+}
+
 function createArea(lair) {
   const { Area, Boundary } = Common.core;
   const { minX, maxX, minY, maxY } = lair.bounds;
@@ -194,7 +202,7 @@ function createArea(lair) {
         return false;
       }
       if (target === lair.sire && !fight) {
-        if (!onTask(player, target)) {
+        if (!mayWake(player, target)) {
           player.sendMessage(Common.message("noTask"));
           return false;
         }
@@ -235,7 +243,7 @@ function sireHit({ npc, hit }) {
   if (!lair || lair.sire !== npc) return;
   const attacker = hit.getAttacker?.();
   if (!lair.fight) {
-    if (!attacker?.isPlayer?.() || !onTask(attacker.getAsPlayer(), npc)) {
+    if (!attacker?.isPlayer?.() || !mayWake(attacker.getAsPlayer(), npc)) {
       Fight.setDamage(hit, 0);
       return;
     }
@@ -255,4 +263,4 @@ function attach(api) {
   api.onNpcHitModify(sireHit);
 }
 
-module.exports = { attach, lairs, lairOf, lairAt, wake, onTask, Lair };
+module.exports = { attach, lairs, lairOf, lairAt, wake, onTask, mayWake, Lair };

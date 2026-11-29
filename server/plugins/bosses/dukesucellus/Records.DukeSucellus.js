@@ -57,9 +57,9 @@ function time(ticks) {
 function read(event) {
   if (![Common.data.objects.scoreboardParent, Common.data.objects.scoreboard].includes(event.objectId ?? event.definition?.id))
     return false;
-  const p = event.player, quest = { player: p, key: Common.data.quest, complete: false };
-  Common.api.emitCustomEvent('quest:is-complete', quest);
-  if (quest.complete !== true)
+  const p = event.player, quest = { player: p, key: Common.data.quest, unlocked: true };
+  Common.api.emitCustomEvent('quest:boss-unlocked', quest);
+  if (quest.unlocked !== true)
     return false;
   const w = worldRecords(), sender = p.getPacketSender();
   sender.sendInterfaceScript(SCRIPT_MAINMODAL_OPEN, [-1, -1]);

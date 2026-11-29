@@ -9,7 +9,8 @@
  * outside the Wilderness.
  *
  * Wiki: every creature in the cove can only be killed on a Kraken or cave kraken task,
- * so attacks here are refused unless slayer:on-task covers the target.
+ * so attacks here are refused unless slayer:on-task covers the target. This server has no boss
+ * prerequisites: the Kraken and its tentacles are exempt (Shared.mayAttack).
  */
 
 const Shared = require("./Shared.Kraken");
@@ -32,10 +33,10 @@ function areaClass() {
       return true;
     }
 
-    /** Only a player whose task covers the cove's monsters may attack them (Wiki). */
+    /** Only a player whose task covers the cove's monsters may attack them (Wiki), bar the boss (mayAttack). */
     canAttack(attacker, target) {
       if (!attacker?.isPlayer?.() || !target?.isNpc?.()) return null;
-      return Shared.onTask(attacker.getAsPlayer(), target) ? null : false;
+      return Shared.mayAttack(attacker.getAsPlayer(), target) ? null : false;
     }
   };
 }

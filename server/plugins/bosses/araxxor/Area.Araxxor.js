@@ -21,11 +21,6 @@ const Specials = require("./Specials.Araxxor");
 const CombatAchievements = require("./CombatAchievements.Araxxor");
 
 const ATTR_AREA = "araxxor:instance-area";
-const ACCESS_MESSAGES = Object.freeze({
-  slayer: "You need a Slayer level of at least 92 to enter Araxxor's lair.",
-  quest: "You need to complete Priest in Peril before entering Morytania.",
-  task: "You need to be assigned an araxyte or spider Slayer task to enter Araxxor's lair.",
-});
 const OUTSIDE_TILE = Object.freeze([3658, 9815, 0]);
 
 let api = null;
@@ -46,17 +41,11 @@ function insideLair(location) {
   return x >= Shared.LAIR.minX && x <= Shared.LAIR.maxX && y >= Shared.LAIR.minY && y <= Shared.LAIR.maxY;
 }
 
-function entryReason(player) {
-  const slayer = core.Skill.SLAYER;
-  const slayerLevel = Number(player.getSkillManager?.().getCurrentLevel?.(slayer) ?? 1);
-  if (!Number.isFinite(slayerLevel) || slayerLevel < 92) return ACCESS_MESSAGES.slayer;
-  const quest = { player, key: "priest_in_peril", complete: null };
-  api.emitCustomEvent("quest:is-complete", quest);
-  if (quest.complete !== true) return ACCESS_MESSAGES.quest;
-  const task = { player, task: null };
-  api.emitCustomEvent("slayer:current-task", task);
-  const name = String(task.task?.name ?? "").toLowerCase();
-  if (!name.includes("araxyte") && !name.includes("spider")) return ACCESS_MESSAGES.task;
+/**
+ * Why the lair turns the player away, or null. Live asks for 92 Slayer, Priest in Peril and an
+ * araxyte or spider task; this server has no boss prerequisites, so it never does.
+ */
+function entryReason(_player) {
   return null;
 }
 

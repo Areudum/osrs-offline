@@ -2,10 +2,11 @@
  * The Slayer Tower roof (Wiki: Grotesque Guardians/Strategies), a private copy per player
  * (the engine's PrivateArea pattern, as Vorkath's crater). The entrance, bell and exit follow
  * rsprox recordings of the roof (the PR #976 review):
- * - the Roof Entrance on the tower's top floor is locked until a brittle key (slayer_roof_key) is
- *   used on it - absorbed by the gateway, which stays open for good (varbit gargboss_unlocked_roof);
- * - going through needs a gargoyle or Guardians task; the passageway takes the player up with a
- *   fade, arriving 5 ticks after the click;
+ * - on live the Roof Entrance on the tower's top floor is locked until a brittle key
+ *   (slayer_roof_key) is used on it (varbit gargboss_unlocked_roof), and going through needs a
+ *   gargoyle or Guardians task; this server has no boss prerequisites, so it is always open and
+ *   asks for no task. The passageway takes the player up with a fade, arriving 5 ticks after the
+ *   click;
  * - ringing the Cloister Bell (Ring / Quick-start): the player strikes it, the bell swings with its
  *   sound, and the statues come down about 4 ticks later; ringing again mid-fight:
  *   "Concentrate on your fight!";
@@ -276,8 +277,9 @@ function goUp(player, echo = null) {
 
 // --- The tower's top floor
 
-function unlocked(player) {
-  return player.getAttribute(Common.UNLOCKED_ATTRIBUTE) === true;
+/** No boss prerequisites on this server: the gateway is open without the brittle key. */
+function unlocked(_player) {
+  return true;
 }
 
 function sendUnlocked(player) {
@@ -301,10 +303,7 @@ function mayGoUp(player) {
     player.sendMessage(Common.message("locked"));
     return false;
   }
-  if (!Common.onTask(player)) {
-    Common.box(player, Common.message("noTask"));
-    return false;
-  }
+  // Live also asks for a gargoyle or Guardians task (Common.onTask); this server does not.
   return true;
 }
 

@@ -11,7 +11,8 @@
  *   player gets it as loot. world.json pluginConfig `WildernessBosses:entryFee` changes the fee;
  *   at 0 every entry is the silent free one a full discount gives.
  * - The Wiki gates each lair behind the medium Wilderness diary or a boss Slayer task of the
- *   boss; world.json pluginConfig `WildernessBosses:requireDiary` (default true) turns it off.
+ *   boss. This server lets anyone in by default (no boss prerequisites); world.json pluginConfig
+ *   `WildernessBosses:requireDiary: true` restores the Wiki gate.
  * - "Peek": needs 20 kills of the boss; then says whether anyone is inside. "Check-Fee": the fee,
  *   whether it is paid and the discount.
  * - Exits: the singles lairs come out beside their entrance; the multi lairs at one of the
@@ -215,7 +216,7 @@ function claim(player, area) {
 }
 
 function meetsGate(player, lair) {
-  if (!api.getPluginConfig(REQUIRE_DIARY_CONFIG, true)) return true;
+  if (!api.getPluginConfig(REQUIRE_DIARY_CONFIG, false)) return true;
   if (Common.isDiaryComplete(player, "medium")) return true;
   const request = { player, task: null };
   api.emitCustomEvent("slayer:current-task", request);

@@ -80,9 +80,10 @@ function begin(player, moon) {
 // ------------------------------------------------------------------ the statues
 
 function canFace(player, moon) {
-  const request = { player, key: QUEST, complete: false };
-  Common.api.emitCustomEvent("quest:is-complete", request);
-  if (request.complete) return true;
+  // No boss prerequisites: open unless part-way through Perilous Moons (QuestRuntime quest:boss-unlocked).
+  const request = { player, key: QUEST, unlocked: true };
+  Common.api.emitCustomEvent("quest:boss-unlocked", request);
+  if (request.unlocked) return true;
   const during = { player, moon, allow: false };
   Common.api.emitCustomEvent("moons-of-peril:can-enter", during);
   return during.allow === true;
