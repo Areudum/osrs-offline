@@ -64,7 +64,7 @@ export class GroundItemsPlugin extends Plugin {
         name: "Ground Items",
         description: "Highlight ground items and/or show price information",
         tags: ["grand", "exchange", "high", "alchemy", "prices", "highlight", "overlay"],
-        enabledByDefault: false,
+        enabledByDefault: true,
         configKey: "grounditemsplugin",
     };
 
@@ -578,9 +578,12 @@ export class GroundItemsPlugin extends Plugin {
         }
         const tierPrice = tierValue(tier, this.tierPrices());
         if (tierPrice !== undefined) {
-            for (const check of this.settings.priceChecks) {
+            const checks = this.settings.priceChecks;
+            for (let index = 0; index < checks.length; index++) {
+                const check = checks[index];
                 if (price > check.price && price > tierPrice) {
-                    this.lootbeams.set(key, tile, check.color, style);
+                    // priceChecks run insane first: tier 0 is the lowest one set.
+                    this.lootbeams.set(key, tile, check.color, style, checks.length - 1 - index);
                     return;
                 }
             }

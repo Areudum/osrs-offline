@@ -12,6 +12,9 @@ export type ClientSpotAnim = {
     recolorTo?: number[];
     ambient?: number;
     contrast?: number;
+    /** Model scale (128 = as is), e.g. a bigger loot beam for pricier loot. */
+    widthScale?: number;
+    heightScale?: number;
 };
 
 /** Ids above any cache spot anim. */
@@ -34,8 +37,8 @@ export function registerClientSpotAnim(def: ClientSpotAnim): number {
         recolorTo: def.recolorTo ?? [],
         retextureFrom: undefined,
         retextureTo: undefined,
-        widthScale: 128,
-        heightScale: 128,
+        widthScale: def.widthScale ?? 128,
+        heightScale: def.heightScale ?? 128,
         orientation: 0,
         ambient: def.ambient ?? 0,
         contrast: def.contrast ?? 0,

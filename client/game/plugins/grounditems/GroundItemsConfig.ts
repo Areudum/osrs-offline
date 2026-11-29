@@ -8,7 +8,8 @@ export type ValueCalculationMode = "HA" | "GE" | "HIGHEST";
 export type OwnershipFilterMode = "ALL" | "TAKEABLE" | "DROPS";
 export type DespawnTimerMode = "OFF" | "PIE" | "TICKS" | "SECONDS";
 export type HighlightTier = "OFF" | "LOW" | "MEDIUM" | "HIGH" | "INSANE";
-export type LootbeamStyle = "LIGHT" | "MODERN";
+/** TIERED (custom): the beam grows with the loot's tier, a thin light beam for low value up to a tall one for insane. */
+export type LootbeamStyle = "LIGHT" | "MODERN" | "TIERED";
 
 const names = <T extends string>(...values: T[]) => Object.fromEntries(values.map((v) => [v, v])) as Record<T, T>;
 const TIERS = names<HighlightTier>("OFF", "LOW", "MEDIUM", "HIGH", "INSANE");
@@ -162,7 +163,7 @@ export const GroundItemsConfig = ConfigGroup(
             name: "Low value price",
             description: "Configures the start price for low value items.",
             position: 18,
-            default: 20_000,
+            default: 10_000,
         }),
         mediumValueColor: ConfigItem({
             name: "Medium value items",
@@ -251,14 +252,14 @@ export const GroundItemsConfig = ConfigGroup(
             description: "Configures which price tiers will trigger a lootbeam.",
             position: 31,
             enum: TIERS,
-            default: "HIGH",
+            default: "LOW",
         }),
         lootbeamStyle: ConfigItem<LootbeamStyle>({
             name: "Lootbeam style",
             description: "Style of lootbeam to use.",
             position: 32,
-            enum: names<LootbeamStyle>("LIGHT", "MODERN"),
-            default: "MODERN",
+            enum: names<LootbeamStyle>("LIGHT", "MODERN", "TIERED"),
+            default: "TIERED",
         }),
         hotkey: ConfigItem<Keybind>({
             name: "Hotkey",

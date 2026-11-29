@@ -21,8 +21,22 @@ const unpackHue = (hsl: number) => (hsl >> 10) & 63;
 const unpackSaturation = (hsl: number) => (hsl >> 7) & 7;
 const unpackLuminance = (hsl: number) => hsl & 127;
 
+/** TIERED beam sizes by tier (0 low, 1 medium, 2 high, 3 insane); 128 is the model's own size. */
+const TIERED_SIZES = [
+    { width: 128, height: 128 },
+    { width: 128, height: 128 },
+    { width: 150, height: 165 },
+    { width: 175, height: 215 },
+];
+
 /** RuneLite's Lootbeam.Style: model, animation, lighting and recolours from the beam colour. */
-export function lootbeamSpotAnim(style: LootbeamStyle, argb: number): ClientSpotAnim {
+export function lootbeamSpotAnim(style: LootbeamStyle, argb: number, tier = 0): ClientSpotAnim {
+    if (style === "TIERED") {
+        // Custom: low value a thin light beam; medium, high and insane the modern beam, bigger each tier.
+        if (tier <= 0) return lootbeamSpotAnim("LIGHT", argb);
+        const size = TIERED_SIZES[Math.min(tier, TIERED_SIZES.length - 1)];
+        return { ...lootbeamSpotAnim("MODERN", argb), widthScale: size.width, heightScale: size.height };
+    }
     const hsl = rgbToHsl(argb & 0xffffff, 1);
     if (style === "LIGHT") {
         return {
@@ -50,7 +64,7 @@ export function lootbeamSpotAnim(style: LootbeamStyle, argb: number): ClientSpot
     };
 }
 
-type Beam = { tile: { x: number; y: number; level: number }; color: number; style: LootbeamStyle; spotId: number; id?: number };
+type Beam = { tile: { x: number; y: number; level: number }; color: number; style: LootbeamStyle; tier: number; spotId: number; id?: number };
 
 /** The loot beams on tiles (RuneLite's lootbeams map of Lootbeam objects). */
 export class Lootbeams {
@@ -68,12 +82,12 @@ export class Lootbeams {
     }
 
     /** addLootbeam: a beam on the tile, recoloured or restyled when it is already there. */
-    set(key: string, tile: { x: number; y: number; level: number }, color: number, style: LootbeamStyle): void {
+    set(key: string, tile: { x: number; y: number; level: number }, color: number, style: LootbeamStyle, tier = 0): void {
         const existing = this.beams.get(key);
-        if (existing && existing.color === color && existing.style === style) return;
+        if (existing && existing.color === color && existing.style === style && existing.tier === tier) return;
         if (existing?.id !== undefined) this.host?.kill(existing.id);
-        const spotId = registerClientSpotAnim(lootbeamSpotAnim(style, color));
-        this.beams.set(key, { tile: { ...tile }, color, style, spotId, id: this.host?.spawn(spotId, tile) });
+        const spotId = registerClientSpotAnim(lootbeamSpotAnim(style, color, tier));
+        this.beams.set(key, { tile: { ...tile }, color, style, tier, spotId, id: this.host?.spawn(spotId, tile) });
     }
 
     remove(key: string): void {

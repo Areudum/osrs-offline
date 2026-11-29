@@ -114,7 +114,10 @@ assert.equal(shouldDisplayItem("ALL", 2, 1), true);
     assert.equal(items.hiddenItems.default, "Vial, Ashes, Coins, Bones, Bucket, Jug, Seaweed");
     assert.equal(items.itemHighlightMode.default, "BOTH");
     assert.equal(items.menuHighlightMode.default, "NAME");
-    assert.equal(items.showLootbeamTier.default, "HIGH");
+    // Custom defaults: beams from 10k up, growing with the tier.
+    assert.equal(items.showLootbeamTier.default, "LOW");
+    assert.equal(items.lowValuePrice.default, 10_000);
+    assert.equal(items.lootbeamStyle.default, "TIERED");
     assert.equal(items.highlightedColor.default, 0xffaa00ff);
     assert.ok(items.hotkey.default.equals(Keybind.ALT));
 
@@ -178,6 +181,16 @@ assert.equal(shouldDisplayItem("ALL", 2, 1), true);
     const loader = withClientSpotAnims({ load: (n: number) => ({ cache: n }) as any, getCount: () => 5, clearCache: () => {} });
     assert.equal((loader.load(id) as any).modelId, 43330);
     assert.deepEqual(loader.load(3), { cache: 3 });
+}
+
+{
+    // TIERED: a thin light beam for low value, the modern beam bigger for each tier above.
+    const low = lootbeamSpotAnim("TIERED", 0xff66b2ff, 0);
+    assert.equal(low.modelId, 5809);
+    const medium = lootbeamSpotAnim("TIERED", 0xff99ff99, 1);
+    const insane = lootbeamSpotAnim("TIERED", 0xffff66b2, 3);
+    assert.equal(medium.modelId, 43330);
+    assert.ok((insane.heightScale ?? 128) > (medium.heightScale ?? 128), "insane loot gets a taller beam");
 }
 
 console.log("ground items rules tests passed");

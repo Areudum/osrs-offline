@@ -81,7 +81,7 @@ async function main(): Promise<void> {
     const config = inject(ConfigManager);
     const set = (key: string, value: unknown) => config.setConfigValue(GroundItemsConfig, key as any, value);
     const plugin = new GroundItemsPlugin(client);
-    assert.equal(plugin.isEnabled(), false, "ground item overlays are opt-in");
+    assert.equal(plugin.isEnabled(), true, "ground items (and loot beams) are on by default here");
     plugin.setEnabledState(true);
     plugin.guidePrice = (id) => prices[id] ?? 0;
     const changed = () => plugin.onConfigChanged({ getGroup: () => "grounditems" } as any);
@@ -90,7 +90,7 @@ async function main(): Promise<void> {
     set("highlightedItems", "Rune scimitar");
     await plugin.start();
     changed();
-    assert.equal(GroundItemsPlugin.descriptor.enabledByDefault, false, "off by default to avoid ground item overlay cost");
+    assert.equal(GroundItemsPlugin.descriptor.enabledByDefault, true, "on by default here, for loot beams");
 
     // --- Merging and prices ------------------------------------------------------------------
     store.update({ kind: "snapshot", serial: 1, stacks: [
@@ -328,6 +328,10 @@ async function main(): Promise<void> {
     changed();
 
     // --- Loot beams --------------------------------------------------------------------------------
+    // RuneLite's own tier and style (our defaults are LOW and TIERED, covered in ground-items-rules).
+    set("showLootbeamTier", "HIGH");
+    set("lootbeamStyle", "MODERN");
+    changed();
     const beamAt = (x: number, y: number) => plugin.lootbeams.get(`${x}|${y}|0`);
     assert.equal(beamAt(3202, 3202)?.color, 0xffff9600, "1.5M whip stack over the HIGH tier: high colour beam");
     assert.equal(beamAt(3201, 3201), undefined, "nothing valuable");
