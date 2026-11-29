@@ -9,24 +9,72 @@
     {
       "name": "Grand Exchange Clerk",
       "id": 2148,
-      "x": 4382,
+      "x": 4383,
       "y": 5022,
+      "face": 6,
       "role": "native",
       "exact": true
     },
     {
       "name": "Grand Exchange Clerk",
       "id": 2149,
-      "x": 4385,
-      "y": 5025,
+      "x": 4384,
+      "y": 5022,
+      "face": 6,
       "role": "native",
       "exact": true
     },
     {
-      "name": "Banker",
-      "id": 1618,
-      "x": 4381,
-      "y": 5017,
+      "name": "Grand Exchange Clerk",
+      "id": 2150,
+      "x": 4383,
+      "y": 5025,
+      "face": 1,
+      "role": "native",
+      "exact": true
+    },
+    {
+      "name": "Grand Exchange Clerk",
+      "id": 2151,
+      "x": 4384,
+      "y": 5025,
+      "face": 1,
+      "role": "native",
+      "exact": true
+    },
+    {
+      "name": "Banker (GE)",
+      "id": 1633,
+      "x": 4382,
+      "y": 5023,
+      "face": 3,
+      "role": "native",
+      "exact": true
+    },
+    {
+      "name": "Banker (GE)",
+      "id": 1634,
+      "x": 4382,
+      "y": 5024,
+      "face": 3,
+      "role": "native",
+      "exact": true
+    },
+    {
+      "name": "Banker (GE)",
+      "id": 1633,
+      "x": 4385,
+      "y": 5023,
+      "face": 4,
+      "role": "native",
+      "exact": true
+    },
+    {
+      "name": "Banker (GE)",
+      "id": 3089,
+      "x": 4385,
+      "y": 5024,
+      "face": 4,
       "role": "native",
       "exact": true
     },
@@ -51,22 +99,6 @@
       "id": 5449,
       "x": 4391,
       "y": 5029,
-      "role": "native",
-      "exact": true
-    },
-    {
-      "name": "Ellis (tanner)",
-      "id": 3231,
-      "x": 4391,
-      "y": 5018,
-      "role": "native",
-      "exact": true
-    },
-    {
-      "name": "Sawmill operator (planks)",
-      "id": 3101,
-      "x": 4376,
-      "y": 5018,
       "role": "native",
       "exact": true
     },
@@ -1370,7 +1402,7 @@
       "id": 10355,
       "x": 4380,
       "y": 5012,
-      "face": 1,
+      "face": 0,
       "exact": true
     },
     {
@@ -1378,7 +1410,7 @@
       "id": 10355,
       "x": 4381,
       "y": 5012,
-      "face": 1,
+      "face": 0,
       "exact": true
     },
     {
@@ -1386,7 +1418,7 @@
       "id": 10355,
       "x": 4382,
       "y": 5012,
-      "face": 1,
+      "face": 0,
       "exact": true
     },
     {
@@ -1394,7 +1426,7 @@
       "id": 10355,
       "x": 4383,
       "y": 5012,
-      "face": 1,
+      "face": 0,
       "exact": true
     },
     {
@@ -1402,7 +1434,7 @@
       "id": 10355,
       "x": 4384,
       "y": 5012,
-      "face": 1,
+      "face": 0,
       "exact": true
     },
     {
@@ -1410,7 +1442,7 @@
       "id": 10355,
       "x": 4385,
       "y": 5012,
-      "face": 1,
+      "face": 0,
       "exact": true
     },
     {
@@ -1418,7 +1450,7 @@
       "id": 10355,
       "x": 4386,
       "y": 5012,
-      "face": 1,
+      "face": 0,
       "exact": true
     },
     {
@@ -1426,8 +1458,17 @@
       "id": 10355,
       "x": 4387,
       "y": 5012,
-      "face": 1,
+      "face": 0,
       "exact": true
+    },
+    {
+      "name": "Notice board",
+      "id": 24098,
+      "x": 4389,
+      "y": 5017,
+      "face": 0,
+      "exact": true,
+      "note": "Read: the task board."
     }
   ],
   "oldHub": {

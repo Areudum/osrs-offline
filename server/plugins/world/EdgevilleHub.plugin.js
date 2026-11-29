@@ -103,7 +103,7 @@ function setupHub() {
     // "exact": the tile was placed by hand (the AFK zone's gate), outside the flood fill's reach.
     const tile = entry.exact ? { x: entry.x, y: entry.y } : nearestFree(entry.x, entry.y, taken);
     taken.add(key(tile.x, tile.y));
-    const npc = api.spawnNpc({ id: entry.id, x: tile.x, y: tile.y, z: entry.z ?? 0, wanderRadius: 0 });
+    const npc = api.spawnNpc({ id: entry.id, x: tile.x, y: tile.y, z: entry.z ?? 0, wanderRadius: 0, ...(Number.isInteger(entry.face) ? { face: entry.face } : {}) });
     if (!npc) {
       api.log?.(`EdgevilleHub: could not spawn ${entry.name} (${entry.id})`);
       continue;
@@ -553,6 +553,16 @@ function usePortal(event) {
   return true;
 }
 
+/** The notice board by the Hub Guide: Read opens the task board. */
+const NOTICE_BOARD = 24098;
+
+function readNoticeBoard(event) {
+  const { x, y } = event.location ?? {};
+  if (!(x >= HUB_BOX.minX && x <= HUB_BOX.maxX && y >= HUB_BOX.minY && y <= HUB_BOX.maxY)) return false;
+  api.emitCustomEvent("task-board:open", { player: event.player });
+  return true;
+}
+
 function hubCommand({ player }) {
   const location = hubLocation();
   teleportTo(player, ["Home", location.getX(), location.getY(), location.getZ()]);
@@ -588,6 +598,7 @@ module.exports = {
     pluginApi.onServerStartup(setupHub);
     pluginApi.onCustomEvent("presets:account-barred", barPresets);
     pluginApi.onObjectClick(Object.keys(PORTAL_TABS).map(Number), 1, usePortal);
+    pluginApi.onObjectClick(NOTICE_BOARD, 1, readNoticeBoard);
     pluginApi.onPlayerLogin(onLogin);
     pluginApi.onBeforeNpcInteraction(claimHubNpc);
     pluginApi.onItemOnNpc(itemOnHubNpc);
