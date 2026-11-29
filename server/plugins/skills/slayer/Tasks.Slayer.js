@@ -715,6 +715,10 @@ function attach(pluginApi) {
   pluginApi.onCustomEvent("slayer:on-task", onTaskEvent);
   pluginApi.onCustomEvent("slayer:grant-points", grantPointsEvent);
   pluginApi.onCustomEvent("slayer:current-task", currentTaskEvent);
+  // "slayer:counts-for-task" { player, npc, counts }: whether killing this NPC counts for the player's task.
+  pluginApi.onCustomEvent("slayer:counts-for-task", (request) => {
+    if (request?.player && request.npc) request.counts = countsFor(current(request.player), request.npc, request.player);
+  });
   pluginApi.onCustomEvent("slayer:has-unlock", hasUnlockEvent);
   pluginApi.onCustomEvent("npc-drops:tertiary-chance", clueChance);
   pluginApi.onCustomEvent("slayer:leave-task-area", leaveTaskAreaEvent);

@@ -1585,6 +1585,15 @@
       "y": 5007,
       "face": 1,
       "exact": true
+    },
+    {
+      "name": "Slayer teleporter",
+      "id": 48201,
+      "x": 4368,
+      "y": 5024,
+      "face": 0,
+      "exact": true,
+      "note": "Activate: teleport to your current Slayer task (plugins/slayerteleporter)."
     }
   ],
   "oldHub": {
