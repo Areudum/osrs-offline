@@ -1,0 +1,39 @@
+{
+  "$comment": "Pet perks (custom, not OSRS): every pet you have ever obtained gives a permanent bonus, always on, doubled when the pet is shiny. Boss pets: against their boss (npcs whose drop table has the pet, plus `bosses` names). Skilling pets: XP and extra resources in their skill. Activity pets: that activity's points (minigame:points `minigames`) and unique rolls (drops:chance `sources`). Collection: every `every` pets owned adds `dropRate`% to every drop, up to `cap`%. Pets are keyed by their Pets.plugin.js enumName.",
+  "values": {
+    "boss": { "damage": 50, "dropRate": 15, "tokens": 20 },
+    "skilling": { "xp": 35, "extra": 100 },
+    "activity": { "reward": 100 },
+    "collection": { "every": 10, "dropRate": 1, "cap": 10 },
+    "shinyMultiplier": 2
+  },
+  "boss": {
+    "WISP": [], "BUTCH": [], "BARON": [], "LILVIATHAN": [], "NID": [], "SCURRY": [], "NEXLING": [], "VORKI": [], "MUPHIN": [],
+    "JAL_NIB_REK": [], "ABYSSAL_ORPHAN": [], "DARK_CORE": [], "VENENATIS_SPIDERLING": [], "CALLISTO_CUB": [], "HELLPUPPY": [],
+    "CHAOS_ELEMENTAL_JR": [], "SNAKELING": [], "VETION_JR": [], "SCORPIAS_OFFSPRING": [], "TZREK_JAD": [], "SUPREME_HATCHLING": [],
+    "PRIME_HATCHLING": [], "REX_HATCHLING": [], "CHICK_ARRA": [], "GENERAL_AWWDOR": [], "COMMANDER_MINIANA": [], "KRIL_TINYROTH": [],
+    "BABY_MOLE": [], "PRINCE_BLACK_DRAGON": [], "KALPHITE_PRINCESS": [], "SMOKE_DEVIL": [], "KRAKEN": [], "SKOTOS": [],
+    "IKKLE_HYDRA": [], "SRARACHA": [], "SMOLCANO": [], "LITTLE_NIGHTMARE": [], "HUBERTE": [], "MOXI": [], "BRAN": [], "YAMI": [],
+    "DOM": [], "GULL": [], "BEEF": [], "MAGGOT_MARQUESS": ["Maggot King"], "AGGY": [], "CHOMPY_CHICK": [],
+    "MIDNIGHT": ["Dusk", "Dawn"], "NOON": ["Dusk", "Dawn"], "YOUNGLLEF": ["Crystalline Hunllef", "Corrupted Hunllef"],
+    "SMOL_HEREDIT": ["Sol Heredit"]
+  },
+  "skilling": {
+    "HERON": "FISHING", "BEAVER": "WOODCUTTING", "CHINCHOMPA": "HUNTER",
+    "ROCK_GOLEM": "MINING", "GIANT_SQUIRREL": "AGILITY", "TANGLEROOT": "FARMING", "ROCKY": "THIEVING", "SOUP": "SAILING",
+    "RIFT_GUARDIAN": "RUNECRAFTING", "HERBI": "HERBLORE"
+  },
+  "activity": {
+    "PHOENIX": { "name": "Wintertodt", "minigames": ["wintertodt"] },
+    "TINY_TEMPOR": { "name": "Tempoross", "minigames": ["tempoross"] },
+    "ABYSSAL_PROTECTOR": { "name": "Guardians of the Rift", "minigames": ["guardians-of-the-rift"] },
+    "PENANCE_PRINCESS": { "name": "Barbarian Assault", "minigames": ["barbarian-assault"] },
+    "LIL_CREATOR": { "name": "Soul Wars", "minigames": ["soul-wars"] },
+    "LIL_DESTRUCTOR": { "name": "Soul Wars", "minigames": ["soul-wars"] },
+    "QUETZIN": { "name": "Hunters' rumours", "minigames": ["hunters-rumours"] },
+    "OLMLET": { "name": "Chambers of Xeric", "sources": ["Chambers of Xeric"] },
+    "LIL_ZIK": { "name": "Theatre of Blood", "sources": ["Theatre of Blood"] },
+    "TUMEKENS_GUARDIAN": { "name": "Tombs of Amascut", "sources": ["Tombs of Amascut"] },
+    "BLOODHOUND": { "name": "Clue scrolls", "sources": ["treasure-trails-casket"] }
+  }
+}

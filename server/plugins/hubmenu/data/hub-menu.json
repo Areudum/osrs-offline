@@ -50,6 +50,12 @@
       "text": "Boss tiers, kill milestones, variants and teleports."
     },
     {
+      "name": "Pet perks",
+      "icon": 21992,
+      "event": "pet-perks:open",
+      "text": "Every pet you own gives a permanent bonus."
+    },
+    {
       "name": "Inbox",
       "icon": 50005,
       "event": "idle:inbox",

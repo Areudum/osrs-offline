@@ -1413,6 +1413,24 @@ module.exports = {
     };
     ensureDropsLoaded = ensureDrops;
     api.onCustomEvent("npc-drops:describe", describeDrops);
+    // "npc-drops:sources-of" { itemIds, sources }: every npc id whose own table (entries or tertiary)
+    // can drop one of `itemIds`, as sources[itemId] = [npcId...]. Read-only.
+    api.onCustomEvent("npc-drops:sources-of", (request) => {
+      ensureDrops();
+      const wanted = new Set(request.itemIds ?? []);
+      request.sources ??= {};
+      for (const [npcId, tables] of tablesByNpc) {
+        for (const table of tables ?? []) {
+          const rows = [...(table.entries ?? []), ...(table.tertiary ?? []), ...(table.tertiary_groups ?? []).flatMap((group) => group.entries ?? [])];
+          for (const row of rows) {
+            const itemId = row?.item_id ?? row?.itemId ?? row?.id;
+            if (!wanted.has(itemId)) continue;
+            (request.sources[itemId] ??= []);
+            if (!request.sources[itemId].includes(npcId)) request.sources[itemId].push(npcId);
+          }
+        }
+      }
+    });
     api.onCustomEvent("npc-drops:extra-rolls", extraRolls);
     api.onCustomEvent("npc-drops:table-rolls", tableRolls);
     api.onCustomEvent("npc-drops:roll-shared", rollSharedRequest);
