@@ -72,7 +72,14 @@ function configuredHome() {
 }
 
 function destinationFor(spellHome) {
-  const home = configuredHome() ?? spellHome;
+  const configured = configuredHome();
+  if (!configured) {
+    // A home hub plugin can claim every spellbook's home ("home:destination" { location }).
+    const request = { location: null };
+    pluginApi?.emitCustomEvent?.("home:destination", request);
+    if (request.location) return request.location.clone?.() ?? request.location;
+  }
+  const home = configured ?? spellHome;
   const dx = home.width ? Math.floor(Math.random() * home.width) : 0;
   const dy = home.height ? Math.floor(Math.random() * home.height) : 0;
   return new core.Location(home.x + dx, home.y + dy, home.z ?? 0);

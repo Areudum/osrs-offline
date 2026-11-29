@@ -22,8 +22,9 @@ const SETTINGS_QUEST_LIST_MIGRATED_ATTRIBUTE = "settings:quest-list-show-242";
 // "Show completed quests" (setting row 219, questlist_hide_completed): 2 = hide them.
 const HIDE_COMPLETED_VARBIT = 13777;
 const HIDE_COMPLETED_VALUE = 2;
-const SEARCH_RADIUS = 24; // tiles around the anchor the flood fill may visit
-const HUB_BOX = { minX: 3060, maxX: 3120, minY: 3480, maxY: 3524 }; // rescue area (south of the Wilderness ditch)
+const MOVED_ATTRIBUTE = "hub:moved-to-courtyard";
+const SEARCH_RADIUS = 30; // tiles around the anchor the flood fill may visit (the whole walled courtyard)
+const HUB_BOX = { minX: 4352, maxX: 4415, minY: 4992, maxY: 5055 }; // rescue area: the hub's map square
 
 let api;
 let core;
@@ -135,7 +136,13 @@ function placeObject(entry, taken) {
   const sizeX = Math.max(1, (turned ? definition?.getSizeY?.() : definition?.getSizeX?.()) ?? 1);
   const sizeY = Math.max(1, (turned ? definition?.getSizeX?.() : definition?.getSizeY?.()) ?? 1);
   let tile = { x: entry.x, y: entry.y };
-  if (walkable) {
+  if (entry.exact) {
+    // Placed by hand (the bank booth row, the pool): keep the tile, keep NPCs off it.
+    for (const tileKey of footprint(tile.x, tile.y, sizeX, sizeY)) {
+      taken.add(tileKey);
+      walkable?.delete(tileKey);
+    }
+  } else if (walkable) {
     const fits = (x, y) => footprint(x, y, sizeX, sizeY).every((tileKey) => walkable.has(tileKey) && !taken.has(tileKey));
     const candidates = [...walkable].map((tileKey) => tileKey.split(",").map(Number))
       .filter(([x, y]) => fits(x, y) && walkable.has(key(x - 1, y)) && !taken.has(key(x - 1, y)))
@@ -176,9 +183,6 @@ function isStuckInHub(location) {
   const y = location.getY();
   if (location.getZ() !== 0 || x < HUB_BOX.minX || x > HUB_BOX.maxX || y < HUB_BOX.minY || y > HUB_BOX.maxY) return false;
   if (cannotStep(location)) return true;
-  // The house north of the bank where the first version put the spawn.
-  const box = HUB.oldSpawnHouse;
-  if (box && x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY && !(walkable?.has(key(x, y)))) return true;
   const { x: ax, y: ay } = HUB.anchor;
   const checked = Math.abs(x - ax) <= SEARCH_RADIUS && Math.abs(y - ay) <= SEARCH_RADIUS;
   return !!walkable && checked && !walkable.has(key(x, y));
@@ -188,12 +192,28 @@ function isStuckInHub(location) {
  * A character saved on a closed-in hub tile (before tiles were checked) is moved out. Checked
  * again two ticks after login, once the login has finished placing the player.
  */
+/** Logged out in the old Edgeville hub, before the hub moved to its own courtyard. */
+function inOldHub(location) {
+  const box = HUB.oldHub;
+  const x = location.getX();
+  const y = location.getY();
+  return !!box && location.getZ() === 0 && x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY;
+}
+
 function rescueStuckPlayer(player) {
   const check = () => {
+    if (player.getAttribute(MOVED_ATTRIBUTE) !== true) {
+      player.setAttribute(MOVED_ATTRIBUTE, true);
+      if (inOldHub(player.getLocation())) {
+        player.moveTo(hubLocation());
+        player.sendMessage("<col=ff981f>The hub has moved to its own walled courtyard. Welcome home!</col>");
+        return;
+      }
+    }
     if (!isStuckInHub(player.getLocation())) return;
     // The glory teleport tile always works; the computed spawn only when the walk-check did.
     player.moveTo(walkable ? hubLocation() : new core.Location(HUB.anchor.x, HUB.anchor.y, HUB.anchor.z ?? 0));
-    player.sendMessage("You were stuck, so you've been moved to the Edgeville hub.");
+    player.sendMessage("You were stuck, so you've been moved to the hub.");
   };
   check();
   const task = new core.Task(2);
@@ -519,7 +539,7 @@ function hubShops() {
 
 function hubCommand({ player }) {
   const location = hubLocation();
-  teleportTo(player, ["Edgeville", location.getX(), location.getY(), location.getZ()]);
+  teleportTo(player, ["Home", location.getX(), location.getY(), location.getZ()]);
   return true;
 }
 
@@ -542,6 +562,9 @@ module.exports = {
     pluginApi.persistAttribute(STARTER_ATTRIBUTE, false);
     pluginApi.persistAttribute(XP_RATE_V2_ATTRIBUTE, false);
     pluginApi.persistAttribute(QUEST_FILTER_ATTRIBUTE, false);
+    pluginApi.persistAttribute(MOVED_ATTRIBUTE, false);
+    // "home:destination" { location }: every spellbook's Home Teleport lands in the hub.
+    pluginApi.onCustomEvent("home:destination", (request) => { request.location = hubLocation(); });
     pluginApi.onCustomEvent("hub:shops", ({ player }) => shopsMenu(player));
     pluginApi.onCustomEvent("hub:xp-rate", ({ player }) => xpRateMenu(player));
     pluginApi.onCustomEvent("hub:guide-menu", ({ player }) => guideMenu(player));
@@ -553,7 +576,7 @@ module.exports = {
     pluginApi.onItemOnNpc(itemOnHubNpc);
     pluginApi.onItemAction(openStarterBox);
     pluginApi.onCanGainExperience(applyXpRate);
-    pluginApi.registerCommand("hub", hubCommand, undefined, "Teleport to the Edgeville hub");
+    pluginApi.registerCommand("hub", hubCommand, undefined, "Teleport to the home hub");
     pluginApi.registerCommand("xp", xpCommand, undefined, "Change your XP rate");
   },
 };
