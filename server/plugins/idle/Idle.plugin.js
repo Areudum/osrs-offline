@@ -23,6 +23,7 @@ const DATA = require("./data/idle.json");
 const { openLongScroll } = require("../quests/QuestRuntime");
 
 const TASK_ATTRIBUTE = "idle:task";
+const LAST_ATTRIBUTE = "idle:last-payout"; // { at, xp: { skill name: amount } }, for ::idleundo
 const MINUTE = 60_000;
 const COMBAT_SKILLS = ["ATTACK", "STRENGTH", "DEFENCE", "RANGED", "MAGIC", "HITPOINTS"];
 const DUMMY = new RegExp(DATA.dummyNamePattern, "i");
@@ -64,17 +65,22 @@ function isTrackable(player) {
 /** XP gained: starts or extends the run; combat XP only counts against a training dummy. */
 function experienceGained({ player, skill, experience }) {
   if (!isTrackable(player) || !(experience > 0)) return;
+  // Lamp XP isn't training: it must never be replayed while you're away.
+  const lamp = { player, lamp: false };
+  api.emitCustomEvent("rewards:lamp-xp", lamp);
+  if (lamp.lamp) return;
   if (isCombat(skill) && Date.now() - (lastFight.get(player) ?? 0) > 10_000) return;
   const now = Date.now();
   let session = sessions.get(player);
   if (!session || now - session.last > DATA.sessionGapMinutes * MINUTE) {
     // The run is measured from this first drop: its XP and items are already in `before`.
-    session = { start: now, last: now, xp: new Map(), before: totals(player), announced: false, kills: 0, taskKills: 0, damageTaken: 0 };
+    session = { start: now, last: now, xp: new Map(), drops: new Map(), before: totals(player), announced: false, kills: 0, taskKills: 0, damageTaken: 0 };
     sessions.set(player, session);
     return;
   }
   session.last = now;
   session.xp.set(skill.getName(), (session.xp.get(skill.getName()) ?? 0) + experience);
+  session.drops.set(skill.getName(), (session.drops.get(skill.getName()) ?? 0) + 1);
   if (!session.announced && now - session.start >= DATA.minimumSessionMinutes * MINUTE) {
     session.announced = true;
     player.sendMessage(`<col=8fd1ff>Idle mode: log out now and you'll keep ${activityOf(session)} while you're away.</col>`);
@@ -136,6 +142,17 @@ function isActivityItem(id, delta) {
   return !(wearable && base?.isStackable?.() !== true);
 }
 
+/**
+ * Only skills the run really trained: those with at least a fifth as many XP drops as its busiest
+ * skill (and 3 or more). A quest reward, a diary lamp or a few drops of something else in the
+ * same stretch are one-offs and are never multiplied while you're away.
+ */
+function trainedXp(session) {
+  const drops = session.drops ?? new Map();
+  const most = Math.max(0, ...drops.values());
+  return [...session.xp.entries()].filter(([name]) => (drops.get(name) ?? 0) >= Math.max(3, most / 5));
+}
+
 /** The run as an idle task, or null when it doesn't qualify. */
 function taskFrom(player, session) {
   const now = Date.now();
@@ -154,7 +171,7 @@ function taskFrom(player, session) {
   }
   const activity = session.taskKills > 0 ? "doing your Slayer task" : session.kills > 0 ? `fighting (${mainSkill(session)})` : activityOf(session);
   return {
-    logoutAt: now, span, xp: Object.fromEntries(session.xp), items, activity,
+    logoutAt: now, span, xp: Object.fromEntries(trainedXp(session)), items, activity,
     kills: session.kills, taskKills: session.taskKills, damageTaken: session.damageTaken,
   };
 }
@@ -274,6 +291,7 @@ function payOut(player, task) {
     slayer.completed = request.completed === true;
     if (slayer.completed && !stopped) stopped = "Your Slayer task is complete!";
   }
+  player.setAttribute(LAST_ATTRIBUTE, { at: Date.now(), xp: Object.fromEntries(levels.map(([name, amount]) => [name, amount])) });
   const afkPoints = Math.floor((elapsed / MINUTE) * DATA.afkPointsPerMinute * DATA.rate);
   if (afkPoints > 0) api.emitCustomEvent("rewards:afk-points", { player, points: afkPoints });
   return { away, elapsed, levels, made, used, afkPoints, stopped, activity: task.activity, slayer };
@@ -325,6 +343,29 @@ function loggedIn({ player }) {
   api.getTaskManager().submit(show);
 }
 
+/** ::idleundo takes back the XP of the last idle payout (once), for a payout you didn't want. */
+function undoLast({ player }) {
+  const last = player.getAttribute(LAST_ATTRIBUTE);
+  if (!last?.xp || !Object.keys(last.xp).length) {
+    player.sendMessage("There's no idle payout to undo.");
+    return true;
+  }
+  const skills = player.getSkillManager();
+  const parts = [];
+  for (const [name, amount] of Object.entries(last.xp)) {
+    const skill = skillByName(name);
+    if (!skill) continue;
+    const xp = Math.max(0, skills.getExperience(skill) - amount);
+    const minimum = skill === core.Skill.HITPOINTS ? 1154 : 0;
+    const level = core.SkillManager.getLevelForExperience(Math.max(minimum, xp));
+    skills.setExperience(skill, Math.max(minimum, xp)).setMaxLevel(skill, level).setCurrentLevels(skill, level);
+    parts.push(`${name} -${amount.toLocaleString()}`);
+  }
+  player.setAttribute(LAST_ATTRIBUTE, undefined);
+  player.sendMessage(`<col=8fd1ff>Idle payout undone: ${parts.join(", ")} XP.</col>`);
+  return true;
+}
+
 /** ::idle shows what logging out right now would keep doing. */
 function idleStatus({ player }) {
   const session = sessions.get(player);
@@ -342,6 +383,8 @@ module.exports = {
     api = pluginApi;
     core = pluginApi.core;
     pluginApi.persistAttribute(TASK_ATTRIBUTE);
+    pluginApi.persistAttribute(LAST_ATTRIBUTE);
+    pluginApi.registerCommand("idleundo", undoLast, undefined, "Take back the XP of your last idle payout");
     pluginApi.onExperienceGained(experienceGained);
     pluginApi.onPlayerDealtDamage(hitNpc);
     pluginApi.onNpcDeath(npcDied);
@@ -350,5 +393,5 @@ module.exports = {
     pluginApi.onPlayerLogin(loggedIn);
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },
-  _test: { payOut, isActivityItem, isConsumable },
+  _test: { payOut, isActivityItem, isConsumable, trainedXp, undoLast },
 };

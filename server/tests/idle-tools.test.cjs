@@ -93,3 +93,19 @@ test("a Slayer run counts down the task and stops when it's done", (t) => {
   PM.emitCustomEvent("slayer:current-task", current);
   assert.equal(current.task, null, "the task is done");
 });
+
+test("lamp XP and one-off drops are never replayed; ::idleundo takes a payout back", (t) => {
+  const { trainedXp, undoLast } = Idle._test;
+  const session = {
+    xp: new Map([["Woodcutting", 50000], ["Strength", 20000], ["Herblore", 3000]]),
+    drops: new Map([["Woodcutting", 200], ["Strength", 1], ["Herblore", 3]]),
+  };
+  assert.deepEqual(trainedXp(session).map(([name]) => name), ["Woodcutting"], "a lamp in Strength and a few herbs aren't the activity");
+  const p = player(t);
+  const before = p.getSkillManager().getExperience(core.Skill.WOODCUTTING);
+  const task = { logoutAt: Date.now() - hour, span: 10 * 60_000, xp: { Woodcutting: 10000 }, items: {}, activity: "chopping" };
+  Idle._test.payOut(p, task);
+  assert.ok(p.getSkillManager().getExperience(core.Skill.WOODCUTTING) > before);
+  undoLast({ player: p });
+  assert.equal(p.getSkillManager().getExperience(core.Skill.WOODCUTTING), before);
+});
