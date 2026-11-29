@@ -54,6 +54,13 @@ function forgeable(player, item) {
 }
 
 /** Why the next tier can't be forged now, or null. */
+/** Boss tokens are a balance (plugins/rewards), not an item. */
+function tokenBalance(player) {
+  const request = { player, kind: "boss", balance: 0 };
+  api.emitCustomEvent("rewards:token-balance", request);
+  return request.balance;
+}
+
 function refusal(player, item) {
   const held = forgeable(player, item);
   if (!held) {
@@ -67,7 +74,7 @@ function refusal(player, item) {
   if (prestige < next) return `Tier ${tier.numeral} needs ${skillName(item)} prestige ${next} (you have ${prestige}).`;
   const inventory = player.getInventory();
   if (inventory.getAmount(core.ItemIdentifiers.COINS) < tier.coins) return `Tier ${tier.numeral} costs ${fmt(tier.coins)} coins; carry them in your inventory.`;
-  if (inventory.getAmount(BOSS_TOKEN) < tier.bossTokens) return `Tier ${tier.numeral} costs ${fmt(tier.bossTokens)} boss tokens; carry them in your inventory.`;
+  if (tokenBalance(player) < tier.bossTokens) return `Tier ${tier.numeral} costs ${fmt(tier.bossTokens)} boss tokens; you have ${fmt(tokenBalance(player))}.`;
   for (const { id, amount } of materialsOf(item, next)) {
     if (inventory.getAmount(id) < amount) return `Tier ${tier.numeral} needs ${fmt(amount)} x ${itemName(id)}; carry them in your inventory.`;
   }
@@ -83,7 +90,7 @@ function forge(player, item) {
   const tier = Items.TIERS[next - 1];
   const inventory = player.getInventory();
   inventory.delete(core.ItemIdentifiers.COINS, tier.coins);
-  inventory.delete(BOSS_TOKEN, tier.bossTokens);
+  api.emitCustomEvent("rewards:spend-tokens", { player, kind: "boss", amount: tier.bossTokens });
   for (const { id, amount } of materialsOf(item, next)) inventory.delete(id, amount);
   inventory.setItem(held.slot, new core.Item(Items.itemId(item, next), 1));
   inventory.refreshItems();
@@ -97,4 +104,4 @@ function attach(pluginApi) {
   core = pluginApi.core;
 }
 
-module.exports = { attach, forge, refusal, bestTier, forgeable, prestigeOf, skillName, itemName, materialsOf, BOSS_TOKEN };
+module.exports = { attach, forge, refusal, bestTier, forgeable, prestigeOf, skillName, itemName, materialsOf, BOSS_TOKEN, tokenBalance };

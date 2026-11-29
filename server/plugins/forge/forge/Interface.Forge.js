@@ -84,7 +84,7 @@ function selectedTab(player) {
 function titleLine(player) {
   const inventory = player.getInventory();
   return `The forge  -  Coins: ${fmt(inventory.getAmount(core.ItemIdentifiers.COINS))}`
-    + `  -  Boss tokens: ${fmt(inventory.getAmount(Upgrade.BOSS_TOKEN))}`;
+    + `  -  Boss tokens: ${fmt(Upgrade.tokenBalance(player))}`;
 }
 
 function send(player, activeTab = undefined) {

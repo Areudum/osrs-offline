@@ -68,6 +68,9 @@ function openWith(player, key, random = Math.random) {
 
 /** Into the inventory (noted where the table says), or the bank when it won't fit. */
 function give(player, reward, amount) {
+  const token = { player, itemId: reward.id, amount, handled: false };
+  api.emitCustomEvent("rewards:give-token", token);
+  if (token.handled) return;
   const definition = core.ItemDefinition.forId(reward.id);
   const noteId = definition?.getNoteId?.();
   const id = reward.noted && noteId > 0 ? noteId : reward.id;

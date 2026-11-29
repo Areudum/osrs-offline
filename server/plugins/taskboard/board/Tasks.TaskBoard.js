@@ -58,6 +58,9 @@ function save(player, state) {
 
 /** Into the inventory, or the bank when it's full. */
 function give(player, itemId, amount) {
+  const token = { player, itemId, amount, handled: false };
+  api.emitCustomEvent("rewards:give-token", token);
+  if (token.handled) return;
   if (!(amount > 0)) return;
   const inventory = player.getInventory();
   const item = new core.Item(itemId, amount);

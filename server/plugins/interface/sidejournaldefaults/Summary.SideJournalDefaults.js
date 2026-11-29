@@ -78,7 +78,16 @@ function render(player) {
   const slayer = { player, task: null, points: 0 };
   pluginApi.emitCustomEvent("pvp:stats", pvp);
   pluginApi.emitCustomEvent("slayer:current-task", slayer);
+  const token = (kind) => {
+    const request = { player, kind, balance: 0 };
+    pluginApi.emitCustomEvent("rewards:token-balance", request);
+    return request.balance;
+  };
   const values = {
+    bossTokens: token("boss"),
+    pvmTokens: token("pvm"),
+    skillingTokens: token("skilling"),
+    afkPoints: Math.max(0, Math.floor(Number(player.getAttribute("rewards:afk-points")) || 0)),
     ...pvp.stats,
     ...wealth(player),
     kdr: RATIO.format(pvp.stats?.kdr ?? 0),

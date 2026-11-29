@@ -50,7 +50,7 @@ test("completing a page pays its tokens once", (t) => {
   assert.equal(token, 50014);
   for (const itemId of itemsOf(page.name)) PM.emitCustomEvent("collection-log:obtain", { player: p, itemId, ensure: true, silent: true });
   assert.ok(messages.some((m) => m.includes(`${page.name} complete`)), messages.join("\n"));
-  const have = p.getInventory().getAmount(token) + (p.getBank?.(0)?.getAmount?.(token) ?? 0);
+  const have = Number(p.getAttribute("rewards:boss-tokens")) || 0; // tokens are a balance
   assert.ok(have >= amount, `${have} >= ${amount}`);
 });
 

@@ -36,7 +36,9 @@ function player(t, attackPrestige) {
   return p;
 }
 const whip = () => Items.ITEMS.find((item) => item.id === WHIP);
-const give = (p, id, amount) => p.getInventory().add(new core.Item(id, amount));
+const balance = (p) => Number(p.getAttribute("rewards:boss-tokens")) || 0;
+// Boss tokens are a balance now (plugins/rewards), not an item.
+const give = (p, id, amount) => (id === BOSS_TOKEN ? p.setAttribute("rewards:boss-tokens", balance(p) + amount) : p.getInventory().add(new core.Item(id, amount)));
 
 test("a forged whip's bonuses rise by its tier's share", () => {
   const item = whip();
@@ -56,7 +58,7 @@ test("tier I: prestige 1, coins and boss tokens; the whip becomes Abyssal whip I
   assert.equal(p.getInventory().getAmount(Items.itemId(whip(), 1)), 1);
   assert.equal(p.getInventory().getAmount(WHIP), 0);
   assert.equal(p.getInventory().getAmount(COINS), 0);
-  assert.equal(p.getInventory().getAmount(BOSS_TOKEN), 0);
+  assert.equal(balance(p), 0);
 });
 
 test("tier II is refused below prestige 2", (t) => {

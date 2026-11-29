@@ -40,6 +40,9 @@ function filled(player, category = null) {
 }
 
 function give(player, itemId, amount) {
+  const token = { player, itemId, amount, handled: false };
+  api.emitCustomEvent("rewards:give-token", token);
+  if (token.handled) return;
   const inventory = player.getInventory();
   const item = new core.Item(itemId, amount);
   if ((inventory.getAddableAmount?.(item) ?? 0) >= amount) inventory.adds(itemId, amount);

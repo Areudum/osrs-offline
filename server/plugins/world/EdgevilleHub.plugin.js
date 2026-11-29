@@ -374,7 +374,9 @@ function applyXpRate(event) {
 }
 
 function shopsMenu(player) {
-  const entries = HUB.shops.map((shop) => ({ label: shop.name, role: shop.role }));
+  // The token stores have their own NPCs in the hub; the guide lists the rest.
+  const OWN_NPC = new Set(["store-boss", "store-pvm", "store-skilling", "store-afk"]);
+  const entries = HUB.shops.filter((shop) => !OWN_NPC.has(shop.role)).map((shop) => ({ label: shop.name, role: shop.role }));
   pagedMenu(player, "Hub shops", entries, ({ role }) => openShop(player, role), () => guideMenu(player));
 }
 

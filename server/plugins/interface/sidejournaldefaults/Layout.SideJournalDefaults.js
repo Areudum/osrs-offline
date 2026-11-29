@@ -23,6 +23,12 @@ function buttonPositions(commands) {
 }
 const SECTIONS = [
   // Explicit component IDs keep existing rows and headings stable when adding a field.
+  [43, "Tokens", [
+    [44, "bossTokens", "Boss tokens"],
+    [45, "pvmTokens", "PvM tokens"],
+    [46, "skillingTokens", "Skilling tokens"],
+    [47, "afkPoints", "AFK points"],
+  ]],
   [20, "PK Information", [
     [21, "playerKills", "Player Kills"],
     [22, "botKills", "Bot Kills"],

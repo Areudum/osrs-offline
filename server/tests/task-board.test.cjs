@@ -56,7 +56,8 @@ test("a slayer task completes the daily slayer task and pays PvM tokens, a bronz
   PM.emitCustomEvent("slayer:task-completed", { player: p, master: 0 });
   const task = Tasks.board(p).daily.tasks[0];
   assert.equal(task.done, true);
-  assert.equal(p.getInventory().getAmount(PVM), 5000);
+  assert.equal(p.getAttribute("rewards:pvm-tokens"), 5000, "PvM tokens go to the balance");
+  assert.equal(p.getInventory().getAmount(PVM), 0);
   assert.equal(p.getInventory().getAmount(50027), 1);
   assert.equal(p.getInventory().getAmount(SKILLING), 0);
   assert.ok(p.getInventory().getAmount(995) >= 600_000); // other content may pay coins for a task too

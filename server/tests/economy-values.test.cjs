@@ -37,7 +37,9 @@ test("Boss Token Store tradeables cost about a boss token's worth each", () => {
   const prices = require("../../server/data/definitions/item-prices.json").data;
   const hub = require("../plugins/world/data/edgeville-hub.json");
   const store = hub.shops.find((shop) => shop.role === "store-boss");
-  const ids = { "Zenyte shard": 19529, "Avernic defender hilt": 22477, "Imbued heart": 20724, "Dexterous prayer scroll": 21034, "Arcane prayer scroll": 21079 };
+  const byName = new Map();
+  for (const item of require("../data/definitions/item-gameplay.json")) if (!byName.has(item.name)) byName.set(item.name, item.id);
+  const ids = Object.fromEntries(store.items.map((entry) => [String(entry), /^\d+$/.test(String(entry)) ? Number(entry) : byName.get(entry)]));
   const token = Values.unitValue(50014);
   for (const [name, id] of Object.entries(ids)) {
     const quote = prices[String(id)];
@@ -53,5 +55,13 @@ test("a weekly task pays more than a daily one of the same kind", () => {
   for (const kind of Object.keys(data.tokens)) {
     const pay = (period) => worth([[data.tokens[kind], data.periods[period].reward], [data.periods[period].key, 1], [995, data.periods[period].coins[kind]]]);
     assert.ok(pay("weekly") > pay("daily") * 2, kind);
+  }
+});
+
+test("the token stores no longer sell the junk: bags, rock cakes, key halves", () => {
+  const hub = require("../plugins/world/data/edgeville-hub.json");
+  const all = hub.shops.filter((shop) => shop.role.startsWith("store-")).flatMap((shop) => shop.items.map(String));
+  for (const junk of ["Dwarven rock cake", "Coal bag", "Log basket", "Loop half of key", "Crystal key", "Overload (+)(4)", "Molch pearl"]) {
+    assert.ok(!all.includes(junk), junk);
   }
 });
