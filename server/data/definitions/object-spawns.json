@@ -2644,17 +2644,14 @@
   {"id":11600,"position":{"x":4440,"y":5003,"z":0},"type":10,"face":0,"source":"agent-mcp"},
   {"id":365,"position":{"x":4426,"y":5009,"z":0},"type":10,"face":0,"source":"agent-mcp"},
   {"id":365,"position":{"x":4441,"y":5009,"z":0},"type":10,"face":0,"source":"agent-mcp"},
-  {"id":16469,"position":{"x":4444,"y":5012,"z":0},"type":10,"face":0,"source":"agent-mcp"},
   {"id":2097,"position":{"x":4446,"y":5012,"z":0},"type":10,"face":0,"source":"agent-mcp"},
   {"id":2097,"position":{"x":4448,"y":5012,"z":0},"type":10,"face":0,"source":"agent-mcp"},
   {"id":2097,"position":{"x":4451,"y":5012,"z":0},"type":10,"face":0,"source":"agent-mcp"},
   {"id":2097,"position":{"x":4453,"y":5012,"z":0},"type":10,"face":0,"source":"agent-mcp"},
-  {"id":9682,"position":{"x":4456,"y":5011,"z":0},"type":10,"face":0,"source":"agent-mcp"},
   {"id":14889,"position":{"x":4444,"y":5006,"z":0},"type":10,"face":0,"source":"agent-mcp"},
   {"id":14889,"position":{"x":4446,"y":5006,"z":0},"type":10,"face":0,"source":"agent-mcp"},
   {"id":8717,"position":{"x":4452,"y":5006,"z":0},"type":10,"face":0,"source":"agent-mcp"},
   {"id":14887,"position":{"x":4454,"y":5006,"z":0},"type":10,"face":0,"source":"agent-mcp"},
-  {"id":14888,"position":{"x":4456,"y":5005,"z":0},"type":10,"face":0,"source":"agent-mcp"},
   {"id":4483,"position":{"x":4447,"y":5002,"z":0},"type":10,"face":0,"source":"agent-mcp"},
   {"id":43475,"position":{"x":4453,"y":5002,"z":0},"type":10,"face":0,"source":"agent-mcp"},
   {"id":11600,"position":{"x":4442,"y":5014,"z":0},"type":10,"face":0,"source":"agent-mcp"},
@@ -2722,5 +2719,8 @@
   {"id":24188,"position":{"x":4419,"y":5024,"z":0},"type":0,"face":1,"source":"agent-mcp"},
   {"id":24188,"position":{"x":4420,"y":5024,"z":0},"type":0,"face":1,"source":"agent-mcp"},
   {"id":24188,"position":{"x":4421,"y":5024,"z":0},"type":0,"face":1,"source":"agent-mcp"},
-  {"id":24188,"position":{"x":4422,"y":5024,"z":0},"type":0,"face":1,"source":"agent-mcp"}
+  {"id":24188,"position":{"x":4422,"y":5024,"z":0},"type":0,"face":1,"source":"agent-mcp"},
+  {"id":24009,"position":{"x":4442,"y":5010,"z":0},"type":10,"face":0,"source":"agent-mcp"},
+  {"id":32739,"position":{"x":4455,"y":5011,"z":0},"type":10,"face":0,"source":"agent-mcp"},
+  {"id":11601,"position":{"x":4456,"y":5004,"z":0},"type":10,"face":0,"source":"agent-mcp"}
 ]
