@@ -186,6 +186,10 @@ function attach(pluginApi) {
   pluginApi.persistAttribute(TAB_ATTRIBUTE, 0);
   pluginApi.registerCommand("bosses", openCommand, undefined, "Open boss mastery");
   pluginApi.onCustomEvent("boss-mastery:open", openCommand);
+  pluginApi.onCustomEvent("boss-mastery:progress", (request) => {
+    request.milestones = totals(request.player).milestones;
+    request.total = BOSSES.length * Data.MILESTONES.length;
+  });
   pluginApi.onInterfaceActionButton(TAB_UIDS, clickTab);
   pluginApi.onInterfaceActionButton(ROW_UIDS, clickRow);
   pluginApi.onInterfaceActionButton([uid(COMPONENT.ADD_BUTTON)], clickTeleport);

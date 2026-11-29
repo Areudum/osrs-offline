@@ -52,6 +52,8 @@ test("the diary tab lists achievement tiers, tasks and collections, each clickab
   const p = player(t);
   const rows = Journal._test.rows(p);
   const text = rows.map(([line]) => line.replace(/<[^>]+>/g, "")).join(" | ");
-  for (const label of ["Achievements", "Starter", "Heroic", "Daily tasks", "Weekly tasks", "Collection log", "Boss mastery"]) assert.ok(text.includes(label), `${label} in ${text}`);
+  for (const label of ["Starter", "Heroic", "Daily tasks", "Weekly tasks", "Collection log", "Boss mastery"]) assert.ok(text.includes(label), `${label} in ${text}`);
   assert.ok(rows.filter(([, action]) => action).length >= 11);
+  const bars = Journal._test.bars(p);
+  assert.ok(bars.every((bar) => bar.total >= 1 && bar.done + bar.started <= bar.total), "each bar fits its squares");
 });

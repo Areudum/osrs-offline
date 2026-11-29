@@ -56,7 +56,11 @@ test("a slayer task completes the daily slayer task and pays PvM tokens, a bronz
   PM.emitCustomEvent("slayer:task-completed", { player: p, master: 0 });
   const task = Tasks.board(p).daily.tasks[0];
   assert.equal(task.done, true);
-  assert.equal(p.getAttribute("rewards:pvm-tokens"), 5000, "PvM tokens go to the balance");
+  // The first slayer task also finishes a Slayer achievement, which pays PvM tokens of its own.
+  const Tracker = require("../plugins/achievements/achievements/Tracker.Achievements");
+  const fromAchievements = [...Tracker.done(p)].map((key) => Tracker.ALL.find((entry) => entry.key === key))
+    .map(Tracker.tokensOf).filter(([id]) => id === PVM).reduce((sum, [, amount]) => sum + amount, 0);
+  assert.equal(p.getAttribute("rewards:pvm-tokens"), 5000 + fromAchievements, "PvM tokens go to the balance");
   assert.equal(p.getInventory().getAmount(PVM), 0);
   assert.equal(p.getInventory().getAmount(50027), 1);
   assert.equal(p.getInventory().getAmount(SKILLING), 0);

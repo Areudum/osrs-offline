@@ -49,45 +49,102 @@ function completeDiaries(player) {
 
 // ---------------------------------------------------------------- the panel
 
-const ROWS = 16;
+const { TYPE_RECTANGLE } = require("../interface/widgetGroup");
+const BARS = 11; // 7 achievement tiers, 2 task periods, collection log, boss mastery
+const PER_LINE = 32;
+const SQUARE = 4; // px, plus a 1px gap
+const MAX_SQUARES = PER_LINE * 2;
+const WIDTH = PER_LINE * (SQUARE + 1);
+const C = { ROOT: 0, TITLE: 1, VIEW: 2, SCROLL: 3, HEAD_START: 10, LABEL_START: 20, HIT_START: 40, SQUARE_START: 100 };
+const HEADINGS = [["Achievements", 0], ["Tasks", 7], ["Collections", 9]]; // heading before bar index
+const rgb15 = (rgb) => (((rgb >> 19) & 31) << 10) | (((rgb >> 11) & 31) << 5) | ((rgb >> 3) & 31);
+
+/** Squares a bar has room for: one per achievement (two lines for big tiers), one line otherwise. */
+function capacities() {
+  const Tracker = require("../achievements/achievements/Tracker.Achievements");
+  const tiers = Tracker.DATA.tiers.map((_, tier) => Tracker.ALL.filter((entry) => entry.tier === tier).length);
+  return [...tiers.map((count) => Math.min(MAX_SQUARES, Math.max(1, count))), PER_LINE, PER_LINE, PER_LINE, PER_LINE];
+}
+
+/** Each bar's top inside the scroll view, headings included. */
+function layout() {
+  const caps = capacities();
+  const tops = [];
+  const heads = [];
+  let y = 0;
+  for (let bar = 0; bar < BARS; bar++) {
+    const heading = HEADINGS.find(([, at]) => at === bar);
+    if (heading) {
+      heads.push([heading[0], y]);
+      y += 17;
+    }
+    tops.push(y);
+    y += 15 + Math.ceil(caps[bar] / PER_LINE) * (SQUARE + 2) + 5;
+  }
+  return { tops, heads, caps, height: y };
+}
+
 function definition() {
   const { widgets, add } = createWidgetGroup(GROUP_ID);
-  const root = add(0, -1, { widthMode: 1, heightMode: 1, width: 190, height: 261 });
-  add(1, root, { type: TYPE_TEXT, rawX: 4, rawY: 2, rawWidth: 8, widthMode: 1, rawHeight: 22, height: 22, fontId: 496, textColor: 0xff981f, textShadowed: true, xTextAlignment: 1, yTextAlignment: 1, text: "Progress" });
-  for (let row = 0; row < ROWS; row++) {
-    add(10 + row, root, {
-      type: TYPE_TEXT, rawX: 8, rawY: 26 + row * 14, rawWidth: 16, widthMode: 1, rawHeight: 14, height: 14,
-      fontId: 494, textColor: 0xff981f, textShadowed: true, yTextAlignment: 1, actions: ["Open"], flags: FLAG_OP1,
-    });
-  }
-  return { groupId: GROUP_ID, widgets };
+  const root = add(C.ROOT, -1, { widthMode: 1, heightMode: 1, width: 190, height: 261 });
+  add(C.TITLE, root, { type: TYPE_TEXT, rawX: 4, rawY: 2, rawWidth: 8, widthMode: 1, rawHeight: 20, height: 20, fontId: 496, textColor: 0xff981f, textShadowed: true, xTextAlignment: 1, yTextAlignment: 1, text: "Progress" });
+  const { tops, heads, caps, height } = layout();
+  const view = add(C.VIEW, root, { rawX: 6, rawY: 24, rawWidth: 26, rawHeight: 28, widthMode: 1, heightMode: 1, width: 164, height: 233 });
+  add(C.SCROLL, root, { rawX: 2, rawY: 24, xPositionMode: 2, rawWidth: 16, width: 16, rawHeight: 28, heightMode: 1, height: 233, noClickThrough: true });
+  heads.forEach(([text, y], index) => add(C.HEAD_START + index, view, {
+    type: TYPE_TEXT, rawX: 0, rawY: y, rawWidth: WIDTH, rawHeight: 16, width: WIDTH, height: 16, fontId: 495, textColor: 0xff981f, textShadowed: true, yTextAlignment: 1, text,
+  }));
+  tops.forEach((y, bar) => {
+    add(C.LABEL_START + bar, view, { type: TYPE_TEXT, rawX: 0, rawY: y, rawWidth: WIDTH, rawHeight: 14, width: WIDTH, height: 14, fontId: 494, textColor: 0xffd27f, textShadowed: true, yTextAlignment: 1 });
+    for (let square = 0; square < caps[bar]; square++) {
+      const x = (square % PER_LINE) * (SQUARE + 1);
+      const top = y + 15 + Math.floor(square / PER_LINE) * (SQUARE + 2);
+      add(C.SQUARE_START + bar * MAX_SQUARES + square, view, { type: TYPE_RECTANGLE, rawX: x, rawY: top, rawWidth: SQUARE, rawHeight: SQUARE + 1, width: SQUARE, height: SQUARE + 1, filled: true, color: 0x8a2a24 });
+    }
+    const rowHeight = 15 + Math.ceil(caps[bar] / PER_LINE) * (SQUARE + 2);
+    add(C.HIT_START + bar, view, { type: TYPE_TEXT, rawX: 0, rawY: y, rawWidth: WIDTH, rawHeight: rowHeight, width: WIDTH, height: rowHeight, actions: ["Open"], flags: FLAG_OP1 });
+  });
+  return { groupId: GROUP_ID, widgets, scroll: [{ viewComponent: C.VIEW, scrollbarComponent: C.SCROLL, contentHeight: height }] };
 }
 
 const ask = (event, request) => { api.emitCustomEvent(event, request); return request; };
-const colour = (have, need) => (have >= need ? COLOR.done : have > 0 ? COLOR.started : COLOR.none);
 
-/** The rows: [text, action], headings with a null action. */
-function rows(player) {
-  const list = [["<col=ff981f>Achievements</col>", null]];
+/**
+ * The bars: { label, done, started, total, action }. Started counts things with progress but not
+ * finished (an achievement partly done, a task underway).
+ */
+function bars(player) {
+  const list = [];
   const Tracker = require("../achievements/achievements/Tracker.Achievements");
   const finished = Tracker.done(player);
+  const saved = player.getAttribute("achievements:counters") ?? { bosses: {} };
+  saved.bosses ??= {};
   Tracker.DATA.tiers.forEach((name, tier) => {
     const all = Tracker.ALL.filter((entry) => entry.tier === tier);
-    const have = all.filter((entry) => finished.has(entry.key)).length;
-    list.push([`<col=${colour(have, all.length)}>${name}  ${have}/${all.length}</col>`, () => open(player, "achievements:tab", tier, "achievements:open")]);
+    const done = all.filter((entry) => finished.has(entry.key)).length;
+    const started = all.filter((entry) => !finished.has(entry.key) && Tracker.progress(player, entry, saved)[0] > 0).length;
+    list.push({ label: name, done, started, total: all.length, action: () => open(player, "achievements:tab", tier, "achievements:open") });
   });
-  list.push(["<col=ff981f>Tasks</col>", null]);
   const board = require("../taskboard/board/Tasks.TaskBoard").board(player);
   ["daily", "weekly"].forEach((period, tab) => {
-    const have = board[period].tasks.filter((task) => task.done).length;
-    list.push([`<col=${colour(have, 3)}>${period === "daily" ? "Daily" : "Weekly"} tasks  ${have}/3</col>`, () => open(player, "task-board:tab", tab, "task-board:open")]);
+    const tasks = board[period].tasks;
+    list.push({
+      label: period === "daily" ? "Daily tasks" : "Weekly tasks", total: tasks.length,
+      done: tasks.filter((task) => task.done).length, started: tasks.filter((task) => !task.done && task.progress > 0).length,
+      action: () => open(player, "task-board:tab", tab, "task-board:open"),
+    });
   });
-  list.push(["<col=ff981f>Collections</col>", null]);
   const slots = ask("collection-log:slots", { player, category: null, count: 0 }).count;
-  const total = ask("collection-log:total-slots", { total: 0 }).total;
-  list.push([`<col=${colour(slots, total)}>Collection log  ${slots}/${total}</col>`, () => api.emitCustomEvent("clog-rewards:open", { player })]);
-  list.push([`<col=${COLOR.started}>Boss mastery</col>`, () => api.emitCustomEvent("boss-mastery:open", { player })]);
+  const total = ask("collection-log:total-slots", { total: 0 }).total || 1;
+  list.push({ label: "Collection log", total, done: slots, started: 0, action: () => api.emitCustomEvent("clog-rewards:open", { player }) });
+  const mastery = ask("boss-mastery:progress", { player, milestones: 0, total: 0 });
+  list.push({ label: "Boss mastery", total: mastery.total || 1, done: mastery.milestones, started: 0, action: () => api.emitCustomEvent("boss-mastery:open", { player }) });
   return list;
+}
+
+/** The panel's row text, kept for tests and the old callers: [text, action]. */
+function rows(player) {
+  return bars(player).map((bar) => [`${bar.label}  ${bar.done}/${bar.total}`, bar.action]);
 }
 
 function open(player, attribute, tab, event) {
@@ -95,19 +152,33 @@ function open(player, attribute, tab, event) {
   api.emitCustomEvent(event, { player });
 }
 
-const mounted = new WeakMap(); // player -> { actions, text, nextRefresh }
+const CAPS = capacities();
+const mounted = new WeakMap(); // player -> { actions, sent, nextRefresh }
 
 function render(player) {
   const panel = mounted.get(player);
   if (!panel) return;
-  const list = rows(player).slice(0, ROWS);
-  panel.actions = list.map(([, action]) => action);
   const sender = player.getPacketSender();
-  for (let row = 0; row < ROWS; row++) {
-    const text = list[row]?.[0] ?? "";
-    if (panel.text[row] !== text) sender.sendString(text, uid(10 + row));
-    panel.text[row] = text;
-  }
+  const list = bars(player);
+  panel.actions = list.map((bar) => bar.action);
+  list.forEach((bar, index) => {
+    const colour = bar.done >= bar.total ? "4ce04c" : bar.done + bar.started > 0 ? "ffff00" : "ff3030";
+    const label = `${bar.label}  ${bar.done}/${bar.total}`;
+    const text = `<col=${colour}>${label}</col>`;
+    const key = `${text}|${bar.done}|${bar.started}|${bar.total}`;
+    if (panel.sent[index] === key) return;
+    panel.sent[index] = key;
+    sender.sendString(text, uid(C.LABEL_START + index));
+    const count = Math.min(CAPS[index], Math.max(1, bar.total));
+    const scale = count / Math.max(1, bar.total);
+    const done = Math.round(bar.done * scale);
+    const started = Math.min(count - done, bar.started > 0 ? Math.max(1, Math.round(bar.started * scale)) : 0);
+    for (let square = 0; square < CAPS[index]; square++) {
+      const component = uid(C.SQUARE_START + index * MAX_SQUARES + square);
+      sender.sendInterfaceDisplayState(component, square >= count);
+      if (square < count) sender.sendInterfaceColour(component, rgb15(square < done ? 0x3c9a3c : square < done + started ? 0xd8c020 : 0x8a2a24));
+    }
+  });
   panel.nextRefresh = Date.now() + 3000;
 }
 
@@ -120,21 +191,21 @@ function journalMounted({ player, groupId }) {
     mounted.delete(player);
     return;
   }
-  mounted.set(player, { actions: [], text: [], nextRefresh: 0 });
+  mounted.set(player, { actions: [], sent: [], nextRefresh: 0 });
   render(player);
 }
 
 function click({ player, buttonId }) {
   const panel = mounted.get(player);
   if (!panel) return false;
-  panel.actions[(buttonId & 0xffff) - 10]?.();
+  panel.actions[(buttonId & 0xffff) - C.HIT_START]?.();
   return true;
 }
 
 module.exports = {
   name: "JournalProgress",
   description: "Every Achievement Diary done for every character; the diary tab lists our achievements, tasks and collections instead.",
-  _test: { completeDiaries, rows },
+  _test: { completeDiaries, rows, bars },
   register(pluginApi) {
     api = pluginApi;
     core = pluginApi.core;
@@ -143,7 +214,7 @@ module.exports = {
     pluginApi.onPlayerLogin(({ player }) => completeDiaries(player));
     pluginApi.onCustomEvent("side-journal:resolve-content", resolveContent);
     pluginApi.onCustomEvent("side-journal:mounted", journalMounted);
-    pluginApi.onInterfaceActionButton(Array.from({ length: ROWS }, (_, row) => uid(10 + row)), click);
+    pluginApi.onInterfaceActionButton(Array.from({ length: BARS }, (_, bar) => uid(C.HIT_START + bar)), click);
     pluginApi.onPlayerProcess(({ player }) => {
       const panel = mounted.get(player);
       if (panel && Date.now() >= panel.nextRefresh) render(player);

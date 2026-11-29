@@ -18,7 +18,9 @@ function rows(player, tier) {
     .map((entry) => {
       const [have, need] = Tracker.progress(player, entry, saved);
       const done = finished.has(entry.key);
-      return { name: entry.name, about: `${entry.category} - ${entry.description}`, have, need, done, rewards: Tracker.rewardsOf(entry).slice(0, 3), button: null };
+      // The description without its "(examples ...)" tail, so it fits beside the reward box.
+      const about = entry.description.replace(/\s*\([^)]*\)/g, "");
+      return { name: entry.name, about, have, need, done, rewards: Tracker.rewardsOf(entry).slice(0, 3), button: null };
     })
     .sort((a, b) => Number(a.done) - Number(b.done));
 }
@@ -26,7 +28,9 @@ function rows(player, tier) {
 function summary(player, tier) {
   const finished = Tracker.done(player);
   const inTier = Tracker.ALL.filter((entry) => entry.tier === tier);
-  return `${inTier.filter((entry) => finished.has(entry.key)).length}/${inTier.length} done  -  Total ${finished.size}/${Tracker.ALL.length}`;
+  const doneHere = inTier.filter((entry) => finished.has(entry.key)).length;
+  const paid = (player.getAttribute(Tracker.BONUS_ATTRIBUTE) ?? []).includes(tier);
+  return `${doneHere}/${inTier.length} done  -  ${paid ? "tier bonus paid" : "finish all for a tier bonus"}`;
 }
 
 const WINDOW = createProgressWindow(GROUP_ID, {

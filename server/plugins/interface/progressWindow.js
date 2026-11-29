@@ -27,10 +27,12 @@ const C = {
   PREV: 6, PREV_LABEL: 7, NEXT: 8, NEXT_LABEL: 9, PAGE: 10,
   TAB_START: 20, TAB_LABEL_START: 30,
   ROW_START: 40, NAME_START: 50, ABOUT_START: 60, BAR_START: 70, GREEN_START: 80, RED_START: 90, BAR_TEXT_START: 100,
-  BUTTON_EDGE_START: 110, BUTTON_START: 120, BUTTON_LABEL_START: 130, REWARD_START: 140, // PER_PAGE x REWARDS
+  BUTTON_EDGE_START: 110, BUTTON_START: 120, BUTTON_LABEL_START: 130, REWARD_BOX_START: 140, // boxes before icons: the client draws in id order
+  REWARD_START: 160, // PER_PAGE x REWARDS
 };
 const ROW = { x: 14, y: 62, width: 484, height: 44, gap: 3 };
 const BAR = { x: 8, y: 29, width: 200, height: 12 };
+const REWARD_BOX = { x: 268, width: 128 };
 const rowY = (index) => ROW.y + index * (ROW.height + ROW.gap);
 /** IF_SETCOLOUR takes 15-bit colour. */
 const rgb15 = (rgb) => (((rgb >> 19) & 31) << 10) | (((rgb >> 11) & 31) << 5) | ((rgb >> 3) & 31);
@@ -68,15 +70,17 @@ function createProgressWindow(groupId, options) {
     for (let row = 0; row < PER_PAGE; row++) {
       const y = rowY(row);
       add(C.ROW_START + row, root, box(ROW.x, y, ROW.width, ROW.height, { color: COLOR.row }));
-      add(C.NAME_START + row, root, text(ROW.x + 8, y + 1, 280, 15, { fontId: 495, textColor: COLOR.orange }));
-      add(C.ABOUT_START + row, root, text(ROW.x + 8, y + 15, 300, 14, { textColor: COLOR.muted }));
+      add(C.NAME_START + row, root, text(ROW.x + 8, y + 1, 250, 15, { fontId: 495, textColor: COLOR.orange }));
+      add(C.ABOUT_START + row, root, text(ROW.x + 8, y + 15, 250, 14, { textColor: COLOR.muted }));
+      // The rewards sit in their own box on the right, clear of the text.
+      add(C.REWARD_BOX_START + row, root, box(ROW.x + REWARD_BOX.x, y + 3, REWARD_BOX.width, ROW.height - 6, { color: 0x24211e }));
       const bar = add(C.BAR_START + row, root, { rawX: ROW.x + BAR.x, rawY: y + BAR.y, rawWidth: BAR.width, rawHeight: BAR.height, width: BAR.width, height: BAR.height });
       add(C.GREEN_START + row, bar, box(0, 0, BAR.width, BAR.height, { color: COLOR.green }));
       add(C.RED_START + row, bar, box(0, 0, BAR.width, BAR.height, { color: COLOR.red }));
       add(C.BAR_TEXT_START + row, root, text(ROW.x + BAR.x, y + BAR.y - 1, BAR.width, BAR.height + 2, { xTextAlignment: 1, yTextAlignment: 1 }));
       for (let reward = 0; reward < REWARDS; reward++) {
         add(C.REWARD_START + row * REWARDS + reward, root, {
-          type: TYPE_GRAPHIC, rawX: ROW.x + 300 + reward * 40, rawY: y + 6, rawWidth: 36, rawHeight: 32, width: 36, height: 32, itemQuantityMode: 1,
+          type: TYPE_GRAPHIC, rawX: ROW.x + REWARD_BOX.x + 4 + reward * 40, rawY: y + 6, rawWidth: 36, rawHeight: 32, width: 36, height: 32, itemQuantityMode: 1,
         });
       }
       const bx = ROW.x + ROW.width - 70;
@@ -114,7 +118,7 @@ function createProgressWindow(groupId, options) {
     sender.sendString(options.summary?.(player, st.tab) ?? "", uid(C.SUMMARY));
     for (let row = 0; row < PER_PAGE; row++) {
       const entry = list[st.page * PER_PAGE + row];
-      const parts = [C.ROW_START, C.NAME_START, C.ABOUT_START, C.BAR_START, C.BAR_TEXT_START];
+      const parts = [C.ROW_START, C.NAME_START, C.ABOUT_START, C.BAR_START, C.BAR_TEXT_START, C.REWARD_BOX_START];
       for (const start of parts) sender.sendInterfaceDisplayState(uid(start + row), !entry);
       const hasButton = !!entry?.button;
       for (const start of [C.BUTTON_EDGE_START, C.BUTTON_START, C.BUTTON_LABEL_START]) sender.sendInterfaceDisplayState(uid(start + row), !hasButton);

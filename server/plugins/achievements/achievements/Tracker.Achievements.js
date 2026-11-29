@@ -65,9 +65,30 @@ function progress(player, entry, saved = counters(player)) {
   }
 }
 
+/** Tokens of the achievement's own kind: [itemId, amount] (paid to the token balance). */
+function tokensOf(entry) {
+  const kind = DATA.categoryTokens?.[entry.category] ?? "skilling";
+  const table = kind === "boss" ? DATA.tokens.boss : DATA.tokens.standard;
+  return [DATA.tokenItems[kind], table[entry.tier]];
+}
+
+/** What an achievement pays, most exciting first: talent orb, key, tokens, then lamps and coins. */
 function rewardsOf(entry) {
   const tier = DATA.rewards[entry.tier];
-  return [[DATA.orbItems[entry.orb], tier.orbs], ...tier.items];
+  const keys = tier.items.filter(([id]) => id >= 50027 && id <= 50029);
+  const rest = tier.items.filter(([id]) => !(id >= 50027 && id <= 50029));
+  return [[DATA.orbItems[entry.orb], tier.orbs], ...keys, tokensOf(entry), ...rest];
+}
+
+const BONUS_ATTRIBUTE = "achievements:tier-bonus"; // [tier index] paid
+
+/** Pays a tier's completion bonus once every achievement in it is done. */
+function payTierBonus(player, finished, tier) {
+  const paid = Array.isArray(player.getAttribute(BONUS_ATTRIBUTE)) ? player.getAttribute(BONUS_ATTRIBUTE) : [];
+  if (paid.includes(tier) || !ALL.filter((entry) => entry.tier === tier).every((entry) => finished.has(entry.key))) return;
+  for (const [itemId, amount] of DATA.tierBonus[tier] ?? []) give(player, itemId, amount);
+  player.setAttribute(BONUS_ATTRIBUTE, [...paid, tier]);
+  player.sendMessage(`<col=ef1020>Every ${DATA.tiers[tier]} achievement is done! Tier bonus paid.</col>`);
 }
 
 function give(player, itemId, amount) {
@@ -84,6 +105,7 @@ function complete(player, entry, finished) {
   finished.add(entry.key);
   for (const [itemId, amount] of rewardsOf(entry)) give(player, itemId, amount);
   player.sendMessage(`<col=ffd27a>Achievement complete (${DATA.tiers[entry.tier]}): ${entry.name}!</col>`);
+  payTierBonus(player, finished, entry.tier);
 }
 
 /** Completes every finished achievement not yet paid. */
@@ -127,6 +149,7 @@ function attach(pluginApi) {
   core = pluginApi.core;
   pluginApi.persistAttribute(COUNTERS_ATTRIBUTE, { bosses: {} });
   pluginApi.persistAttribute(DONE_ATTRIBUTE, []);
+  pluginApi.persistAttribute(BONUS_ATTRIBUTE, []);
   pluginApi.onNpcDeath(npcKilled);
   pluginApi.onCustomEvent("slayer:task-completed", countSlayerTask);
   pluginApi.onCustomEvent("treasure-trails:roll-casket", countClue);
@@ -139,6 +162,6 @@ function attach(pluginApi) {
 }
 
 module.exports = {
-  attach, check, progress, rewardsOf, done, DATA, ALL,
+  attach, check, progress, rewardsOf, tokensOf, done, DATA, ALL, BONUS_ATTRIBUTE,
   byId: (id) => BY_ID.get(id),
 };
