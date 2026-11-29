@@ -142,6 +142,7 @@ import {
 import type { WorldEntityInfoPayload } from "../network/ServerConnection";
 import { sendSetHeading } from "../network/serverConnection/outgoing/movement";
 import { sendChat } from "../network/serverConnection/outgoing/inventoryChat";
+import { installBankSortButton } from "../custom/bank/BankSortButton";
 import type {
     CollectionLogServerPayload,
     HitsplatServerPayload,
@@ -7415,6 +7416,7 @@ export class OsrsClient {
             // Phase 9: Preparing interface
             await showPhase(90, "Preparing interface...");
             this.widgetManager = new WidgetManager(this.cacheSystem);
+            installBankSortButton(this.widgetManager as any);
             // The cache scripts test this varc for exactly 1; it reads -1 until the toggle is first used.
             this.widgetManager.isMobileChatDisabled = () =>
                 this.varManager.getVarcInt(VARC_OSM_CHATBOX_DISABLED) === 1;

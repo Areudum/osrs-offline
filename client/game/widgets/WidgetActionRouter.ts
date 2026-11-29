@@ -96,6 +96,13 @@ export class WidgetActionRouter {
     constructor(private readonly deps: WidgetActionRouterDeps) {}
 
     handleWidgetAction(event: WidgetActionEvent): void {
+        // Ours: the bank's "?" is the Sort bank button (custom/bank/BankSortButton.ts).
+        const uid = (event.widget as any)?.uid;
+        if (uid === ((12 << 16) | 4)) {
+            const { sendChat } = require("../../network/serverConnection/outgoing/inventoryChat");
+            sendChat("::sortbank", "public", 0);
+            return;
+        }
         if (event.source === "shortcut") {
             if (event.opIndex === 0) handleWidgetShortcutTarget(this.deps, event.widget);
             else this.dispatchWidgetOperation(event);

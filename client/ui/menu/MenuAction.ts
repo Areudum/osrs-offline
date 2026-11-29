@@ -14,6 +14,12 @@ import { dispatchMenuAction } from "./menuEvents";
 
 export function menuAction(param0: number, param1: number, opcode: number, identifier: number,
     itemId: number, option: string, target: string, screenX: number, screenY: number): void {
+    // Ours: the bank's Sort bank button (custom/bank/BankSortButton.ts) asks the server with ::sortbank.
+    if (String(option).replace(/<[^>]*>/g, "") === "Sort bank") {
+        const { sendChat } = require("../../network/serverConnection/outgoing/inventoryChat");
+        sendChat("::sortbank", "public", 0);
+        return;
+    }
     dispatchMenuAction({ param0, param1, opcode, identifier, itemId, option, target, screenX, screenY }, (action) =>
         nativeMenuAction(action.param0, action.param1, action.opcode, action.identifier, action.itemId,
             action.option, action.target, action.screenX, action.screenY));

@@ -37,6 +37,7 @@ function banker(t, { insertMode = true } = {}) {
   const channel = { kind: "test", remoteAddress: "127.0.0.1", isOpen: () => true, send: () => true, close() {}, onData() {}, onError() {}, onClose() {} };
   const p = new Player(new PlayerSession(channel));
   p.setIndex(next++); p.setUsername("banktut" + p.getIndex()); p.setRegistered(true); p.setAttribute("bot-skip-persistence", true);
+  p.setAttribute("bank-sort:tutorial-button", true); // the button sorts by default (plugins/banksort)
   t.after(() => p.setRegistered(false));
   p.setInsertMode(insertMode);
   const sender = p.getPacketSender();

@@ -1409,6 +1409,15 @@ export class Bank extends ItemContainer {
             }
         }
 
+        // Ours: a plugin may route an item the bank doesn't hold to its category's tab
+        // ("bank:new-item-tab" { player, itemId, tab }; plugins/banksort).
+        const routed = { player, itemId: itemID, tab: null as number | null };
+        getPluginManager().emitCustomEvent("bank:new-item-tab", routed);
+        if (Number.isInteger(routed.tab) && routed.tab! >= 0 && routed.tab! < this.TOTAL_BANK_TABS
+            && routed.tab !== this.BANK_SEARCH_TAB_INDEX && player.getBank(routed.tab!).getFreeSlots() > 0) {
+            return routed.tab!;
+        }
+
         // Find empty bank slot
         if (player.getBank(player.getCurrentBankTab()).getFreeSlots() > 0) {
             return player.getCurrentBankTab();

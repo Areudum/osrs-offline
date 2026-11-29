@@ -1,0 +1,33 @@
+{
+  "$comment": "Bank sorting (custom, not OSRS): one click puts every item in its tab, the same way every time. Tabs follow the layout most players use (each tab one job, the things you take every trip first): the main tab for coins and this server's own items, then gear, weapons, potions, food, runes and teleports, skilling supplies, herblore and farming, slayer and boss items, and everything else. A category with no items gets no tab (the bank closes empty tabs up). Rules run in order and the first match wins; `match` is a case-insensitive name pattern. `sort` orders a tab: slot (equipment slot, then value), value (dearest first), dose (by name, 4 doses first) or name.",
+  "autoSortOnOpen": false,
+  "slotOrder": [0, 1, 2, 13, 4, 5, 7, 9, 10, 12, 3],
+  "categories": [
+    { "key": "main", "name": "Main", "sort": "value" },
+    { "key": "gear", "name": "Gear", "sort": "slot" },
+    { "key": "weapons", "name": "Weapons", "sort": "value" },
+    { "key": "potions", "name": "Potions", "sort": "dose" },
+    { "key": "food", "name": "Food", "sort": "value" },
+    { "key": "magic", "name": "Runes & teleports", "sort": "name" },
+    { "key": "skilling", "name": "Skilling", "sort": "name" },
+    { "key": "herblore", "name": "Herblore & farming", "sort": "name" },
+    { "key": "slayer", "name": "Slayer & boss", "sort": "value" },
+    { "key": "misc", "name": "Miscellaneous", "sort": "name" }
+  ],
+  "rules": [
+    { "category": "main", "ids": [995, 13204, 20594] },
+    { "category": "main", "custom": true, "wearable": false },
+    { "category": "skilling", "match": "pickaxe|(^|[^e])axe$|hatchet|harpoon|fishing rod|fishing net|lobster pot|fly fishing|^hammer$|chisel|^knife$|tinderbox|secateurs|^rake$|^spade$|seed dibber|^saw$|trowel|watering can|^needle$|glassblowing pipe|pestle and mortar|^bucket$|^thread$|^ammo mould|^amulet mould|^ring mould|^necklace mould|^bracelet mould|^tiara mould|^sickle mould|^unholy mould|felling axe|big fishing net|karambwan vessel|^small fishing net|^bird snare|^box trap|^butterfly net|^noose wand|^rabbit snare|^teasing stick" },
+    { "category": "magic", "match": "rune pouch|teleport|tablet$|^law rune|^(air|water|earth|fire|mind|body|cosmic|chaos|nature|law|death|blood|soul|astral|wrath|mist|dust|mud|smoke|steam|lava|sunfire) runes?$|^(fire|water|air|earth) orb$|scroll of redirection" },
+    { "category": "weapons", "wearSlots": [3, 13] },
+    { "category": "gear", "wearable": true },
+    { "category": "potions", "action": "Drink" },
+    { "category": "potions", "match": "\\(\\d\\)$|potion|brew|mix\\(|^vial of" },
+    { "category": "food", "action": "Eat" },
+    { "category": "herblore", "match": "^grimy |^(guam|marrentill|tarromin|harralander|ranarr|toadflax|irit|avantoe|kwuarm|huasca|snapdragon|cadantine|lantadyme|dwarf weed|torstol)( leaf| weed)?$|seed$|seeds$|sapling$|seedling$|compost|\\(unf\\)$|^vial$|^vial of water|eye of newt|snape grass|limpwort|red spiders' eggs|white berries|wine of zamorak|jangerberries|potato cactus|mort myre fungus|unicorn horn|chocobo|crushed nest|goat horn|dragon scale dust|nail beast nails|lava scale|amylase|zulrah's scales|bird nest" },
+    { "category": "skilling", "match": "\\b(ore|bar|logs|plank|essence|uncut|bones|ashes|hide|leather|coal|clay|flax|bow string|feather|arrow ?shafts|unstrung|gold leaf|marble block|magic stone|limestone brick|sandstone|granite|soft clay|molten glass|bucket of sand|seaweed|soda ash|raw [a-z ]+|leaves|bark|tar)\\b|^(sapphire|emerald|ruby|diamond|dragonstone|onyx|zenyte|opal|jade|red topaz)$" },
+    { "category": "slayer", "match": "slayer|shard|totem|key|core|visage|hilt|fang|claw|tail|head$|jar of|crystal seed|tentacle|unsired|imbued|ancient|enhanced|pet dye|mutagen|scale$|tooth|eye$|heart|essence of|antler|horn$|egg$|dragonbone" },
+    { "category": "slayer", "tradeable": false },
+    { "category": "misc" }
+  ]
+}

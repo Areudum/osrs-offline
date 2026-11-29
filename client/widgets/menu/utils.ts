@@ -250,6 +250,16 @@ export function isPauseButtonWidget(
     return isPauseButton(flags);
 }
 
+/**
+ * Ours: widgets whose option the server repurposes. The bank's "?" (bankmain:bank_tut, 12:4)
+ * sorts the bank (server plugins/banksort), so it reads "Sort bank"; its op stays op 1.
+ */
+const RELABELLED_ACTIONS = new Map<number, string[]>([[(12 << 16) | 4, ["Sort bank"]]]);
+function relabelledActions(w: any): any[] | undefined {
+    const uid = typeof w?.uid === "number" ? w.uid : typeof w?.id === "number" ? w.id : undefined;
+    return uid === undefined ? undefined : RELABELLED_ACTIONS.get(uid);
+}
+
 // Derive menu entries from widget actions[] and targetVerb.
 // If onlyBasic is true, only return Cancel (used when custom entries are provided)
 // Menu options are only shown if:
@@ -390,9 +400,9 @@ export function deriveRawMenuEntriesForWidget(
         entries.push({ option: "Cancel" });
         return entries;
     }
-    const target = getWidgetTargetLabelForMenu(w);
+    const target = relabelledActions(w) ? "" : getWidgetTargetLabelForMenu(w);
     const plainTarget = getWidgetTargetLabel(w);
-    const actions: any[] = Array.isArray(w?.actions) ? (w.actions as any[]) : [];
+    const actions: any[] = relabelledActions(w) ?? (Array.isArray(w?.actions) ? (w.actions as any[]) : []);
 
     // Get widget flags for transmit checks
     const flags =

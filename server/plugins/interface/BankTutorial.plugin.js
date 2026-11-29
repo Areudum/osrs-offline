@@ -61,7 +61,11 @@ function reopenBank(player) {
 function startTutorial(event) {
   const { player, packet } = event;
   if (packet.widgetId !== lookup().button || !api.core.Bank.isOpen(player)) return;
+  // Ours: the button sorts the bank when a plugin takes it (plugins/banksort; the client labels it "Sort bank").
+  const sort = { player, handled: false };
+  api.emitCustomEvent("bank:sort-button", sort);
   event.handled = true;
+  if (sort.handled) return;
   restoreInsertMode(player);
   savedInsertMode.set(player, player.insertModeReturn());
   player.setInsertMode(false);
