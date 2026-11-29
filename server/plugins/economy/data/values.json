@@ -1,0 +1,21 @@
+{
+  "$comment": "One value scale for rewards (custom, not OSRS): every reward is worth coins. Tradeable items use the GE price (data/definitions/item-prices.json, the higher of high/low). Custom and untradeable items use the values below, each with how it was set, so reward tables can be checked against each other (tests/economy-values.test.cjs).",
+  "items": {
+    "995": { "value": 1, "why": "coins" },
+    "50014": { "value": 230, "why": "boss token: what the Boss Token Store's tradeables cost per token (zenyte shard 219, arcane scroll 227, avernic hilt 241)" },
+    "50015": { "value": 50, "why": "PvM token: buys mostly untradeables (defenders, torso, utility); set by earn rate, about 2x a skilling token's worth per minute of play" },
+    "50016": { "value": 50, "why": "skilling token: dragon tools and crystal seed sit at 20-392 gp a token; the useful middle" },
+    "50005": { "value": 50000, "why": "1k XP lamp: 50 gp per base XP, what buying the materials for that XP costs in typical skills" },
+    "50006": { "value": 100000, "why": "2k XP lamp at 50 gp/XP" },
+    "50007": { "value": 500000, "why": "10k XP lamp at 50 gp/XP" },
+    "50008": { "value": 1000000, "why": "20k XP lamp at 50 gp/XP" },
+    "50009": { "value": 2500000, "why": "50k XP lamp at 50 gp/XP" },
+    "52000": { "value": 2000000, "why": "boss core (I): 1 in 20 tier I kills at ~100k a kill" },
+    "52001": { "value": 8000000, "why": "boss core (II): 1 in 15 tier II kills at ~500k a kill" },
+    "52002": { "value": 30000000, "why": "boss core (III): 1 in 10 tier III kills at ~3M a kill" },
+    "50026": { "value": 57500000, "why": "Shiny pet dye: 250,000 boss tokens" },
+    "50027": { "value": 1840000, "why": "Bronze loot key: 8,000 boss tokens" },
+    "50028": { "value": 3450000, "why": "Silver loot key: 15,000 boss tokens" },
+    "50029": { "value": 9000000, "why": "Gold loot key: not sold; about its chest's expected value" }
+  }
+}

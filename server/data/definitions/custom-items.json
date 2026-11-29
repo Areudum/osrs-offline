@@ -247,9 +247,31 @@
     "id": 50027,
     "baseItemId": 989,
     "objType": {
-      "iconOutline": 13369599,
-      "name": "Loot key",
-      "examine": "Opens the loot chest in the hub. Bosses drop them.",
+      "iconOutline": 13467442,
+      "name": "Bronze loot key",
+      "examine": "Opens the loot chest in the hub. Tier I bosses drop them.",
+      "inventoryActions": [null, null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50028,
+    "baseItemId": 989,
+    "objType": {
+      "iconOutline": 12632256,
+      "name": "Silver loot key",
+      "examine": "Opens the loot chest in the hub, with better odds. Tier II bosses drop them.",
+      "inventoryActions": [null, null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50029,
+    "baseItemId": 989,
+    "objType": {
+      "iconOutline": 16766720,
+      "name": "Gold loot key",
+      "examine": "Opens the loot chest in the hub with the best odds, and the only key that can find a Legendary. Tier III bosses drop them.",
       "inventoryActions": [null, null, null, null, "Drop"]
     },
     "itemDef": { "tradeable": false, "value": 1, "stackable": true }

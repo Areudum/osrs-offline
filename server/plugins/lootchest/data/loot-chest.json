@@ -1,21 +1,70 @@
 {
-  "$comment": "The hub's loot chest (custom, not OSRS). A Loot key (50027) opens it once. Keys drop from tiered bosses (boss mastery tiers I-III: 1 in keyChance kills) and sell in the Boss Token Store. Each opening rolls one entry from `table` by weight; amount is [min, max]. `rare` entries are announced. Ids: 50014 boss tokens, 50015 PvM tokens, 50016 skilling tokens, 50026 Shiny pet dye, 52000-52002 boss cores, 50006-50009 XP lamps.",
+  "$comment": "The hub's loot chest (custom, not OSRS). A key opens it once: the key picks the odds of five tiers (Common, Uncommon, Rare, Epic, Legendary), then one reward of that tier. Each tier is ~4x rarer and ~4x more valuable than the last (values: plugins/economy). Bronze keys drop from tier I bosses, silver from tier II, gold from tier III (1 in keyChance[tier] kills); bronze and silver sell in the Boss Token Store, gold doesn't, and only gold can roll Legendary. Every `pity` keys without a Rare or better makes the next one at least Rare. amount is [min, max]; noted gives the noted form.",
   "keyChance": [20, 12, 8],
-  "table": [
-    { "name": "Coins", "id": 995, "amount": [250000, 1500000], "weight": 300 },
-    { "name": "Boss tokens", "id": 50014, "amount": [1000, 5000], "weight": 180 },
-    { "name": "PvM tokens", "id": 50015, "amount": [2000, 8000], "weight": 180 },
-    { "name": "Skilling tokens", "id": 50016, "amount": [2000, 8000], "weight": 120 },
-    { "name": "Saradomin brews", "id": 6686, "amount": [10, 30], "weight": 70, "noted": true },
-    { "name": "Super restores", "id": 3025, "amount": [10, 30], "weight": 70, "noted": true },
-    { "name": "Manta rays", "id": 391, "amount": [50, 150], "weight": 70, "noted": true },
-    { "name": "10k XP lamp", "id": 50007, "amount": [1, 2], "weight": 60 },
-    { "name": "Dragon bones", "id": 537, "amount": [25, 75], "weight": 60, "noted": true },
-    { "name": "Boss core (I)", "id": 52000, "amount": [1, 2], "weight": 25, "rare": true },
-    { "name": "Boss core (II)", "id": 52001, "amount": [1, 1], "weight": 12, "rare": true },
-    { "name": "Zenyte shard", "id": 19529, "amount": [1, 1], "weight": 10, "rare": true },
-    { "name": "Boss core (III)", "id": 52002, "amount": [1, 1], "weight": 5, "rare": true },
-    { "name": "Shiny pet dye", "id": 50026, "amount": [1, 1], "weight": 4, "rare": true },
-    { "name": "Coins (jackpot)", "id": 995, "amount": [25000000, 50000000], "weight": 2, "rare": true }
+  "keys": [
+    { "id": 50027, "name": "Bronze loot key", "odds": { "common": 76, "uncommon": 19, "rare": 4.5, "epic": 0.5, "legendary": 0 } },
+    { "id": 50028, "name": "Silver loot key", "odds": { "common": 64, "uncommon": 26, "rare": 8, "epic": 2, "legendary": 0 } },
+    { "id": 50029, "name": "Gold loot key", "odds": { "common": 50, "uncommon": 30, "rare": 14, "epic": 5.8, "legendary": 0.2 } }
+  ],
+  "pity": 20,
+  "tiers": [
+    { "key": "common", "name": "Common", "colour": "ffffff", "rewards": [
+      { "id": 995, "amount": [500000, 1000000] },
+      { "id": 6685, "amount": [90, 110], "noted": true },
+      { "id": 3024, "amount": [70, 90], "noted": true },
+      { "id": 2434, "amount": [80, 100], "noted": true },
+      { "id": 391, "amount": [500, 700], "noted": true },
+      { "id": 13441, "amount": [450, 550], "noted": true },
+      { "id": 536, "amount": [200, 250], "noted": true },
+      { "id": 565, "amount": [2000, 3000] },
+      { "id": 560, "amount": [4000, 6000] },
+      { "id": 50014, "amount": [2500, 4000] },
+      { "id": 50015, "amount": [12000, 18000] },
+      { "id": 50016, "amount": [12000, 18000] }
+    ]},
+    { "key": "uncommon", "name": "Uncommon", "colour": "4ce04c", "rewards": [
+      { "id": 995, "amount": [2000000, 4000000] },
+      { "id": 6585, "amount": [1, 1] },
+      { "id": 6573, "amount": [1, 1], "noted": true },
+      { "id": 536, "amount": [800, 1200], "noted": true },
+      { "id": 12934, "amount": [20000, 30000] },
+      { "id": 13227, "amount": [1, 1] },
+      { "id": 11286, "amount": [1, 1] },
+      { "id": 52000, "amount": [1, 2] },
+      { "id": 50009, "amount": [1, 1] },
+      { "id": 50014, "amount": [12000, 18000] }
+    ]},
+    { "key": "rare", "name": "Rare", "colour": "3c8cff", "rewards": [
+      { "id": 995, "amount": [12000000, 18000000] },
+      { "id": 19529, "amount": [1, 1] },
+      { "id": 13576, "amount": [1, 1] },
+      { "id": 11832, "amount": [1, 1] },
+      { "id": 11834, "amount": [1, 1] },
+      { "id": 11812, "amount": [1, 1] },
+      { "id": 13231, "amount": [1, 1] },
+      { "id": 13239, "amount": [1, 1] },
+      { "id": 12924, "amount": [1, 1] },
+      { "id": 26219, "amount": [1, 1] },
+      { "id": 21034, "amount": [1, 1] },
+      { "id": 22324, "amount": [1, 1] },
+      { "id": 52001, "amount": [2, 2] }
+    ]},
+    { "key": "epic", "name": "Epic", "colour": "c040ff", "rewards": [
+      { "id": 995, "amount": [45000000, 60000000] },
+      { "id": 11828, "amount": [1, 1] },
+      { "id": 21021, "amount": [1, 1] },
+      { "id": 21024, "amount": [1, 1] },
+      { "id": 21003, "amount": [1, 1] },
+      { "id": 11785, "amount": [1, 1] },
+      { "id": 52002, "amount": [2, 2] },
+      { "id": 50026, "amount": [1, 1] }
+    ]},
+    { "key": "legendary", "name": "Legendary", "colour": "ff9020", "rewards": [
+      { "id": 20997, "amount": [1, 1] },
+      { "id": 22486, "amount": [1, 1] },
+      { "id": 27277, "amount": [1, 1] },
+      { "id": 12817, "amount": [1, 1] },
+      { "id": 24417, "amount": [1, 1] }
+    ]}
   ]
 }

@@ -251,7 +251,8 @@
       "role": "store-boss",
       "currency": "BOSS TOKEN",
       "items": [
-        "Loot key",
+        "Bronze loot key",
+        "Silver loot key",
         "Dexterous prayer scroll",
         "Arcane prayer scroll",
         "Overload (+)(4)",
@@ -269,8 +270,9 @@
         "Zenyte shard": 60000,
         "Imbued heart": 80000,
         "Avernic defender hilt": 120000,
-        "Shiny pet dye": 150000,
-        "Loot key": 15000
+        "Shiny pet dye": 250000,
+        "Bronze loot key": 8000,
+        "Silver loot key": 15000
       },
       "stockAmount": 100
     },
