@@ -54,6 +54,8 @@
       "recolorFrom": [32995],
       "recolorTo": [956],
       "zoom2d": 560,
+      "countObj": [],
+      "countCo": [],
       "name": "PvM talent point orb",
       "examine": "A glowing red crystal. Absorb it for a PvM talent point.",
       "inventoryActions": ["Absorb", null, null, null, "Drop"]
@@ -67,6 +69,8 @@
       "recolorFrom": [32995],
       "recolorTo": [23356],
       "zoom2d": 560,
+      "countObj": [],
+      "countCo": [],
       "name": "Skilling talent point orb",
       "examine": "A glowing green crystal. Absorb it for a Skilling talent point.",
       "inventoryActions": ["Absorb", null, null, null, "Drop"]
@@ -80,6 +84,8 @@
       "recolorFrom": [32995],
       "recolorTo": [43836],
       "zoom2d": 560,
+      "countObj": [],
+      "countCo": [],
       "name": "Utility talent point orb",
       "examine": "A glowing blue crystal. Absorb it for a Utility talent point.",
       "inventoryActions": ["Absorb", null, null, null, "Drop"]
@@ -194,10 +200,11 @@
   },
   {
     "id": 50014,
-    "baseItemId": 12756,
+    "baseItemId": 995,
     "objType": {
-      "recolorFrom": [20, 0, 8, 41366],
-      "recolorTo": [9010, 7956, 7940, 9050],
+      "recolorFrom": [8128],
+      "recolorTo": [52023],
+      "countObj": [50040, 50041, 50042, 50043, 50044, 50045, 50046, 50047, 50048],
       "name": "Boss token",
       "examine": "Earned from boss kills. Spend them at the Boss Token Store.",
       "inventoryActions": [null, null, null, null, "Drop"]
@@ -206,10 +213,11 @@
   },
   {
     "id": 50015,
-    "baseItemId": 12756,
+    "baseItemId": 995,
     "objType": {
-      "recolorFrom": [20, 0, 8, 926, 918, 931, 941],
-      "recolorTo": [808, 522, 516, 60, 50, 66, 76],
+      "recolorFrom": [8128],
+      "recolorTo": [35516],
+      "countObj": [50050, 50051, 50052, 50053, 50054, 50055, 50056, 50057, 50058],
       "name": "PvM token",
       "examine": "Earned from slaying monsters. Spend them at the PvM Token Store.",
       "inventoryActions": [null, null, null, null, "Drop"]
@@ -218,10 +226,11 @@
   },
   {
     "id": 50016,
-    "baseItemId": 12756,
+    "baseItemId": 995,
     "objType": {
-      "recolorFrom": [20, 0, 8, 926, 918, 931, 941],
-      "recolorTo": [23213, 23052, 23046, 9010, 8990, 9016, 9030],
+      "recolorFrom": [8128],
+      "recolorTo": [23351],
+      "countObj": [50060, 50061, 50062, 50063, 50064, 50065, 50066, 50067, 50068],
       "name": "Skilling token",
       "examine": "Earned from skilling. Spend them at the Skilling Token Store.",
       "inventoryActions": [null, null, null, null, "Drop"]
@@ -283,6 +292,492 @@
       "inventoryActions": [null, null, null, null, "Drop"],
       "recolorFrom": [5198, 5194, 5186],
       "recolorTo": [9170, 9162, 9150]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50040,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2485,
+      "zoom2d": 710,
+      "xan2d": 184,
+      "yan2d": 2012,
+      "offsetX2d": 3,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [52023],
+      "name": "Boss token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50041,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2486,
+      "zoom2d": 710,
+      "xan2d": 184,
+      "yan2d": 2012,
+      "offsetX2d": 3,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [52023],
+      "name": "Boss token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50042,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2487,
+      "zoom2d": 710,
+      "xan2d": 184,
+      "yan2d": 2012,
+      "offsetX2d": 3,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [52023],
+      "name": "Boss token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50043,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2488,
+      "zoom2d": 710,
+      "xan2d": 184,
+      "yan2d": 2012,
+      "offsetX2d": 3,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [52023],
+      "name": "Boss token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50044,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2667,
+      "zoom2d": 710,
+      "xan2d": 184,
+      "yan2d": 2012,
+      "offsetX2d": 3,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [52023],
+      "name": "Boss token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50045,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2825,
+      "zoom2d": 710,
+      "xan2d": 184,
+      "yan2d": 2012,
+      "offsetX2d": 3,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [52023],
+      "name": "Boss token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50046,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2423,
+      "zoom2d": 650,
+      "xan2d": 160,
+      "yan2d": 2044,
+      "offsetX2d": 2,
+      "offsetY2d": -2,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [52023],
+      "name": "Boss token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50047,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2710,
+      "zoom2d": 980,
+      "xan2d": 172,
+      "yan2d": 64,
+      "offsetX2d": 11,
+      "offsetY2d": 13,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [52023],
+      "name": "Boss token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50048,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2775,
+      "zoom2d": 1000,
+      "xan2d": 168,
+      "yan2d": 80,
+      "offsetX2d": 11,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [52023],
+      "name": "Boss token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50050,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2485,
+      "zoom2d": 710,
+      "xan2d": 184,
+      "yan2d": 2012,
+      "offsetX2d": 3,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [35516],
+      "name": "PvM token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50051,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2486,
+      "zoom2d": 710,
+      "xan2d": 184,
+      "yan2d": 2012,
+      "offsetX2d": 3,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [35516],
+      "name": "PvM token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50052,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2487,
+      "zoom2d": 710,
+      "xan2d": 184,
+      "yan2d": 2012,
+      "offsetX2d": 3,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [35516],
+      "name": "PvM token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50053,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2488,
+      "zoom2d": 710,
+      "xan2d": 184,
+      "yan2d": 2012,
+      "offsetX2d": 3,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [35516],
+      "name": "PvM token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50054,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2667,
+      "zoom2d": 710,
+      "xan2d": 184,
+      "yan2d": 2012,
+      "offsetX2d": 3,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [35516],
+      "name": "PvM token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50055,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2825,
+      "zoom2d": 710,
+      "xan2d": 184,
+      "yan2d": 2012,
+      "offsetX2d": 3,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [35516],
+      "name": "PvM token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50056,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2423,
+      "zoom2d": 650,
+      "xan2d": 160,
+      "yan2d": 2044,
+      "offsetX2d": 2,
+      "offsetY2d": -2,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [35516],
+      "name": "PvM token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50057,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2710,
+      "zoom2d": 980,
+      "xan2d": 172,
+      "yan2d": 64,
+      "offsetX2d": 11,
+      "offsetY2d": 13,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [35516],
+      "name": "PvM token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50058,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2775,
+      "zoom2d": 1000,
+      "xan2d": 168,
+      "yan2d": 80,
+      "offsetX2d": 11,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [35516],
+      "name": "PvM token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50060,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2485,
+      "zoom2d": 710,
+      "xan2d": 184,
+      "yan2d": 2012,
+      "offsetX2d": 3,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [23351],
+      "name": "Skilling token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50061,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2486,
+      "zoom2d": 710,
+      "xan2d": 184,
+      "yan2d": 2012,
+      "offsetX2d": 3,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [23351],
+      "name": "Skilling token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50062,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2487,
+      "zoom2d": 710,
+      "xan2d": 184,
+      "yan2d": 2012,
+      "offsetX2d": 3,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [23351],
+      "name": "Skilling token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50063,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2488,
+      "zoom2d": 710,
+      "xan2d": 184,
+      "yan2d": 2012,
+      "offsetX2d": 3,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [23351],
+      "name": "Skilling token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50064,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2667,
+      "zoom2d": 710,
+      "xan2d": 184,
+      "yan2d": 2012,
+      "offsetX2d": 3,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [23351],
+      "name": "Skilling token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50065,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2825,
+      "zoom2d": 710,
+      "xan2d": 184,
+      "yan2d": 2012,
+      "offsetX2d": 3,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [23351],
+      "name": "Skilling token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50066,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2423,
+      "zoom2d": 650,
+      "xan2d": 160,
+      "yan2d": 2044,
+      "offsetX2d": 2,
+      "offsetY2d": -2,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [23351],
+      "name": "Skilling token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50067,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2710,
+      "zoom2d": 980,
+      "xan2d": 172,
+      "yan2d": 64,
+      "offsetX2d": 11,
+      "offsetY2d": 13,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [23351],
+      "name": "Skilling token",
+      "inventoryActions": [null, null, null, null, null]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50068,
+    "baseItemId": 995,
+    "objType": {
+      "model": 2775,
+      "zoom2d": 1000,
+      "xan2d": 168,
+      "yan2d": 80,
+      "offsetX2d": 11,
+      "offsetY2d": 0,
+      "countObj": [],
+      "recolorFrom": [8128],
+      "recolorTo": [23351],
+      "name": "Skilling token",
+      "inventoryActions": [null, null, null, null, null]
     },
     "itemDef": { "tradeable": false, "value": 1, "stackable": true }
   }
