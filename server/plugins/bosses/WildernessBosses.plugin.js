@@ -27,8 +27,8 @@ module.exports = {
       help: "Coins the lairs and the Escape Caves share as their entry fee. Boss kills take up to this much off it. 0 lets everyone in for free, with nothing to lose to a player killer.",
     },
     "WildernessBosses:requireDiary": {
-      type: "boolean", label: "Wilderness boss lairs need the diary", default: true,
-      help: "As on the Wiki, each lair needs the medium Wilderness Diary or a Slayer task for that boss. Turn off to let anyone in.",
+      type: "boolean", label: "Wilderness boss lairs need the diary", default: false,
+      help: "Off by default: anyone can enter the lairs (no boss prerequisites). Turn on for the Wiki gate, where each lair needs the medium Wilderness Diary or a Slayer task for that boss.",
     },
   },
   members: true,

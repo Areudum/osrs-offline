@@ -552,7 +552,7 @@ test('soul rewards count a lethal hit before its delayed death event', () => {
     assert.ok(f.fight.special.rewarded.has(0));
     assert.equal(f.player.getHitpoints(), 69, '20 percent of the base hitpoints level');
 });
-test('postquest entry needs a fragment, owns both realms and cleans actors and UI on leave', () => {
+test('postquest entry hands over a missing fragment, owns both realms and cleans actors and UI on leave', () => {
     const f = fixture();
     const removed = [];
     let questComplete = false;
@@ -560,6 +560,9 @@ test('postquest entry needs a fragment, owns both realms and cleans actors and U
         emitCustomEvent(name, event) {
             if (name === 'quest:is-complete')
                 event.complete = questComplete;
+            // questComplete false stands in for a player part-way through the quest.
+            if (name === 'quest:boss-unlocked')
+                event.unlocked = questComplete;
         },
         removeNpc(npc) { removed.push(npc); },
         spawnNpc({ id, x, y, z }) { return f.session.spawn(id, x, y); },
@@ -567,10 +570,9 @@ test('postquest entry needs a fragment, owns both realms and cleans actors and U
     const figure = f.session.spawn(Common.data.npcs.figure, 2655, 6369);
     assert.equal(Site.disturb({ player: f.player, npc: figure }), false);
     questComplete = true;
+    assert.equal(f.player.getInventory().contains(28357), false);
     assert.equal(Site.disturb({ player: f.player, npc: figure }), true);
-    assert.equal(Site.sessionOf(f.player), undefined, 'missing fragment does not allocate an area');
-    f.player.getInventory().adds(core.ItemIdentifiers.BLACKSTONE_FRAGMENT, 1);
-    Site.disturb({ player: f.player, npc: figure });
+    assert.equal(f.player.getInventory().contains(28357), true, 'no boss prerequisites: a missing fragment is handed over');
     const session = Site.sessionOf(f.player);
     assert.ok(session);
     const fight = session.fight;
@@ -822,7 +824,7 @@ test('ordinary postquest rope and activated teleporter reach the cathedral witho
     const f=fixture(),vars=new Map(),menus=[];let completed=false;
     const sender=new Proxy({}, {get:(_,key)=>key==='getVarbit'?(id=>vars.get(id)||0):key==='sendVarbit'?((id,value)=>{vars.set(id,value);return sender;}):(()=>sender)});
     f.player.getPacketSender=()=>sender;
-    Common.init({core,emitCustomEvent(name,event){if(name==='quest:is-complete')event.complete=completed;},
+    Common.init({core,emitCustomEvent(name,event){if(name==='quest:is-complete')event.complete=completed;if(name==='quest:boss-unlocked')event.unlocked=completed;},
         sendMultiChatboxPrompt(_player,_title,...choices){menus.push(choices);}});
     const entrance={player:f.player,objectId:49477,option:'climb-rope',location:{x:2922,y:5827,z:0},handled:false};
     assert.equal(Site.travel(entrance),false,'the quest retains its incomplete route');
@@ -1246,7 +1248,7 @@ function recordBoard() {
         onPlayerDeath:fn=>hooks.death.push(fn),
         onNpcDeath:fn=>hooks.npcDeath.push(fn),
         onObjectInteraction:(name,actions)=>hooks.objects.set(name,actions),
-        emitCustomEvent(name,event){if(name==='quest:is-complete')event.complete=complete;if(name==='combat-achievements:count')event.total=canonical;},
+        emitCustomEvent(name,event){if(name==='quest:is-complete')event.complete=complete;if(name==='quest:boss-unlocked')event.unlocked=complete;if(name==='combat-achievements:count')event.total=canonical;},
         spawnNpc({id,x,y,z,owner}){const npc=core.NPC.create(id,new core.Location(x,y,z));npc.setOwner(owner);return npc;},
     },{get:(object,key)=>object[key]??(()=>{})});
     Common.init(api);Site.attach(api);

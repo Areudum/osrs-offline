@@ -51,6 +51,10 @@ const api = {
   onAttackTiming() {}, onCombatAttackDistance() {}, onPlayerHitModify() {}, onCombatHitDamage() {}, onCombatHitResolved() {},
   registerCombatMethodResolver() {},
   emitCustomEvent(name, event) {
+    // A player without the quest done stands in for one part-way through it (quest:boss-unlocked).
+    if (name === "quest:boss-unlocked" && event.key === Common.data.questKey) {
+      event.unlocked = event.player.questComplete === true;
+    }
     if (name === "quest:is-complete" && event.key === Common.data.questKey) {
       event.complete = event.player.questComplete === true;
     }

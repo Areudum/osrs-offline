@@ -492,6 +492,8 @@ function entryFixture(t, { complete = true, saved = {} } = {}) {
     onCustomEvent(name, handler) { listeners.set(name, handler); },
     emitCustomEvent(name, request) {
       if (name === "quest:is-complete") request.complete = complete;
+      // `complete: false` stands in for a player part-way through the quest (quest:boss-unlocked).
+      if (name === "quest:boss-unlocked") request.unlocked = complete;
       if (name === "npc-dialogue:start") {
         dialogue.push([request.npcId, request.variant]);
         request.handled = true;
@@ -606,7 +608,7 @@ test("Yes enters without opting out of future confirmations", t => {
   assert.deepEqual(f.trips, ["You enter the icy cavern."]);
 });
 
-test("the quest retains control of the crevice before completion", t => {
+test("the quest retains control of the crevice while it is part-way through", t => {
   const f = entryFixture(t, { complete: false });
   assert.equal(f.enter(), false);
   assert.deepEqual([...f.dialogue, ...f.prompts, ...f.trips], []);

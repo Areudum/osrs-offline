@@ -15,6 +15,9 @@
  * allows one off-task kill for the Western Provinces Diary once that diary is started,
  * its Thermonuclear task is unfinished and the player has base 93 Slayer.
  *
+ * This server has no boss prerequisites: the boss room drops the task gate (anyone may fight the
+ * boss and the room's devils); the dungeon outside the room keeps it for its ordinary devils.
+ *
  * Live (rsprox 1510, rev 224, tick 198): the refused attack sends Breive's game message
  * and his line over his chat head on the same tick (refuse below).
  */
@@ -76,9 +79,12 @@ function areaClass() {
       if (character?.isNpc?.() && Common.isBoss(character)) ensureWalkThrough(character);
     }
 
-    /** Only a player whose task covers the room's monsters may attack them (Wiki). */
-    canAttack(attacker, target) {
-      return taskGate(attacker, target, { diaryException: true });
+    /**
+     * Live: only a player whose task covers the room's monsters may attack them (Wiki), with the
+     * diary's one off-task boss kill. Here the room asks nothing (no boss prerequisites).
+     */
+    canAttack(_attacker, _target) {
+      return null;
     }
   };
 }

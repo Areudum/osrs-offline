@@ -51,7 +51,7 @@ function reached(player, object) {
 }
 function eligible(player, descriptor, materials) {
   const helpers = house();
-  return Common.questComplete(player) && helpers.hasHammer(player) && helpers.hasSaw(player)
+  return Common.bossUnlocked(player) && helpers.hasHammer(player) && helpers.hasSaw(player)
     && helpers.furnitureLevel(player, descriptor) >= descriptor.level
     && [...materials].every(([id, amount]) => player.getInventory().getAmount(id) + helpers.storedAmount(player, id) >= amount);
 }
@@ -74,7 +74,7 @@ function build({ player, object }) {
   if (!target(player, object)) return object?.getId?.() === CHEST.root;
   if (pending.has(player)) return true;
   if (built(player)) { sync({ player }); return true; }
-  if (!Common.questComplete(player)) { player.sendMessage(QUEST_REQUIRED); return true; }
+  if (!Common.bossUnlocked(player)) { player.sendMessage(QUEST_REQUIRED); return true; }
   if (!unbuiltTarget(player, object) || !reached(player, object)) return true;
   const descriptor = buildable();
   const materials = new Map(descriptor.materials.map(({ itemId, amount }) => [itemId, amount]));

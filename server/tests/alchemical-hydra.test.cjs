@@ -616,7 +616,7 @@ test('a phase change dissipates the lightning and ends a fire special, and stopp
   tasks = [];
 });
 
-test('the world spawn in the chamber stays out; a hit off task does nothing', () => {
+test('the world spawn in the chamber stays out; a hit off task counts (no boss prerequisites)', () => {
   const event = { npcId: Common.ids.npcs.serpentine, location: loc(1364, 10265), allow: true };
   Lair.blockWorldSpawn(event);
   assert.equal(event.allow, false);
@@ -630,7 +630,7 @@ test('the world spawn in the chamber stays out; a hit off task does nothing', ()
   const player = { isPlayer: () => true, getAsPlayer: () => player };
   onTaskAnswer = () => false;
   Lair.hydraHit({ npc, hit: { getAttacker: () => player, getHits: () => [part] } });
-  assert.equal(part.damage, 0);
+  assert.equal(part.damage, 10, 'off task: shielded, a quarter, as on task');
   onTaskAnswer = () => true;
   part.damage = 40;
   Lair.hydraHit({ npc, hit: { getAttacker: () => player, getHits: () => [part] } });

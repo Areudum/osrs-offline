@@ -474,40 +474,28 @@ test('the 5x5 prison keeps its closed wall inside and its gap safe in the real h
   }
 });
 
-test('the brittle key used on the Roof Entrance is absorbed and opens it for good; a click does not use it', () => {
+test('no boss prerequisites: the Roof Entrance is open without the brittle key, and a key used on it stays in the pack', () => {
   const player = fakePlayer(3427, 3541);
   const { entrance } = Common.ids.locs;
   const key = Common.ids.items.key;
   player.items.set(key, 1);
-  Roof.entrance({ player, objectId: entrance });
-  assert.equal(player.items.get(key), 1, 'clicking it does not take the key');
-  assert.equal(player.getAttribute(Common.UNLOCKED_ATTRIBUTE), undefined);
   const use = { player, objectId: entrance, itemId: key, handled: false };
   Roof.keyOnEntrance(use);
   assert.equal(use.handled, true);
-  assert.equal(player.getAttribute(Common.UNLOCKED_ATTRIBUTE), true);
-  assert.equal(player.varbits[Common.ids.varbits.unlocked], 1);
-  assert.equal(player.items.get(key), 0);
-  assert.equal(player.boxes.length, 1, 'an objectbox with the key');
-  assert.equal(Common.message('unlocked'), 'You use the key and it is absorbed by the gateway as<br>it activates...');
+  assert.equal(player.items.get(key), 1, 'nothing to unlock: the key is kept');
+  assert.equal(player.boxes.length, 0);
   assert.equal(Roof.entrance({ player, objectId: 1 }), false);
 });
 
-test('going through needs the task at the entrance; then up 5 ticks later, with a fade, at (1697, 4567)', () => {
+test('no boss prerequisites: off task and with no key the passageway takes the player up 5 ticks later, with a fade, at (1697, 4567)', () => {
   const player = fakePlayer(3427, 3541);
-  player.attributes[Common.UNLOCKED_ATTRIBUTE] = true;
   player.getIndex = () => 1;
   player.getArea = () => null;
   player.setArea = () => {};
   tasks = [];
   onTaskAnswer = () => false;
   Roof.entrance({ player, objectId: Common.ids.locs.entrance });
-  assert.equal(player.boxes.length, 1, 'refused in a mesbox');
-  assert.equal(Common.message('noTask'), 'You must have an assigned slayer task of Gargoyles or Grotesque Guardians to access the roof.');
-  assert.equal(tasks.length, 0, 'and not taken up');
-  onTaskAnswer = () => true;
-  Roof.entrance({ player, objectId: Common.ids.locs.entrance });
-  assert.equal(player.boxes.length, 2, '"You enter the passageway..."');
+  assert.equal(player.boxes.length, 1, '"You enter the passageway..."');
   assert.equal(player.blocked, true);
   const due = tasks.map((task) => task.getDelay?.() ?? task.delay);
   assert.ok(due.includes(Common.data.travel.upTicks));
@@ -517,6 +505,7 @@ test('going through needs the task at the entrance; then up 5 ticks later, with 
   assert.equal(player.blocked, false);
   Roof.leaveRoof(player);
   tasks = [];
+  onTaskAnswer = () => true;
 });
 
 test('the bell: the player strikes it, the bell loc swings with sound 3879, the statues come 4 ticks later; Ring says so, Quick-start does not', () => {
@@ -874,27 +863,21 @@ test("Dawn's death never rolls drops or tallies a kill; only Dusk's death does",
   flush();
 });
 
-test("the echo orb menu's later No asks for the task again before going up", () => {
+test("the echo orb menu is offered off task, and its Yes takes the player up", () => {
   const player = fakePlayer(3427, 3541);
-  player.attributes[Common.UNLOCKED_ATTRIBUTE] = true;
   player.getIndex = () => 1;
   player.getArea = () => null;
   player.setArea = () => {};
   tasks = [];
   heldEchoEntry = null;
   try {
-    onTaskAnswer = () => true;
+    onTaskAnswer = () => false;
     Roof.entrance({ player, objectId: Common.ids.locs.entrance });
     const entry = heldEchoEntry;
     assert.equal(entry?.boss, 'grotesque-guardians');
     assert.equal(tasks.length, 0, 'nothing until it is answered');
-    onTaskAnswer = () => false; // the task ends while the menu waits
     entry.enter();
-    assert.equal(tasks.length, 0, 'No: not taken up');
-    assert.equal(player.boxes.length, 1, 'the usual refusal');
-    onTaskAnswer = () => true;
-    entry.enter();
-    assert.ok(tasks.length > 0, 'still on task: up it goes');
+    assert.ok(tasks.length > 0, 'up it goes, with no task');
   } finally {
     heldEchoEntry = undefined;
     onTaskAnswer = () => true;

@@ -1,0 +1,13 @@
+{
+  "$comment": "The six Barrows brothers standing on their mounds (plugins/minigames/barrows/Hills.Barrows.js), a server choice for a solo player who wants no digging: each is a permanent, non-aggressive NPC on his own mound and drops loot on every kill. pieceOdds: each of the brother's own four pieces is 1 in this many per kill, rolled together (1/25 for any piece). The OSRS chest with all six brothers rolls 7 times at 1/102 for a piece (1 in ~14.9 chests for any piece, ~1/350 for one named piece); a cycle of six kills here gives 1 in ~4.6 for any piece and 1/100 for each named piece, about 3.5 times the chest. Luck still applies: the pieces take 'drops:chance' with source 'Barrows', as the chest does. commonPotential: every kill also rolls the chest's common table once at this reward potential (1012 is a full run's: 1000 points plus 2 per brother), so six kills give six of a top chest's seven common rolls; the Morytania hard diary's rune bonus and the chest's 1/200 elite clue apply per kill. respawnTicks: 50 ticks (30 seconds). Every set of all six brothers killed counts one Barrows chest (the 'Barrows Chests' kill count and the Combat Achievements' Barrows count).",
+  "pieceOdds": 100,
+  "commonPotential": 1012,
+  "respawnTicks": 50,
+  "wanderRadius": 2,
+  "hills": {
+    "minX": 3535,
+    "maxX": 3594,
+    "minY": 3255,
+    "maxY": 3316
+  }
+}

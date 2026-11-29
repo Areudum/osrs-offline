@@ -27,6 +27,8 @@ const fakeApi = {
   emitCustomEvent(name, payload) {
     if (name === "ironman:mode") payload.mode = ironmanMode;
     if (name === "quest:is-complete" && payload.key === "a_kingdom_divided") payload.complete = aKingdomDividedComplete;
+    // Not complete stands in for a player part-way through it (quest:boss-unlocked).
+    if (name === "quest:boss-unlocked" && payload.key === "a_kingdom_divided") payload.unlocked = aKingdomDividedComplete;
     for (const handler of hooks.custom[name] ?? []) handler(payload);
   },
   onNpcInteraction(name, actions) { hooks.npc[name] = actions; },
@@ -77,13 +79,13 @@ test("the Voice plays its first talk until the player has met it, then the short
   assert.equal(variantFor(player, 14185), "standard-dialogue-subsequent-times");
 });
 
-test("Yama's domain requires A Kingdom Divided", () => {
+test("Yama's domain is closed only part-way through A Kingdom Divided", () => {
   const Domain = require("../plugins/bosses/yama/Domain.Yama");
   const player = fakePlayer();
   aKingdomDividedComplete = false;
   assert.equal(Domain.canEnter(player), false);
   assert.equal(Domain.enter(player), false);
-  assert.match(player.message, /complete A Kingdom Divided/i);
+  assert.match(player.message, /finish A Kingdom Divided/i);
   aKingdomDividedComplete = true;
   assert.equal(Domain.canEnter(player), true);
   aKingdomDividedComplete = false;

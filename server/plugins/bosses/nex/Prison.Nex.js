@@ -122,19 +122,16 @@ function assembleKey({ player }) {
 }
 
 function openFrozenDoor({ player, objectId }) {
-  const { objects, items, prison, prisonTexts } = Common.data;
+  const { objects, items, prison } = Common.data;
   if (objects.frozenDoorInner.includes(objectId)) {
     Common.fadeMove(player, Common.toLocation(prison.gwdSide));
     return true;
   }
   if (!objects.frozenDoorOuter.includes(objectId)) return false;
-  if (player.getAttribute(Common.UNLOCKED_ATTRIBUTE) !== true) {
-    if (!player.getInventory().contains(items.frozenKey)) {
-      // The Wiki: the box, then one of six laments as a game message.
-      Common.statement(player, "You try to open the door, but it doesn't seem to budge.");
-      player.sendMessage(`<col=7f007f>${Common.pick(prisonTexts.laments)}</col>`);
-      return true;
-    }
+  // No boss prerequisites on this server: without the frozen key the door still lets the player
+  // through (it stays sealed, so the Frozen Door miniquest can still unseal it with the key). On
+  // live it does not budge and laments (prisonTexts.laments).
+  if (player.getAttribute(Common.UNLOCKED_ATTRIBUTE) !== true && player.getInventory().contains(items.frozenKey)) {
     player.getInventory().delete(items.frozenKey, 1);
     player.setAttribute(Common.UNLOCKED_ATTRIBUTE, true);
     // Captured (RSProx 801) as a game message.
@@ -198,7 +195,7 @@ function outerDoor({ player, object }) {
   return true;
 }
 
-/** Into the safe room: 40 ancient essence (or an ecumenical key), spent on the way in. */
+/** Into the safe room: free on this server (Rules.canOpenBossDoor); live spends 40 ancient essence or a key. */
 function innerDoor({ player, object }) {
   const { prison } = Common.data;
   const entering = player.getLocation().getX() < object.getLocation().getX();
@@ -219,7 +216,7 @@ function innerDoor({ player, object }) {
   if (result.consumesKey) {
     player.getInventory().delete(ItemIdentifiers.ECUMENICAL_KEY, 1);
     player.sendMessage("Your ecumenical key melts into the door.");
-  } else {
+  } else if (result.spendsEssence) {
     Common.setEssence(player, Common.getEssence(player) - result.spendsEssence);
   }
   walkThrough(player, object, 2);

@@ -513,6 +513,19 @@ function answerIsComplete(request) {
   if (quest && request.player) request.complete = quest.isComplete(request.player);
 }
 
+/**
+ * "quest:boss-unlocked" { player, key | name, unlocked }: whether a boss gated behind this quest
+ * lets the player in. This server has no boss prerequisites, so it does unless the player is
+ * part-way through the quest, whose own scenes use the same doors and boats (Desert Treasure II's
+ * fights, Dragon Slayer II's Vorkath...). Callers default `unlocked` to true; a quest the
+ * runtime does not know leaves it so.
+ */
+function answerBossUnlocked(request) {
+  const quest = requestedQuest(request);
+  if (!quest || !request.player) return;
+  request.unlocked = quest.isComplete(request.player) || !quest.isStarted(request.player);
+}
+
 function answerIsStarted(request) {
   const quest = requestedQuest(request);
   if (quest && request.player) request.started = quest.isStarted(request.player);
@@ -599,6 +612,7 @@ function registerQuestWidgets(api) {
   api.onPlayerLevelUp?.(refreshQuestRequirements);
   api.onCustomEvent("quest:is-complete", answerIsComplete);
   api.onCustomEvent("quest:is-started", answerIsStarted);
+  api.onCustomEvent("quest:boss-unlocked", answerBossUnlocked);
   api.onCustomEvent("quest:get-stage", answerGetStage);
   api.onCustomEvent("npc-dialogue:shop", pickQuestShopVersion);
   // Registered before the quests, so this runs before every quest's own login hook.
@@ -1098,6 +1112,7 @@ module.exports = {
   getRegisteredQuests: () => quests.slice(),
   questNamed,
   pickQuestShopVersion,
+  answerBossUnlocked,
   sendQuestVarps,
   refreshQuestList,
   openJournal,

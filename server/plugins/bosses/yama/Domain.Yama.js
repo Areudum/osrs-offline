@@ -144,16 +144,17 @@ class Session {
 
 const sessionOf = (player) => sessions.get(player) ?? null;
 
+/** No boss prerequisites: open unless part-way through the quest (QuestRuntime quest:boss-unlocked). */
 function canEnter(player) {
-  const request = { player, key: "a_kingdom_divided", complete: false };
-  Common.api.emitCustomEvent("quest:is-complete", request);
-  return request.complete === true;
+  const request = { player, key: "a_kingdom_divided", unlocked: true };
+  Common.api.emitCustomEvent("quest:boss-unlocked", request);
+  return request.unlocked === true;
 }
 
 /** Builds the player's domain and moves them in behind the captured fade. */
 function enter(player) {
   if (!canEnter(player)) {
-    player.sendMessage("You need to complete A Kingdom Divided before entering Yama's Domain.");
+    player.sendMessage("You need to finish A Kingdom Divided, which you have started, before entering Yama's Domain.");
     return false;
   }
   if (sessionOf(player)) return;

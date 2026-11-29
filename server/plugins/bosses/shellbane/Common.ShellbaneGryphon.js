@@ -110,10 +110,11 @@ function wearingShield(player) {
   return player.getEquipment?.()?.get?.(Equipment.CAPE_SLOT)?.getId?.() === ids.items.shield;
 }
 
-function questComplete(player) {
-  const request = { player, key: data.quest, complete: false };
-  api.emitCustomEvent("quest:is-complete", request);
-  return request.complete === true;
+/** No boss prerequisites: open unless part-way through the quest (QuestRuntime quest:boss-unlocked). */
+function bossUnlocked(player) {
+  const request = { player, key: data.quest, unlocked: true };
+  api.emitCustomEvent("quest:boss-unlocked", request);
+  return request.unlocked === true;
 }
 
 /** A gryphon or Shellbane task: asked about the boss itself. */
@@ -139,7 +140,7 @@ function holdsClueStep(player) {
 module.exports = {
   holdsClueStep, clueStepTokens,
   init, later, toLocation, randomInt, chebyshev, distanceToNpc, inBox, tileGraphic, hurtPlayer, message,
-  wornWeight, wearingShield, questComplete, onTask, KILLS_ATTRIBUTE,
+  wornWeight, wearingShield, bossUnlocked, onTask, KILLS_ATTRIBUTE,
   get api() { return api; },
   get core() { return core; },
   get data() { return data; },

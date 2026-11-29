@@ -31,6 +31,8 @@ before(async () => {
     emitCustomEvent(name, event) {
       events.push([name, event]);
       if (name === 'quest:is-complete') event.complete = questDone;
+      // questDone false stands in for a player part-way through Troubled Tortugans (quest:boss-unlocked).
+      if (name === 'quest:boss-unlocked') event.unlocked = questDone;
       if (name === 'slayer:on-task') event.onTask = onTask;
     },
   }, { get: (target, key) => target[key] ?? (() => {}) });
@@ -126,7 +128,7 @@ test('every id resolves from the cache', () => {
   assert.deepEqual([locs.whirlwind1, locs.whirlwindActive1, locs.whirlwind5, locs.whirlwindActive5], [57917, 57918, 57925, 57926]);
 });
 
-test("the cave takes only a player with 51 Slayer and a gryphon task; before the quest is done it is the quest's", () => {
+test("no boss prerequisites: the cave takes a player with 1 Slayer and no task; part-way through the quest it is the quest's", () => {
   const player = fakePlayer(3176, 2476);
   const objectId = Common.ids.locs.entrance;
   questDone = false;
@@ -134,15 +136,17 @@ test("the cave takes only a player with 51 Slayer and a gryphon task; before the
   assert.equal(Cave.exit({ player, objectId: Common.ids.locs.exit }), false, "no boss cave: the quest's exit");
   assert.deepEqual(player.messages, []);
   questDone = true;
-  player.slayer = 50;
-  Cave.enter({ player, objectId });
-  assert.equal(player.messages.at(-1), Common.message('noLevel'));
-  player.slayer = 51;
+  player.slayer = 1;
   onTask = false;
-  Cave.enter({ player, objectId });
-  assert.equal(player.messages.at(-1), Common.message('noTask'));
-  assert.equal(player.getLocation().getY(), 2476);
+  Cave.attach(new Proxy({}, { get: () => () => {} }));
+  Object.assign(player, { area: null, getArea() { return this.area; }, setArea(area) { this.area = area; }, getIndex: () => 1 });
+  assert.equal(Cave.enter({ player, objectId }), true);
+  assert.equal(player.messages.includes(Common.message('noLevel')), false);
+  assert.equal(player.messages.includes(Common.message('noTask')), false);
+  assert.ok(Cave.caveOf(player), 'in the cave');
+  Cave.exit({ player, objectId: Common.ids.locs.exit });
   onTask = true;
+  player.slayer = 51;
   assert.equal(Cave.enter({ player, objectId: 1 }), false);
 });
 

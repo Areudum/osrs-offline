@@ -12,12 +12,13 @@ function init(pluginApi) {
   core = pluginApi.core;
 }
 
-function questComplete(player) {
-  const request = { player, key: data.questKey, complete: false };
-  api.emitCustomEvent("quest:is-complete", request);
-  return request.complete === true;
+/** No boss prerequisites: open unless part-way through the quest (QuestRuntime quest:boss-unlocked). */
+function bossUnlocked(player) {
+  const request = { player, key: data.questKey, unlocked: true };
+  api.emitCustomEvent("quest:boss-unlocked", request);
+  return request.unlocked === true;
 }
 
 const loc = ([x, y, z = 0]) => new core.Location(x, y, z);
 
-module.exports = { init, data, loc, questComplete, api: () => api, core: () => core };
+module.exports = { init, data, loc, bossUnlocked, api: () => api, core: () => core };

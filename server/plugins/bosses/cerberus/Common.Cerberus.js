@@ -123,8 +123,17 @@ function onTask(player, npc) {
   return request.onTask === true;
 }
 
+/**
+ * Whether the player may enter an arena and hurt Cerberus. Live asks for a hellhound or Cerberus
+ * task (onTask); this server has no boss prerequisites, so every player may. The Key Master's
+ * dialogue still asks onTask.
+ */
+function mayFight(_player, _npc) {
+  return true;
+}
+
 module.exports = {
-  init, later, toLocation, randomInt, isCerberus, isSoul, distanceToFootprint, tileGraphic, hurtPlayer, elysianCut, message, onTask,
+  init, later, toLocation, randomInt, isCerberus, isSoul, distanceToFootprint, tileGraphic, hurtPlayer, elysianCut, message, onTask, mayFight,
   KILLS_ATTRIBUTE,
   get api() { return api; },
   get core() { return core; },

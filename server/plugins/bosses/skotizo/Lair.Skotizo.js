@@ -5,6 +5,8 @@
  *   +6 the totem is gone and the player is in their copy of map square 9048 with Skotizo and the
  *   four sleeping altars; +7 the fade in and the lair's track ("Darkly Altared"); +9 the fade
  *   closes and the altar HUD opens.
+ *   This server has no boss prerequisites: the altar's own "Teleport" option starts the same
+ *   sequence without a totem, and a totem used on it is optional (taken if carried).
  * - the player and Skotizo each land on a random tile of the arena.
  * - the corner portals lead back to the Catacombs (Wiki; not captured, so the fade is ours).
  * Leaving, teleporting, dying or logging out ends the lair; logging back in puts the player by
@@ -177,11 +179,8 @@ function useTotem(event) {
   });
   at(enter.fadeOutTick, () => Common.fade(player, true));
   at(enter.moveTick, () => {
-    if (!player.getInventory().contains(ItemIdentifiers.DARK_TOTEM)) {
-      Common.fade(player, false);
-      return;
-    }
-    player.getInventory().delete(ItemIdentifiers.DARK_TOTEM, 1);
+    // No boss prerequisites on this server: a totem carried is used up as live, but none is needed.
+    if (player.getInventory().contains(ItemIdentifiers.DARK_TOTEM)) player.getInventory().delete(ItemIdentifiers.DARK_TOTEM, 1);
     arrive(player);
   });
   at(enter.fadeInTick, () => {
@@ -237,6 +236,7 @@ function slayerTaskArea(request) {
 function attachLair(api) {
   api.persistAttribute(Common.INSIDE_ATTRIBUTE);
   api.onItemOnObject("Dark totem", "Altar", useTotem, { noted: false });
+  api.onObjectInteraction("Altar", { Teleport: useTotem });
   api.onObjectInteraction("Portal", { Use: usePortal });
   api.onPlayerLogin(recoverOnLogin);
   api.onCustomEvent("slayer:task-area-match", slayerTaskArea);

@@ -15,7 +15,8 @@
  * - leaving the chamber (the door after a kill, a teleport, death, a dropped connection) ends it,
  *   the Hydra and its pools, currents and fires with it; a player whose connection drops inside
  *   comes back outside;
- * - the Hydra only takes damage from a player on a hydra Slayer task.
+ * - on live the Hydra only takes damage from a player on a hydra Slayer task; this server has no
+ *   boss prerequisites (Common.mayFight).
  */
 const Common = require("./Common.AlchemicalHydra");
 const { Fight, logHitpointsChange } = require("./Fight.AlchemicalHydra");
@@ -171,7 +172,7 @@ function defineAreaClass() {
 
     canAttack(attacker, target) {
       if (!attacker?.isPlayer?.() || target !== this.lair.hydra) return null;
-      if (!Common.onTask(attacker.getAsPlayer(), target)) {
+      if (!Common.mayFight(attacker.getAsPlayer(), target)) {
         attacker.sendMessage(Common.message("noTask"));
         return false;
       }
@@ -273,7 +274,7 @@ function hydraHit({ npc, hit }) {
   const fight = npc.__hydraFight;
   const attacker = hit.getAttacker?.();
   const parts = hit.getHits?.() ?? [];
-  const offTask = attacker?.isPlayer?.() && !Common.onTask(attacker.getAsPlayer(), npc);
+  const offTask = attacker?.isPlayer?.() && !Common.mayFight(attacker.getAsPlayer(), npc);
   for (const part of parts) part.setDamage(offTask || !fight ? (offTask ? 0 : part.getDamage()) : fight.reduce(part.getDamage()));
   hit.updateTotalDamage?.();
   if (fight && !fight.enraged) {

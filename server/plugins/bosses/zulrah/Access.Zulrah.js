@@ -13,7 +13,8 @@
  * is saved; a player who has already killed Zulrah is past it.
  *
  * Wiki (/w/Zulrah): Regicide must be played as far as Port Tyras (the only way to Zul-Andra), not
- * completed; the QuestRuntime answers quest:get-stage for it.
+ * completed. This server has no boss prerequisites: neither the stage nor Regicide is asked
+ * (stageOf is always SACRIFICED, refuseBoarding never refuses).
  */
 
 const Shared = require("./Shared.Zulrah");
@@ -61,12 +62,14 @@ const STAGE_LINES = Object.freeze([
 const askedToReturn = new WeakSet();
 
 const killed = (player) => (Number(player.getAttribute(Shared.ATTR.KILLS)) || 0) > 0;
-const holdsItems = (player) => Array.isArray(player.getAttribute(Shared.ATTR.RETRIEVAL)?.items);
 
-/** Past the High Priestess once Zulrah is killed, or once the priestess holds items from the shrine. */
-function stageOf(player) {
-  const stage = Number(player.getAttribute(ACCESS_ATTRIBUTE)) || 0;
-  return killed(player) || holdsItems(player) ? STAGE.SACRIFICED : stage;
+/**
+ * Live: past the High Priestess once Zulrah is killed, or once the priestess holds items from the
+ * shrine, else the saved stage. This server has no boss prerequisites, so every player is past
+ * her: the boat's Board forms show and the priestess rows anyone out.
+ */
+function stageOf(_player) {
+  return STAGE.SACRIFICED;
 }
 
 function setStage(player, stage) {
@@ -162,25 +165,12 @@ function advanceOnChoice(event) {
   if (asked && event.option === "Yes." && stageOf(player) >= STAGE.SACRIFICED) Shared.api().emitCustomEvent(SAIL_EVENT, { player });
 }
 
-/** Wiki: the boat needs Regicide played as far as Port Tyras, not completed. */
-function reachedPortTyras(player) {
-  const request = { player, key: "regicide", stage: 0 };
-  Shared.api().emitCustomEvent("quest:get-stage", request);
-  return request.stage >= REGICIDE_PORT_TYRAS_STAGE;
-}
-
 /**
- * Boarding before the High Priestess's leave, or before Port Tyras: the priestess's own
- * transcript for it.
+ * Live refuses boarding before the High Priestess's leave, or before Regicide reaches Port Tyras
+ * (Wiki), with the priestess's own transcript. This server has no boss prerequisites: never.
  */
-function refuseBoarding(player) {
-  const stage = stageOf(player);
-  const portTyras = reachedPortTyras(player);
-  if (stage >= STAGE.SACRIFICED && portTyras) return false;
-  // Before Port Tyras even her accepted transcript would row them out, so refuse as the boat's.
-  const variant = portTyras && stage === STAGE.ACCEPTED ? VARIANT.priestess.accepted : VARIANT.priestess.board;
-  Shared.api().emitCustomEvent("npc-dialogue:start", { player, npcId: Shared.core().NpcIdentifiers.PRIESTESS_ZUL_GWENWYNIG, variant, exact: true, handled: false });
-  return true;
+function refuseBoarding(_player) {
+  return false;
 }
 
 /** Logged in on the shrine (it ended at a logout): they had been rowed out, so they are past her. */
@@ -198,4 +188,4 @@ function attach(api) {
   api.onCustomEvent("npc-dialogue:choice", advanceOnChoice);
 }
 
-module.exports = { attach, stageOf, refuseBoarding, reachedPortTyras, REGICIDE_PORT_TYRAS_STAGE, talkToPriestess, chooseVariant, STAGE, ACCESS_ATTRIBUTE, SAIL_EVENT, VARIANT };
+module.exports = { attach, stageOf, refuseBoarding, REGICIDE_PORT_TYRAS_STAGE, talkToPriestess, chooseVariant, STAGE, ACCESS_ATTRIBUTE, SAIL_EVENT, VARIANT };

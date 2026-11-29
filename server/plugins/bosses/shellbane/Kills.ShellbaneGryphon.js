@@ -19,7 +19,8 @@ function bossDied({ npc, killer }) {
   // Decided here, before NpcDrops rolls, the Slayer task counts this kill and Treasure Trails
   // swaps the clue for its next one (plugins load in path order: bosses/ before npcs/,
   // skills/ and treasuretrails/).
-  npc.__sgNoLoot = !player || !(Common.onTask(player) || Common.holdsClueStep(player));
+  // Live: an off-task kill without the clue step drops nothing. No boss prerequisites here: it always drops.
+  npc.__sgNoLoot = !player;
   if (!player?.isRegistered?.()) return;
   const kills = (Number(player.getAttribute(Common.KILLS_ATTRIBUTE)) || 0) + 1;
   player.setAttribute(Common.KILLS_ATTRIBUTE, kills);

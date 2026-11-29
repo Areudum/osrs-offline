@@ -193,15 +193,16 @@ function leave(player) {
   return true;
 }
 
-function questComplete(player) {
-  const request = { player, key: Common.data.quest, complete: false };
-  Common.api.emitCustomEvent("quest:is-complete", request);
-  return request.complete === true;
+/** No boss prerequisites: open unless part-way through the quest (QuestRuntime quest:boss-unlocked). */
+function bossUnlocked(player) {
+  const request = { player, key: Common.data.quest, unlocked: true };
+  Common.api.emitCustomEvent("quest:boss-unlocked", request);
+  return request.unlocked === true;
 }
 
 /** The rocks into the ritual site (the quest's own fight runs until the quest is done). */
 function climbOver({ player }) {
-  if (sessionOf(player) || !questComplete(player)) return false;
+  if (sessionOf(player) || !bossUnlocked(player)) return false;
   const { site } = Common.data;
   if (!player.getInventory().contains(site.awakenerOrb)) {
     enter(player, false);

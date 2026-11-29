@@ -384,7 +384,7 @@ test("Barrows: the brother at the chest says 'You dare steal from us!', one in h
 
 function rewardDraw() {
   const frames = new Error().stack.split("\n");
-  return frames[3]?.includes("at randomInt ") && frames[4]?.includes("at rollRewards ");
+  return frames[3]?.includes("at randomInt ") && /at (rollRewards|rollCommon|rollEliteClue) /.test(frames[4] ?? "");
 }
 
 function chestAtRoll(complete, roll, partial = false) {

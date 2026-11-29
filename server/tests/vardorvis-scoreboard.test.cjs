@@ -36,6 +36,8 @@ before(() => {
     onBeforeObjectInteraction: (handler) => hooks.before.push(handler),
     emitCustomEvent(name, payload) {
       if (name === 'quest:is-complete' && questDone.has(payload.player)) payload.complete = true;
+      // A player without the quest done stands in for one part-way through it (quest:boss-unlocked).
+      if (name === 'quest:boss-unlocked' && !questDone.has(payload.player)) payload.unlocked = false;
     },
   };
   Common.init(api);
@@ -111,7 +113,7 @@ test('the map loc with its null name reads through the before-hook, as the other
   assert.deepEqual(p.sent.interfaces, [INTERFACE]);
 });
 
-test('before Desert Treasure II the tablet reads nothing', (t) => {
+test('part-way through Desert Treasure II the tablet reads nothing', (t) => {
   const p = realPlayer(t, { quest: false });
   assert.equal(click(p, 'Read', NORMAL), false);
   assert.equal(click(p, 'Read', PARENT), false);

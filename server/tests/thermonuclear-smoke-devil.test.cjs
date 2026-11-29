@@ -177,17 +177,15 @@ test("the room is multicombat and the boss walks through the room", () => {
   areas[0].process({ isPlayer: () => true });
 });
 
-test("the room refuses an attack off a smoke devil task", () => {
+test("no boss prerequisites: the room lets an attack off a smoke devil task through", () => {
   const area = areas[0];
   const player = { isPlayer: () => true, getAsPlayer: () => player };
   const npcs = [Common.BOSS_ID, Common.SMOKE_DEVIL_ID].map((id) => ({ isNpc: () => true, getId: () => id }));
   onTaskAnswer = () => false;
   for (const npc of npcs) {
-    assert.equal(area.canAttack(player, npc), false);
+    assert.equal(area.canAttack(player, npc), null);
     assert.equal(area.canAttack({ isPlayer: () => false }, npc), null);
   }
-  onTaskAnswer = (request) => npcs.includes(request.npc);
-  for (const npc of npcs) assert.equal(area.canAttack(player, npc), null);
   assert.equal(area.canAttack(player, { isNpc: () => false }), null);
 });
 
@@ -225,10 +223,16 @@ test("the dungeon area covers every smoke devil outside the room, and the room n
   assert.equal(dungeon.isMulti(), true, "the dungeon is multicombat");
 });
 
-test("an off-task attack in the room or the dungeon gets Breive's message and line (rsprox 1510)", () => {
+test("an off-task attack in the dungeon gets Breive's message and line (rsprox 1510); the room asks nothing", () => {
   onTaskAnswer = () => false;
   diaryStarted = () => false;
-  const cases = [[areas[0], Common.BOSS_ID], [areas[0], Common.SMOKE_DEVIL_ID], [areas[1], Common.SMOKE_DEVIL_ID]];
+  for (const id of [Common.BOSS_ID, Common.SMOKE_DEVIL_ID]) {
+    const npc = { isNpc: () => true, getId: () => id };
+    const player = fightingPlayer({ target: npc });
+    assert.equal(areas[0].canAttack(player, npc), null);
+    assert.deepEqual(player.messages, []);
+  }
+  const cases = [[areas[1], Common.SMOKE_DEVIL_ID]];
   for (const [area, id] of cases) {
     const npc = { isNpc: () => true, getId: () => id };
     const player = fightingPlayer({ target: npc });
@@ -242,10 +246,10 @@ test("an off-task attack in the room or the dungeon gets Breive's message and li
   }
 });
 
-test("auto-retaliation and permission probes are refused without Breive's lines", () => {
+test("auto-retaliation and permission probes are refused in the dungeon without Breive's lines", () => {
   onTaskAnswer = () => false;
   const npc = { isNpc: () => true, getId: () => Common.SMOKE_DEVIL_ID };
-  for (const area of areas) {
+  for (const area of [areas[1]]) {
     for (const player of [fightingPlayer({ target: npc, retaliating: true }), fightingPlayer(), fightingPlayer({ target: {} })]) {
       assert.equal(area.canAttack(player, npc), false);
       assert.deepEqual(player.messages, []);
@@ -267,31 +271,19 @@ test("the dungeon lets a smoke devil task through and gives no Western diary exc
   diaryStarted = () => false;
 });
 
-test("the boss allows its one off-task Western diary kill at base 93 Slayer, only before the task is done", () => {
+test("no boss prerequisites: the room lets anyone at the boss, whatever their Slayer level, task or diary", () => {
   const area = areas[0];
-  let slayer = 93;
   const player = {
     isPlayer: () => true,
     getAsPlayer: () => player,
-    getSkillManager: () => ({ getMaxLevel: () => slayer }),
+    getSkillManager: () => ({ getMaxLevel: () => 1 }),
   };
   const boss = { isNpc: () => true, getId: () => Common.BOSS_ID };
-  const minion = { isNpc: () => true, getId: () => Common.SMOKE_DEVIL_ID };
   onTaskAnswer = () => false;
   diaryStarted = () => false;
-  diaryDone = () => false;
-  assert.equal(area.canAttack(player, boss), false, "diary not started");
-  assert.equal(area.canAttack(player, minion), false, "the minions never get the exception");
-  diaryStarted = () => true;
-  assert.equal(area.canAttack(player, boss), null);
   diaryDone = () => true;
-  assert.equal(area.canAttack(player, boss), false, "the diary task is already done");
+  assert.equal(area.canAttack(player, boss), null);
   diaryDone = () => false;
-  slayer = 92;
-  assert.equal(area.canAttack(player, boss), false, "boosted or under-level Slayer fails");
-  slayer = 93;
-  onTaskAnswer = (request) => request.npc === boss;
-  assert.equal(area.canAttack(player, boss), null, "a real smoke devil task still works");
 });
 
 test("smoke devils punish players without a mask", () => {

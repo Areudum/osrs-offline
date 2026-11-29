@@ -1,10 +1,11 @@
 /** Postquest public access. The quest retains its own stage-gated routes. */
 const Common = require('./Common.Whisperer');
 const TELEPORTERS_ATTRIBUTE = 'whisperer:teleporters';
-function complete(player) {
-  const event = { player, key: Common.data.quest, complete: false };
-  Common.api.emitCustomEvent('quest:is-complete', event);
-  return event.complete === true;
+/** No boss prerequisites: open unless part-way through the quest (QuestRuntime quest:boss-unlocked). */
+function bossUnlocked(player) {
+  const event = { player, key: Common.data.quest, unlocked: true };
+  Common.api.emitCustomEvent('quest:boss-unlocked', event);
+  return event.unlocked === true;
 }
 function coordinates(event) {
   const p = event.location ?? event.object?.getLocation();
@@ -17,7 +18,7 @@ function route(event) {
   const config = Common.data.travel, p = event.object?.getLocation();
   if (!p || event.clickType !== 1 || !config.ropeIds.includes(event.objectId))
     return;
-  if (sameTile([p.getX(), p.getY(), p.getZ()], config.sinkhole) && complete(event.player)) {
+  if (sameTile([p.getX(), p.getY(), p.getZ()], config.sinkhole) && bossUnlocked(event.player)) {
     const [x, y, z] = Common.data.site.grave;
     event.destination = { x, y, z };
   }
@@ -33,7 +34,7 @@ function landing([x, y, z = 0]) {
 }
 function choose(player, source, destinations, offset = 0) {
   const choices = destinations.slice(offset, offset + 4).flatMap(target => [target[0], () => {
-      if (Common.sessionOf(player) || !complete(player) ||
+      if (Common.sessionOf(player) || !bossUnlocked(player) ||
         player.getLocation().getDistance(new Common.core.Location(source[1], source[2], 0)) > 3)
         return;
       player.getPacketSender().sendInterfaceRemoval();
@@ -51,7 +52,7 @@ function travel(event) {
   const teleporter = config.teleporters.some(t => t[3] === id) || config.teleporterForms.includes(id);
   if (!config.ropeIds.includes(id) && id !== config.returnRope && !teleporter)
     return false;
-  if (Common.sessionOf(player) || !complete(player))
+  if (Common.sessionOf(player) || !bossUnlocked(player))
     return false;
   const tile = coordinates(event), [x, y, z] = tile, action = String(event.option ?? '').toLowerCase();
   if (z !== 0)
@@ -84,7 +85,7 @@ function travel(event) {
   return true;
 }
 function restore({ player }) {
-  if (!complete(player))
+  if (!bossUnlocked(player))
     return;
   // Apply discoveries after DT2 synchronizes its own login varbits.
   Common.later(1, () => {

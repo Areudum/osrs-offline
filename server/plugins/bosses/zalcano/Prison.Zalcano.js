@@ -175,7 +175,7 @@ function defineArea() {
 function platform({ player, objectId }) {
   const { locs } = Common.ids;
   if (objectId === locs.entrance) {
-    if (!Common.questComplete(player)) {
+    if (!Common.bossUnlocked(player)) {
       player.sendMessage(Common.message("needQuest"));
       return true;
     }

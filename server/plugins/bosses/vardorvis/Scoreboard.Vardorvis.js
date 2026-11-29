@@ -122,14 +122,15 @@ function lines(player, mode) {
 
 const ours = (objectId) => [SCOREBOARD_LOC, ...VISIBLE_LOCS].some((name) => cache().getLocId(name) === objectId);
 
-function questComplete(player) {
-  const request = { player, key: Common.data.quest, complete: false };
-  Common.api.emitCustomEvent("quest:is-complete", request);
-  return request.complete === true;
+/** No boss prerequisites: open unless part-way through the quest (QuestRuntime quest:boss-unlocked). */
+function bossUnlocked(player) {
+  const request = { player, key: Common.data.quest, unlocked: true };
+  Common.api.emitCustomEvent("quest:boss-unlocked", request);
+  return request.unlocked === true;
 }
 
 function show(event, mode) {
-  if (!ours(event.objectId) || !questComplete(event.player)) return false;
+  if (!ours(event.objectId) || !bossUnlocked(event.player)) return false;
   const sender = event.player.getPacketSender();
   sender.sendInterfaceScript(SCRIPT_MAINMODAL_OPEN, [-1, -1]);
   sender.sendInterface(cache().getInterfaceId(INTERFACE_NAME));

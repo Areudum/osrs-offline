@@ -198,9 +198,10 @@ class Session {
 function enter(player) {
   if (Common.sessionOf(player))
     return false;
-  const request = { player, key: Common.data.quest, complete: false };
-  Common.api.emitCustomEvent("quest:is-complete", request);
-  if (!request.complete)
+  // No boss prerequisites: open unless part-way through Desert Treasure II (QuestRuntime quest:boss-unlocked).
+  const request = { player, key: Common.data.quest, unlocked: true };
+  Common.api.emitCustomEvent("quest:boss-unlocked", request);
+  if (!request.unlocked)
     return false;
   const session = new Session(player);
   Common.sessions.set(player, session);
@@ -256,9 +257,10 @@ function postquestDoor(event) {
   const location = event.location ?? event.object?.getLocation();
   if (Common.sessionOf(player) || id !== door.id || !atTile(location, door.tile))
     return false;
-  const request = { player, key: Common.data.quest, complete: false };
-  Common.api.emitCustomEvent("quest:is-complete", request);
-  if (!request.complete)
+  // No boss prerequisites: open unless part-way through Desert Treasure II (QuestRuntime quest:boss-unlocked).
+  const request = { player, key: Common.data.quest, unlocked: true };
+  Common.api.emitCustomEvent("quest:boss-unlocked", request);
+  if (!request.unlocked)
     return false;
   player.getMovementQueue().reset();
   player.getCombat().reset();

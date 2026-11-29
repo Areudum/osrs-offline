@@ -41,6 +41,8 @@ before(async () => {
       if (name === 'mining:extra-ore') for (const handler of activeMiningEnhancers) handler(event);
       if (name === 'drops:chance') event.rules.push(...chanceRules);
       if (name === 'quest:is-complete') event.complete = questDone;
+      // questDone false stands in for a player part-way through Song of the Elves (quest:boss-unlocked).
+      if (name === 'quest:boss-unlocked') event.unlocked = questDone;
       if (name === 'mining:best-pickaxe') event.pickaxe = { id: 1275, requiredLevel: 41, attemptIntervalTicks: 3 };
       // As Mining answers it (Wiki, Pickaxe: dragon "3 ticks by default, 1/6 chance to be 2 ticks").
       if (name === 'mining:roll-interval') event.ticks ??= event.pickaxe.attemptIntervalTicks - (event.pickaxe.fastRollChance && Math.random() < event.pickaxe.fastRollChance ? 1 : 0);
@@ -159,7 +161,7 @@ test('every id resolves from the cache', () => {
   assert.equal(varps.kills, 2352);
 });
 
-test('the platform down needs Song of the Elves; the one inside takes players back up', () => {
+test('the platform down is closed part-way through Song of the Elves; the one inside takes players back up', () => {
   const player = fakePlayer(3281, 6057);
   questDone = false;
   Prison.platform({ player, objectId: Common.ids.locs.entrance });

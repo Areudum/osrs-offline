@@ -50,9 +50,9 @@ function read(event) {
   const board = Common.data.scoreboard, player = event.player;
   if (![...board.parents, ...board.readable].includes(event.objectId ?? event.definition?.id))
     return false;
-  const quest = { player, key: Common.data.quest, complete: false };
-  Common.api.emitCustomEvent('quest:is-complete', quest);
-  if (!quest.complete)
+  const quest = { player, key: Common.data.quest, unlocked: true };
+  Common.api.emitCustomEvent('quest:boss-unlocked', quest);
+  if (!quest.unlocked)
     return false;
   const known = { player, monster: Common.MONSTER, total: 0 };
   Common.api.emitCustomEvent('combat-achievements:count', known);

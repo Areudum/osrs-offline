@@ -283,7 +283,7 @@ test('Assemble on a key piece reaches the key code through the real item-action 
   }
 });
 
-test('the key: not enough pieces / all four, with the Wiki boxes; the door: stuck without it, unsealed with it', (t) => {
+test('the key: not enough pieces / all four, with the Wiki boxes; the door: passable without it (no boss prerequisites), unsealed with it', (t) => {
   const player = makePlayer(t, { stage: 1 });
   const inventory = player.getInventory();
   for (const id of PIECES.slice(0, 3)) inventory.adds(id, 1);
@@ -300,12 +300,13 @@ test('the key: not enough pieces / all four, with the Wiki boxes; the door: stuc
   const keyless = makePlayer(t, { stage: 1 });
   const messages = [];
   t.mock.method(keyless, 'sendMessage', (text) => { messages.push(text); });
+  t.mock.method(api.core.TaskManager, 'submit', () => {});
   Prison.openFrozenDoor({ player: keyless, objectId: 42840 });
-  assert.equal(keyless.getDialogueManager().getCurrent().getText(), "You try to open the door, but it doesn't seem to budge.");
-  assert.ok(messages.some((text) => text.startsWith('<col=7f007f>')), 'one of the laments as a game message');
+  assert.equal(messages.some((text) => text.startsWith('<col=7f007f>')), false, 'no lament: the door lets them through');
+  assert.notEqual(keyless.getAttribute('nex:frozen-door-unlocked'), true, 'it stays sealed for the miniquest');
+  assert.equal(quest.getStage(keyless), 1, 'passing through does not advance the miniquest');
   const unsealed = [];
   t.mock.method(player, 'sendMessage', (text) => { unsealed.push(text); });
-  t.mock.method(api.core.TaskManager, 'submit', () => {});
   Prison.openFrozenDoor({ player, objectId: 42840 });
   assert.ok(unsealed.includes('You use the frozen key to unlock the door. It disintegrates as you do.'), JSON.stringify(unsealed));
   assert.equal(inventory.getAmount(KEY), 0);

@@ -33,10 +33,15 @@ function insideCrater(location) {
   return x >= CRATER.minX && x <= CRATER.maxX && y >= CRATER.minY && y <= CRATER.maxY;
 }
 
+/**
+ * Live asks for Dragon Slayer II. This server has no boss prerequisites: the crater is open
+ * unless the player is part-way through the quest (QuestRuntime quest:boss-unlocked), when only
+ * the quest's own Vorkath trip lets them in.
+ */
 function canEnter(player) {
-  const request = { player, key: QUEST_KEY, complete: false };
-  api.emitCustomEvent("quest:is-complete", request);
-  if (request.complete === true) return true;
+  const request = { player, key: QUEST_KEY, unlocked: true };
+  api.emitCustomEvent("quest:boss-unlocked", request);
+  if (request.unlocked === true) return true;
   return Number(player?.getAttribute?.("quest.dragon_slayer_ii.stage") ?? 0) === QUEST_FIGHT_STAGE
     && player?.getAttribute?.(QUEST_TRIP_ATTRIBUTE) === true;
 }

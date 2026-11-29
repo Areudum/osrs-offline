@@ -773,125 +773,22 @@ const line = (player, speaker, text) => {
 };
 const choose = (player, speaker, option) => { for (const fn of hooks.custom['npc-dialogue:choice'] ?? []) fn({ player, definition: named(speaker), option }); };
 
-test("access starts at 0: the boat is refused with the priestess's own transcript, and the varbit is 0", () => {
+test("no boss prerequisites: a fresh player needs no sacrifice stage or Regicide, and the boat sails", () => {
   const player = fakePlayer();
-  hooks.emitted.length = 0;
-  assert.equal(Shrine.board({ player }), true);
-  const start = hooks.emitted.find(([name]) => name === 'npc-dialogue:start');
-  assert.ok(start, 'her transcript plays');
-  assert.equal(start[1].variant, Access.VARIANT.priestess.board);
-  assert.equal(Fight.fightOf(player) ?? null, null, 'not rowed out');
-  assert.equal(Access.stageOf(player), 0);
-});
-
-test('the Port Tyras gate is checked too: before Regicide stage 10 the boat is refused past the High Priestess, never with the sailing transcript', () => {
-  const player = fakePlayer();
-  hooks.questStages.set('regicide', 9);
+  hooks.questStages.set('regicide', 0);
   try {
-    player.setAttribute('zulrah:access', 2);
-    hooks.emitted.length = 0;
-    assert.equal(Shrine.quickBoard({ player }), true);
-    let start = hooks.emitted.find(([name]) => name === 'npc-dialogue:start');
-    assert.ok(start, 'the priestess refuses');
-    assert.equal(start[1].variant, Access.VARIANT.priestess.board, 'not accepted: that transcript ends in the ritual');
-    assert.equal(Fight.fightOf(player) ?? null, null, 'not rowed out');
-
-    player.setAttribute('zulrah:access', 3);
+    assert.equal(Access.stageOf(player), Access.STAGE.SACRIFICED, 'past the High Priestess from the start');
+    assert.equal(Access.refuseBoarding(player), false);
     hooks.emitted.length = 0;
     Shrine.quickBoard({ player });
-    start = hooks.emitted.find(([name]) => name === 'npc-dialogue:start');
-    assert.equal(start[1].variant, Access.VARIANT.priestess.board, 'still refused past the High Priestess');
-    assert.equal(Fight.fightOf(player) ?? null, null);
-
-    // Her "Yes." menu emits the sail event directly; that must not get around the gate either.
-    player.dialogueActive = false;
-    for (const fn of hooks.custom[Access.SAIL_EVENT] ?? []) fn({ player });
     ticks(2);
-    assert.equal(Fight.fightOf(player) ?? null, null, 'no sailing past the gate');
+    assert.equal(hooks.emitted.some(([name]) => name === 'npc-dialogue:start'), false, 'no refusal transcript');
+    const fight = Fight.fightOf(player);
+    assert.ok(fight, 'rowed out to the shrine');
+    fight.end();
   } finally {
     hooks.questStages.set('regicide', 15);
   }
-  Shrine.quickBoard({ player });
-  ticks(2);
-  const fight = Fight.fightOf(player);
-  assert.ok(fight, 'with Regicide played to Port Tyras the stage-3 boat sails');
-  fight.end();
-});
-
-test('the real Regicide quest allows boarding at the Port Tyras milestone (stage 10), not only on completion', () => {
-  const { ObjectIdentifiers } = PluginManager.getCoreApi();
-  const events = new Map();
-  let interact = null;
-  const base = {
-    core: PluginManager.getCoreApi(),
-    onCustomEvent: (name, handler) => (events.get(name) ?? events.set(name, []).get(name)).push(handler),
-    emitCustomEvent: (name, payload) => { for (const handler of events.get(name) ?? []) handler(payload); },
-    onObjectInteraction: (handler) => { interact = handler; },
-    persistAttribute() {},
-  };
-  const api = new Proxy(base, { get: (target, key) => (key in target ? target[key] : () => {}) });
-  require('../plugins/quests/quests/Regicide.Quest')(api);
-  const regicide = require('../plugins/quests/QuestRuntime').getRegisteredQuests().find((quest) => quest.key === 'regicide');
-  assert.ok(regicide, 'the real Regicide quest is registered');
-
-  const attributes = new Map();
-  let sender;
-  sender = new Proxy({}, { get: (_target, key) => (key === 'getVarbit' ? () => 0 : () => sender) });
-  const player = {
-    getAttribute: (key) => attributes.get(key),
-    setAttribute: (key, value) => attributes.set(key, value),
-    getPacketSender: () => sender,
-    getSkillManager: () => ({ getCurrentLevel: () => 99 }),
-    getLocation: () => new Location(2303, 3214, 0),
-    moveTo() {},
-    sendMessage() {},
-  };
-
-  // Reach the camp the way Regicide does: stage 9, then the dense forest crossing sets stage 10.
-  regicide.setStage(player, 9);
-  interact({ player, objectId: ObjectIdentifiers.DENSE_FOREST_4, location: { x: 2303, y: 3214, z: 0 }, handled: false });
-  assert.equal(regicide.getStage(player), 10, 'the crossing is the Port Tyras milestone');
-  assert.equal(regicide.isComplete(player), false, 'Regicide is still unfinished');
-
-  const previous = Shared.api();
-  Shared.bind(api);
-  try {
-    player.setAttribute('zulrah:access', 3);
-    for (const stage of [10, 12, 14, 15]) {
-      regicide.setStage(player, stage);
-      const query = { player, key: 'regicide', stage: 0 };
-      api.emitCustomEvent('quest:get-stage', query);
-      assert.equal(query.stage, stage, `the runtime answers stage ${stage}`);
-      assert.equal(Access.refuseBoarding(player), false, `stage ${stage} boards`);
-    }
-    regicide.setStage(player, 9);
-    assert.equal(Access.refuseBoarding(player), true, 'pre-milestone boarding is refused');
-  } finally {
-    Shared.bind(previous);
-  }
-});
-
-test("the recorded lines move the stage: told 1, accepted 2, and the ritual's last line rows the player out (3)", () => {
-  const player = fakePlayer();
-  assert.equal(Access.chooseVariant({ player, definition: named('High Priestess Zul-Harcinqa') }), Access.VARIANT.highPriestess.first, 'first meeting: the recorded opening');
-  line(player, 'High Priestess Zul-Harcinqa', 'All he asks in return is a periodic sacrifice at his sacred shrine.');
-  assert.equal(Access.stageOf(player), 1);
-  assert.equal(Access.chooseVariant({ player, definition: named('High Priestess Zul-Harcinqa') }), Access.VARIANT.highPriestess.before);
-  line(player, 'High Priestess Zul-Harcinqa', '... and I accept. You shall be our next sacrifice. Board the boat when you are ready.');
-  assert.equal(Access.stageOf(player), 2);
-  assert.equal(Access.chooseVariant({ player, definition: named('High Priestess Zul-Harcinqa') }), Access.VARIANT.highPriestess.accepted);
-  assert.equal(Access.chooseVariant({ player, definition: named('Priestess Zul-Gwenwynig') }), Access.VARIANT.priestess.accepted);
-  line(player, 'Priestess Zul-Gwenwynig', "I shall now transport you to Zulrah's shrine and offer your life on behalf of our tribe.");
-  assert.equal(Access.stageOf(player), 3);
-  player.dialogueActive = true;
-  ticks(6);
-  assert.equal(Fight.fightOf(player) ?? null, null, 'not while her last line is still showing');
-  player.dialogueActive = false;
-  ticks(6);
-  const fight = Fight.fightOf(player);
-  assert.ok(fight, 'rowed out to the shrine once it is read');
-  fight.end();
-  assert.equal(Access.chooseVariant({ player, definition: named('High Priestess Zul-Harcinqa') }), Access.VARIANT.highPriestess.after);
 });
 
 test("a player who has killed Zulrah is past it; the High Priestess's kill and shrine branches answer from the save", () => {
@@ -903,26 +800,6 @@ test("a player who has killed Zulrah is past it; the High Priestess's kill and s
   visited.setAttribute('zulrah:access', 3);
   assert.equal(hooks.condition({ player: visited, definition: named('High Priestess Zul-Harcinqa'), text: 'If the player has visited the shrine but not killed Zulrah:' }), true);
   assert.equal(hooks.condition({ player: visited, definition: named('High Priestess Zul-Harcinqa'), text: 'If the player has killed Zulrah:' }), false);
-});
-
-test('choosing "Tell me about Zulrah." is told (varbit 1) even where the transcript skips the story', () => {
-  const player = fakePlayer();
-  for (const fn of hooks.custom['npc-dialogue:choice'] ?? []) fn({ player, definition: named('High Priestess Zul-Harcinqa'), option: 'Tell me about Zulrah.' });
-  assert.equal(Access.stageOf(player), 1);
-  assert.equal(Access.chooseVariant({ player, definition: named('High Priestess Zul-Harcinqa') }), Access.VARIANT.highPriestess.before);
-});
-
-test("a stage line moves the player on only once its page is reached, not when the dialogue is built", () => {
-  const player = fakePlayer();
-  player.setAttribute('zulrah:access', 2);
-  const request = { player, definition: named('Priestess Zul-Gwenwynig'), text: "I shall now transport you to Zulrah's shrine and offer your life on behalf of our tribe." };
-  for (const fn of hooks.custom['npc-dialogue:line'] ?? []) fn(request);
-  assert.equal(Access.stageOf(player), 2, 'not yet: the page is only built');
-  assert.equal(typeof request.before, 'function');
-  request.before();
-  assert.equal(Access.stageOf(player), 3);
-  ticks(6);
-  Fight.fightOf(player)?.end();
 });
 
 test("stage 3: \"I've been there, but I left.\" then \"Yes.\" rows the player out; Yes elsewhere doesn't", () => {

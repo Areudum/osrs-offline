@@ -77,4 +77,14 @@ function onTask(player, npc) {
   return request.onTask === true;
 }
 
-module.exports = { bind, api, core, ids, surfacedFor, isMagicOnlyId, alive, onTask, SURFACE_ANIM };
+/**
+ * Whether the player may attack this cove monster. This server has no boss prerequisites, so the
+ * Kraken boss and its tentacles need no task; cave krakens keep the Wiki's task rule (onTask).
+ */
+function mayAttack(player, npc) {
+  const { BOSS, TENTACLE, BOSS_WHIRLPOOL, TENTACLE_WHIRLPOOL } = ids();
+  if ([BOSS, TENTACLE, BOSS_WHIRLPOOL, TENTACLE_WHIRLPOOL].includes(npc?.getId?.())) return true;
+  return onTask(player, npc);
+}
+
+module.exports = { bind, api, core, ids, surfacedFor, isMagicOnlyId, alive, onTask, mayAttack, SURFACE_ANIM };
