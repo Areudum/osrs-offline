@@ -57,3 +57,11 @@ test("the diary tab lists achievement tiers, tasks and collections, each clickab
   const bars = Journal._test.bars(p);
   assert.ok(bars.every((bar) => bar.total >= 1 && bar.done + bar.started <= bar.total), "each bar fits its squares");
 });
+
+test("next up lists a goal per system, each with an action", (t) => {
+  const p = player(t);
+  const goals = Journal._test.goals(p);
+  const titles = goals.map((goal) => goal.title).join(" | ");
+  for (const label of ["Slayer:", "Collection log"]) assert.ok(titles.includes(label), `${label} in ${titles}`);
+  assert.ok(goals.every((goal) => goal.detail && typeof goal.action === "function"));
+});

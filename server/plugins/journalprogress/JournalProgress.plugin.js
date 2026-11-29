@@ -10,6 +10,7 @@
 const { FLAG_OP1, TYPE_TEXT, createWidgetGroup } = require("../interface/widgetGroup");
 const Diaries = require("../achievements/diaries/Data.AchievementDiaries");
 const Progress = require("../achievements/diaries/Progress.AchievementDiaries");
+const Goals = require("./Goals.JournalProgress");
 
 const DIARY_GROUP_ID = 259;
 const GROUP_ID = 30052;
@@ -55,7 +56,9 @@ const PER_LINE = 32;
 const SQUARE = 4; // px, plus a 1px gap
 const MAX_SQUARES = PER_LINE * 2;
 const WIDTH = PER_LINE * (SQUARE + 1);
-const C = { ROOT: 0, TITLE: 1, VIEW: 2, SCROLL: 3, HEAD_START: 10, LABEL_START: 20, HIT_START: 40, SQUARE_START: 100 };
+const GOALS = 7; // "Next up" rows (Goals.JournalProgress.js has seven sources)
+const GOAL_ROW = 26;
+const C = { ROOT: 0, TITLE: 1, VIEW: 2, SCROLL: 3, HEAD_START: 10, LABEL_START: 20, HIT_START: 40, GOAL_TITLE_START: 60, GOAL_DETAIL_START: 70, GOAL_HIT_START: 80, SQUARE_START: 100 };
 const HEADINGS = [["Achievements", 0], ["Tasks", 7], ["Collections", 9]]; // heading before bar index
 const rgb15 = (rgb) => (((rgb >> 19) & 31) << 10) | (((rgb >> 11) & 31) << 5) | ((rgb >> 3) & 31);
 
@@ -71,7 +74,8 @@ function layout() {
   const caps = capacities();
   const tops = [];
   const heads = [];
-  let y = 0;
+  heads.push(["Next up", 0]);
+  let y = 17 + GOALS * GOAL_ROW + 4;
   for (let bar = 0; bar < BARS; bar++) {
     const heading = HEADINGS.find(([, at]) => at === bar);
     if (heading) {
@@ -94,6 +98,12 @@ function definition() {
   heads.forEach(([text, y], index) => add(C.HEAD_START + index, view, {
     type: TYPE_TEXT, rawX: 0, rawY: y, rawWidth: WIDTH, rawHeight: 16, width: WIDTH, height: 16, fontId: 495, textColor: 0xff981f, textShadowed: true, yTextAlignment: 1, text,
   }));
+  for (let goal = 0; goal < GOALS; goal++) {
+    const y = 17 + goal * GOAL_ROW;
+    add(C.GOAL_TITLE_START + goal, view, { type: TYPE_TEXT, rawX: 0, rawY: y, rawWidth: WIDTH, rawHeight: 13, width: WIDTH, height: 13, fontId: 494, textColor: 0xffd27f, textShadowed: true, yTextAlignment: 1 });
+    add(C.GOAL_DETAIL_START + goal, view, { type: TYPE_TEXT, rawX: 6, rawY: y + 12, rawWidth: WIDTH - 6, rawHeight: 12, width: WIDTH - 6, height: 12, fontId: 494, textColor: 0xc8c0b0, textShadowed: true, yTextAlignment: 1 });
+    add(C.GOAL_HIT_START + goal, view, { type: TYPE_TEXT, rawX: 0, rawY: y, rawWidth: WIDTH, rawHeight: GOAL_ROW - 1, width: WIDTH, height: GOAL_ROW - 1, actions: ["Open"], flags: FLAG_OP1 });
+  }
   tops.forEach((y, bar) => {
     add(C.LABEL_START + bar, view, { type: TYPE_TEXT, rawX: 0, rawY: y, rawWidth: WIDTH, rawHeight: 14, width: WIDTH, height: 14, fontId: 494, textColor: 0xffd27f, textShadowed: true, yTextAlignment: 1 });
     for (let square = 0; square < caps[bar]; square++) {
@@ -161,6 +171,19 @@ function render(player) {
   const sender = player.getPacketSender();
   const list = bars(player);
   panel.actions = list.map((bar) => bar.action);
+  const goals = Goals.goals(player);
+  panel.goals = goals.map((goal) => goal.action);
+  for (let index = 0; index < GOALS; index++) {
+    const goal = goals[index];
+    const key = goal ? `${goal.title}|${goal.detail}` : "";
+    if (panel.sentGoals[index] === key) continue;
+    panel.sentGoals[index] = key;
+    for (const start of [C.GOAL_TITLE_START, C.GOAL_DETAIL_START, C.GOAL_HIT_START]) sender.sendInterfaceDisplayState(uid(start + index), !goal);
+    if (!goal) continue;
+    const ready = /!$/.test(goal.title);
+    sender.sendString(`<col=${ready ? "4ce04c" : "ff981f"}>${goal.title}</col>`, uid(C.GOAL_TITLE_START + index));
+    sender.sendString(goal.detail, uid(C.GOAL_DETAIL_START + index));
+  }
   list.forEach((bar, index) => {
     const colour = bar.done >= bar.total ? "4ce04c" : bar.done + bar.started > 0 ? "ffff00" : "ff3030";
     const label = `${bar.label}  ${bar.done}/${bar.total}`;
@@ -191,30 +214,36 @@ function journalMounted({ player, groupId }) {
     mounted.delete(player);
     return;
   }
-  mounted.set(player, { actions: [], sent: [], nextRefresh: 0 });
+  mounted.set(player, { actions: [], goals: [], sent: [], sentGoals: [], nextRefresh: 0 });
   render(player);
 }
 
 function click({ player, buttonId }) {
   const panel = mounted.get(player);
   if (!panel) return false;
-  panel.actions[(buttonId & 0xffff) - C.HIT_START]?.();
+  const component = buttonId & 0xffff;
+  if (component >= C.GOAL_HIT_START && component < C.GOAL_HIT_START + GOALS) panel.goals[component - C.GOAL_HIT_START]?.();
+  else panel.actions[component - C.HIT_START]?.();
   return true;
 }
 
 module.exports = {
   name: "JournalProgress",
   description: "Every Achievement Diary done for every character; the diary tab lists our achievements, tasks and collections instead.",
-  _test: { completeDiaries, rows, bars },
+  _test: { completeDiaries, rows, bars, goals: (player) => Goals.goals(player) },
   register(pluginApi) {
     api = pluginApi;
     core = pluginApi.core;
+    Goals.init(pluginApi);
     pluginApi.persistAttribute(DONE_ATTRIBUTE, false);
     pluginApi.registerCustomInterface(definition());
     pluginApi.onPlayerLogin(({ player }) => completeDiaries(player));
     pluginApi.onCustomEvent("side-journal:resolve-content", resolveContent);
     pluginApi.onCustomEvent("side-journal:mounted", journalMounted);
-    pluginApi.onInterfaceActionButton(Array.from({ length: BARS }, (_, bar) => uid(C.HIT_START + bar)), click);
+    pluginApi.onInterfaceActionButton([
+      ...Array.from({ length: BARS }, (_, bar) => uid(C.HIT_START + bar)),
+      ...Array.from({ length: GOALS }, (_, goal) => uid(C.GOAL_HIT_START + goal)),
+    ], click);
     pluginApi.onPlayerProcess(({ player }) => {
       const panel = mounted.get(player);
       if (panel && Date.now() >= panel.nextRefresh) render(player);
