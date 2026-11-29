@@ -223,10 +223,13 @@ function select(player, entry) {
 }
 
 /** Drops: the monster examine window for the selected monster. */
-function clickDropsButton({ player }) {
+function clickDropsButton({ player, opId }) {
   const entry = selected(player);
   const monster = entry && Destinations.monsterOf(entry);
-  if (monster) pluginApi.emitCustomEvent("monster-examine:open-definition", { player, npcId: monster.id, fromGroupId: GROUP_ID });
+  if (!monster) return true;
+  // Right-click: simulate kills of its table (DropSimulator.plugin.js).
+  if (opId === 2 || opId === 3) pluginApi.emitCustomEvent("drop-simulator:open", { player, npcId: monster.id, kills: opId === 2 ? 100 : 1000 });
+  else pluginApi.emitCustomEvent("monster-examine:open-definition", { player, npcId: monster.id, fromGroupId: GROUP_ID });
   return true;
 }
 
@@ -303,6 +306,10 @@ module.exports = {
     api.onInterfaceActionButton([uid(COMPONENT.TELEPORT_BUTTON), uid(COMPONENT.TELEPORT_LABEL)], clickTeleportButton);
     api.onInterfaceActionButton([uid(COMPONENT.FAVOURITE_BUTTON), uid(COMPONENT.FAVOURITE_LABEL)], clickFavouriteButton);
     api.onInterfaceActionButton([uid(COMPONENT.DROPS_BUTTON), uid(COMPONENT.DROPS_LABEL)], clickDropsButton);
+    api.onCustomEvent("teleports:selected-npc", (request) => {
+      const entry = selected(request.player);
+      request.npcId = (entry && Destinations.monsterOf(entry)?.id) ?? request.npcId;
+    });
   },
   _test: {
     GROUP_ID, COMPONENT, TAB, TAB_UIDS, ROW_UIDS, OP, FAVOURITES_ATTRIBUTE, RECENT_ATTRIBUTE,

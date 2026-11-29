@@ -105,10 +105,10 @@ function addList(add, root) {
   }
 }
 
-function addButton(add, root, border, button, label, x, y, width, caption) {
+function addButton(add, root, border, button, label, x, y, width, caption, actions = [caption], flags = FLAG_OP1) {
   add(border, root, box(x, y, width, 24, { color: COLOR.buttonEdge }));
   add(button, root, box(x + 1, y + 1, width - 2, 22, {
-    color: COLOR.button, mouseOverColor: COLOR.buttonHover, actions: [caption], flags: FLAG_OP1,
+    color: COLOR.button, mouseOverColor: COLOR.buttonHover, actions, flags,
   }));
   add(label, root, text(x, y, width, 24, { text: caption, textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1 }));
 }
@@ -128,7 +128,8 @@ function addPanel(add, root) {
   add(COMPONENT.PANEL_DESCRIPTION, root, text(LOWER.x + 4, LOWER.y, LOWER.width - 8, LOWER.height));
   const button = (index) => x + index * (BUTTONS.width + BUTTONS.gap);
   addButton(add, root, COMPONENT.TELEPORT_BORDER, COMPONENT.TELEPORT_BUTTON, COMPONENT.TELEPORT_LABEL, button(0), BUTTONS.y, BUTTONS.width, "Teleport");
-  addButton(add, root, COMPONENT.DROPS_BORDER, COMPONENT.DROPS_BUTTON, COMPONENT.DROPS_LABEL, button(1), BUTTONS.y, BUTTONS.width, "Drops");
+  addButton(add, root, COMPONENT.DROPS_BORDER, COMPONENT.DROPS_BUTTON, COMPONENT.DROPS_LABEL, button(1), BUTTONS.y, BUTTONS.width, "Drops",
+    ["Drops", "Simulate 100 kills", "Simulate 1,000 kills"], FLAG_OP1 | FLAG_OP2 | FLAG_OP3);
   addButton(add, root, COMPONENT.FAVOURITE_BORDER, COMPONENT.FAVOURITE_BUTTON, COMPONENT.FAVOURITE_LABEL, button(2), BUTTONS.y, BUTTONS.width, "Favourite");
   add(COMPONENT.REWARDS_TITLE, root, text(LOWER.x + 4, LOWER.y, LOWER.width - 8, 16, { text: "Rarest drops", fontId: 496, textColor: COLOR.orange, hidden: true, isHidden: true }));
   const cell = Math.floor(LOWER.width / REWARD_COLUMNS);
