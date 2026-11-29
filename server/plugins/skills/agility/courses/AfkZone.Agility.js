@@ -5,8 +5,8 @@ const { balance } = require("../Steps.Agility");
 
 /**
  * AFK zone training track (custom, not OSRS): a pen in the AFK zone south of Edgeville
- * (plugins/afkzone), from level 1. A lap is the log balance south (3089, 3436 to 3429), then the
- * obstacle pipe heading back north (3091, 3431 to 3434). It reuses the Gnome Stronghold's log and
+ * (plugins/afkzone), from level 1. A lap is the log balance south (4443, 5003 to 4996), then the
+ * obstacle pipe heading back north (4445, 4998 to 5001). It reuses the Gnome Stronghold's log and
  * the Barbarian Outpost's freestanding pipe (one squeeze through, as there), so each placed copy
  * has its own `at` (an entry without one matches anywhere, and the other courses' would send the
  * player to their own tiles); this course is listed first so these win.
@@ -38,15 +38,15 @@ function halfLap(player) {
   return Math.round(xpPerHour(level) / LAPS_PER_HOUR / 2 * 10) / 10;
 }
 
-const LOG = { at: [3089, 3435, 0], start: [3089, 3436, 0], end: [3089, 3429] };
+const LOG = { at: [4443, 5002, 0], start: [4443, 5003, 0], end: [4443, 4996] };
 const BARBARIAN_PIPE = 20210; // the Barbarian Outpost's obstacle pipe: a short pipe through a palisade
-const PIPE = { at: [3091, 3432, 0], start: [3091, 3431, 0], end: [3091, 3434, 0] };
+const PIPE = { at: [4445, 4999, 0], start: [4445, 4998, 0], end: [4445, 5001, 0] };
 
 module.exports = {
   key: "afk-zone",
   name: "AFK zone training track",
   lapXp: 0,
-  marks: { level: 1, tiles: [[3090, 3432, 0], [3093, 3430, 0], [3092, 3435, 0]] },
+  marks: { level: 1, tiles: [[4444, 4999, 0], [4447, 4997, 0], [4446, 5002, 0]] },
   obstacles: [
     {
       object: ObjectIds.LOG_BALANCE_21,

@@ -21,9 +21,9 @@
     },
     {
       "name": "Chaos altar (AFK zone)",
-      "$comment": "Custom, not OSRS: a copy of the Chaos Temple's altar in the AFK zone south of Edgeville (plugins/afkzone), for Prayer from level 1.",
+      "$comment": "Custom, not OSRS: a copy of the Chaos Temple's altar in the AFK zone next to the hub (plugins/afkzone), for Prayer from level 1.",
       "loc": "chaosaltar",
-      "x": 3093, "y": 3439, "z": 0,
+      "x": 4447, "y": 5006, "z": 0,
       "xpScale": 3.5,
       "spareChance": 0.5,
       "spareMessage": "The Dark Lord spares your sacrifice but still rewards you for your efforts."
