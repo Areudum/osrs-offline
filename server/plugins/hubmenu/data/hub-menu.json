@@ -72,6 +72,12 @@
       "icon": 50011,
       "event": "hub:xp-rate",
       "text": "Change your XP rate."
+    },
+    {
+      "name": "Collection log rewards",
+      "icon": 22711,
+      "event": "clog-rewards:open",
+      "text": "Milestones for slots filled, and tokens for every completed page."
     }
   ]
 }

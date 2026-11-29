@@ -15,6 +15,9 @@
  *   ask "collection-log:slots" { player, category? } -> count: the category's slots filled (all, with none)
  *   ask "collection-log:obtained" { player, itemId } -> count: how many of a logged item the player has obtained
  *   ask "collection-log:kill-count" { player, category } -> count: a category's kill count (0 for none)
+ *   ask "collection-log:categories-of" { itemId } -> categories: [{ name, tab, size }] the item is logged in
+ *   ask "collection-log:total-slots" {} -> total: every unique slot in the log
+ *   ask "collection-log:all-categories" {} -> categories: [{ name, tab, size }] every page of the log
  *   ask "collection-log:stored-count" { player, category } -> count: the log's own fallback tally (migration)
  *   hear "collection-log:slot-filled" { player, itemId }: any slot filled, silent and ensured ones too
  *   hear "collection-log:new-item" { player, itemId }: an item newly earned and announced, from any source
@@ -124,6 +127,27 @@ function killCountQuery(request) {
     .reduce((sum, category) => sum + Progress.categoryCount(request.player, category), 0);
 }
 
+/** "collection-log:categories-of" { itemId }: the categories an item fills a slot in, with their sizes. */
+function categoriesOfQuery(request) {
+  if (!Number.isInteger(request?.itemId)) return;
+  request.categories = Data.categoriesOf(request.itemId)
+    .map((category) => ({ name: category.name, tab: category.tab?.name ?? null, size: new Set(category.items).size }));
+}
+
+/** "collection-log:all-categories": every page of the log, with its tab and size. */
+function allCategoriesQuery(request) {
+  if (!request) return;
+  request.categories = Data.tabs().flatMap((tab) => tab.categories.map((category) => ({ name: category.name, tab: tab.name, size: new Set(category.items).size })));
+}
+
+/** "collection-log:total-slots": every unique item the log has a slot for. */
+function totalSlotsQuery(request) {
+  if (!request) return;
+  const items = new Set();
+  for (const tab of Data.tabs()) for (const category of tab.categories) for (const itemId of category.items) items.add(itemId);
+  request.total = items.size;
+}
+
 function onPurchase(event) {
   if (!REWARD_SHOPS.has(event.shopName) || !event.originalStock) return;
   Progress.obtain(event.player, event.itemId, event.amount);
@@ -180,6 +204,9 @@ module.exports = {
     api.onCustomEvent("collection-log:is-item", isLoggedItem);
     api.onCustomEvent("collection-log:count", onCount);
     api.onCustomEvent("collection-log:kill-count", killCountQuery);
+    api.onCustomEvent("collection-log:categories-of", categoriesOfQuery);
+    api.onCustomEvent("collection-log:total-slots", totalSlotsQuery);
+    api.onCustomEvent("collection-log:all-categories", allCategoriesQuery);
     api.onCustomEvent("collection-log:stored-count", storedCountQuery);
     api.onCustomEvent("shop:purchase", onPurchase);
     api.registerCommand("clog", clogCommand, api.core.PlayerRights.ADMINISTRATOR, "Collection log: ::clog <item> [amount] | count <category> <n> | reset");
