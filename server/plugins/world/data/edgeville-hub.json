@@ -251,6 +251,7 @@
       "role": "store-boss",
       "currency": "BOSS TOKEN",
       "items": [
+        "Loot key",
         "Dexterous prayer scroll",
         "Arcane prayer scroll",
         "Overload (+)(4)",
@@ -268,7 +269,8 @@
         "Zenyte shard": 60000,
         "Imbued heart": 80000,
         "Avernic defender hilt": 120000,
-        "Shiny pet dye": 150000
+        "Shiny pet dye": 150000,
+        "Loot key": 15000
       },
       "stockAmount": 100
     },
@@ -1469,6 +1471,15 @@
       "face": 0,
       "exact": true,
       "note": "Read: the task board."
+    },
+    {
+      "name": "Loot chest",
+      "id": 36582,
+      "x": 4384,
+      "y": 5030,
+      "face": 0,
+      "exact": true,
+      "note": "Open with a Loot key (plugins/lootchest)."
     }
   ],
   "oldHub": {

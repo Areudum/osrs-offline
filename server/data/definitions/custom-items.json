@@ -242,5 +242,16 @@
       "inventoryActions": [null, null, null, null, "Drop"]
     },
     "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50027,
+    "baseItemId": 989,
+    "objType": {
+      "iconOutline": 13369599,
+      "name": "Loot key",
+      "examine": "Opens the loot chest in the hub. Bosses drop them.",
+      "inventoryActions": [null, null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
   }
 ]

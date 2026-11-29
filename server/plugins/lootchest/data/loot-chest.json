@@ -1,0 +1,21 @@
+{
+  "$comment": "The hub's loot chest (custom, not OSRS). A Loot key (50027) opens it once. Keys drop from tiered bosses (boss mastery tiers I-III: 1 in keyChance kills) and sell in the Boss Token Store. Each opening rolls one entry from `table` by weight; amount is [min, max]. `rare` entries are announced. Ids: 50014 boss tokens, 50015 PvM tokens, 50016 skilling tokens, 50026 Shiny pet dye, 52000-52002 boss cores, 50006-50009 XP lamps.",
+  "keyChance": [20, 12, 8],
+  "table": [
+    { "name": "Coins", "id": 995, "amount": [250000, 1500000], "weight": 300 },
+    { "name": "Boss tokens", "id": 50014, "amount": [1000, 5000], "weight": 180 },
+    { "name": "PvM tokens", "id": 50015, "amount": [2000, 8000], "weight": 180 },
+    { "name": "Skilling tokens", "id": 50016, "amount": [2000, 8000], "weight": 120 },
+    { "name": "Saradomin brews", "id": 6686, "amount": [10, 30], "weight": 70, "noted": true },
+    { "name": "Super restores", "id": 3025, "amount": [10, 30], "weight": 70, "noted": true },
+    { "name": "Manta rays", "id": 391, "amount": [50, 150], "weight": 70, "noted": true },
+    { "name": "10k XP lamp", "id": 50007, "amount": [1, 2], "weight": 60 },
+    { "name": "Dragon bones", "id": 537, "amount": [25, 75], "weight": 60, "noted": true },
+    { "name": "Boss core (I)", "id": 52000, "amount": [1, 2], "weight": 25, "rare": true },
+    { "name": "Boss core (II)", "id": 52001, "amount": [1, 1], "weight": 12, "rare": true },
+    { "name": "Zenyte shard", "id": 19529, "amount": [1, 1], "weight": 10, "rare": true },
+    { "name": "Boss core (III)", "id": 52002, "amount": [1, 1], "weight": 5, "rare": true },
+    { "name": "Shiny pet dye", "id": 50026, "amount": [1, 1], "weight": 4, "rare": true },
+    { "name": "Coins (jackpot)", "id": 995, "amount": [25000000, 50000000], "weight": 2, "rare": true }
+  ]
+}
