@@ -1,5 +1,5 @@
 {
- "$comment": "Achievements (custom, not OSRS), in the August private server's seven tiers and its categories, for content this server has. Each tier pays its rewards plus talent point orbs of the achievement's `orb` tree (50002 PvM, 50003 Skilling, 50004 Utility).",
+ "$comment": "Achievements (custom, not OSRS), in the August private server's seven tiers and its categories, for content this server has. Each tier pays its rewards plus talent point orbs of the achievement's `orb` tree (50002 PvM, 50003 Skilling, 50004 Utility); the top three tiers also pay a bronze, silver or gold loot key.",
  "tiers": [
   "Starter",
   "Apprentice",
@@ -79,6 +79,10 @@
    "orbs": 2,
    "items": [
     [
+     50027,
+     1
+    ],
+    [
      50009,
      1
     ],
@@ -92,6 +96,10 @@
    "orbs": 3,
    "items": [
     [
+     50028,
+     1
+    ],
+    [
      50009,
      2
     ],
@@ -104,6 +112,10 @@
   {
    "orbs": 5,
    "items": [
+    [
+     50029,
+     1
+    ],
     [
      50009,
      5

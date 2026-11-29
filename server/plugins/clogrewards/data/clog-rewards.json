@@ -1,21 +1,27 @@
 {
-  "$comment": "Collection log rewards (custom, not OSRS). Milestones: filling that many unique slots in total unlocks rewards, claimed in the ::clogrewards window. Categories: completing a page of the log pays `perSlot` of the tab's token per slot on the page, automatically. Token ids: 50014 boss, 50015 PvM, 50016 skilling; 50026 Shiny pet dye; 995 coins.",
+  "$comment": "Collection log rewards (custom, not OSRS). Milestones: filling that many unique slots in total unlocks rewards, claimed in the ::clogrewards window. Categories: completing a page of the log pays `perSlot` of the tab's token per slot on the page, automatically. Token ids: 50014 boss, 50015 PvM, 50016 skilling; 50026 Shiny pet dye; 50027-50029 bronze/silver/gold loot keys; milestone values rise ~2x a step (tests/economy-values.test.cjs); 995 coins.",
   "milestones": [
-    { "slots": 25, "rewards": [[50015, 2500], [995, 1000000]] },
-    { "slots": 50, "rewards": [[50015, 5000], [50016, 5000], [995, 2500000]] },
-    { "slots": 100, "rewards": [[50014, 10000], [50015, 10000], [995, 5000000]] },
-    { "slots": 200, "rewards": [[50014, 20000], [50026, 1], [995, 10000000]] },
-    { "slots": 300, "rewards": [[50014, 30000], [50015, 30000], [995, 20000000]] },
-    { "slots": 400, "rewards": [[50014, 40000], [50026, 1], [995, 30000000]] },
-    { "slots": 500, "rewards": [[50014, 60000], [50015, 60000], [995, 50000000]] },
-    { "slots": 750, "rewards": [[50014, 100000], [50026, 2], [995, 75000000]] },
-    { "slots": 1000, "rewards": [[50014, 150000], [50026, 3], [995, 100000000]] },
-    { "slots": 1250, "rewards": [[50014, 200000], [50026, 3], [995, 150000000]] },
-    { "slots": 1500, "rewards": [[50014, 300000], [50026, 5], [995, 250000000]] }
+    {"slots": 25, "rewards": [[50015, 4000], [995, 800000]]},
+    {"slots": 50, "rewards": [[50027, 1], [995, 1500000]]},
+    {"slots": 100, "rewards": [[50014, 5000], [50027, 1], [995, 2000000]]},
+    {"slots": 200, "rewards": [[50014, 10000], [50028, 1], [995, 3000000]]},
+    {"slots": 300, "rewards": [[50014, 20000], [50028, 2], [995, 4000000]]},
+    {"slots": 400, "rewards": [[50014, 30000], [50029, 1], [995, 8000000]]},
+    {"slots": 500, "rewards": [[50014, 50000], [50029, 2], [995, 10000000]]},
+    {"slots": 750, "rewards": [[50014, 100000], [50029, 3], [995, 20000000]]},
+    {"slots": 1000, "rewards": [[50026, 1], [50029, 4], [995, 25000000]]},
+    {"slots": 1250, "rewards": [[50026, 2], [50029, 5], [995, 40000000]]},
+    {"slots": 1500, "rewards": [[50026, 4], [50029, 8], [995, 60000000]]}
   ],
   "categories": {
     "perSlot": 1000,
-    "tokenByTab": { "Bosses": 50014, "Raids": 50014, "Clues": 50015, "Minigames": 50016, "Other": 50016 },
+    "tokenByTab": {
+      "Bosses": 50014,
+      "Raids": 50014,
+      "Clues": 50015,
+      "Minigames": 50016,
+      "Other": 50016
+    },
     "defaultToken": 50015
   }
 }

@@ -115,10 +115,13 @@ function damageTaken({ player, hit }) {
   if (multiplier !== 1) hit.setTotalDamage(Math.round(total * multiplier));
 }
 
-/** "rewards:token-multiplier": a harder variant pays more boss tokens. */
+/** "rewards:token-multiplier": harder tiers and harder variants pay more boss tokens. */
 function tokenMultiplier(request) {
   if (request.kind !== "boss" || !isRealPlayer(request.player) || !request.npc) return;
-  const multiplier = against(request.player, request.npc)?.variant.tokens ?? 1;
+  const fight = against(request.player, request.npc);
+  if (!fight) return;
+  const tier = Data.tierOf(fight.boss);
+  const multiplier = (Data.DATA.tokenMultiplier?.[tier.index] ?? 1) * (fight.variant.tokens ?? 1);
   if (multiplier !== 1) request.multiplier *= multiplier;
 }
 

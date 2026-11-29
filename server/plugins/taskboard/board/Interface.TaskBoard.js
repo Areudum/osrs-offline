@@ -18,12 +18,11 @@ function rows(player, tab) {
   const period = Tasks.PERIODS[tab];
   return Tasks.board(player)[period].tasks.map((task) => {
     const { tokens, coins } = Tasks.rewardOf(period, task);
-    const mine = tokens.find(([itemId]) => itemId === Tasks.DATA.tokens[task.kind]);
     return {
       name: task.name,
       about: `${KIND_LABEL[task.kind] ?? task.kind} task${task.done ? " - rewards paid" : ` - reroll for ${fmt(Tasks.DATA.rerollCost)} coins`}`,
       have: task.progress, need: task.amount, done: task.done,
-      rewards: [mine, ...tokens.filter((entry) => entry !== mine), [core.ItemIdentifiers.COINS, coins]].slice(0, 3),
+      rewards: [...tokens, [core.ItemIdentifiers.COINS, coins]].slice(0, 3),
       button: task.done ? null : "Reroll",
     };
   });

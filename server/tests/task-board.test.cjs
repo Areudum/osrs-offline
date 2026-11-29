@@ -50,16 +50,16 @@ test("weeks start on Monday", () => {
   assert.equal(Tasks.periodKey("weekly", new Date(2026, 10, 23)), "2026-11-23");
 });
 
-test("a slayer task completes the daily slayer task and pays PvM tokens, a little of the others, and coins", (t) => {
+test("a slayer task completes the daily slayer task and pays PvM tokens, a bronze loot key and coins", (t) => {
   const p = player(t);
   withDaily(p, [{ kind: "slayer", track: "slayer-task", amount: 1, name: "Complete a slayer task" }]);
   PM.emitCustomEvent("slayer:task-completed", { player: p, master: 0 });
   const task = Tasks.board(p).daily.tasks[0];
   assert.equal(task.done, true);
   assert.equal(p.getInventory().getAmount(PVM), 5000);
-  assert.equal(p.getInventory().getAmount(SKILLING), 1000);
-  assert.equal(p.getInventory().getAmount(BOSS), 1000);
-  assert.ok(p.getInventory().getAmount(995) >= 1_000_000); // other content may pay coins for a task too
+  assert.equal(p.getInventory().getAmount(50027), 1);
+  assert.equal(p.getInventory().getAmount(SKILLING), 0);
+  assert.ok(p.getInventory().getAmount(995) >= 600_000); // other content may pay coins for a task too
 });
 
 test("boss tasks count kills of bosses at or above their tier", (t) => {

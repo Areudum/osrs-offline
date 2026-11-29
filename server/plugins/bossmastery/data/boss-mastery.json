@@ -1,5 +1,5 @@
 {
-  "$comment": "Boss mastery (custom, not OSRS). Bosses are split into tiers I-III by difficulty; names are the boss log's (Combat Achievements' kill-count monsters, which count every kill). Each boss has its own milestones: reaching a kill count gives permanent bonuses against that boss only, added up (+`damage`% damage and +`dropRate`% drop chance per milestone, so 500 kills = +10% damage, +20% drop rate, pets included). Every counted kill of a tiered boss may drop that tier's boss core (`coreChance` = 1 in N), straight to the inventory or bank; the forge uses them. Cores are custom items registered by this plugin (ids `cores[].id`, a cut onyx with the tier's glow). Variants: from the window, pick a boss's variant (Normal, Hard, Elite); Hard unlocks at `unlockKills` kills of that boss, Elite likewise. While a harder variant is picked, that boss takes `damageDealt` times your damage (so it lasts longer), hits you `damageTaken` times as hard, pays `tokens` times the boss tokens, rolls its core `coreChance` times as often and has +`dropRate`% drop rate. `teleports` maps a boss log name to the teleport list's kill-count name where they differ (plugins/interface/data/teleports.json).",
+  "$comment": "Boss mastery (custom, not OSRS). `tokenMultiplier`: boss tokens a kill pays, by tier (I, II, III), on top of the combat-level rate, so harder bosses pay more. Bosses are split into tiers I-III by difficulty; names are the boss log's (Combat Achievements' kill-count monsters, which count every kill). Each boss has its own milestones: reaching a kill count gives permanent bonuses against that boss only, added up (+`damage`% damage and +`dropRate`% drop chance per milestone, so 500 kills = +10% damage, +20% drop rate, pets included). Every counted kill of a tiered boss may drop that tier's boss core (`coreChance` = 1 in N), straight to the inventory or bank; the forge uses them. Cores are custom items registered by this plugin (ids `cores[].id`, a cut onyx with the tier's glow). Variants: from the window, pick a boss's variant (Normal, Hard, Elite); Hard unlocks at `unlockKills` kills of that boss, Elite likewise. While a harder variant is picked, that boss takes `damageDealt` times your damage (so it lasts longer), hits you `damageTaken` times as hard, pays `tokens` times the boss tokens, rolls its core `coreChance` times as often and has +`dropRate`% drop rate. `teleports` maps a boss log name to the teleport list's kill-count name where they differ (plugins/interface/data/teleports.json).",
   "milestones": [
     50,
     100,
@@ -115,6 +115,7 @@
     }
   ],
   "coreBaseItemId": 6573,
+  "tokenMultiplier": [1, 1.5, 2.5],
   "variants": [
     {
       "name": "Normal",

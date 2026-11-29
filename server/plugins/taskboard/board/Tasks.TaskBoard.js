@@ -65,11 +65,12 @@ function give(player, itemId, amount) {
   else player.getBank(core.Bank.getTabForItem(player, itemId)).add(item, true);
 }
 
-/** What finishing a task pays: { tokens: [[itemId, amount]], coins }. */
+/** What finishing a task pays: { tokens: [[itemId, amount]] (its own token, then the loot key), coins }. */
 function rewardOf(period, task) {
   const pay = DATA.periods[period];
-  const tokens = KINDS.map((kind) => [DATA.tokens[kind], kind === task.kind ? pay.reward : pay.others]);
-  return { tokens, coins: pay.coins };
+  const tokens = [[DATA.tokens[task.kind], pay.reward]];
+  if (pay.key) tokens.push([pay.key, 1]);
+  return { tokens, coins: pay.coins[task.kind] ?? 0 };
 }
 
 function complete(player, period, task) {
