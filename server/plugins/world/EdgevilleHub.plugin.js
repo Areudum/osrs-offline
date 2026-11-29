@@ -23,7 +23,7 @@ const SETTINGS_QUEST_LIST_MIGRATED_ATTRIBUTE = "settings:quest-list-show-242";
 const HIDE_COMPLETED_VARBIT = 13777;
 const HIDE_COMPLETED_VALUE = 2;
 const MOVED_ATTRIBUTE = "hub:moved-to-courtyard";
-const SEARCH_RADIUS = 30; // tiles around the anchor the flood fill may visit (the whole walled courtyard)
+const SEARCH_RADIUS = 20; // tiles around the anchor the flood fill may visit (the whole walled courtyard)
 const HUB_BOX = { minX: 4352, maxX: 4415, minY: 4992, maxY: 5055 }; // rescue area: the hub's map square
 
 let api;

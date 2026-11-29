@@ -96,4 +96,4 @@ function attach(api) {
   api.registerCommand("mortimertasks", setMortimerTasks, DEVELOPER, "Set Mortimer tasks completed: ::mortimertasks <amount>");
 }
 
-module.exports = { attach, completeTask, setPoints, clearUnlocks, spawnSuperior, setMortimerTasks };
+module.exports = { attach, completeTask, setPoints, clearUnlocks, spawnSuperior, setMortimerTasks, setTask };

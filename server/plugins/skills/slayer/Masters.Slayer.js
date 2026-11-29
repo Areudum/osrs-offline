@@ -69,7 +69,24 @@ function init(pluginApi) {
   core = pluginApi.core;
 }
 
-function masterFor(definition) {
+/**
+ * The hub's Slayer master (custom, not OSRS): Nieve's 6797 form, which spawns nowhere else, gives
+ * tasks as the highest standard master the player's combat and Slayer levels allow.
+ */
+const AUTO_MASTER_NPC = 6797;
+const AUTO_MASTER_ORDER = ["Duradel", "Nieve", "Chaeldar", "Vannaka", "Mazchna", "Turael"];
+
+/** The best standard master for this player's levels. */
+function bestMaster(player) {
+  for (const name of AUTO_MASTER_ORDER) {
+    const master = Data.masterForNpcName(name);
+    if (master && Tasks.meetsMaster(player, master)) return master;
+  }
+  return Data.masterForNpcName("Turael");
+}
+
+function masterFor(definition, player = null) {
+  if (player && definition?.getId?.() === AUTO_MASTER_NPC) return bestMaster(player);
   const name = definition?.getName?.();
   return name ? Data.masterForNpcName(name) : null;
 }
@@ -141,7 +158,7 @@ function assignmentClick(event) {
   if (event.clickType !== 3) return;
   const label = event.definition?.getActions?.()?.[event.clickType - 1];
   if (label && label !== "Assignment") return;
-  const master = masterFor(event.definition);
+  const master = masterFor(event.definition, event.player);
   if (!master) return;
   event.handled = true;
   spokeTo(event.player, master);
@@ -333,7 +350,7 @@ function mortimerTasks(player) {
 }
 
 function answerCondition(event) {
-  const master = masterFor(event.definition);
+  const master = masterFor(event.definition, event.player);
   if (!master) return null;
   const context = { player: event.player, master, task: Tasks.current(event.player) };
   for (const [pattern, answer] of CONDITIONS) {
@@ -345,7 +362,7 @@ function answerCondition(event) {
 /** Fills the transcripts' blanks ("[amount]", "[task monster]", "[task streak amount]", Mortimer's "[X]"). */
 function fillLine(request) {
   if (!/\[(amount|number|task monster|monster|task streak amount|X)\]/.test(request.text ?? "")) return;
-  const master = masterFor(request.definition);
+  const master = masterFor(request.definition, request.player);
   if (!master) return;
   const task = Tasks.current(request.player);
   const streak = State.varbit(request.player, "slayer_tasks_completed");
@@ -383,7 +400,7 @@ function setCombatChecks(player, on) {
 }
 
 function action(request) {
-  const master = masterFor(request.definition);
+  const master = masterFor(request.definition, request.player);
   if (!master) return;
   const { player, step } = request;
   const text = String(request.text ?? "");
@@ -541,7 +558,7 @@ function spokeTo(player, master) {
 }
 
 function choice(event) {
-  const master = masterFor(event.definition);
+  const master = masterFor(event.definition, event.player);
   spokeTo(event.player, master);
   if (master?.id === MORTIMER) {
     // His introduction ends at the first menu; the next talk is the short greeting.
@@ -586,7 +603,7 @@ const EQUIPMENT_SHOP = "Slayer Equipment (shop)";
 
 /** Trade (op4): the equipment shop, for forms the shops.json binding misses (Nieve 1455). */
 function trade(event) {
-  if (!masterFor(event.definition)) return false;
+  if (!masterFor(event.definition, event.player)) return false;
   const shops = core.ShopDefinition.all().filter((shop) => shop.getName() === EQUIPMENT_SHOP);
   if (shops.length !== 1) return false;
   core.ShopManager.open(event.player, shops[0].getId(), true);
@@ -595,7 +612,7 @@ function trade(event) {
 
 /** Rewards (op5): the rewards interface (Rewards.Slayer.js). */
 function rewards(event) {
-  const master = masterFor(event.definition);
+  const master = masterFor(event.definition, event.player);
   if (!master) return false;
   api.emitCustomEvent("slayer:open-rewards", { player: event.player, master: master.id });
   return true;
@@ -615,6 +632,7 @@ function attach(pluginApi) {
 }
 
 module.exports = {
+  _test: { masterFor, bestMaster },
   init,
   attach,
   assignmentLine,

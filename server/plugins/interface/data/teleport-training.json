@@ -1,6 +1,6 @@
 {
   "$comment": "The Training tab of ::teleports (custom). Each spot lands on the spawn of `npc` nearest `near`, so it always arrives where that monster really is. `home` is the Edgeville hub.",
-  "home": { "name": "Home: the hub", "tile": [4384, 5016, 0], "description": "Back to the home hub: bank, Grand Exchange, shops, slayer masters, Hub Guide and Quest Broker." },
+  "home": { "name": "Home: the hub", "tile": [4383, 5019, 0], "description": "Back to the home hub: bank, Grand Exchange, shops, slayer masters, Hub Guide and Quest Broker." },
   "spots": [
     { "name": "Chickens (Lumbridge)", "npc": "Chicken", "near": [3235, 3295], "levels": "1", "group": "Levels 1-20" },
     { "name": "Cows (Lumbridge)", "npc": "Cow", "near": [3258, 3270], "levels": "2", "group": "Levels 1-20" },

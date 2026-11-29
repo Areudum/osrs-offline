@@ -1,8 +1,8 @@
 {
   "$comment": "Edgeville home hub. 'x'/'y' are preferred tiles: at startup the plugin moves each NPC (and the spawn) to the nearest tile you can walk to from 'anchor' (the courtyard tile south of the Grand Exchange), so nothing ends up inside a closed house. role native = the NPC's own OSRS behaviour; other roles are handled by EdgevilleHub.plugin.js. 'exact': true keeps an NPC on its tile as given (hand-placed outside the hub, e.g. the AFK zone entrance). Shops with \"pricing\": \"ge\" (Hub Supplies, Hub Provisions, AFK Supplies) charge each item's Grand Exchange buy price from data/definitions/item-prices.json, so buying there and selling on the GE never profits. 'exact': keep the tile as given (the NPC ring around the GE, the bank booths). 'oldHub': where the hub used to be; a player saved there is moved to the new hub once.",
   "spawn": {
-    "x": 4384,
-    "y": 5016,
+    "x": 4383,
+    "y": 5019,
     "z": 0
   },
   "npcs": [
@@ -25,225 +25,65 @@
     {
       "name": "Banker",
       "id": 1618,
-      "x": 4386,
-      "y": 5013,
+      "x": 4381,
+      "y": 5017,
       "role": "native",
       "exact": true
     },
     {
       "name": "Hub Guide (teleports, restore)",
       "id": 5314,
-      "x": 4384,
-      "y": 5013,
+      "x": 4386,
+      "y": 5017,
       "role": "guide",
       "exact": true
     },
     {
-      "name": "Turael",
-      "id": 13651,
-      "x": 4373,
-      "y": 5028,
-      "role": "native",
-      "exact": true
-    },
-    {
-      "name": "Vannaka",
-      "id": 403,
-      "x": 4373,
-      "y": 5026,
-      "role": "native",
-      "exact": true
-    },
-    {
-      "name": "Nieve",
+      "name": "Nieve (Slayer master: tasks for your level)",
       "id": 6797,
-      "x": 4372,
-      "y": 5024,
-      "role": "native",
-      "exact": true
-    },
-    {
-      "name": "Duradel",
-      "id": 13654,
-      "x": 4373,
-      "y": 5021,
-      "role": "native",
-      "exact": true
-    },
-    {
-      "name": "Aubury (runes)",
-      "id": 2886,
-      "x": 4380,
-      "y": 5034,
-      "role": "native",
-      "exact": true
-    },
-    {
-      "name": "Lowe (archery)",
-      "id": 2883,
-      "x": 4378,
-      "y": 5033,
-      "role": "native",
-      "exact": true
-    },
-    {
-      "name": "Zaff (staffs)",
-      "id": 2880,
-      "x": 4376,
-      "y": 5032,
-      "role": "native",
-      "exact": true
-    },
-    {
-      "name": "Horvik (armour)",
-      "id": 2882,
       "x": 4375,
-      "y": 5030,
+      "y": 5025,
       "role": "native",
-      "exact": true
-    },
-    {
-      "name": "Hub Supplies (skilling tools)",
-      "id": 2813,
-      "x": 4394,
-      "y": 5027,
-      "role": "supplies",
-      "exact": true
-    },
-    {
-      "name": "Hub Provisions (food, potions, tabs)",
-      "id": 2890,
-      "x": 4393,
-      "y": 5029,
-      "role": "provisions",
       "exact": true
     },
     {
       "name": "Bob Barter (decanting)",
       "id": 5449,
-      "x": 4389,
-      "y": 5033,
+      "x": 4391,
+      "y": 5029,
       "role": "native",
       "exact": true
     },
     {
       "name": "Ellis (tanner)",
       "id": 3231,
-      "x": 4386,
-      "y": 5034,
+      "x": 4391,
+      "y": 5018,
       "role": "native",
       "exact": true
     },
     {
       "name": "Sawmill operator (planks)",
       "id": 3101,
-      "x": 4384,
-      "y": 5034,
-      "role": "native",
-      "exact": true
-    },
-    {
-      "name": "Make-over mage",
-      "id": 1307,
-      "x": 4382,
-      "y": 5034,
-      "role": "native",
-      "exact": true
-    },
-    {
-      "name": "Tool Leprechaun",
-      "id": 0,
-      "x": 4392,
-      "y": 5030,
-      "role": "native",
-      "exact": true
-    },
-    {
-      "name": "Zahur (herb cleaning)",
-      "id": 4753,
-      "x": 4390,
-      "y": 5032,
+      "x": 4376,
+      "y": 5018,
       "role": "native",
       "exact": true
     },
     {
       "name": "Probita (pets)",
       "id": 5906,
-      "x": 4382,
-      "y": 5013,
+      "x": 4387,
+      "y": 5031,
       "role": "native",
       "exact": true
     },
     {
       "name": "Quest Broker (buy key quests)",
       "id": 2109,
-      "x": 4389,
-      "y": 5014,
-      "role": "quests",
-      "exact": true
-    },
-    {
-      "id": 13556,
-      "name": "Boss Token Store",
-      "role": "store-boss",
-      "x": 4378,
-      "y": 5014,
-      "exact": true
-    },
-    {
-      "id": 6895,
-      "name": "PvM Token Store",
-      "role": "store-pvm",
-      "x": 4376,
-      "y": 5015,
-      "exact": true
-    },
-    {
-      "id": 3193,
-      "name": "Skilling Token Store",
-      "role": "store-skilling",
-      "x": 4373,
-      "y": 5019,
-      "exact": true
-    },
-    {
-      "id": 2814,
-      "name": "AFK Store",
-      "role": "store-afk",
-      "x": 4375,
-      "y": 5017,
-      "exact": true
-    },
-    {
-      "id": 3533,
-      "name": "Prestige store",
-      "role": "store-prestige",
       "x": 4380,
-      "y": 5013,
-      "exact": true
-    },
-    {
-      "id": 4687,
-      "name": "Prestige Master",
-      "role": "prestige",
-      "x": 4392,
-      "y": 5017,
-      "exact": true
-    },
-    {
-      "id": 7995,
-      "name": "Item sacrifice (Elder Chaos druid)",
-      "role": "open:sacrifice",
-      "x": 4393,
-      "y": 5018,
-      "exact": true
-    },
-    {
-      "id": 7414,
-      "name": "Achievements (Count Check)",
-      "role": "open:achievements",
-      "x": 4394,
-      "y": 5020,
+      "y": 5031,
+      "role": "quests",
       "exact": true
     },
     {
@@ -276,14 +116,6 @@
       "role": "open:afk-house",
       "x": 4453,
       "y": 5009,
-      "exact": true
-    },
-    {
-      "id": 4733,
-      "name": "The forge (Thurgo)",
-      "role": "open:forge",
-      "x": 4390,
-      "y": 5015,
       "exact": true
     }
   ],
@@ -1129,8 +961,8 @@
     ]
   },
   "anchor": {
-    "x": 4384,
-    "y": 5016,
+    "x": 4383,
+    "y": 5019,
     "z": 0
   },
   "xpRates": {
@@ -1500,8 +1332,8 @@
     {
       "name": "Gilded altar",
       "id": 13197,
-      "x": 4396,
-      "y": 5010,
+      "x": 4391,
+      "y": 5012,
       "face": 0,
       "note": "POH gilded altar: Pray restores prayer; bones can be offered on it.",
       "exact": true
@@ -1509,8 +1341,8 @@
     {
       "name": "Altar of the Occult",
       "id": 29150,
-      "x": 4399,
-      "y": 5010,
+      "x": 4394,
+      "y": 5012,
       "face": 0,
       "note": "Switches between the standard, Ancient, Lunar and Arceuus spellbooks.",
       "exact": true
@@ -1518,17 +1350,26 @@
     {
       "name": "Ornate pool of Rejuvenation",
       "id": 29241,
-      "x": 4370,
-      "y": 5010,
+      "x": 4373,
+      "y": 5012,
       "face": 0,
       "exact": true,
       "note": "Drink: restores hitpoints, prayer, run energy, special attack and stats."
     },
     {
+      "name": "Slayer teleporter",
+      "id": 48201,
+      "x": 4373,
+      "y": 5022,
+      "face": 0,
+      "exact": true,
+      "note": "Activate: teleport to your current Slayer task (plugins/slayerteleporter)."
+    },
+    {
       "name": "Bank booth",
       "id": 10355,
       "x": 4380,
-      "y": 5007,
+      "y": 5012,
       "face": 1,
       "exact": true
     },
@@ -1536,7 +1377,7 @@
       "name": "Bank booth",
       "id": 10355,
       "x": 4381,
-      "y": 5007,
+      "y": 5012,
       "face": 1,
       "exact": true
     },
@@ -1544,7 +1385,7 @@
       "name": "Bank booth",
       "id": 10355,
       "x": 4382,
-      "y": 5007,
+      "y": 5012,
       "face": 1,
       "exact": true
     },
@@ -1552,7 +1393,7 @@
       "name": "Bank booth",
       "id": 10355,
       "x": 4383,
-      "y": 5007,
+      "y": 5012,
       "face": 1,
       "exact": true
     },
@@ -1560,7 +1401,7 @@
       "name": "Bank booth",
       "id": 10355,
       "x": 4384,
-      "y": 5007,
+      "y": 5012,
       "face": 1,
       "exact": true
     },
@@ -1568,7 +1409,7 @@
       "name": "Bank booth",
       "id": 10355,
       "x": 4385,
-      "y": 5007,
+      "y": 5012,
       "face": 1,
       "exact": true
     },
@@ -1576,7 +1417,7 @@
       "name": "Bank booth",
       "id": 10355,
       "x": 4386,
-      "y": 5007,
+      "y": 5012,
       "face": 1,
       "exact": true
     },
@@ -1584,18 +1425,9 @@
       "name": "Bank booth",
       "id": 10355,
       "x": 4387,
-      "y": 5007,
+      "y": 5012,
       "face": 1,
       "exact": true
-    },
-    {
-      "name": "Slayer teleporter",
-      "id": 48201,
-      "x": 4368,
-      "y": 5024,
-      "face": 0,
-      "exact": true,
-      "note": "Activate: teleport to your current Slayer task (plugins/slayerteleporter)."
     }
   ],
   "oldHub": {
