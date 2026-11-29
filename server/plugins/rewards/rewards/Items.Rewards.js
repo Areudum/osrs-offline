@@ -20,8 +20,12 @@ function usedOption(event, wanted) {
 
 function absorbOrb(event, tree) {
   const { player, itemId } = event;
-  const request = { player, tree, points: 1, handled: false };
+  const request = { player, tree, points: 1, source: "orb", handled: false };
   api.emitCustomEvent("talents:add-points", request);
+  if (request.capped) {
+    player.sendMessage(`You've absorbed the most orbs this tree can take (${request.cap}). Levels and prestige give the rest.`);
+    return;
+  }
   if (!request.handled) {
     player.sendMessage("Nothing happens.");
     return;

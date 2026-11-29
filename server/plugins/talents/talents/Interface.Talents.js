@@ -110,7 +110,7 @@ function showIntro(player) {
   player.getPacketSender()
     .sendString("Talents", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString("Click a card to see it. You earn a point every 40 levels (PvM from combat skills, Skilling from the rest, Utility from any) and big batches from prestige. Talent point orbs add one. Reset tree is free.",
+    .sendString("Click a card to see it. You earn a point every 40 levels (PvM from combat skills, Skilling from the rest, Utility from any) and big batches from prestige (Utility from every prestige too). Orbs add one, up to 25 a tree (15 Utility). Reset tree is free.",
       uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Add point", uid(COMPONENT.ADD_LABEL));
 }

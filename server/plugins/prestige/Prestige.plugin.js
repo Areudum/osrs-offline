@@ -11,7 +11,8 @@ const DATA = require("./data/prestige.json");
 
 const RANKS_ATTRIBUTE = "prestige:ranks"; // { skillName: prestige count }
 const PEAKS_ATTRIBUTE = "prestige:peaks"; // { skillName: highest level reached before a reset }
-const OWED_ATTRIBUTE = "prestige:owed-points"; // { pvm, skilling }: fractions of a talent point
+const OWED_ATTRIBUTE = "prestige:owed-points"; // { pvm, skilling, utility }: fractions of a talent point
+const UTILITY_SHARE = 0.5; // Utility progress from a prestige, as a share of what its own tree gets
 const COMBAT_SKILLS = ["ATTACK", "STRENGTH", "DEFENCE", "RANGED", "MAGIC", "HITPOINTS", "PRAYER"];
 const ROLL_SKILL = { MELEE: "ATTACK", RANGED: "RANGED", MAGIC: "MAGIC" };
 const MENU_OPTIONS = 5;
@@ -65,7 +66,13 @@ function prestige(player, skill) {
   owed[tree] = progress - points;
   player.setAttribute(OWED_ATTRIBUTE, owed);
   if (points > 0) api.emitCustomEvent("talents:add-points", { player, tree, points });
-  player.sendMessage(`<col=ff981f>You prestige ${skill.getName()} to P${rank + 1}: +${points} ${tree === "pvm" ? "PvM" : "Skilling"} talent points.</col>`);
+  // Every prestige, combat or skilling, also feeds the Utility tree, at UTILITY_SHARE of the rate.
+  const utilityProgress = (Number(owed.utility) || 0) + (gained * target.talentBonus * UTILITY_SHARE) / 100 / DATA.levelsPerTalentPoint;
+  const utility = Math.floor(utilityProgress);
+  owed.utility = utilityProgress - utility;
+  player.setAttribute(OWED_ATTRIBUTE, owed);
+  if (utility > 0) api.emitCustomEvent("talents:add-points", { player, tree: "utility", points: utility });
+  player.sendMessage(`<col=ff981f>You prestige ${skill.getName()} to P${rank + 1}: +${points} ${tree === "pvm" ? "PvM" : "Skilling"} and +${utility} Utility talent points.</col>`);
   api.emitCustomEvent("prestige:done", { player, skill, rank: rank + 1 });
 }
 
@@ -147,6 +154,7 @@ function overview({ player }) {
 }
 
 module.exports = {
+  _test: { prestige },
   name: "Prestige",
   description: "August-style prestige: reset a skill with its next prestige's XP for talent points, combat roll bonuses and gear you keep wearing.",
   register(pluginApi) {

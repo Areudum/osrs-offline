@@ -11,6 +11,12 @@ const BONUS_ATTRIBUTE = "talents:bonus-points"; // { pvm, skilling, utility } fr
  * Utility from any. Prestige (its own plugin) pays the big batches through "talents:add-points".
  */
 const LEVELS_PER_POINT = { pvm: 40, skilling: 40, utility: 40 };
+/**
+ * Orbs (achievement rewards) are a small extra on top of levels and prestige, never the main
+ * source: each tree holds at most this many orb points; an orb past the cap isn't used up.
+ */
+const ORB_ATTRIBUTE = "talents:orb-points"; // { pvm, skilling, utility } absorbed from orbs
+const ORB_CAP = { pvm: 25, skilling: 25, utility: 15 };
 const TALENTS = DATA.talents.map((talent, index) => ({ ...talent, id: index + 1, max: talent.values.length }));
 const BY_KEY = new Map(TALENTS.map((talent) => [talent.key, talent]));
 const BY_ID = new Map(TALENTS.map((talent) => [talent.id, talent]));
@@ -76,7 +82,11 @@ function earned(player, tree) {
 }
 
 function bonus(player, tree) {
-  return Math.max(0, Number(player.getAttribute(BONUS_ATTRIBUTE)?.[tree]) || 0);
+  return Math.max(0, Number(player.getAttribute(BONUS_ATTRIBUTE)?.[tree]) || 0) + orbPoints(player, tree);
+}
+
+function orbPoints(player, tree) {
+  return Math.max(0, Number(player.getAttribute(ORB_ATTRIBUTE)?.[tree]) || 0);
 }
 
 /** "talents:spent" { player, tree, spent }: the points spent in a tree (achievements). */
@@ -84,11 +94,26 @@ function answerSpent(request) {
   if (request?.player && request.tree) request.spent = spent(request.player, request.tree);
 }
 
-/** "talents:add-points" { player, tree, points }: bonus points in a tree (a talent point orb). */
+/**
+ * "talents:add-points" { player, tree, points, source? }: bonus points in a tree. source "orb" (a
+ * talent point orb) counts toward the tree's ORB_CAP and sets `capped` instead when it's full;
+ * anything else (prestige) is uncapped.
+ */
 function addPoints(request) {
   const { player, tree } = request;
   const points = Math.floor(Number(request.points) || 0);
   if (!player || !DATA.trees.some((entry) => entry.key === tree) || points === 0) return;
+  if (request.source === "orb") {
+    const have = orbPoints(player, tree);
+    if (have + points > ORB_CAP[tree]) {
+      request.capped = true;
+      request.cap = ORB_CAP[tree];
+      return;
+    }
+    player.setAttribute(ORB_ATTRIBUTE, { ...(player.getAttribute(ORB_ATTRIBUTE) ?? {}), [tree]: have + points });
+    request.handled = true;
+    return;
+  }
   const saved = { ...(player.getAttribute(BONUS_ATTRIBUTE) ?? {}) };
   saved[tree] = Math.max(0, (Number(saved[tree]) || 0) + points);
   player.setAttribute(BONUS_ATTRIBUTE, saved);
@@ -185,7 +210,7 @@ function describe(talent, atRank) {
 }
 
 module.exports = {
-  DATA, TALENTS, TIERS, RANKS_ATTRIBUTE, BONUS_ATTRIBUTE, LEVELS_PER_POINT, addPoints, answerSpent, setExtra, init, ranks, rank, value, chance, earned, spent, available, blocker,
+  DATA, TALENTS, TIERS, RANKS_ATTRIBUTE, BONUS_ATTRIBUTE, ORB_ATTRIBUTE, ORB_CAP, orbPoints, LEVELS_PER_POINT, addPoints, answerSpent, setExtra, init, ranks, rank, value, chance, earned, spent, available, blocker,
   buy, resetTree, describe, costOf, tierOf, tidy,
   byKey: (key) => BY_KEY.get(key),
   byId: (id) => BY_ID.get(id),

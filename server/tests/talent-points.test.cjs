@@ -1,0 +1,68 @@
+// Run after `yarn build`: node --test tests/talent-points.test.cjs
+// Talent points (custom): levels and prestige are the main sources; achievement orbs are capped
+// per tree, and every prestige also pays Utility points. Real engine, every plugin loaded.
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { before, after, test } = require("node:test");
+require("../dist/Server").Server.installProductionPathResolver();
+const { CachePipeline } = require("../dist/game/cache/CachePipeline");
+const { PluginManager: PM } = require("../dist/plugins/PluginManager");
+const { Player } = require("../dist/game/entity/impl/player/Player");
+const { PlayerSession } = require("../dist/net/PlayerSession");
+const Common = require("../plugins/talents/talents/Common.Talents");
+const Prestige = require("../plugins/prestige/Prestige.plugin");
+
+let core;
+before(async () => {
+  await CachePipeline.initialize(path.resolve(__dirname, ".."));
+  PM.loadFromDirectory(path.resolve(__dirname, "../plugins"));
+  core = PM.getCoreApi();
+  PM.emitServerStartup({});
+});
+after(() => PM.emitServerShutdown({}));
+
+let next = 9400;
+function player(t) {
+  const ch = { kind: "test", remoteAddress: "127.0.0.1", isOpen: () => true, send: () => true, close() {}, onData() {}, onError() {}, onClose() {} };
+  const p = new Player(new PlayerSession(ch));
+  p.setIndex(next++); p.setUsername("tp" + p.getIndex()); p.setRegistered(true); p.setAttribute("bot-skip-persistence", true);
+  p.setLocation(new core.Location(3222, 3218, 0));
+  const messages = [];
+  p.sendMessage = (message) => messages.push(String(message));
+  t.after(() => p.setRegistered(false));
+  return { p, messages };
+}
+
+test("orbs stop adding points at the tree's cap and aren't used up past it", (t) => {
+  const { p, messages } = player(t);
+  const cap = Common.ORB_CAP.pvm;
+  for (let i = 0; i < cap; i++) {
+    const request = { player: p, tree: "pvm", points: 1, source: "orb" };
+    PM.emitCustomEvent("talents:add-points", request);
+    assert.equal(request.handled, true);
+  }
+  const over = { player: p, tree: "pvm", points: 1, source: "orb" };
+  PM.emitCustomEvent("talents:add-points", over);
+  assert.equal(over.capped, true);
+  assert.equal(Common.orbPoints(p, "pvm"), cap);
+  p.getInventory().adds(50002, 1);
+  PM.emitItemAction?.({ player: p, itemId: 50002, slot: 0, clickType: 1, option: "Absorb" });
+  assert.ok(!messages.some((m) => m.includes("+1 PvM")), messages.join("\n"));
+});
+
+test("prestige pays a tree's points (uncapped) and Utility points too", (t) => {
+  const { p, messages } = player(t);
+  const skill = core.Skill.ATTACK;
+  p.getSkillManager().setExperience?.(skill, 14000000);
+  p.getSkillManager().setMaxLevel?.(skill, 99);
+  p.getSkillManager().setCurrentLevel?.(skill, 99);
+  const before = { pvm: Common.earned(p, "pvm"), utility: Common.earned(p, "utility") };
+  Prestige._test.prestige(p, skill);
+  const line = messages.find((m) => m.includes("You prestige Attack"));
+  assert.ok(line, messages.join("\n"));
+  assert.ok(Common.earned(p, "utility") > before.utility - 3, "Utility points from prestige make up for the levels reset");
+  assert.match(line, /\+\d+ PvM and \+\d+ Utility/);
+  const utility = Number(line.match(/\+(\d+) Utility/)[1]);
+  const pvm = Number(line.match(/\+(\d+) PvM/)[1]);
+  assert.ok(utility > 0 && utility <= Math.ceil(pvm / 2), `${pvm} PvM, ${utility} Utility`);
+});

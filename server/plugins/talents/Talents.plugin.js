@@ -12,6 +12,7 @@ module.exports = {
     Common.init(api);
     api.persistAttribute(Common.RANKS_ATTRIBUTE, {});
     api.persistAttribute(Common.BONUS_ATTRIBUTE, {});
+    api.persistAttribute(Common.ORB_ATTRIBUTE, {});
     api.onCustomEvent("talents:add-points", Common.addPoints);
     api.onCustomEvent("talents:spent", Common.answerSpent);
     api.onCustomEvent("talents:set-extra", Common.setExtra);
