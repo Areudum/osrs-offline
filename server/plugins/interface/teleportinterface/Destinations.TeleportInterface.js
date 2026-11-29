@@ -20,11 +20,44 @@ const TAB = Object.fromEntries(TABS.map(({ key }) => [key.toUpperCase(), key]));
 const TAB_ORDER = TABS.map(({ key }) => key);
 const TAB_LABELS = Object.fromEntries(TABS.map(({ key, label }) => [key, label]));
 
+const MONSTERS = require("../../../data/definitions/monsters-complete.json");
+
+/** The attackable monster a boss destination is for, by its `npc`, kill-count or own name (the toughest of that name). */
+const MONSTER_BY_NAME = (() => {
+  const byName = new Map();
+  for (const monster of Object.values(MONSTERS)) {
+    if (!monster?.name || !(monster.combat_level > 0) || !(monster.hitpoints > 0)) continue;
+    const key = monster.name.toLowerCase();
+    const best = byName.get(key);
+    if (!best || monster.hitpoints > best.hitpoints) byName.set(key, monster);
+  }
+  return byName;
+})();
+function npcIdFor(entry) {
+  if (Number.isInteger(entry.npcId)) return entry.npcId;
+  for (const name of [entry.npc, entry.kc, entry.name]) {
+    if (!name) continue;
+    const key = String(name).toLowerCase();
+    const found = MONSTER_BY_NAME.get(key) ?? MONSTER_BY_NAME.get(key.replace(/^the /, ""));
+    if (found) return Number(found.id);
+  }
+  return null;
+}
+
+/** Combat level and hitpoints of a destination's monster, or null. */
+function monsterOf(entry) {
+  if (!Number.isInteger(entry.npcId)) return null;
+  const monster = MONSTERS[entry.npcId] ?? Object.values(MONSTERS).find((row) => Number(row?.id) === entry.npcId);
+  return monster ? { id: entry.npcId, level: monster.combat_level, hitpoints: monster.hitpoints } : null;
+}
+
 const DESTINATIONS = [...generatedDestinations(), ...skillingDestinations(), ...DATA.destinations].map((entry, index) => ({
   ...entry,
   id: index + 1,
   tabs: [].concat(entry.tab),
   type: entry.type ?? "NORMAL",
+  // Monster and boss destinations show their monster (model, combat level, rarest drops).
+  npcId: [].concat(entry.tab).some((tab) => ["monsters", "bosses", "training", "wilderness"].includes(tab)) ? npcIdFor(entry) : null,
 }));
 const BY_ID = new Map(DESTINATIONS.map((entry) => [entry.id, entry]));
 const BY_KEY = new Map(DESTINATIONS.map((entry) => [entry.key, entry]));
@@ -120,4 +153,5 @@ module.exports = {
   TAB, TAB_ORDER, TAB_LABELS, TABS, DESTINATIONS, init, iconId, location, levelAt, wildernessLevel, catalog, layouts,
   byId: (id) => BY_ID.get(id),
   byKey: (key) => BY_KEY.get(key),
+  monsterOf,
 };

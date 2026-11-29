@@ -7,6 +7,7 @@
 const Layout = require("./teleportinterface/Layout.TeleportInterface");
 const Destinations = require("./teleportinterface/Destinations.TeleportInterface");
 const Skilling = require("./teleportinterface/Skilling.TeleportInterface");
+const Monster = require("./teleportinterface/Monster.TeleportInterface");
 
 const { GROUP_ID, MAIN_MODAL_UID, COMPONENT, uid } = Layout;
 const { TAB, TAB_ORDER, TAB_LABELS } = Destinations;
@@ -89,12 +90,15 @@ function wildernessLine(entry) {
 function panelText(player, entry, favouriteKeys) {
   // The Wilderness and kill-count lines fill from the top, so a missing one leaves no gap.
   const [info = "", info2 = ""] = [Skilling.unlockLine(player, entry), wildernessLine(entry), killCountLine(player, entry)].filter(Boolean);
+  // A monster or boss shows its numbers beside its model; its rarest drops take the lower area.
+  const monster = Destinations.monsterOf(entry);
   return {
     title: entry.name,
-    subtitle: entry.group ?? TAB_LABELS[entry.tabs[0]],
-    info,
-    info2,
-    description: entry.description ?? "",
+    subtitle: monster ? `Combat level: <col=ffffff>${monster.level}</col>` : entry.group ?? TAB_LABELS[entry.tabs[0]],
+    info: monster ? `Hitpoints: <col=ffffff>${Number(monster.hitpoints).toLocaleString("en-US")}</col>` : info,
+    // Its kill count (or Wilderness line), then the destination's own note in muted text.
+    info2: monster ? [info, info2, entry.description ? `<col=b8ab94>${entry.description}</col>` : ""].filter(Boolean).join("<br>") : info2,
+    description: monster ? "" : entry.description ?? "",
     favourite: favouriteKeys.includes(entry.key) ? "Unfavourite" : "Favourite",
   };
 }
@@ -106,6 +110,7 @@ function showEmptyPanel(player) {
     sender.sendInterfaceDisplayState(uid(component), true);
   }
   sender.clearItemOnInterface(uid(COMPONENT.PANEL_ICON));
+  Monster.hide(player);
   sender.sendString("Teleports", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_SUBTITLE))
     .sendString("", uid(COMPONENT.PANEL_WILDERNESS))
@@ -211,6 +216,18 @@ function toggleFavourite(player, entry) {
 /** The client has already drawn the panel; the panel's buttons act on this selection. */
 function select(player, entry) {
   player.setAttribute(SELECTED_ATTRIBUTE, entry.key);
+  // The client drew the text; the model and drops come from here.
+  const monster = Destinations.monsterOf(entry);
+  if (monster) Monster.show(player, entry, monster);
+  else Monster.hide(player);
+}
+
+/** Drops: the monster examine window for the selected monster. */
+function clickDropsButton({ player }) {
+  const entry = selected(player);
+  const monster = entry && Destinations.monsterOf(entry);
+  if (monster) pluginApi.emitCustomEvent("monster-examine:open-definition", { player, npcId: monster.id, fromGroupId: GROUP_ID });
+  return true;
 }
 
 function openTeleports({ player, parts = [] }) {
@@ -266,6 +283,7 @@ module.exports = {
     core = api.core;
     Destinations.init(api);
     Skilling.init(api);
+    Monster.init(api);
     api.registerCustomInterface(INTERFACE_DEFINITION);
     api.persistAttribute(FAVOURITES_ATTRIBUTE, []);
     api.persistAttribute(RECENT_ATTRIBUTE, []);
@@ -284,6 +302,7 @@ module.exports = {
     api.onInterfaceActionButton(ROW_UIDS, clickRow);
     api.onInterfaceActionButton([uid(COMPONENT.TELEPORT_BUTTON), uid(COMPONENT.TELEPORT_LABEL)], clickTeleportButton);
     api.onInterfaceActionButton([uid(COMPONENT.FAVOURITE_BUTTON), uid(COMPONENT.FAVOURITE_LABEL)], clickFavouriteButton);
+    api.onInterfaceActionButton([uid(COMPONENT.DROPS_BUTTON), uid(COMPONENT.DROPS_LABEL)], clickDropsButton);
   },
   _test: {
     GROUP_ID, COMPONENT, TAB, TAB_UIDS, ROW_UIDS, OP, FAVOURITES_ATTRIBUTE, RECENT_ATTRIBUTE,

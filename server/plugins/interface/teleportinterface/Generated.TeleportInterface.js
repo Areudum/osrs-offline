@@ -38,7 +38,7 @@ function spawnsByName(info) {
     if (!monster || !spawn.name || !Number.isInteger(spawn.x) || !Number.isInteger(spawn.y)) continue;
     const key = normal(spawn.name);
     if (!byName.has(key)) byName.set(key, { name: spawn.name, spawns: [] });
-    byName.get(key).spawns.push({ x: spawn.x, y: spawn.y, z: spawn.level ?? 0, level: monster.level, slayer: monster.slayer });
+    byName.get(key).spawns.push({ id: Number(spawn.id), x: spawn.x, y: spawn.y, z: spawn.level ?? 0, level: monster.level, slayer: monster.slayer });
   }
   return byName;
 }
@@ -84,7 +84,7 @@ function trainingEntries(byName) {
     if (Math.hypot(nearest.x - nx, nearest.y - ny) > TRAINING_MAX_DISTANCE) continue;
     entries.push({
       key: `training-${slug(spot.name)}`, name: spot.name, tab: "training", group: spot.group,
-      tile: [nearest.x, nearest.y, nearest.z], icon: TRAINING_ICON,
+      tile: [nearest.x, nearest.y, nearest.z], icon: TRAINING_ICON, npcId: nearest.id,
       description: `Combat level ${spot.levels}. A popular training spot.`,
       terms: `${spot.npc} training`,
     });
@@ -101,7 +101,7 @@ function monsterEntries(byName) {
     const lowest = Math.min(...spawns.map((entry) => entry.level));
     entries.push({
       key: `monster-${slug(name)}`, name, tab: "monsters", group: bandOf(lowest),
-      tile: [spawn.x, spawn.y, spawn.z], icon: MONSTER_ICON, sortLevel: lowest,
+      tile: [spawn.x, spawn.y, spawn.z], icon: MONSTER_ICON, sortLevel: lowest, npcId: spawn.id,
       description: `Combat level ${levels}.${slayer > 1 ? ` Slayer level ${slayer}.` : ""} Lands by the biggest group (${count} here, ${spawns.length} in the world).`,
       terms: `monster level ${levels}`,
     });

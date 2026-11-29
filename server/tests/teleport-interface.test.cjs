@@ -214,16 +214,18 @@ test("rows carry their panel text; selecting arms the panel and right-click both
   run(p);
   assert.equal(p.hidden.get(uid(COMPONENT.TELEPORT_BUTTON)), true, "nothing selected, no buttons");
   assert.equal(p.texts.get(uid(COMPONENT.PANEL_TITLE)), "Teleports");
+  // A boss shows its monster's numbers; the kill count and the destination's note follow.
+  const zulrah = Destinations.monsterOf(Destinations.byKey("zulrah"));
   assert.deepEqual(rowFor(p, "zulrah").panel, {
-    title: "Zulrah", subtitle: "Bosses", info: "Kill count: <col=ffffff>12</col>", info2: "",
-    description: Destinations.byKey("zulrah").description, favourite: "Favourite",
-  }, "outside the Wilderness the kill count takes the first line");
-  assert.match(rowFor(p, "callisto").panel.info, /^<col=ff5f5f>Level \d+ Wilderness/);
-  assert.equal(rowFor(p, "callisto").panel.info2, "Kill count: <col=ffffff>0</col>");
-  assert.equal(rowFor(p, "elvarg").panel.info, "", "no Wilderness and no kill count, no lines");
-  const sent = p.texts.size;
+    title: "Zulrah", subtitle: `Combat level: <col=ffffff>${zulrah.level}</col>`,
+    info: `Hitpoints: <col=ffffff>${zulrah.hitpoints.toLocaleString("en-US")}</col>`,
+    info2: `Kill count: <col=ffffff>12</col><br><col=b8ab94>${Destinations.byKey("zulrah").description}</col>`,
+    description: "", favourite: "Favourite",
+  }, "a boss: combat level and hitpoints beside its model, then its kill count and note");
+  assert.match(rowFor(p, "callisto").panel.info2, /^<col=ff5f5f>Level \d+ Wilderness.*<br>Kill count: <col=ffffff>0<\/col>/);
+  assert.equal(rowFor(p, "training-home").panel.info, "", "a place: no monster, no lines");
   clickRow(p, "zulrah", OP.SELECT);
-  assert.equal(p.texts.size, sent, "the client draws the selection; the server sends nothing");
+  assert.equal(p.texts.get(uid(COMPONENT.REWARDS_TITLE)) !== undefined, true, "selecting a boss sends its rarest drops");
   teleports.length = 0;
   click(p, uid(COMPONENT.TELEPORT_BUTTON));
   assert.deepEqual([teleports[0].location.getX(), teleports[0].location.getY()], [2196, 3056]);

@@ -4,7 +4,7 @@
  * custom-interface runtime's virtual list, so it scrolls, filters, switches tabs and fills
  * the details panel client-side, and sends each row's id back with its ops.
  */
-const { FLAG_OP1, FLAG_OP2, FLAG_OP3, TYPE_GRAPHIC, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("../widgetGroup");
+const { FLAG_OP1, FLAG_OP2, FLAG_OP3, TYPE_GRAPHIC, TYPE_MODEL, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("../widgetGroup");
 
 const GROUP_ID = 30007;
 const MAIN_MODAL_UID = (161 << 16) | 16;
@@ -16,7 +16,12 @@ const COMPONENT = {
   FAVOURITE_BORDER: 20, FAVOURITE_BUTTON: 21, FAVOURITE_LABEL: 22, LAYOUT: 23,
   TAB_START: 24, TAB_LABEL_START: 33, ROW_BACKGROUND_START: 42, ROW_ICON_START: 60, ROW_LABEL_START: 80,
   DATA_PART_START: 100,
+  // The monster view (server-filled on Select): its model, a Drops button and the rarest drops.
+  MODEL_BACK: 110, MODEL: 111, DROPS_BORDER: 112, DROPS_BUTTON: 113, DROPS_LABEL: 114, REWARDS_TITLE: 115,
+  REWARD_ICON_START: 120, REWARD_RATE_START: 140,
 };
+const REWARD_SLOTS = 12;
+const REWARD_COLUMNS = 6;
 // The catalog goes out in parts, one per hidden text component (a text packet holds 64 KB).
 // Training and every monster made the catalog larger, so it has room for more parts.
 const DATA_PARTS = 8;
@@ -24,6 +29,11 @@ const DATA_PART_COMPONENTS = [COMPONENT.DATA, ...Array.from({ length: DATA_PARTS
 /** The details panel's buttons: hidden until a destination is selected. */
 const BUTTON_COMPONENTS = [COMPONENT.TELEPORT_BORDER, COMPONENT.TELEPORT_BUTTON, COMPONENT.TELEPORT_LABEL,
   COMPONENT.FAVOURITE_BORDER, COMPONENT.FAVOURITE_BUTTON, COMPONENT.FAVOURITE_LABEL];
+/** Shown only while a monster or boss is selected (the server shows and hides them). */
+const MONSTER_COMPONENTS = [COMPONENT.MODEL_BACK, COMPONENT.MODEL, COMPONENT.DROPS_BORDER, COMPONENT.DROPS_BUTTON, COMPONENT.DROPS_LABEL,
+  COMPONENT.REWARDS_TITLE,
+  ...Array.from({ length: REWARD_SLOTS }, (_, i) => COMPONENT.REWARD_ICON_START + i),
+  ...Array.from({ length: REWARD_SLOTS }, (_, i) => COMPONENT.REWARD_RATE_START + i)];
 const TAB_COUNT = 9;
 const WIDTH = 512;
 const HEIGHT = 334;
@@ -32,9 +42,14 @@ const ROW_HEIGHT = 24;
 // The talent window's August look (interface/cardWindow.js): tabs, an orange title bar, a dark
 // list well with brown card-coloured rows, and a stone details bar with gold-edged buttons.
 const TABS = { x: 12, y: 32, width: 488, height: 22, gap: 4 };
-const TITLE = { x: 12, y: 56, width: 488, height: 20 };
-const LIST = { x: 14, y: 106, width: 284, height: 216 };
-const PANEL = { x: 318, y: 80, width: 182, height: 244 };
+// Left: status, search and the list. Right: the details card (text beside the model), a row of
+// buttons, then the rarest drops (monsters) or the description (anywhere else).
+const TITLE = { x: 12, y: 56, width: 230, height: 18 };
+const LIST = { x: 14, y: 102, width: 210, height: 220 };
+const PANEL = { x: 250, y: 56, width: 250, height: 104 };
+const MODEL_BOX = { x: 394, y: 58, width: 104, height: 100 };
+const BUTTONS = { y: 164, width: 80, gap: 5 };
+const LOWER = { x: 250, y: 192, width: 250, height: 130 };
 const COLOR = {
   well: 0x24211e, bar: 0x352f28, tab: 0x3a352e, tabHover: 0x4c4438, tabActive: 0x5a4a2e,
   orange: 0xff981f, gold: 0xffd27a, text: 0xe6d6b0, muted: 0xb8ab94,
@@ -68,8 +83,8 @@ function addList(add, root) {
   add(COMPONENT.TITLE_BAR, root, box(TITLE.x, TITLE.y, TITLE.width, TITLE.height));
   add(COMPONENT.STATUS, root, text(TITLE.x, TITLE.y, TITLE.width, TITLE.height, { textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1 }));
   add(COMPONENT.LIST_BACK, root, box(LIST.x - 2, LIST.y - 2, LIST.width + 20, LIST.height + 4, { color: COLOR.well }));
-  add(COMPONENT.SEARCH_BOX, root, box(TITLE.x, 80, LIST.width + 20, 22, { color: COLOR.search, mouseOverColor: COLOR.searchFocus, actions: ["Search"], flags: FLAG_OP1 }));
-  add(COMPONENT.SEARCH_INPUT, root, text(TITLE.x + 8, 80, LIST.width + 8, 22, { yTextAlignment: 1, actions: ["Search"], flags: FLAG_OP1 }));
+  add(COMPONENT.SEARCH_BOX, root, box(TITLE.x, 76, LIST.width + 20, 22, { color: COLOR.search, mouseOverColor: COLOR.searchFocus, actions: ["Search"], flags: FLAG_OP1 }));
+  add(COMPONENT.SEARCH_INPUT, root, text(TITLE.x + 8, 76, LIST.width + 8, 22, { yTextAlignment: 1, actions: ["Search"], flags: FLAG_OP1 }));
   for (const component of DATA_PART_COMPONENTS) add(component, root, { type: TYPE_TEXT, hidden: true, isHidden: true });
   add(COMPONENT.LAYOUT, root, { type: TYPE_TEXT, hidden: true, isHidden: true });
   const list = add(COMPONENT.LIST_VIEW, root, {
@@ -100,17 +115,30 @@ function addButton(add, root, border, button, label, x, y, width, caption) {
 
 function addPanel(add, root) {
   const { x, y, width, height } = PANEL;
+  const textWidth = MODEL_BOX.x - x - 8; // the text column beside the model
   add(COMPONENT.PANEL, root, box(x, y, width, height));
-  add(COMPONENT.PANEL_ICON, root, { type: TYPE_GRAPHIC, rawX: x + 6, rawY: y + 6, rawWidth: 36, rawHeight: 32, width: 36, height: 32, itemQuantityMode: 0 });
-  add(COMPONENT.PANEL_TITLE, root, text(x + 46, y + 4, width - 52, 20, { fontId: 496, textColor: COLOR.orange, yTextAlignment: 1 }));
-  add(COMPONENT.PANEL_SUBTITLE, root, text(x + 46, y + 22, width - 52, 16, { textColor: COLOR.muted, yTextAlignment: 1 }));
-  add(COMPONENT.PANEL_WILDERNESS, root, text(x + 6, y + 44, width - 12, 16));
-  add(COMPONENT.PANEL_KILLS, root, text(x + 6, y + 60, width - 12, 16, { textColor: COLOR.gold }));
-  add(COMPONENT.PANEL_DESCRIPTION, root, text(x + 6, y + 80, width - 12, height - 116));
-  const buttonWidth = (width - 18) / 2;
-  const buttonY = y + height - 30;
-  addButton(add, root, COMPONENT.TELEPORT_BORDER, COMPONENT.TELEPORT_BUTTON, COMPONENT.TELEPORT_LABEL, x + 6, buttonY, buttonWidth, "Teleport");
-  addButton(add, root, COMPONENT.FAVOURITE_BORDER, COMPONENT.FAVOURITE_BUTTON, COMPONENT.FAVOURITE_LABEL, x + 12 + buttonWidth, buttonY, buttonWidth, "Favourite");
+  add(COMPONENT.MODEL_BACK, root, box(MODEL_BOX.x, MODEL_BOX.y, MODEL_BOX.width, MODEL_BOX.height, { color: COLOR.well, hidden: true, isHidden: true }));
+  add(COMPONENT.MODEL, root, { type: TYPE_MODEL, rawX: MODEL_BOX.x, rawY: MODEL_BOX.y, rawWidth: MODEL_BOX.width, rawHeight: MODEL_BOX.height,
+    width: MODEL_BOX.width, height: MODEL_BOX.height, modelId: -1, npcFullBody: true, rotationX: 160, rotationY: 256, hidden: true, isHidden: true });
+  add(COMPONENT.PANEL_ICON, root, { type: TYPE_GRAPHIC, rawX: x + 4, rawY: y + 4, rawWidth: 28, rawHeight: 26, width: 28, height: 26, itemQuantityMode: 0 });
+  add(COMPONENT.PANEL_TITLE, root, text(x + 34, y + 2, textWidth - 30, 30, { fontId: 496, textColor: COLOR.orange, yTextAlignment: 1 }));
+  add(COMPONENT.PANEL_SUBTITLE, root, text(x + 6, y + 34, textWidth, 16, { textColor: COLOR.text }));
+  add(COMPONENT.PANEL_WILDERNESS, root, text(x + 6, y + 52, textWidth, 16));
+  add(COMPONENT.PANEL_KILLS, root, text(x + 6, y + 68, textWidth, 36, { textColor: COLOR.gold, fontId: 494 }));
+  add(COMPONENT.PANEL_DESCRIPTION, root, text(LOWER.x + 4, LOWER.y, LOWER.width - 8, LOWER.height));
+  const button = (index) => x + index * (BUTTONS.width + BUTTONS.gap);
+  addButton(add, root, COMPONENT.TELEPORT_BORDER, COMPONENT.TELEPORT_BUTTON, COMPONENT.TELEPORT_LABEL, button(0), BUTTONS.y, BUTTONS.width, "Teleport");
+  addButton(add, root, COMPONENT.DROPS_BORDER, COMPONENT.DROPS_BUTTON, COMPONENT.DROPS_LABEL, button(1), BUTTONS.y, BUTTONS.width, "Drops");
+  addButton(add, root, COMPONENT.FAVOURITE_BORDER, COMPONENT.FAVOURITE_BUTTON, COMPONENT.FAVOURITE_LABEL, button(2), BUTTONS.y, BUTTONS.width, "Favourite");
+  add(COMPONENT.REWARDS_TITLE, root, text(LOWER.x + 4, LOWER.y, LOWER.width - 8, 16, { text: "Rarest drops", fontId: 496, textColor: COLOR.orange, hidden: true, isHidden: true }));
+  const cell = Math.floor(LOWER.width / REWARD_COLUMNS);
+  for (let slot = 0; slot < REWARD_SLOTS; slot++) {
+    const cx = LOWER.x + (slot % REWARD_COLUMNS) * cell;
+    const cy = LOWER.y + 20 + Math.floor(slot / REWARD_COLUMNS) * 54;
+    add(COMPONENT.REWARD_ICON_START + slot, root, { type: TYPE_GRAPHIC, rawX: cx + (cell - 36) / 2, rawY: cy, rawWidth: 36, rawHeight: 32,
+      width: 36, height: 32, itemQuantityMode: 0, hidden: true, isHidden: true });
+    add(COMPONENT.REWARD_RATE_START + slot, root, text(cx, cy + 32, cell, 16, { fontId: 494, textColor: COLOR.text, xTextAlignment: 1, hidden: true, isHidden: true }));
+  }
 }
 
 /** `tabLabels` in tab order; the client draws them and switches between the tabs itself. */
@@ -163,4 +191,4 @@ function buildInterface(tabLabels) {
   };
 }
 
-module.exports = { GROUP_ID, MAIN_MODAL_UID, COMPONENT, DATA_PART_COMPONENTS, BUTTON_COMPONENTS, TAB_COUNT, ROW_SLOTS, uid, buildInterface };
+module.exports = { GROUP_ID, MAIN_MODAL_UID, COMPONENT, DATA_PART_COMPONENTS, BUTTON_COMPONENTS, MONSTER_COMPONENTS, REWARD_SLOTS, TAB_COUNT, ROW_SLOTS, uid, buildInterface };

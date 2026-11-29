@@ -286,8 +286,9 @@ function openStarterBox(event) {
 function teleportTo(player, [label, x, y, z = 0]) {
   const destination = new core.Location(x, y, z);
   if (!core.TeleportHandler.checkReqs(player, destination)) return;
-  core.TeleportHandler.teleport(player, destination, core.TeleportType.NORMAL, false,
-    () => player.sendMessage(`Welcome to ${label}.`));
+  // Through the shared confirm, as every chosen teleport (dangerous items, the Wilderness).
+  core.TeleportHandler.confirm(player, destination, () => core.TeleportHandler.teleport(player, destination, core.TeleportType.NORMAL, false,
+    () => player.sendMessage(`Welcome to ${label}.`)));
 }
 
 /** A paged chatbox menu: four entries a page plus More.../Back, since the menu holds five. */

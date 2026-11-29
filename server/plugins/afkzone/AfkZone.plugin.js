@@ -120,8 +120,9 @@ function goToZone({ player }) {
   const { x, y, z } = DATA.arrival;
   const destination = new api.core.Location(x, y, z);
   if (!api.core.TeleportHandler.checkReqs(player, destination)) return true;
-  api.core.TeleportHandler.teleport(player, destination, api.core.TeleportType.NORMAL, false,
-    () => player.sendMessage("Welcome to the AFK zone."));
+  // Through the shared confirm, as every chosen teleport.
+  api.core.TeleportHandler.confirm(player, destination, () => api.core.TeleportHandler.teleport(player, destination, api.core.TeleportType.NORMAL, false,
+    () => player.sendMessage("Welcome to the AFK zone.")));
   return true;
 }
 

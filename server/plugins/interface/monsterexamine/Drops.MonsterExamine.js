@@ -139,7 +139,8 @@ function buildDrops(source, itemName) {
     const information = [...rules];
     if (context.path?.length) information.push(`Source: ${context.path.map(part => part.name).join(' / ')}.`);
     if (context.group === 'shared') information.push('Base chance before ring effects, drop boosts or encounter rewards.');
-    rows.push({ id: rows.length + 1, icon: entry.item_id, name,
+    // `rate` and `always`: the raw chance, for callers that pick drops by rarity (the teleport list).
+    rows.push({ id: rows.length + 1, icon: entry.item_id, name, rate: probability, always,
       detail: `x${quantity(entry)}${entry.noted ? ' noted' : ''} | ${always ? 'Always' : `${reasons.length ? 'Conditional; ' : ''}base ${rateText(probability)}`}`,
       terms: `${GROUPS[category]} ${section} ${reasons.join(' ')}`, group: category,
       panel: { quantity: `<col=b9ab96>Qty:</col> ${quantity(entry)}${entry.noted ? '<br><col=b9ab96>noted</col>' : ''}`,
@@ -284,4 +285,4 @@ function splitRows(rows, components = 4) {
   }
   return parts;
 }
-module.exports = { buildDrops, groupRows, splitRows, plain, MAX_ROWS };
+module.exports = { buildDrops, groupRows, splitRows, plain, rateText, MAX_ROWS };
