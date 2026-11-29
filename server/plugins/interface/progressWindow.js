@@ -120,6 +120,8 @@ function createProgressWindow(groupId, options) {
       const entry = list[st.page * PER_PAGE + row];
       const parts = [C.ROW_START, C.NAME_START, C.ABOUT_START, C.BAR_START, C.BAR_TEXT_START, C.REWARD_BOX_START];
       for (const start of parts) sender.sendInterfaceDisplayState(uid(start + row), !entry);
+      // A row with no rewards draws no reward box.
+      if (entry && !entry.rewards?.length) sender.sendInterfaceDisplayState(uid(C.REWARD_BOX_START + row), true);
       const hasButton = !!entry?.button;
       for (const start of [C.BUTTON_EDGE_START, C.BUTTON_START, C.BUTTON_LABEL_START]) sender.sendInterfaceDisplayState(uid(start + row), !hasButton);
       for (let reward = 0; reward < REWARDS; reward++) {
@@ -149,7 +151,7 @@ function createProgressWindow(groupId, options) {
     }
     player.setInterfaceId(groupId);
     player.getPacketSender().sendSubInterface(MAIN_MODAL_UID, groupId, 0, {
-      postScripts: [{ scriptId: 227, args: [uid(C.FRAME), options.title] }],
+      postScripts: [{ scriptId: 227, args: [uid(C.FRAME), typeof options.title === "function" ? options.title(player) : options.title] }],
     });
     draw(player);
   }

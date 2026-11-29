@@ -152,7 +152,14 @@ function slayer(player) {
   };
 }
 
-const SOURCES = [talents, collection, forge, achievement, mastery, task, slayer];
+/** The feat task nearest to done (Feats.plugin.js). */
+function feat(player) {
+  const request = { player, goal: null };
+  api.emitCustomEvent("feats:next-task", request);
+  return request.goal ? { ...request.goal, action: () => api.emitCustomEvent("feats:open", { player }) } : null;
+}
+
+const SOURCES = [talents, collection, forge, achievement, feat, mastery, task, slayer];
 
 /** Every goal that applies, ready ones (claims, upgrades, points) first by construction. */
 function goals(player) {

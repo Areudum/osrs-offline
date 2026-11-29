@@ -1,0 +1,283 @@
+{
+  "$comment": "Feats (custom, not OSRS): themed sets of tasks in three steps (Bronze, Silver, Gold), four tasks each. Finishing a step unlocks its perk for good; perks are unique effects and quality of life rather than items. Task and effect types are documented in Feats.plugin.js. `icon` is the item shown on the set's row.",
+  "groups": ["Combat", "Bosses & loot", "Skilling"],
+  "steps": ["Bronze", "Silver", "Gold"],
+  "sets": [
+    {
+      "key": "dragon", "name": "Dragon Slayer", "group": 0, "icon": 11286,
+      "steps": [
+        { "tasks": [
+            { "type": "kills", "label": "Kill 50 green dragons", "match": "^green dragon$", "count": 50 },
+            { "type": "kills", "label": "Kill 50 blue dragons", "match": "^blue dragon$", "count": 50 },
+            { "type": "kills", "label": "Kill 25 red dragons", "match": "^red dragon$", "count": 25 },
+            { "type": "boss", "label": "Kill the King Black Dragon 10 times", "bosses": ["King Black Dragon"], "count": 10 } ],
+          "perk": { "text": "Dragonfire can't hurt you", "effects": [{ "type": "dragonfireImmune" }] } },
+        { "tasks": [
+            { "type": "kills", "label": "Kill 50 black dragons", "match": "^black dragon$", "count": 50 },
+            { "type": "kills", "label": "Kill 50 metal dragons", "match": "^(bronze|iron|steel|mithril|adamant|rune) dragon$", "count": 50 },
+            { "type": "boss", "label": "Kill the King Black Dragon 50 times", "bosses": ["King Black Dragon"], "count": 50 },
+            { "type": "boss", "label": "Kill Vorkath 25 times", "bosses": ["Vorkath"], "count": 25 } ],
+          "perk": { "text": "+30% damage against dragons", "effects": [{ "type": "damage", "match": "dragon|drake|wyrm|wyvern|vorkath|galvek", "percent": 30 }] } },
+        { "tasks": [
+            { "type": "kills", "label": "Kill 500 dragons of any kind", "match": "dragon", "count": 500 },
+            { "type": "boss", "label": "Kill Vorkath 100 times", "bosses": ["Vorkath"], "count": 100 },
+            { "type": "boss", "label": "Kill the King Black Dragon 100 times", "bosses": ["King Black Dragon"], "count": 100 },
+            { "type": "kills", "label": "Kill 50 rune dragons", "match": "^rune dragon$", "count": 50 } ],
+          "perk": { "text": "Draconic visages, Vorkath's uniques and dragon pets 3x as likely", "effects": [{ "type": "drops", "items": "visage|vorkath|dragonbone necklace|vorki|prince black dragon|jar of decay|draconic", "percent": 200 }] } }
+      ]
+    },
+    {
+      "key": "slayer", "name": "Slayer Master", "group": 0, "icon": 11864,
+      "steps": [
+        { "tasks": [
+            { "type": "counter", "label": "Complete 10 slayer tasks", "counter": "slayerTasks", "count": 10 },
+            { "type": "level", "label": "Reach 70 Slayer", "skill": "SLAYER", "level": 70 },
+            { "type": "counter", "label": "Kill 500 monsters on task", "counter": "taskKills", "count": 500 },
+            { "type": "counter", "label": "Kill 5 superior monsters", "counter": "superiors", "count": 5 } ],
+          "perk": { "text": "Every kill on task counts twice", "effects": [{ "type": "taskKills", "extra": 1 }] } },
+        { "tasks": [
+            { "type": "counter", "label": "Complete 50 slayer tasks", "counter": "slayerTasks", "count": 50 },
+            { "type": "level", "label": "Reach 85 Slayer", "skill": "SLAYER", "level": 85 },
+            { "type": "counter", "label": "Kill 2,500 monsters on task", "counter": "taskKills", "count": 2500 },
+            { "type": "counter", "label": "Kill 25 superior monsters", "counter": "superiors", "count": 25 } ],
+          "perk": { "text": "Superior monsters appear 3x as often", "effects": [{ "type": "superiorChance", "divide": 3 }] } },
+        { "tasks": [
+            { "type": "counter", "label": "Complete 150 slayer tasks", "counter": "slayerTasks", "count": 150 },
+            { "type": "level", "label": "Reach 99 Slayer", "skill": "SLAYER", "level": 99 },
+            { "type": "counter", "label": "Kill 10,000 monsters on task", "counter": "taskKills", "count": 10000 },
+            { "type": "counter", "label": "Kill 100 superior monsters", "counter": "superiors", "count": 100 } ],
+          "perk": { "text": "+25% damage and +25% drop rate on task", "effects": [{ "type": "damage", "task": true, "percent": 25 }, { "type": "drops", "task": true, "percent": 25 }] } }
+      ]
+    },
+    {
+      "key": "godwars", "name": "God Wars General", "group": 0, "icon": 11832,
+      "steps": [
+        { "tasks": [
+            { "type": "boss", "label": "Kill General Graardor 25 times", "bosses": ["General Graardor"], "count": 25 },
+            { "type": "boss", "label": "Kill Commander Zilyana 25 times", "bosses": ["Commander Zilyana"], "count": 25 },
+            { "type": "boss", "label": "Kill K'ril Tsutsaroth 25 times", "bosses": ["K'ril Tsutsaroth"], "count": 25 },
+            { "type": "boss", "label": "Kill Kree'arra 25 times", "bosses": ["Kree'arra"], "count": 25 } ],
+          "perk": { "text": "+30% damage in the God Wars Dungeon", "effects": [{ "type": "damage", "match": "graardor|zilyana|tsutsaroth|kree'?arra|nex|sergeant|starlight|growler|bree|tstanon|zakl'n|balfrug|flight kilisa|wingman|flockleader|spiritual|fumus|umbra|cruor|glacies", "percent": 30 }] } },
+        { "tasks": [
+            { "type": "boss", "label": "Kill General Graardor 100 times", "bosses": ["General Graardor"], "count": 100 },
+            { "type": "boss", "label": "Kill Commander Zilyana 100 times", "bosses": ["Commander Zilyana"], "count": 100 },
+            { "type": "boss", "label": "Kill K'ril Tsutsaroth 100 times", "bosses": ["K'ril Tsutsaroth"], "count": 100 },
+            { "type": "boss", "label": "Kill Kree'arra 100 times", "bosses": ["Kree'arra"], "count": 100 } ],
+          "perk": { "text": "+25% drop rate on the generals and Nex", "effects": [{ "type": "drops", "match": "graardor|zilyana|tsutsaroth|kree'?arra|^nex$", "percent": 25 }] } },
+        { "tasks": [
+            { "type": "boss", "label": "Kill General Graardor 250 times", "bosses": ["General Graardor"], "count": 250 },
+            { "type": "boss", "label": "Kill Commander Zilyana 250 times", "bosses": ["Commander Zilyana"], "count": 250 },
+            { "type": "boss", "label": "Kill K'ril Tsutsaroth 250 times", "bosses": ["K'ril Tsutsaroth"], "count": 250 },
+            { "type": "boss", "label": "Kill Kree'arra 250 times", "bosses": ["Kree'arra"], "count": 250 } ],
+          "perk": { "text": "Godsword pieces, hilts and Nex's uniques 2x as likely", "effects": [{ "type": "drops", "items": "godsword shard|hilt|torva|nihil|zaryte|ancient hilt", "percent": 100 }] } }
+      ]
+    },
+    {
+      "key": "barrows", "name": "Barrows Brother", "group": 0, "icon": 4716,
+      "steps": [
+        { "tasks": [
+            { "type": "kills", "label": "Kill Dharok 25 times", "match": "^dharok", "count": 25 },
+            { "type": "kills", "label": "Kill Ahrim 25 times", "match": "^ahrim", "count": 25 },
+            { "type": "kills", "label": "Kill Karil 25 times", "match": "^karil", "count": 25 },
+            { "type": "kills", "label": "Kill Guthan, Torag or Verac 75 times", "match": "^(guthan|torag|verac)", "count": 75 } ],
+          "perk": { "text": "+30% damage vs the Barrows brothers", "effects": [{ "type": "damage", "match": "^(ahrim|dharok|guthan|karil|torag|verac)", "percent": 30 }] } },
+        { "tasks": [
+            { "type": "kills", "label": "Kill 300 Barrows brothers", "match": "^(ahrim|dharok|guthan|karil|torag|verac)", "count": 300 },
+            { "type": "clogCategory", "label": "Fill 6 Barrows log slots", "category": "Barrows Chests", "count": 6 },
+            { "type": "kills", "label": "Kill Dharok 75 times", "match": "^dharok", "count": 75 },
+            { "type": "kills", "label": "Kill Verac 75 times", "match": "^verac", "count": 75 } ],
+          "perk": { "text": "Barrows equipment drops 2x as often", "effects": [{ "type": "drops", "match": "^(ahrim|dharok|guthan|karil|torag|verac)", "items": "ahrim|dharok|guthan|karil|torag|verac", "percent": 100 }, { "type": "sourceDrops", "source": "Barrows", "percent": 100 }] } },
+        { "tasks": [
+            { "type": "kills", "label": "Kill 1,000 Barrows brothers", "match": "^(ahrim|dharok|guthan|karil|torag|verac)", "count": 1000 },
+            { "type": "clogCategory", "label": "Fill 18 Barrows log slots", "category": "Barrows Chests", "count": 18 },
+            { "type": "clogCategory", "label": "Fill every Barrows log slot", "category": "Barrows Chests", "count": 25 },
+            { "type": "kills", "label": "Kill each brother 100 times (600)", "match": "^(ahrim|dharok|guthan|karil|torag|verac)", "count": 600 } ],
+          "perk": { "text": "+40% damage while wearing a full Barrows set", "effects": [{ "type": "barrowsSet", "percent": 40 }] } }
+      ]
+    },
+    {
+      "key": "boss-hunter", "name": "Boss Hunter", "group": 1, "icon": 52002,
+      "steps": [
+        { "tasks": [
+            { "type": "bossKills", "label": "Kill 100 bosses", "count": 100 },
+            { "type": "bossesKilled", "label": "Kill 10 different bosses", "count": 10 },
+            { "type": "milestones", "label": "Reach 5 boss mastery milestones", "count": 5 },
+            { "type": "bossPets", "label": "Own a boss pet", "count": 1 } ],
+          "perk": { "text": "+30% boss tokens", "effects": [{ "type": "tokens", "percent": 30 }] } },
+        { "tasks": [
+            { "type": "bossKills", "label": "Kill 1,000 bosses", "count": 1000 },
+            { "type": "bossesKilled", "label": "Kill 25 different bosses", "count": 25 },
+            { "type": "milestones", "label": "Reach 25 boss mastery milestones", "count": 25 },
+            { "type": "bossPets", "label": "Own 5 boss pets", "count": 5 } ],
+          "perk": { "text": "Loot keys drop from bosses 2x as often", "effects": [{ "type": "keyChance", "divide": 2 }] } },
+        { "tasks": [
+            { "type": "bossKills", "label": "Kill 5,000 bosses", "count": 5000 },
+            { "type": "bossesKilled", "label": "Kill 40 different bosses", "count": 40 },
+            { "type": "milestones", "label": "Reach 75 boss mastery milestones", "count": 75 },
+            { "type": "bossPets", "label": "Own 15 boss pets", "count": 15 } ],
+          "perk": { "text": "Boss pets 2x as likely", "effects": [{ "type": "petChance", "percent": 100 }] } }
+      ]
+    },
+    {
+      "key": "clues", "name": "Clue Hunter", "group": 1, "icon": 19835,
+      "steps": [
+        { "tasks": [
+            { "type": "counter", "label": "Open 25 easy caskets", "counter": "clue-easy", "count": 25 },
+            { "type": "counter", "label": "Open 25 medium caskets", "counter": "clue-medium", "count": 25 },
+            { "type": "counter", "label": "Open 10 hard caskets", "counter": "clue-hard", "count": 10 },
+            { "type": "counter", "label": "Open 5 elite caskets", "counter": "clue-elite", "count": 5 } ],
+          "perk": { "text": "Clue scrolls drop 2x as often", "effects": [{ "type": "clueDrops", "percent": 100 }] } },
+        { "tasks": [
+            { "type": "counter", "label": "Open 100 medium caskets", "counter": "clue-medium", "count": 100 },
+            { "type": "counter", "label": "Open 50 hard caskets", "counter": "clue-hard", "count": 50 },
+            { "type": "counter", "label": "Open 25 elite caskets", "counter": "clue-elite", "count": 25 },
+            { "type": "counter", "label": "Open 5 master caskets", "counter": "clue-master", "count": 5 } ],
+          "perk": { "text": "Every casket gives 2 extra reward rolls", "effects": [{ "type": "casketRolls", "extra": 2 }] } },
+        { "tasks": [
+            { "type": "counter", "label": "Open 250 hard caskets", "counter": "clue-hard", "count": 250 },
+            { "type": "counter", "label": "Open 100 elite caskets", "counter": "clue-elite", "count": 100 },
+            { "type": "counter", "label": "Open 25 master caskets", "counter": "clue-master", "count": 25 },
+            { "type": "counter", "label": "Open 500 caskets of any tier", "counter": "clues", "count": 500 } ],
+          "perk": { "text": "Clue uniques (3rd age, gilded...) 3x as likely", "effects": [{ "type": "sourceDrops", "source": "treasure-trails-casket", "percent": 200 }] } }
+      ]
+    },
+    {
+      "key": "treasure", "name": "Treasure Seeker", "group": 1, "icon": 50029,
+      "steps": [
+        { "tasks": [
+            { "type": "counter", "label": "Open the loot chest 25 times", "counter": "chests", "count": 25 },
+            { "type": "counter", "label": "Use 10 bronze keys", "counter": "key-50027", "count": 10 },
+            { "type": "counter", "label": "Use 5 silver keys", "counter": "key-50028", "count": 5 },
+            { "type": "counter", "label": "Win 5 Rare rewards", "counter": "chest-rare", "count": 5 } ],
+          "perk": { "text": "A Rare or better every 10 keys (was 20)", "effects": [{ "type": "chestPity", "pity": 10 }] } },
+        { "tasks": [
+            { "type": "counter", "label": "Open the loot chest 100 times", "counter": "chests", "count": 100 },
+            { "type": "counter", "label": "Use 25 silver keys", "counter": "key-50028", "count": 25 },
+            { "type": "counter", "label": "Use 10 gold keys", "counter": "key-50029", "count": 10 },
+            { "type": "counter", "label": "Win 3 Epic rewards", "counter": "chest-epic", "count": 3 } ],
+          "perk": { "text": "Epic rewards 2x as likely", "effects": [{ "type": "chestOdds", "tier": "epic", "multiplier": 2 }] } },
+        { "tasks": [
+            { "type": "counter", "label": "Open the loot chest 300 times", "counter": "chests", "count": 300 },
+            { "type": "counter", "label": "Use 50 gold keys", "counter": "key-50029", "count": 50 },
+            { "type": "counter", "label": "Win 10 Epic rewards", "counter": "chest-epic", "count": 10 },
+            { "type": "counter", "label": "Win 50 Rare rewards", "counter": "chest-rare", "count": 50 } ],
+          "perk": { "text": "Legendary rewards 3x as likely", "effects": [{ "type": "chestOdds", "tier": "legendary", "multiplier": 3 }] } }
+      ]
+    },
+    {
+      "key": "collector", "name": "Collector", "group": 1, "icon": 22711,
+      "steps": [
+        { "tasks": [
+            { "type": "clogSlots", "label": "Fill 100 collection log slots", "count": 100 },
+            { "type": "clogPages", "label": "Complete 2 collection log pages", "count": 2 },
+            { "type": "pets", "label": "Own 3 pets", "count": 3 },
+            { "type": "achievements", "label": "Finish 50 achievements", "count": 50 } ],
+          "perk": { "text": "+5% drop rate on everything", "effects": [{ "type": "dropRate", "percent": 5 }] } },
+        { "tasks": [
+            { "type": "clogSlots", "label": "Fill 400 collection log slots", "count": 400 },
+            { "type": "clogPages", "label": "Complete 15 collection log pages", "count": 15 },
+            { "type": "pets", "label": "Own 10 pets", "count": 10 },
+            { "type": "achievements", "label": "Finish 150 achievements", "count": 150 } ],
+          "perk": { "text": "+10% drop rate on everything (replaces +5%)", "effects": [{ "type": "dropRate", "percent": 10 }] } },
+        { "tasks": [
+            { "type": "clogSlots", "label": "Fill 900 collection log slots", "count": 900 },
+            { "type": "clogPages", "label": "Complete 50 collection log pages", "count": 50 },
+            { "type": "pets", "label": "Own 30 pets", "count": 30 },
+            { "type": "achievements", "label": "Finish 230 achievements", "count": 230 } ],
+          "perk": { "text": "+20% drop rate on everything (replaces +10%)", "effects": [{ "type": "dropRate", "percent": 20 }] } }
+      ]
+    },
+    {
+      "key": "gatherer", "name": "Gatherer", "group": 2, "icon": 50018,
+      "steps": [
+        { "tasks": [
+            { "type": "level", "label": "Reach 75 Woodcutting", "skill": "WOODCUTTING", "level": 75 },
+            { "type": "level", "label": "Reach 75 Mining", "skill": "MINING", "level": 75 },
+            { "type": "level", "label": "Reach 75 Fishing", "skill": "FISHING", "level": 75 },
+            { "type": "counter", "label": "Gather 5,000 resources", "counter": "gathered", "count": 5000 } ],
+          "perk": { "text": "You never fail to chop, mine, fish or catch", "effects": [{ "type": "gatherSuccess" }] } },
+        { "tasks": [
+            { "type": "level", "label": "Reach 90 Woodcutting", "skill": "WOODCUTTING", "level": 90 },
+            { "type": "level", "label": "Reach 90 Mining", "skill": "MINING", "level": 90 },
+            { "type": "level", "label": "Reach 90 Fishing", "skill": "FISHING", "level": 90 },
+            { "type": "counter", "label": "Gather 25,000 resources", "counter": "gathered", "count": 25000 } ],
+          "perk": { "text": "50% chance of a double resource", "effects": [{ "type": "doubleResources", "percent": 50 }] } },
+        { "tasks": [
+            { "type": "level", "label": "Reach 99 Woodcutting", "skill": "WOODCUTTING", "level": 99 },
+            { "type": "level", "label": "Reach 99 Mining", "skill": "MINING", "level": 99 },
+            { "type": "level", "label": "Reach 99 Fishing", "skill": "FISHING", "level": 99 },
+            { "type": "counter", "label": "Gather 100,000 resources", "counter": "gathered", "count": 100000 } ],
+          "perk": { "text": "Always a double resource, and +25% gathering XP", "effects": [{ "type": "doubleResources", "percent": 50 }, { "type": "xp", "skills": ["WOODCUTTING", "MINING", "FISHING", "HUNTER", "FARMING", "THIEVING"], "percent": 25 }] } }
+      ]
+    },
+    {
+      "key": "artisan", "name": "Artisan", "group": 2, "icon": 2347,
+      "steps": [
+        { "tasks": [
+            { "type": "level", "label": "Reach 70 Cooking", "skill": "COOKING", "level": 70 },
+            { "type": "level", "label": "Reach 70 Smithing", "skill": "SMITHING", "level": 70 },
+            { "type": "level", "label": "Reach 70 Crafting", "skill": "CRAFTING", "level": 70 },
+            { "type": "level", "label": "Reach 70 Fletching", "skill": "FLETCHING", "level": 70 } ],
+          "perk": { "text": "You never burn food", "effects": [{ "type": "noBurn" }] } },
+        { "tasks": [
+            { "type": "level", "label": "Reach 90 Cooking", "skill": "COOKING", "level": 90 },
+            { "type": "level", "label": "Reach 90 Smithing", "skill": "SMITHING", "level": 90 },
+            { "type": "level", "label": "Reach 90 Crafting", "skill": "CRAFTING", "level": 90 },
+            { "type": "level", "label": "Reach 90 Herblore", "skill": "HERBLORE", "level": 90 } ],
+          "perk": { "text": "Making things is twice as fast", "effects": [{ "type": "productionSpeed" }] } },
+        { "tasks": [
+            { "type": "level", "label": "Reach 99 Cooking", "skill": "COOKING", "level": 99 },
+            { "type": "level", "label": "Reach 99 Smithing", "skill": "SMITHING", "level": 99 },
+            { "type": "level", "label": "Reach 99 Crafting", "skill": "CRAFTING", "level": 99 },
+            { "type": "level", "label": "Reach 99 Herblore", "skill": "HERBLORE", "level": 99 } ],
+          "perk": { "text": "25% of the materials you use come back", "effects": [{ "type": "materialSaver", "percent": 25 }] } }
+      ]
+    },
+    {
+      "key": "agility", "name": "Runner", "group": 2, "icon": 11850,
+      "steps": [
+        { "tasks": [
+            { "type": "level", "label": "Reach 60 Agility", "skill": "AGILITY", "level": 60 },
+            { "type": "counter", "label": "Run 100 agility laps", "counter": "laps", "count": 100 },
+            { "type": "counter", "label": "Pick up 50 marks of grace", "counter": "marks", "count": 50 },
+            { "type": "level", "label": "Reach 60 Thieving", "skill": "THIEVING", "level": 60 } ],
+          "perk": { "text": "Run energy drains half as fast", "effects": [{ "type": "runDrain", "multiplier": 0.5 }] } },
+        { "tasks": [
+            { "type": "level", "label": "Reach 80 Agility", "skill": "AGILITY", "level": 80 },
+            { "type": "counter", "label": "Run 500 agility laps", "counter": "laps", "count": 500 },
+            { "type": "counter", "label": "Pick up 250 marks of grace", "counter": "marks", "count": 250 },
+            { "type": "level", "label": "Reach 80 Thieving", "skill": "THIEVING", "level": 80 } ],
+          "perk": { "text": "Run energy never drains", "effects": [{ "type": "runDrain", "multiplier": 0 }] } },
+        { "tasks": [
+            { "type": "level", "label": "Reach 99 Agility", "skill": "AGILITY", "level": 99 },
+            { "type": "counter", "label": "Run 2,000 agility laps", "counter": "laps", "count": 2000 },
+            { "type": "counter", "label": "Pick up 1,000 marks of grace", "counter": "marks", "count": 1000 },
+            { "type": "level", "label": "Reach 99 Thieving", "skill": "THIEVING", "level": 99 } ],
+          "perk": { "text": "Marks of grace 3x as common", "effects": [{ "type": "markChance", "multiplier": 3 }] } }
+      ]
+    },
+    {
+      "key": "veteran", "name": "Veteran", "group": 2, "icon": 9813,
+      "steps": [
+        { "tasks": [
+            { "type": "totalLevel", "label": "Reach total level 1,500", "level": 1500 },
+            { "type": "prestige", "label": "Prestige once", "count": 1 },
+            { "type": "talents", "label": "Spend 25 talent points", "count": 25 },
+            { "type": "counter", "label": "Finish 20 task board tasks", "counter": "boardTasks", "count": 20 } ],
+          "perk": { "text": "+10% XP in every skill", "effects": [{ "type": "xp", "all": true, "percent": 10 }] } },
+        { "tasks": [
+            { "type": "totalLevel", "label": "Reach total level 2,000", "level": 2000 },
+            { "type": "prestige", "label": "Prestige 10 times", "count": 10 },
+            { "type": "talents", "label": "Spend 100 talent points", "count": 100 },
+            { "type": "counter", "label": "Finish 100 task board tasks", "counter": "boardTasks", "count": 100 } ],
+          "perk": { "text": "+25% XP in every skill (replaces +10%)", "effects": [{ "type": "xp", "all": true, "percent": 25 }] } },
+        { "tasks": [
+            { "type": "totalLevel", "label": "Reach total level 2,277", "level": 2277 },
+            { "type": "prestige", "label": "Prestige 40 times", "count": 40 },
+            { "type": "talents", "label": "Spend 250 talent points", "count": 250 },
+            { "type": "counter", "label": "Finish 300 task board tasks", "counter": "boardTasks", "count": 300 } ],
+          "perk": { "text": "+50% XP in every skill (replaces +25%)", "effects": [{ "type": "xp", "all": true, "percent": 50 }] } }
+      ]
+    }
+  ]
+}

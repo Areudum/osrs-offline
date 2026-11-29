@@ -83,6 +83,7 @@ function complete(player, period, task) {
   for (const [itemId, amount] of tokens) give(player, itemId, amount);
   give(player, core.ItemIdentifiers.COINS, coins);
   player.sendMessage(`<col=ff981f>Task board: "${task.name}" complete! Rewards paid.</col>`);
+  api.emitCustomEvent("task-board:task-done", { player, period, kind: task.kind });
 }
 
 /** Adds `amount` to every unfinished task `matches` accepts. */

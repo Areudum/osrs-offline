@@ -51,12 +51,12 @@ function completeDiaries(player) {
 // ---------------------------------------------------------------- the panel
 
 const { TYPE_RECTANGLE } = require("../interface/widgetGroup");
-const BARS = 11; // 7 achievement tiers, 2 task periods, collection log, boss mastery
+const BARS = 12; // 7 achievement tiers, 2 task periods, collection log, boss mastery, feats
 const PER_LINE = 32;
 const SQUARE = 4; // px, plus a 1px gap
 const MAX_SQUARES = PER_LINE * 2;
 const WIDTH = PER_LINE * (SQUARE + 1);
-const GOALS = 7; // "Next up" rows (Goals.JournalProgress.js has seven sources)
+const GOALS = 8; // "Next up" rows (Goals.JournalProgress.js has eight sources)
 const GOAL_ROW = 26;
 const C = { ROOT: 0, TITLE: 1, VIEW: 2, SCROLL: 3, HEAD_START: 10, LABEL_START: 20, HIT_START: 40, GOAL_TITLE_START: 60, GOAL_DETAIL_START: 70, GOAL_HIT_START: 80, SQUARE_START: 100 };
 const HEADINGS = [["Achievements", 0], ["Tasks", 7], ["Collections", 9]]; // heading before bar index
@@ -66,7 +66,7 @@ const rgb15 = (rgb) => (((rgb >> 19) & 31) << 10) | (((rgb >> 11) & 31) << 5) | 
 function capacities() {
   const Tracker = require("../achievements/achievements/Tracker.Achievements");
   const tiers = Tracker.DATA.tiers.map((_, tier) => Tracker.ALL.filter((entry) => entry.tier === tier).length);
-  return [...tiers.map((count) => Math.min(MAX_SQUARES, Math.max(1, count))), PER_LINE, PER_LINE, PER_LINE, PER_LINE];
+  return [...tiers.map((count) => Math.min(MAX_SQUARES, Math.max(1, count))), PER_LINE, PER_LINE, PER_LINE, PER_LINE, 36];
 }
 
 /** Each bar's top inside the scroll view, headings included. */
@@ -149,6 +149,8 @@ function bars(player) {
   list.push({ label: "Collection log", total, done: slots, started: 0, action: () => api.emitCustomEvent("clog-rewards:open", { player }) });
   const mastery = ask("boss-mastery:progress", { player, milestones: 0, total: 0 });
   list.push({ label: "Boss mastery", total: mastery.total || 1, done: mastery.milestones, started: 0, action: () => api.emitCustomEvent("boss-mastery:open", { player }) });
+  const feats = ask("feats:summary", { player, done: 0, total: 0 });
+  list.push({ label: "Feats", total: feats.total || 1, done: feats.done, started: 0, action: () => api.emitCustomEvent("feats:open", { player }) });
   return list;
 }
 

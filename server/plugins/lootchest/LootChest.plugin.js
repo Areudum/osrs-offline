@@ -33,11 +33,11 @@ const itemName = (id) => core.ItemDefinition.forId(id)?.getName?.() ?? `item ${i
 // ---------------------------------------------------------------- rolling
 
 /** The tier a key rolls; `atLeastRare` (pity) re-weights to Rare and above. */
-function rollTier(key, atLeastRare = false, random = Math.random) {
-  const entries = TIER_ORDER.map((tier, index) => [tier, index]).filter(([tier, index]) => key.odds[tier] > 0 && (!atLeastRare || index >= RARE_INDEX));
-  const total = entries.reduce((sum, [tier]) => sum + key.odds[tier], 0);
+function rollTier(key, atLeastRare = false, random = Math.random, odds = key.odds) {
+  const entries = TIER_ORDER.map((tier, index) => [tier, index]).filter(([tier, index]) => odds[tier] > 0 && (!atLeastRare || index >= RARE_INDEX));
+  const total = entries.reduce((sum, [tier]) => sum + odds[tier], 0);
   let pick = random() * total;
-  for (const [tier] of entries) if ((pick -= key.odds[tier]) < 0) return tier;
+  for (const [tier] of entries) if ((pick -= odds[tier]) < 0) return tier;
   return entries[entries.length - 1][0];
 }
 
@@ -48,14 +48,24 @@ function rollReward(tierKey, random = Math.random) {
   return { tier: tierKey, reward, amount: min + Math.floor(random() * (max - min + 1)) };
 }
 
+/** Keys until a guaranteed Rare: DATA.pity, which content may shorten ("loot-chest:pity" { player, pity }). */
+function pityOf(player) {
+  const request = { player, pity: DATA.pity };
+  api?.emitCustomEvent?.("loot-chest:pity", request);
+  return Math.max(1, Math.floor(request.pity));
+}
+
 /** Opens with `key`: takes it, rolls (pity included), pays, logs. Returns the result, or null. */
 function openWith(player, key, random = Math.random) {
   const inventory = player.getInventory();
   if (inventory.getAmount(key.id) < 1) return null;
   inventory.delete(key.id, 1);
   const since = Math.max(0, Number(player.getAttribute(PITY_ATTRIBUTE)) || 0);
-  const pity = since + 1 >= DATA.pity;
-  const result = rollReward(rollTier(key, pity, random), random);
+  const pity = since + 1 >= pityOf(player);
+  // "loot-chest:odds" { player, key, odds }: content may weight the tiers (a feat's Legendary odds).
+  const oddsRequest = { player, key, odds: { ...key.odds } };
+  api?.emitCustomEvent?.("loot-chest:odds", oddsRequest);
+  const result = rollReward(rollTier(key, pity, random, oddsRequest.odds), random);
   const index = TIER_ORDER.indexOf(result.tier);
   player.setAttribute(PITY_ATTRIBUTE, index >= RARE_INDEX ? 0 : since + 1);
   const log = { opened: 0, ...(player.getAttribute(LOG_ATTRIBUTE) ?? {}) };
@@ -63,6 +73,7 @@ function openWith(player, key, random = Math.random) {
   log[result.tier] = (Number(log[result.tier]) || 0) + 1;
   player.setAttribute(LOG_ATTRIBUTE, log);
   give(player, result.reward, result.amount);
+  api?.emitCustomEvent?.("loot-chest:opened", { player, key: key.id, tier: result.tier });
   return { ...result, pity, value: Values.valueOf(result.reward.id, result.amount) };
 }
 
@@ -129,7 +140,8 @@ function footer(player, key) {
   const since = Math.max(0, Number(player.getAttribute(PITY_ATTRIBUTE)) || 0);
   const log = player.getAttribute(LOG_ATTRIBUTE) ?? {};
   sender.sendString(oddsLine(key), uid(C.ODDS));
-  sender.sendString(`A Rare or better is guaranteed within ${DATA.pity - since} more key${DATA.pity - since === 1 ? "" : "s"}.`, uid(C.PITY));
+  const keysLeft = Math.max(1, pityOf(player) - since);
+  sender.sendString(`A Rare or better is guaranteed within ${keysLeft} more key${keysLeft === 1 ? "" : "s"}.`, uid(C.PITY));
   sender.sendString(`Opened ${fmt(log.opened ?? 0)}  -  ` + TIER_ORDER.map((tier) => `<col=${tierOf(tier).colour}>${tierOf(tier).name}: ${log[tier] ?? 0}</col>`).join("  "), uid(C.LOG));
   const left = player.getInventory().getAmount(key.id);
   sender.sendString(left > 0 ? `Open another (${left})` : "No keys left", uid(C.AGAIN_LABEL));
@@ -215,7 +227,10 @@ function bossKill({ player, monster, previous, total }) {
   if (!isReal(player)) return;
   const request = { boss: monster, tier: 0 };
   api.emitCustomEvent("boss-mastery:tier-of", request);
-  const chance = DATA.keyChance[request.tier - 1];
+  // "loot-chest:key-chance" { player, tier, chance }: 1 in `chance` per kill; content may lower it.
+  const keyRequest = { player, tier: request.tier, chance: DATA.keyChance[request.tier - 1] };
+  if (keyRequest.chance) api.emitCustomEvent("loot-chest:key-chance", keyRequest);
+  const chance = keyRequest.chance;
   const key = DATA.keys[request.tier - 1];
   if (!chance || !key) return;
   for (let kill = previous; kill < total; kill++) {
