@@ -715,6 +715,19 @@ function attach(pluginApi) {
   pluginApi.onCustomEvent("slayer:on-task", onTaskEvent);
   pluginApi.onCustomEvent("slayer:grant-points", grantPointsEvent);
   pluginApi.onCustomEvent("slayer:current-task", currentTaskEvent);
+  // "slayer:idle-kills" { player, kills } -> left, completed: kills made while away (idle mode)
+  // count down the task; reaching zero completes it as a kill would (points, streak).
+  pluginApi.onCustomEvent("slayer:idle-kills", (request) => {
+    const task = request?.player ? current(request.player) : null;
+    if (!task || !(request.kills > 0)) return;
+    const left = Math.max(0, State.varp(request.player, "slayer_count") - Math.floor(request.kills));
+    State.setVarp(request.player, "slayer_count", left);
+    request.left = left;
+    if (left === 0) {
+      complete(request.player, task);
+      request.completed = true;
+    }
+  });
   // "slayer:counts-for-task" { player, npc, counts }: whether killing this NPC counts for the player's task.
   pluginApi.onCustomEvent("slayer:counts-for-task", (request) => {
     if (request?.player && request.npc) request.counts = countsFor(current(request.player), request.npc, request.player);

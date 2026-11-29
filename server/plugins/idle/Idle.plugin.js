@@ -6,10 +6,18 @@
  *   (inventory + bank + equipment) change. A run survives changing trees or spots and bank trips:
  *   it only ends after `sessionGapMinutes` without XP.
  * - Logging out after at least `minimumSessionMinutes` of a run saves it as your idle task.
- *   Combat XP counts only against training dummies; nothing is saved in the Wilderness.
+ *   Combat XP counts while you're fighting monsters (or a dummy); nothing is saved in the
+ *   Wilderness. A combat run also measures your kills, your Slayer task kills and the damage you take.
  * - Logging in pays out the time away (up to `capHours`) at `rate` of the measured run: XP, the
  *   items it made (to the bank), the materials it used (from inventory then bank, stopping when
  *   they run out or the bank is full), and AFK points. A scroll shows what happened.
+ * - Currencies (coins, tokens, loot keys) are never materials: spending them in a shop mid-run
+ *   isn't part of the activity.
+ * - Food and potions only count when you were really losing hitpoints (more than
+ *   `safeDamagePerMinute`): against a monster that can't hurt you they're never used up. When
+ *   you were, running out stops the run where you'd have died (nothing is lost).
+ * - A Slayer run counts down your task offline ("slayer:idle-kills") and stops when it's done,
+ *   completing it as usual.
  */
 const DATA = require("./data/idle.json");
 const { openLongScroll } = require("../quests/QuestRuntime");
@@ -22,7 +30,8 @@ const DUMMY = new RegExp(DATA.dummyNamePattern, "i");
 let api;
 let core;
 const sessions = new WeakMap(); // player -> the current training run
-const lastDummyHit = new WeakMap(); // player -> Date.now() of the last hit on a training dummy
+const lastFight = new WeakMap(); // player -> Date.now() of the last hit on an NPC
+const CURRENCIES = new Set([995, 50014, 50015, 50016, 50027, 50028, 50029]);
 
 const isCombat = (skill) => COMBAT_SKILLS.some((name) => core.Skill[name] === skill);
 const skillByName = (name) => core.Skill.values().find((skill) => skill.getName() === name);
@@ -55,12 +64,12 @@ function isTrackable(player) {
 /** XP gained: starts or extends the run; combat XP only counts against a training dummy. */
 function experienceGained({ player, skill, experience }) {
   if (!isTrackable(player) || !(experience > 0)) return;
-  if (isCombat(skill) && Date.now() - (lastDummyHit.get(player) ?? 0) > 10_000) return;
+  if (isCombat(skill) && Date.now() - (lastFight.get(player) ?? 0) > 10_000) return;
   const now = Date.now();
   let session = sessions.get(player);
   if (!session || now - session.last > DATA.sessionGapMinutes * MINUTE) {
     // The run is measured from this first drop: its XP and items are already in `before`.
-    session = { start: now, last: now, xp: new Map(), before: totals(player), announced: false };
+    session = { start: now, last: now, xp: new Map(), before: totals(player), announced: false, kills: 0, taskKills: 0, damageTaken: 0 };
     sessions.set(player, session);
     return;
   }
@@ -72,9 +81,31 @@ function experienceGained({ player, skill, experience }) {
   }
 }
 
-function hitDummy({ player, target }) {
-  const name = target?.getDefinition?.()?.getName?.() ?? "";
-  if (isTrackable(player) && DUMMY.test(name)) lastDummyHit.set(player, Date.now());
+function hitNpc({ player, target }) {
+  if (isTrackable(player) && target?.isNpc?.() === true) lastFight.set(player, Date.now());
+}
+
+/** A kill in the current run, and whether it counted for the Slayer task. */
+function npcDied({ killer, npc }) {
+  const session = isTrackable(killer) ? sessions.get(killer) : null;
+  if (!session || !npc || DUMMY.test(npc.getDefinition?.()?.getName?.() ?? "")) return;
+  session.kills += 1;
+  const request = { player: killer, npc, onTask: false };
+  api.emitCustomEvent("slayer:on-task", request);
+  if (request.onTask) session.taskKills += 1;
+}
+
+/** Damage taken in the current run (food is only needed when this outpaces regeneration). */
+function damaged({ player, hit }) {
+  const session = isTrackable(player) ? sessions.get(player) : null;
+  const damage = Number(hit?.getTotalDamage?.()) || 0;
+  if (session && damage > 0) session.damageTaken += damage;
+}
+
+/** Food and potions: items whose first option is Eat or Drink. */
+function isConsumable(id) {
+  const actions = core.CacheDefinitions.getItem(Number(id))?.inventoryActions ?? [];
+  return actions.some((action) => /^(eat|drink)$/i.test(String(action ?? "")));
 }
 
 function mainSkill(session) {
@@ -116,12 +147,16 @@ function taskFrom(player, session) {
   const items = {};
   for (const id of new Set([...session.before.keys(), ...after.keys()])) {
     const delta = (after.get(id) ?? 0) - (session.before.get(id) ?? 0);
-    // Coins spent mid-run (a shop, a toll) aren't part of the activity.
-    if (delta === 0 || (id === core.ItemIdentifiers.COINS && delta < 0)) continue;
+    // Currencies spent mid-run (a shop, a toll) aren't part of the activity.
+    if (delta === 0 || (CURRENCIES.has(id) && delta < 0)) continue;
     if (!isActivityItem(id, delta)) continue;
     items[id] = delta;
   }
-  return { logoutAt: now, span, xp: Object.fromEntries(session.xp), items, activity: activityOf(session) };
+  const activity = session.taskKills > 0 ? "doing your Slayer task" : session.kills > 0 ? `fighting (${mainSkill(session)})` : activityOf(session);
+  return {
+    logoutAt: now, span, xp: Object.fromEntries(session.xp), items, activity,
+    kills: session.kills, taskKills: session.taskKills, damageTaken: session.damageTaken,
+  };
 }
 
 function loggedOut({ player }) {
@@ -155,8 +190,24 @@ function payOut(player, task) {
   const away = Math.min(Date.now() - task.logoutAt, DATA.capHours * 60 * MINUTE);
   if (away < DATA.minimumAwayMinutes * MINUTE || !(task.span > 0)) return null;
   const perMs = DATA.rate / task.span;
+  // Food only matters when the run really cost hitpoints; otherwise it was eaten to top up.
+  const damagePerMinute = (Number(task.damageTaken) || 0) / (task.span / MINUTE);
+  const needsFood = damagePerMinute > DATA.safeDamagePerMinute;
+  // A Slayer run lasts until the task is done.
+  let limit = Math.min(Date.now() - task.logoutAt, DATA.capHours * 60 * MINUTE);
+  const slayer = { left: null, kills: 0, completed: false };
+  if (task.taskKills > 0) {
+    const current = { player, task: null };
+    api.emitCustomEvent("slayer:current-task", current);
+    if (current.task?.count > 0) {
+      slayer.left = current.task.count;
+      limit = Math.min(limit, current.task.count / (task.taskKills * perMs));
+    }
+  }
   // Saved tasks from before the one-off filter are cleaned the same way.
-  const entries = Object.entries(task.items).filter(([id, delta]) => isActivityItem(id, delta));
+  const entries = Object.entries(task.items)
+    .filter(([id, delta]) => isActivityItem(id, delta) && !(CURRENCIES.has(Number(id)) && delta < 0))
+    .filter(([id, delta]) => delta > 0 || needsFood || !isConsumable(id));
   const inputs = entries.filter(([, delta]) => delta < 0).map(([id, delta]) => [Number(id), -delta]);
   const outputs = entries.filter(([, delta]) => delta > 0).map(([id, delta]) => [Number(id), delta]);
   const owedIn = new Map();
@@ -166,15 +217,17 @@ function payOut(player, task) {
   const xp = new Map();
   let elapsed = 0;
   let stopped = null;
-  while (elapsed < away && !stopped) {
-    const step = Math.min(MINUTE, away - elapsed);
+  while (elapsed < limit && !stopped) {
+    const step = Math.min(MINUTE, limit - elapsed);
     let share = 1;
     for (const [id, amount] of inputs) {
       const need = (owedIn.get(id) ?? 0) + amount * perMs * step;
       const have = totals(player).get(id) ?? 0;
       if (Math.floor(need) > have) {
         share = Math.min(share, have / need);
-        stopped = `You ran out of ${itemName(id)}.`;
+        stopped = isConsumable(id)
+          ? `You ran out of ${itemName(id)}: your character stopped where they'd have died (nothing was lost).`
+          : `You ran out of ${itemName(id)}.`;
       }
     }
     for (const [id, amount] of inputs) {
@@ -213,9 +266,17 @@ function payOut(player, task) {
     const after = skills.getMaxLevel(skill);
     levels.push([name, Math.floor(amount), before, after]);
   }
+  if (slayer.left !== null) {
+    slayer.kills = Math.min(slayer.left, Math.floor(task.taskKills * perMs * elapsed + 1e-6));
+    const request = { player, kills: slayer.kills, left: slayer.left, completed: false };
+    if (slayer.kills > 0) api.emitCustomEvent("slayer:idle-kills", request);
+    slayer.left = request.left;
+    slayer.completed = request.completed === true;
+    if (slayer.completed && !stopped) stopped = "Your Slayer task is complete!";
+  }
   const afkPoints = Math.floor((elapsed / MINUTE) * DATA.afkPointsPerMinute * DATA.rate);
   if (afkPoints > 0) api.emitCustomEvent("rewards:afk-points", { player, points: afkPoints });
-  return { away, elapsed, levels, made, used, afkPoints, stopped, activity: task.activity };
+  return { away, elapsed, levels, made, used, afkPoints, stopped, activity: task.activity, slayer };
 }
 
 function report(player, result) {
@@ -235,8 +296,14 @@ function report(player, result) {
     lines.push("", "Used:");
     for (const [id, amount] of result.used) lines.push(`  ${amount.toLocaleString()} x ${itemName(id)}`);
   }
+  if (result.slayer?.kills > 0) {
+    lines.push("", result.slayer.completed
+      ? `Slayer task: ${result.slayer.kills} kills - task complete!`
+      : `Slayer task: ${result.slayer.kills} kills, ${result.slayer.left} to go.`);
+  }
   if (result.afkPoints) lines.push("", `AFK points: +${result.afkPoints.toLocaleString()}`);
-  lines.push("", result.stopped ? `Stopped early: ${result.stopped}` : "It kept going the whole time.");
+  const finished = result.slayer?.completed;
+  lines.push("", finished ? "Done: your Slayer task is complete!" : result.stopped ? `Stopped early: ${result.stopped}` : "It kept going the whole time.");
   player.sendMessage(`<col=8fd1ff>Welcome back! While you were away you kept ${result.activity} (${hours(result.elapsed)}).</col>`);
   openLongScroll(player, "Welcome back", lines);
 }
@@ -276,10 +343,12 @@ module.exports = {
     core = pluginApi.core;
     pluginApi.persistAttribute(TASK_ATTRIBUTE);
     pluginApi.onExperienceGained(experienceGained);
-    pluginApi.onPlayerDealtDamage(hitDummy);
+    pluginApi.onPlayerDealtDamage(hitNpc);
+    pluginApi.onNpcDeath(npcDied);
+    pluginApi.onPlayerHitModify(damaged);
     pluginApi.onPlayerLogout(loggedOut);
     pluginApi.onPlayerLogin(loggedIn);
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },
-  _test: { payOut, isActivityItem },
+  _test: { payOut, isActivityItem, isConsumable },
 };
