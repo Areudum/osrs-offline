@@ -8,6 +8,7 @@
  * The Prestige Master at the hub ("prestige:open") and ::prestige open the menu.
  */
 const DATA = require("./data/prestige.json");
+const Window = require("./Window.Prestige");
 
 const RANKS_ATTRIBUTE = "prestige:ranks"; // { skillName: prestige count }
 const PEAKS_ATTRIBUTE = "prestige:peaks"; // { skillName: highest level reached before a reset }
@@ -40,6 +41,29 @@ function line(player, skill) {
   const target = next(player, skill);
   if (!target) return `${skill.getName()}: P${rank} (max)`;
   return `${skill.getName()}: P${rank}${ready(player, skill) ? " - ready!" : ""}`;
+}
+
+/** What prestiging `skill` now would pay: the tree, levels given up, bonus % and points. */
+function preview(player, skill) {
+  const rank = rankOf(player, skill);
+  const target = DATA.levels[Math.min(rank, DATA.levels.length - 1)];
+  const startLevel = skill === core.Skill.HITPOINTS ? 10 : 1;
+  const gained = Math.max(0, Math.min(player.getSkillManager().getMaxLevel(skill), 99) - startLevel);
+  const tree = isCombat(skill) ? "pvm" : "skilling";
+  const owed = record(player, OWED_ATTRIBUTE);
+  const owedBefore = Number(owed[tree]) || 0;
+  const progress = owedBefore + (gained * target.talentBonus) / 100 / DATA.levelsPerTalentPoint;
+  const utilityProgress = (Number(owed.utility) || 0) + (gained * target.talentBonus * UTILITY_SHARE) / 100 / DATA.levelsPerTalentPoint;
+  return {
+    tree, treeLabel: tree === "pvm" ? "PvM" : "Skilling", gained, bonus: target.talentBonus * gained / DATA.levelsPerTalentPoint,
+    points: Math.floor(progress), utility: Math.floor(utilityProgress), progress, owedBefore,
+  };
+}
+
+function earnedPoints(player, tree) {
+  const request = { player, tree, earned: 0 };
+  api.emitCustomEvent("talents:earned", request);
+  return request.earned;
 }
 
 function prestige(player, skill) {
@@ -76,7 +100,7 @@ function prestige(player, skill) {
   api.emitCustomEvent("prestige:done", { player, skill, rank: rank + 1 });
 }
 
-function confirm(player, skill) {
+function confirm(player, skill, after = null) {
   const target = next(player, skill);
   if (!target) {
     player.sendMessage(`${skill.getName()} is at its highest prestige.`);
@@ -88,8 +112,8 @@ function confirm(player, skill) {
     return;
   }
   api.sendMultiChatboxPrompt(player, `Reset ${skill.getName()} to level 1 for P${rankOf(player, skill) + 1}?`,
-    "Yes, prestige it.", () => prestige(player, skill),
-    "No.", () => {});
+    "Yes, prestige it.", () => { prestige(player, skill); after?.(); },
+    "No.", () => after?.());
 }
 
 function menu(player, page = 0) {
@@ -103,8 +127,10 @@ function menu(player, page = 0) {
   api.sendMultiChatboxPrompt(player, "Prestige a skill", ...pairs);
 }
 
+let window = null;
+
 function open({ player }) {
-  menu(player);
+  window.open(player);
   return true;
 }
 
@@ -147,14 +173,12 @@ function answerRanks(request) {
 }
 
 function overview({ player }) {
-  const lines = skills().map((skill) => line(player, skill));
-  player.sendMessage(`<col=ff981f>Prestige:</col> ${lines.filter((text) => !/: P0$/.test(text)).join(", ") || "none yet"}.`);
-  menu(player);
+  window.open(player);
   return true;
 }
 
 module.exports = {
-  _test: { prestige },
+  _test: { prestige, preview },
   name: "Prestige",
   description: "August-style prestige: reset a skill with its next prestige's XP for talent points, combat roll bonuses and gear you keep wearing.",
   register(pluginApi) {
@@ -169,5 +193,7 @@ module.exports = {
     pluginApi.onCustomEvent("combat:defence-roll", defenceRoll);
     pluginApi.onCustomEvent("equipment:requirement-reduction", requirementLevels);
     pluginApi.registerCommand("prestige", overview, undefined, "Prestige a skill");
+    window = Window.create({ api, skills, rankOf, next, ready, preview, earned: earnedPoints, confirm });
+    window.attach(pluginApi);
   },
 };

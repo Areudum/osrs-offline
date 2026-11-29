@@ -66,3 +66,16 @@ test("prestige pays a tree's points (uncapped) and Utility points too", (t) => {
   const pvm = Number(line.match(/\+(\d+) PvM/)[1]);
   assert.ok(utility > 0 && utility <= Math.ceil(pvm / 2), `${pvm} PvM, ${utility} Utility`);
 });
+
+test("the prestige window's preview matches what a prestige pays", (t) => {
+  const { p, messages } = player(t);
+  const skill = core.Skill.STRENGTH;
+  p.getSkillManager().setExperience?.(skill, 14000000);
+  p.getSkillManager().setMaxLevel?.(skill, 99);
+  const view = Prestige._test.preview(p, skill);
+  assert.equal(view.tree, "pvm");
+  assert.equal(view.gained, 98);
+  Prestige._test.prestige(p, skill);
+  const line = messages.find((m) => m.includes("You prestige Strength"));
+  assert.match(line, new RegExp(`\\+${view.points} PvM and \\+${view.utility} Utility`));
+});
