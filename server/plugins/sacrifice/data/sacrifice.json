@@ -1,16 +1,19 @@
 {
- "$comment": "Item sacrifice perks (custom, not OSRS). Categories and level-1 costs follow the August private server where it publishes them; each level costs `growth` times the last (August doesn't publish this). Effects: talent = adds `per` per level to that talent's value, xp = +`per`% XP in a skill, bonus = +`per` to an equipment bonus index.",
+ "$comment": "Item sacrifice perks (custom, not OSRS). Categories and level-1 costs follow the August private server where it publishes them; each level costs `growth` times the last (August doesn't publish this). Effects (types): talent = adds `per` per level to that talent's value, xp = +`per`% XP in a skill, bonus = +`per` to an equipment bonus index. drops = +`per`% on that 'drops:chance' source's rolls (raids' uniques); droprate = +`per`% on every NPC drop; tertiary = +`per`% on tertiary drops whose name matches `pattern`; pets = +`per`% on boss pets. 'promotion': `count` items of the pool, changed daily, give `multiplier` times the points.",
  "coinsPerPoint": 1000,
  "growth": 1.15,
  "categories": [
   "Bossing",
+  "Raiding",
   "Production",
   "Gathering",
+  "Utility",
   "Melee",
-  "Magic",
   "Ranged",
+  "Magic",
   "Survival",
-  "Slayer"
+  "Slayer",
+  "Pets"
  ],
  "perks": [
   {
@@ -434,6 +437,177 @@
     "per": 1
    },
    "text": "{v}% chance that a slain task monster respawns at once."
+  },
+  {
+   "key": "raid-cox",
+   "category": "Raiding",
+   "name": "Xeric's Favour",
+   "cost": 14375,
+   "max": 10,
+   "effect": {
+    "type": "drops",
+    "source": "Chambers of Xeric",
+    "per": 3
+   },
+   "text": "+{v}% chance of a unique in the Chambers of Xeric."
+  },
+  {
+   "key": "raid-tob",
+   "category": "Raiding",
+   "name": "Verzik's Favour",
+   "cost": 14375,
+   "max": 10,
+   "effect": {
+    "type": "drops",
+    "source": "Theatre of Blood",
+    "per": 3
+   },
+   "text": "+{v}% chance of a unique in the Theatre of Blood."
+  },
+  {
+   "key": "raid-toa",
+   "category": "Raiding",
+   "name": "Amascut's Favour",
+   "cost": 14375,
+   "max": 10,
+   "effect": {
+    "type": "drops",
+    "source": "Tombs of Amascut",
+    "per": 3
+   },
+   "text": "+{v}% chance of a unique in the Tombs of Amascut."
+  },
+  {
+   "key": "util-luck",
+   "category": "Utility",
+   "name": "Lucky Looter",
+   "cost": 17825,
+   "max": 10,
+   "effect": {
+    "type": "droprate",
+    "per": 1
+   },
+   "text": "+{v}% drop rate on every monster drop."
+  },
+  {
+   "key": "util-clues",
+   "category": "Utility",
+   "name": "Clue Hunter",
+   "cost": 5750,
+   "max": 10,
+   "effect": {
+    "type": "tertiary",
+    "pattern": "^clue scroll",
+    "per": 5
+   },
+   "text": "+{v}% chance of a clue scroll from monsters."
+  },
+  {
+   "key": "util-xp",
+   "category": "Utility",
+   "name": "Quick Learner",
+   "cost": 9775,
+   "max": 10,
+   "effect": {
+    "type": "xp",
+    "skill": "ALL",
+    "per": 1
+   },
+   "text": "+{v}% XP in every skill."
+  },
+  {
+   "key": "pets-boss",
+   "category": "Pets",
+   "name": "Pet Whisperer",
+   "cost": 9775,
+   "max": 10,
+   "effect": {
+    "type": "pets",
+    "per": 5
+   },
+   "text": "+{v}% chance of a boss pet."
   }
- ]
+ ],
+ "categoryInfo": {
+  "Bossing": {
+   "icon": 11804,
+   "about": "Hit harder and last longer against bosses."
+  },
+  "Raiding": {
+   "icon": 20997,
+   "about": "Better odds of a unique in the raids."
+  },
+  "Production": {
+   "icon": 2347,
+   "about": "Faster XP and fewer materials when making things."
+  },
+  "Gathering": {
+   "icon": 1275,
+   "about": "More resources and XP when gathering."
+  },
+  "Utility": {
+   "icon": 2722,
+   "about": "Luck, clues and XP that help everywhere."
+  },
+  "Melee": {
+   "icon": 4151,
+   "about": "Increased effectiveness with the Melee combat style."
+  },
+  "Ranged": {
+   "icon": 861,
+   "about": "Increased effectiveness with the Ranged combat style."
+  },
+  "Magic": {
+   "icon": 4675,
+   "about": "Increased effectiveness with the Magic combat style."
+  },
+  "Survival": {
+   "icon": 385,
+   "about": "Take less damage and recover faster."
+  },
+  "Slayer": {
+   "icon": 11864,
+   "about": "More from every Slayer task."
+  },
+  "Pets": {
+   "icon": 12921,
+   "about": "Better odds of a boss pet."
+  }
+ },
+ "promotion": {
+  "multiplier": 2,
+  "count": 12,
+  "pool": [
+   11802,
+   11804,
+   11806,
+   11808,
+   11785,
+   11826,
+   11828,
+   11830,
+   11832,
+   11834,
+   11836,
+   11838,
+   11824,
+   11791,
+   12004,
+   13576,
+   13239,
+   13237,
+   13235,
+   6737,
+   6733,
+   6731,
+   6735,
+   12825,
+   12821,
+   12817,
+   11284,
+   12929,
+   12002,
+   11926
+  ]
+ }
 }

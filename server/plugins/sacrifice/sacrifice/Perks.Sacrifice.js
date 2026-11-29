@@ -31,14 +31,37 @@ function describe(perk, at) {
   return perk.text.replace("{v}", String(amount(perk, Math.max(1, at))));
 }
 
-/** Points one of an item is worth: its GE value / coinsPerPoint, 0 for untradeables and coins. */
-function valueOf(itemId) {
+/** Today's promotion items: `count` of the pool, picked by the date so everyone sees the same. */
+function promotions(now = new Date()) {
+  const { pool = [], count = 0 } = DATA.promotion ?? {};
+  let seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+  const random = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  const left = [...pool];
+  const picked = [];
+  while (picked.length < count && left.length > 0) picked.push(left.splice(Math.floor(random() * left.length), 1)[0]);
+  return picked;
+}
+
+const isPromoted = (itemId) => promotions().includes(core.ItemDefinition.forId(itemId).unNote());
+const promotionMultiplier = () => DATA.promotion?.multiplier ?? 1;
+
+/** Points one of an item is worth before promotion: its GE value / coinsPerPoint, 0 for untradeables and coins. */
+function baseValueOf(itemId) {
   const definitions = core.ItemDefinition;
   const base = definitions.forId(itemId).unNote();
   if (base === COINS) return 0;
   const definition = definitions.forId(base);
   if (!definition.isTradeable?.()) return 0;
   return Math.floor((Number(definition.getGrandExchangeValue()) || 0) / DATA.coinsPerPoint);
+}
+
+/** Points one of an item is worth, today's promotion included. */
+function valueOf(itemId) {
+  const base = baseValueOf(itemId);
+  return isPromoted(itemId) ? base * promotionMultiplier() : base;
 }
 
 /** What the inventory is worth: [{ slot, id, amount, points }] for each sacrificeable stack. */
@@ -104,7 +127,7 @@ function xpBonus(event) {
   if (player?.isPlayer?.() !== true || player.isPlayerBot?.() === true) return;
   let bonus = 0;
   for (const perk of PERKS) {
-    if (perk.effect.type === "xp" && core.Skill[perk.effect.skill] === event.skill) bonus += amount(perk, level(player, perk));
+    if (perk.effect.type === "xp" && (perk.effect.skill === "ALL" || core.Skill[perk.effect.skill] === event.skill)) bonus += amount(perk, level(player, perk));
   }
   if (bonus > 0) event.multiplier *= 1 + bonus / 100;
 }
@@ -121,6 +144,53 @@ function bonuses({ player, bonuses: list }) {
 
 const applyOnLogin = ({ player }) => apply(player);
 
+const isReal = (player) => player?.isPlayer?.() === true && player.isPlayerBot?.() !== true;
+
+/** The summed amount of every perk of `type` (filtered by `matches`) the player has. */
+function total(player, type, matches = () => true) {
+  let sum = 0;
+  for (const perk of PERKS) if (perk.effect.type === type && matches(perk.effect)) sum += amount(perk, level(player, perk));
+  return sum;
+}
+
+/** "drops:chance" { player, source, rules }: raid uniques (and any other named source). */
+function sourceChance({ player, source, rules }) {
+  if (!isReal(player) || !Array.isArray(rules)) return;
+  const percent = total(player, "drops", (effect) => effect.source === source);
+  if (percent > 0) rules.push({ pattern: /./, multiplier: 1 + percent / 100 });
+}
+
+/** "npc-drops:chance": every drop a little likelier. */
+function dropChance({ player, rules }) {
+  if (!isReal(player) || !Array.isArray(rules)) return;
+  const percent = total(player, "droprate");
+  if (percent > 0) rules.push({ pattern: /./, multiplier: 1 + percent / 100 });
+}
+
+let petPattern = null;
+/** One pattern over every pet's item name ("pets:definitions"), built once. */
+function pets() {
+  if (petPattern) return petPattern;
+  const request = { pets: [] };
+  api.emitCustomEvent("pets:definitions", request);
+  const names = (request.pets ?? []).map((pet) => core.ItemDefinition.forId(pet.itemId)?.getName?.()).filter(Boolean);
+  const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  petPattern = names.length ? new RegExp(`^(${[...new Set(names)].map(escape).join("|")})$`, "i") : /^$/;
+  return petPattern;
+}
+
+/** "npc-drops:tertiary-chance": clue scrolls and boss pets. */
+function tertiaryChance({ player, rules }) {
+  if (!isReal(player) || !Array.isArray(rules)) return;
+  for (const perk of PERKS) {
+    const at = level(player, perk);
+    if (at <= 0) continue;
+    const multiplier = 1 + amount(perk, at) / 100;
+    if (perk.effect.type === "tertiary") rules.push({ pattern: new RegExp(perk.effect.pattern, "i"), multiplier });
+    if (perk.effect.type === "pets") rules.push({ pattern: pets(), multiplier });
+  }
+}
+
 function attach(pluginApi) {
   api = pluginApi;
   core = pluginApi.core;
@@ -129,9 +199,13 @@ function attach(pluginApi) {
   pluginApi.onPlayerLogin(applyOnLogin);
   pluginApi.onCanGainExperience(xpBonus);
   pluginApi.registerBonusProvider({ apply: bonuses });
+  pluginApi.onCustomEvent("drops:chance", sourceChance);
+  pluginApi.onCustomEvent("npc-drops:chance", dropChance);
+  pluginApi.onCustomEvent("npc-drops:tertiary-chance", tertiaryChance);
 }
 
 module.exports = {
-  attach, DATA, PERKS, points, level, costOf, describe, valueOf, inventoryOffer, sacrifice, buy, apply,
+  attach, DATA, PERKS, points, level, costOf, describe, valueOf, baseValueOf, promotions, isPromoted, promotionMultiplier, inventoryOffer, sacrifice, buy, apply,
+  _test: { sourceChance, dropChance, tertiaryChance, pets },
   byId: (id) => BY_ID.get(id), byKey: (key) => BY_KEY.get(key),
 };
