@@ -393,7 +393,8 @@
         "Prayer enhance (+)(4)",
         "Zenyte shard",
         "Imbued heart",
-        "Avernic defender hilt"
+        "Avernic defender hilt",
+        "Shiny pet dye"
       ],
       "prices": {
         "Dexterous prayer scroll": 15000,
@@ -402,7 +403,8 @@
         "Prayer enhance (+)(4)": 30,
         "Zenyte shard": 60000,
         "Imbued heart": 80000,
-        "Avernic defender hilt": 120000
+        "Avernic defender hilt": 120000,
+        "Shiny pet dye": 150000
       },
       "stockAmount": 100
     },

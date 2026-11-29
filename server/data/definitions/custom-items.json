@@ -231,5 +231,16 @@
       "inventoryActions": [null, null, null, null, "Drop"]
     },
     "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 50026,
+    "baseItemId": 1765,
+    "objType": {
+      "iconOutline": 16766720,
+      "name": "Shiny pet dye",
+      "examine": "Use it on a pet (or the pet following you) to make it shiny for good.",
+      "inventoryActions": [null, null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": false, "value": 1, "stackable": true }
   }
 ]
