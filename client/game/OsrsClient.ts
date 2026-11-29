@@ -1387,8 +1387,9 @@ export class OsrsClient {
                     event.stopImmediatePropagation();
                     return;
                 }
-                // Home opens the hub menu from anywhere (custom): one key a Steam Deck button can be bound to.
-                if (this.isLoggedIn() && event.key === "Home" && !event.repeat) {
+                // Tab opens the hub menu from anywhere (custom): easy on a laptop, and a key a Steam Deck
+                // button can be bound to. OSRS only uses Tab to reply to private messages.
+                if (this.isLoggedIn() && event.key === "Tab" && !event.repeat && !event.shiftKey && !event.ctrlKey && !event.altKey) {
                     sendChat("::menu", "public", 0);
                     event.preventDefault();
                     event.stopImmediatePropagation();

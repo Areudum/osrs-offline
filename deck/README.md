@@ -14,6 +14,6 @@ the installer also keeps a backup in `~/osrs-offline/save-backups/`.
 
 ## Quick menu
 
-Press **Home** in game to open the hub menu (teleports, talents, achievements, forge, tasks,
+Press **Tab** in game to open the hub menu (teleports, talents, achievements, forge, tasks,
 boss mastery, inbox, shops...) from anywhere. In Steam Input, bind a spare button (a back grip
-or the "..." button) to the keyboard key Home.
+or the "..." button) to the keyboard key Tab.
