@@ -68,16 +68,18 @@ function withRandom(values, action) {
   try { return action(); } finally { Math.random = random; }
 }
 
-test("Barrows hills: the six brothers stand on their own mounds at startup, once each", () => {
+test("Barrows hills: three of each brother stand on his own mound at startup", () => {
   hooks.startup.forEach((handler) => handler({}));
-  assert.equal(hooks.spawns.length, 6);
-  hooks.spawns.forEach((spawn, index) => {
+  assert.equal(hooks.spawns.length, 18);
+  hooks.spawns.forEach((spawn, n) => {
+    const index = Math.floor(n / 3);
     const brother = BROTHERS()[index];
     assert.equal(spawn.id, brother.npcId);
     assert.equal(spawn.z, 0);
     assert.equal(brother.mound.inside(new core.Location(spawn.x, spawn.y, 0)), true, "on top of his own mound");
-    assert.equal(spawn.unique, `barrows:hill:${index}`);
+    assert.equal(spawn.unique, `barrows:hill:${index}:${n % 3}`);
     assert.equal(spawn.wanderRadius, 2);
+    assert.equal(Hills.hillBrother({ getId: () => spawn.id, getUniqueKey: () => spawn.unique }), index);
   });
 });
 

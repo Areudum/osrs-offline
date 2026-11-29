@@ -3,9 +3,9 @@
 /**
  * The Barrows brothers on their mounds: a server choice for a solo player who wants no digging
  * and no tunnels (plugins/minigames/data/barrows-brothers.json has the numbers and why).
- * - Each brother stands on top of his own mound from server start, unowned and unique, round the
- *   tile his crypt's stairs lead up to, and comes back 30 seconds after a kill
- *   ("npc:respawn-ticks").
+ * - Each brother stands on top of his own mound from server start, three of him (`perMound`),
+ *   unowned and unique, round the tile his crypt's stairs lead up to, and each comes back 30
+ *   seconds after a kill ("npc:respawn-ticks").
  * - None of them is aggressive there: the hills are an Area whose npcAggression says no to a
  *   brother (their definitions are aggressive, as they are in the crypts).
  * - A kill drops the brother's own pieces (each 1 in pieceOdds, made likelier by "drops:chance"
@@ -31,13 +31,21 @@ function hillBrother(npc) {
   const key = npc?.getUniqueKey?.();
   if (typeof key !== "string" || !key.startsWith(UNIQUE_PREFIX)) return -1;
   const index = barrows.BROTHERS.findIndex((brother) => brother.npcId === npc.getId());
-  return key === UNIQUE_PREFIX + index ? index : -1;
+  // "barrows:hill:<index>:<copy>" (and the older "barrows:hill:<index>").
+  return index !== -1 && (key === UNIQUE_PREFIX + index || key.startsWith(`${UNIQUE_PREFIX}${index}:`)) ? index : -1;
 }
 
+/** Where the copies stand round the stairs tile: on it, then a step either side. */
+const OFFSETS = [[0, 0], [-2, 1], [2, -1], [1, 2], [-1, -2]];
+
 function spawnBrothers() {
+  const copies = Math.max(1, DATA.perMound ?? 1);
   barrows.BROTHERS.forEach((brother, index) => {
     const at = brother.surface;
-    api.spawnNpc({ id: brother.npcId, x: at.getX(), y: at.getY(), z: 0, wanderRadius: DATA.wanderRadius, unique: UNIQUE_PREFIX + index });
+    for (let copy = 0; copy < copies; copy++) {
+      const [dx, dy] = OFFSETS[copy % OFFSETS.length];
+      api.spawnNpc({ id: brother.npcId, x: at.getX() + dx, y: at.getY() + dy, z: 0, wanderRadius: DATA.wanderRadius, unique: `${UNIQUE_PREFIX}${index}:${copy}` });
+    }
   });
 }
 
