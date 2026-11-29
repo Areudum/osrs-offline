@@ -11,3 +11,9 @@ settings in `server/data/definitions/world.local.json`.
 
 Character saves live in `server/data/saves/` on the Deck. They are git-ignored, so updates never touch them;
 the installer also keeps a backup in `~/osrs-offline/save-backups/`.
+
+## Quick menu
+
+Press **Home** in game to open the hub menu (teleports, talents, achievements, forge, tasks,
+boss mastery, inbox, shops...) from anywhere. In Steam Input, bind a spare button (a back grip
+or the "..." button) to the keyboard key Home.

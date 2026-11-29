@@ -141,6 +141,7 @@ import {
 } from "../network/ServerConnection";
 import type { WorldEntityInfoPayload } from "../network/ServerConnection";
 import { sendSetHeading } from "../network/serverConnection/outgoing/movement";
+import { sendChat } from "../network/serverConnection/outgoing/inventoryChat";
 import type {
     CollectionLogServerPayload,
     HitsplatServerPayload,
@@ -1382,6 +1383,13 @@ export class OsrsClient {
                 }
                 // An open custom panel's declared hotkeys (e.g. F1-F6) come before the side-panel keys.
                 if (this.isLoggedIn() && this.customInterfaces?.handleHotkey(event)) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    return;
+                }
+                // Home opens the hub menu from anywhere (custom): one key a Steam Deck button can be bound to.
+                if (this.isLoggedIn() && event.key === "Home" && !event.repeat) {
+                    sendChat("::menu", "public", 0);
                     event.preventDefault();
                     event.stopImmediatePropagation();
                     return;
