@@ -23,6 +23,7 @@ const DATA = require("./data/idle.json");
 const { openLongScroll } = require("../quests/QuestRuntime");
 
 const TASK_ATTRIBUTE = "idle:task";
+const REPORT_ATTRIBUTE = "idle:last-report"; // { at, lines }: the last Welcome back scroll, for ::inbox
 const LAST_ATTRIBUTE = "idle:last-payout"; // { at, xp: { skill name: amount } }, for ::idleundo
 const MINUTE = 60_000;
 const COMBAT_SKILLS = ["ATTACK", "STRENGTH", "DEFENCE", "RANGED", "MAGIC", "HITPOINTS"];
@@ -320,10 +321,60 @@ function report(player, result) {
       : `Slayer task: ${result.slayer.kills} kills, ${result.slayer.left} to go.`);
   }
   if (result.afkPoints) lines.push("", `AFK points: +${result.afkPoints.toLocaleString()}`);
+  if (result.extras?.length) lines.push("", ...result.extras);
   const finished = result.slayer?.completed;
   lines.push("", finished ? "Done: your Slayer task is complete!" : result.stopped ? `Stopped early: ${result.stopped}` : "It kept going the whole time.");
   player.sendMessage(`<col=8fd1ff>Welcome back! While you were away you kept ${result.activity} (${hours(result.elapsed)}).</col>`);
+  player.setAttribute(REPORT_ATTRIBUTE, { at: Date.now(), lines });
   openLongScroll(player, "Welcome back", lines);
+}
+
+/** Token balances, finished achievements and collection log slots, to report what a payout earned. */
+function snapshot(player) {
+  const balance = (kind) => {
+    const request = { player, kind, balance: 0 };
+    api.emitCustomEvent("rewards:token-balance", request);
+    return request.balance;
+  };
+  const slots = { player, category: null, count: 0 };
+  api.emitCustomEvent("collection-log:slots", slots);
+  return {
+    tokens: { Boss: balance("boss"), PvM: balance("pvm"), Skilling: balance("skilling") },
+    achievements: new Set(player.getAttribute("achievements:done") ?? []),
+    slots: slots.count,
+  };
+}
+
+/** Lines for what changed between two snapshots. */
+function differences(player, before, after) {
+  const lines = [];
+  const tokens = Object.keys(after.tokens).map((kind) => [kind, after.tokens[kind] - before.tokens[kind]]).filter(([, gained]) => gained > 0);
+  if (tokens.length) lines.push(`Tokens: ${tokens.map(([kind, gained]) => `+${gained.toLocaleString()} ${kind}`).join(", ")}`);
+  const finished = [...after.achievements].filter((key) => !before.achievements.has(key));
+  if (finished.length) {
+    let names = finished;
+    try {
+      const Tracker = require("../achievements/achievements/Tracker.Achievements");
+      names = finished.map((key) => Tracker.ALL.find((entry) => entry.key === key)?.name ?? key);
+    } catch {
+      // Achievements not loaded: keep the keys.
+    }
+    lines.push(`Achievements completed: ${names.join(", ")}`);
+  }
+  if (after.slots > before.slots) lines.push(`New collection log slots: ${after.slots - before.slots}`);
+  return lines;
+}
+
+/** ::inbox: the last Welcome back scroll again. */
+function inbox({ player }) {
+  const report = player.getAttribute(REPORT_ATTRIBUTE);
+  if (!report?.lines?.length) {
+    player.sendMessage("Your inbox is empty: idle payouts are listed here after you log back in.");
+    return true;
+  }
+  const when = new Date(report.at).toISOString().slice(0, 16).replace("T", " ");
+  openLongScroll(player, "Inbox", [`Last payout: ${when} UTC`, "", ...report.lines]);
+  return true;
 }
 
 function loggedIn({ player }) {
@@ -331,8 +382,10 @@ function loggedIn({ player }) {
   const task = player.getAttribute(TASK_ATTRIBUTE);
   if (!task || typeof task !== "object") return;
   player.setAttribute(TASK_ATTRIBUTE, undefined);
+  const before = snapshot(player);
   const result = payOut(player, task);
   if (!result) return;
+  result.extras = differences(player, before, snapshot(player));
   api.emitCustomEvent("idle:paid-out", { player, minutes: Math.floor(result.elapsed / MINUTE) });
   // A tick later, so the scroll opens over the game rather than the login screen.
   const show = new core.Task(2, player.getIndex(), false);
@@ -384,6 +437,9 @@ module.exports = {
     core = pluginApi.core;
     pluginApi.persistAttribute(TASK_ATTRIBUTE);
     pluginApi.persistAttribute(LAST_ATTRIBUTE);
+    pluginApi.persistAttribute(REPORT_ATTRIBUTE);
+    pluginApi.registerCommand("inbox", inbox, undefined, "Reopen your last idle payout report");
+    pluginApi.onCustomEvent("idle:inbox", inbox);
     pluginApi.registerCommand("idleundo", undoLast, undefined, "Take back the XP of your last idle payout");
     pluginApi.onExperienceGained(experienceGained);
     pluginApi.onPlayerDealtDamage(hitNpc);
@@ -393,5 +449,5 @@ module.exports = {
     pluginApi.onPlayerLogin(loggedIn);
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },
-  _test: { payOut, isActivityItem, isConsumable, trainedXp, undoLast },
+  _test: { payOut, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
 };

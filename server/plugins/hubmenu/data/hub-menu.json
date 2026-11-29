@@ -50,6 +50,12 @@
       "text": "Boss tiers, kill milestones, variants and teleports."
     },
     {
+      "name": "Inbox",
+      "icon": 50005,
+      "event": "idle:inbox",
+      "text": "What your character earned while you were away."
+    },
+    {
       "name": "Shops",
       "icon": 995,
       "event": "hub:shops",

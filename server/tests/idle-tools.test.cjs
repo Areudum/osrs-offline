@@ -109,3 +109,14 @@ test("lamp XP and one-off drops are never replayed; ::idleundo takes a payout ba
   undoLast({ player: p });
   assert.equal(p.getSkillManager().getExperience(core.Skill.WOODCUTTING), before);
 });
+
+test("the payout report lists tokens earned while away, and ::inbox reopens it", (t) => {
+  const p = player(t);
+  const before = Idle._test.snapshot(p);
+  const { PluginManager } = require("../dist/plugins/PluginManager");
+  PluginManager.emitCustomEvent("rewards:give-token", { player: p, itemId: 50016, amount: 1234, handled: false });
+  const lines = Idle._test.differences(p, before, Idle._test.snapshot(p));
+  assert.ok(lines.some((line) => line.includes("+1,234 Skilling")), lines.join(" | "));
+  p.setAttribute("idle:last-report", { at: Date.now(), lines: ["Woodcutting: +100 XP"] });
+  assert.equal(Idle._test.inbox({ player: p }), true);
+});
