@@ -24,12 +24,23 @@ function namedDestinations() {
   return destinations;
 }
 
-/** "near Lumbridge" for the closest teleport within 120 tiles on the same plane, else a direction-free fallback. */
+/**
+ * "near Kalphite Queen" for the closest teleport within 120 tiles (another plane counts, a little
+ * farther: caves stack their levels), else a direction-free fallback.
+ */
+/** Named areas checked before the nearest teleport, where that name would mislead. */
+const AREAS = [
+  { name: "in the Kalphite Cave", x1: 3264, y1: 9472, x2: 3359, y2: 9551 },
+  { name: "in the Kalphite Lair", x1: 3456, y1: 9472, x2: 3519, y2: 9535 },
+];
+
 function placeName(x, y, z) {
+  const area = AREAS.find((entry) => x >= entry.x1 && x <= entry.x2 && y >= entry.y1 && y <= entry.y2);
+  if (area) return area.name;
   let best = null;
   let bestDistance = 120 * 120;
   for (const entry of namedDestinations()) {
-    if (entry.z !== z) continue;
+    void z;
     const distance = (entry.x - x) ** 2 + (entry.y - y) ** 2;
     if (distance < bestDistance) { best = entry; bestDistance = distance; }
   }
@@ -52,18 +63,28 @@ function spawnList() {
 
 const squareKey = (x, y, z) => `${x >> 6},${y >> 6},${z}`;
 
-/** NPCs that count for the task (spawn list and live ones), grouped by map square, busiest first. */
+const combatOf = (npcId) => {
+  const level = Number(core.NpcDefinition.forId(npcId)?.getCombatLevel?.());
+  return Number.isFinite(level) && level > 0 ? level : null;
+};
+
+/**
+ * NPCs that count for the task (spawn list and live ones), grouped by monster (name and combat
+ * level) and map square. Each line is one monster in one place, as "Kalphite Worker (level 28)
+ * x12 near ...". The busiest place of every monster comes first, weakest monster first, then
+ * second places, up to MAX_PLACES.
+ */
 function taskPlaces(player) {
-  const groups = new Map(); // square -> { count, x, y, z, name }
-  const add = (x, y, z, name, live = false) => {
-    const key = squareKey(x, y, z);
-    const group = groups.get(key) ?? { count: 0, x, y, z, name, live: new Set() };
+  const groups = new Map(); // monster@square -> { count, x, y, z, name, level }
+  const add = (x, y, z, name, level) => {
+    const key = `${name}|${level}@${squareKey(x, y, z)}`;
+    const group = groups.get(key) ?? { count: 0, x, y, z, name, level };
     group.count += 1;
     groups.set(key, group);
-    return group;
   };
   // The spawn list: asked once per NPC id per map square, as task areas depend on where.
   const answers = new Map();
+  const seenSquares = new Set();
   for (const entry of spawnList()) {
     const key = `${entry.id}@${squareKey(entry.x, entry.y, entry.z)}`;
     if (!answers.has(key)) {
@@ -71,23 +92,40 @@ function taskPlaces(player) {
       api.emitCustomEvent("slayer:on-task", request);
       answers.set(key, request.onTask === true);
     }
-    if (answers.get(key)) add(entry.x, entry.y, entry.z, entry.name);
+    if (!answers.get(key)) continue;
+    add(entry.x, entry.y, entry.z, entry.name ?? core.NpcDefinition.forId(entry.id)?.getName?.() ?? "Monster", combatOf(entry.id));
+    seenSquares.add(squareKey(entry.x, entry.y, entry.z));
   }
   // NPCs alive now that the spawn list doesn't have (plugin spawns).
   for (const npc of api.getWorld().getNpcs()) {
     if (!npc || npc.isRegistered?.() === false || npc.isDying === true || (npc.getHitpoints?.() ?? 1) <= 0) continue;
     const location = npc.getSpawnLocation?.() ?? npc.getLocation?.();
-    if (!location) continue;
-    const key = squareKey(location.getX(), location.getY(), location.getZ());
-    if (groups.has(key)) continue;
+    if (!location || seenSquares.has(squareKey(location.getX(), location.getY(), location.getZ()))) continue;
     const request = { player, npc, counts: false };
     api.emitCustomEvent("slayer:counts-for-task", request);
-    if (request.counts) add(location.getX(), location.getY(), location.getZ(), npc.getDefinition?.()?.getName?.());
+    if (request.counts) add(location.getX(), location.getY(), location.getZ(), npc.getDefinition?.()?.getName?.() ?? "Monster", combatOf(npc.getId()));
   }
-  return [...groups.values()].sort((a, b) => b.count - a.count).slice(0, MAX_PLACES).map((group) => {
-    const spot = new core.Location(group.x, group.y, group.z);
-    return { spot, label: `${group.name ?? "Monster"} x${group.count} ${placeName(group.x, group.y, group.z)}` };
-  });
+  // Rank: each monster's places busiest first; take round by round so every monster shows up.
+  const byMonster = new Map();
+  for (const group of groups.values()) {
+    const key = `${group.name}|${group.level}`;
+    if (!byMonster.has(key)) byMonster.set(key, []);
+    byMonster.get(key).push(group);
+  }
+  // Level-less ones (the Kalphite larva) can't be fought: left out when the task has others.
+  let lists = [...byMonster.values()];
+  if (lists.some((list) => list[0].level)) lists = lists.filter((list) => list[0].level);
+  const monsters = lists
+    .map((list) => list.sort((a, b) => b.count - a.count))
+    .sort((a, b) => (a[0].level ?? 0) - (b[0].level ?? 0));
+  const picked = [];
+  for (let round = 0; picked.length < MAX_PLACES && monsters.some((list) => list[round]); round++) {
+    for (const list of monsters) if (list[round] && picked.length < MAX_PLACES) picked.push(list[round]);
+  }
+  return picked.map((group) => ({
+    spot: new core.Location(group.x, group.y, group.z),
+    label: `${group.name}${group.level ? ` (level ${group.level})` : ""} x${group.count} ${placeName(group.x, group.y, group.z)}`,
+  }));
 }
 
 /** A walkable tile next to `spot` (rings out to 4 tiles), so you don't land inside the monster. */

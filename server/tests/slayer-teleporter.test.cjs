@@ -41,7 +41,10 @@ test("a kalphite task finds the Kalphite Lair though nobody has been there", (t)
   assert.ok(task.task, "the task is set");
   const places = Teleporter._test.taskPlaces(p);
   assert.ok(places.length > 0, "somewhere to go");
-  assert.ok(places.some((place) => /kalphite/i.test(place.label)), places.map((place) => place.label).join("; "));
+  const labels = places.map((place) => place.label).join("; ");
+  assert.ok(places.some((place) => /kalphite/i.test(place.label)), labels);
+  assert.ok(places.every((place) => /\(level \d+\)/.test(place.label)), "every line names its combat level: " + labels);
+  assert.ok(new Set(places.map((place) => place.label.split(" (")[0])).size > 1, "different kalphites each get a line: " + labels);
 });
 
 test("the hub's Slayer master gives a low-level player Turael's tasks and a strong one Duradel's", (t) => {
