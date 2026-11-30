@@ -6,7 +6,7 @@
   "sessionGapMinutes": 5,
   "minimumAwayMinutes": 1,
   "dummyNamePattern": "dummy",
-  "skillingTokensPerMinute": 100,
+  "skillingTokensPerMinute": 50,
   "minimumItemChange": 3,
   "safeDamagePerMinute": 2
 }

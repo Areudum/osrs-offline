@@ -10,7 +10,7 @@
     { "id": 7836, "type": "COMPOST", "varbit": 4775, "x": 4427, "y": 5043, "z": 0, "maxX": 4427, "maxY": 5043 }
   ],
   "arrival": { "x": 4409, "y": 5023, "z": 0 },
-  "skillingTokensPerMinute": 100,
+  "skillingTokensPerMinute": 50,
   "activeWithinSeconds": 60,
   "npcs": [
     { "id": 1530, "name": "Fishing spot (net, bait)", "x": 4442, "y": 5006 },
