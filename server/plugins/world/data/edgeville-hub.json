@@ -10,7 +10,7 @@
       "name": "Grand Exchange Clerk",
       "id": 2148,
       "x": 4383,
-      "y": 5022,
+      "y": 5019,
       "face": 6,
       "role": "native",
       "exact": true
@@ -19,7 +19,7 @@
       "name": "Grand Exchange Clerk",
       "id": 2149,
       "x": 4384,
-      "y": 5022,
+      "y": 5019,
       "face": 6,
       "role": "native",
       "exact": true
@@ -28,7 +28,7 @@
       "name": "Grand Exchange Clerk",
       "id": 2150,
       "x": 4383,
-      "y": 5025,
+      "y": 5028,
       "face": 1,
       "role": "native",
       "exact": true
@@ -37,7 +37,7 @@
       "name": "Grand Exchange Clerk",
       "id": 2151,
       "x": 4384,
-      "y": 5025,
+      "y": 5028,
       "face": 1,
       "role": "native",
       "exact": true
@@ -45,8 +45,8 @@
     {
       "name": "Banker (GE)",
       "id": 1633,
-      "x": 4382,
-      "y": 5023,
+      "x": 4379,
+      "y": 5022,
       "face": 3,
       "role": "native",
       "exact": true
@@ -54,8 +54,8 @@
     {
       "name": "Banker (GE)",
       "id": 1634,
-      "x": 4382,
-      "y": 5024,
+      "x": 4388,
+      "y": 5022,
       "face": 3,
       "role": "native",
       "exact": true
@@ -63,8 +63,8 @@
     {
       "name": "Banker (GE)",
       "id": 1633,
-      "x": 4385,
-      "y": 5023,
+      "x": 4379,
+      "y": 5024,
       "face": 4,
       "role": "native",
       "exact": true
@@ -72,7 +72,7 @@
     {
       "name": "Banker (GE)",
       "id": 3089,
-      "x": 4385,
+      "x": 4388,
       "y": 5024,
       "face": 4,
       "role": "native",
