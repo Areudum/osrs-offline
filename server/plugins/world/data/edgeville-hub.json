@@ -10,7 +10,7 @@
       "name": "Grand Exchange Clerk",
       "id": 2148,
       "x": 4383,
-      "y": 5019,
+      "y": 5025,
       "face": 6,
       "role": "native",
       "exact": true
@@ -19,7 +19,7 @@
       "name": "Grand Exchange Clerk",
       "id": 2149,
       "x": 4384,
-      "y": 5019,
+      "y": 5025,
       "face": 6,
       "role": "native",
       "exact": true
@@ -45,8 +45,8 @@
     {
       "name": "Banker (GE)",
       "id": 1633,
-      "x": 4379,
-      "y": 5022,
+      "x": 4382,
+      "y": 5026,
       "face": 3,
       "role": "native",
       "exact": true
@@ -54,8 +54,8 @@
     {
       "name": "Banker (GE)",
       "id": 1634,
-      "x": 4388,
-      "y": 5022,
+      "x": 4385,
+      "y": 5026,
       "face": 3,
       "role": "native",
       "exact": true
@@ -63,8 +63,8 @@
     {
       "name": "Banker (GE)",
       "id": 1633,
-      "x": 4379,
-      "y": 5024,
+      "x": 4382,
+      "y": 5027,
       "face": 4,
       "role": "native",
       "exact": true
@@ -72,8 +72,8 @@
     {
       "name": "Banker (GE)",
       "id": 3089,
-      "x": 4388,
-      "y": 5024,
+      "x": 4385,
+      "y": 5027,
       "face": 4,
       "role": "native",
       "exact": true
@@ -1592,7 +1592,7 @@
       "name": "Loot chest",
       "id": 36582,
       "x": 4384,
-      "y": 5030,
+      "y": 5032,
       "face": 0,
       "exact": true,
       "note": "Open with a Loot key (plugins/lootchest)."
