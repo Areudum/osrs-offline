@@ -51,11 +51,17 @@ function taskCancelled(request) {
   request.player.setAttribute(STREAK_ATTRIBUTE, 0);
 }
 
+/** A bonus to a token request: its multiplier, recorded by name for the cap (plugins/bonuses). */
+function addBonus(request, name, multiplier) {
+  request.multiplier = (request.multiplier ?? 1) * multiplier;
+  (request.bonuses ??= []).push({ name, multiplier });
+}
+
 /** "rewards:token-multiplier": the streak raises PvM tokens. */
 function tokenMultiplier(request) {
   if (request.kind !== "pvm" || !isRealPlayer(request.player)) return;
   const bonus = streakBonus(request.player);
-  if (bonus > 0) request.multiplier *= 1 + bonus / 100;
+  if (bonus > 0) addBonus(request, "Slayer streak", 1 + bonus / 100);
 }
 
 /** The forge tier of the worn helmet when it is a forged Slayer helmet (i), else 0. */

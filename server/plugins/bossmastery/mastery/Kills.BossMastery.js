@@ -130,7 +130,7 @@ function dropChance(request) {
   if (!isRealPlayer(request.player) || !request.npc || !Array.isArray(request.rules)) return;
   const fight = against(request.player, request.npc);
   const rate = fight ? fight.dropRate + fight.variant.dropRate : 0;
-  if (rate > 0) request.rules.push({ pattern: /./, multiplier: 1 + rate / 100 });
+  if (rate > 0) request.rules.push({ pattern: /./, multiplier: 1 + rate / 100, bonus: "Boss mastery" });
 }
 
 /** "luck:report": the best drop-rate bonus boss mastery gives, and on how many bosses. */

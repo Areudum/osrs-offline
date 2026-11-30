@@ -96,7 +96,7 @@ function dropChance(request) {
   let boost = T.value(request.player, "is_this_thing_on");
   const treasure = T.value(request.player, "task_treasure");
   if (treasure > 0 && onTask(request.player, request.npc)) boost += treasure;
-  if (boost > 0) request.rules.push({ pattern: /./, multiplier: 1 + boost / 100 });
+  if (boost > 0) request.rules.push({ pattern: /./, multiplier: 1 + boost / 100, bonus: "Talents" });
 }
 
 /** "luck:report": the talents' drop-rate boosts (sacrifice perks add to these values). */

@@ -16,6 +16,7 @@ const DATA = require("./data/mystery-boxes.json");
 const Values = require("../economy/Values");
 const REWARDS = require("../rewards/data/rewards.json");
 const RollWindow = require("../interface/rollWindow");
+const Caps = require("../bonuses/Caps.Bonuses");
 
 const REEL_LENGTH = 48;
 const REEL_STOP = 41;
@@ -219,6 +220,7 @@ function addDrop(event) {
   if (!band) return;
   const request = { player, npc, chance: band.chance };
   api.emitCustomEvent("mystery-box:chance", request);
+  request.chance = Caps.capChance(band.chance, request.chance, Caps.CAPS.boxChance);
   if (Math.random() * Math.max(1, request.chance) >= 1) return;
   const box = pickBox(band.weights);
   drops.push({ itemId: box.itemId, amount: 1 });

@@ -13,6 +13,7 @@
  * (rare drop table, gem, herb, seed) held in the subtables file.
  */
 
+const Caps = require("../bonuses/Caps.Bonuses");
 const OrderedRewards = require("./OrderedRewards.NpcDrops");
 const SeedCategories = require("./SeedCategories.NpcDrops");
 const RollCounts = require("./RollCounts.NpcDrops");
@@ -777,7 +778,8 @@ function chanceRules(player, npc, source) {
   const rules = [];
   if (!player || !pluginApi) return rules;
   pluginApi.emitCustomEvent("npc-drops:chance", { player, npc, npcId: npc?.getId?.() ?? null, source, rules });
-  return rules;
+  // Every bonus system's boost together is capped (plugins/bonuses).
+  return Caps.capDropRules(rules);
 }
 
 /**

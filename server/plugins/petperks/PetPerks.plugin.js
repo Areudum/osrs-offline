@@ -101,7 +101,7 @@ function damageDealt(event) {
 function dropChance(request) {
   if (!isRealPlayer(request.player) || !Array.isArray(request.rules)) return;
   const percent = collectionBonus(request.player) + V.boss.dropRate * bossStrength(request.player, request.npc);
-  if (percent > 0) request.rules.push({ pattern: /./, multiplier: 1 + percent / 100 });
+  if (percent > 0) request.rules.push({ pattern: /./, multiplier: 1 + percent / 100, bonus: "Pet perks" });
 }
 
 /** "drops:chance" (raids' uniques, clue caskets): an activity pet doubles them. */
@@ -109,13 +109,19 @@ function sourceChance(request) {
   if (!isRealPlayer(request.player) || !Array.isArray(request.rules)) return;
   const power = ownedPerks(request.player).filter(({ perk }) => perk.kind === "activity" && perk.sources.includes(request.source))
     .reduce((sum, { strength: value }) => sum + value, 0);
-  if (power > 0) request.rules.push({ pattern: /./, multiplier: 1 + (V.activity.reward * power) / 100 });
+  if (power > 0) request.rules.push({ pattern: /./, multiplier: 1 + (V.activity.reward * power) / 100, bonus: "Pet perks" });
+}
+
+/** A bonus to a token request: its multiplier, recorded by name for the cap (plugins/bonuses). */
+function addBonus(request, name, multiplier) {
+  request.multiplier = (request.multiplier ?? 1) * multiplier;
+  (request.bonuses ??= []).push({ name, multiplier });
 }
 
 function tokenMultiplier(request) {
   if (request.kind !== "boss" || !isRealPlayer(request.player)) return;
   const power = bossStrength(request.player, request.npc);
-  if (power > 0) request.multiplier = (request.multiplier ?? 1) * (1 + (V.boss.tokens * power) / 100);
+  if (power > 0) addBonus(request, "Pet perks", 1 + (V.boss.tokens * power) / 100);
 }
 
 /** "minigame:points": an activity pet doubles that activity's points. */

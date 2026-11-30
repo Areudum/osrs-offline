@@ -157,14 +157,14 @@ function total(player, type, matches = () => true) {
 function sourceChance({ player, source, rules }) {
   if (!isReal(player) || !Array.isArray(rules)) return;
   const percent = total(player, "drops", (effect) => effect.source === source);
-  if (percent > 0) rules.push({ pattern: /./, multiplier: 1 + percent / 100 });
+  if (percent > 0) rules.push({ pattern: /./, multiplier: 1 + percent / 100, bonus: "Sacrifice perks" });
 }
 
 /** "npc-drops:chance": every drop a little likelier. */
 function dropChance({ player, rules }) {
   if (!isReal(player) || !Array.isArray(rules)) return;
   const percent = total(player, "droprate");
-  if (percent > 0) rules.push({ pattern: /./, multiplier: 1 + percent / 100 });
+  if (percent > 0) rules.push({ pattern: /./, multiplier: 1 + percent / 100, bonus: "Sacrifice perks" });
 }
 
 let petPattern = null;

@@ -26,6 +26,12 @@
       "text": "Spend achievement points on perks, mystery boxes and more."
     },
     {
+      "name": "Bonuses",
+      "icon": 2572,
+      "event": "bonuses:open",
+      "text": "Every bonus you have, from every system, and its cap."
+    },
+    {
       "name": "Item sacrifice",
       "icon": 22124,
       "event": "sacrifice:open",

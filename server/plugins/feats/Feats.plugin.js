@@ -197,7 +197,7 @@ function dropChance(request) {
   if (!isRealPlayer(player) || !Array.isArray(request.rules)) return;
   const all = bestOf(ofType(player, "dropRate"));
   const whole = sumOf(ofType(player, "drops").filter((effect) => !effect.items && matches(effect, player, request.npc)));
-  if (all + whole > 0) request.rules.push({ pattern: /./, multiplier: 1 + (all + whole) / 100 });
+  if (all + whole > 0) request.rules.push({ pattern: /./, multiplier: 1 + (all + whole) / 100, bonus: "Feats" });
   for (const effect of ofType(player, "drops").filter((entry) => entry.items && (!entry.match && !entry.task || matches(entry, player, request.npc)))) {
     request.rules.push({ pattern: regex(effect.items), multiplier: 1 + effect.percent / 100 });
   }
@@ -208,7 +208,7 @@ function dropChance(request) {
 function sourceChance(request) {
   if (!isRealPlayer(request.player) || !Array.isArray(request.rules)) return;
   const percent = sumOf(ofType(request.player, "sourceDrops").filter((effect) => effect.source === request.source));
-  if (percent > 0) request.rules.push({ pattern: /./, multiplier: 1 + percent / 100 });
+  if (percent > 0) request.rules.push({ pattern: /./, multiplier: 1 + percent / 100, bonus: "Feats" });
 }
 
 function tertiaryChance(request) {
@@ -305,7 +305,10 @@ function chestOdds(request) {
 
 function keyChance(request) {
   const divide = ofType(request.player, "keyChance").reduce((product, effect) => product * (effect.divide || 1), 1);
-  if (divide > 1 && request.chance > 0) request.chance = Math.max(1, request.chance / divide);
+  if (divide > 1 && request.chance > 0) {
+    request.chance = Math.max(1, request.chance / divide);
+    (request.bonuses ??= []).push({ name: "Feats", multiplier: divide });
+  }
 }
 
 function chestOpened({ player, key, tier }) {
@@ -354,10 +357,16 @@ function markChance(request) {
   if (multiplier !== 1 && Number.isFinite(request.chance)) request.chance = Math.min(1, request.chance * multiplier);
 }
 
+/** A bonus to a token request: its multiplier, recorded by name for the cap (plugins/bonuses). */
+function addBonus(request, name, multiplier) {
+  request.multiplier = (request.multiplier ?? 1) * multiplier;
+  (request.bonuses ??= []).push({ name, multiplier });
+}
+
 function tokenMultiplier(request) {
   if (request.kind !== "boss") return;
   const percent = sumOf(ofType(request.player, "tokens"));
-  if (percent > 0) request.multiplier = (request.multiplier ?? 1) * (1 + percent / 100);
+  if (percent > 0) addBonus(request, "Feats", 1 + percent / 100);
 }
 
 // ---------------------------------------------------------------- tracking

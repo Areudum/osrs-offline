@@ -10,6 +10,7 @@
  */
 const DATA = require("../data/rewards.json");
 const Items = require("./Items.Rewards");
+const Caps = require("../../bonuses/Caps.Bonuses");
 
 const AFK_ATTRIBUTE = "rewards:afk-points";
 const BALANCE_ATTRIBUTE = (kind) => `rewards:${kind}-tokens`;
@@ -83,6 +84,7 @@ function npcKilled({ killer, npc }) {
   // "rewards:token-multiplier" { player, npc, kind, multiplier }: content raises a kill's tokens (the slayer streak).
   const request = { player: killer, npc, kind: boss ? "boss" : "pvm", multiplier: 1 };
   api.emitCustomEvent("rewards:token-multiplier", request);
+  Caps.capTokens(request);
   if (request.multiplier > 0) amount *= request.multiplier;
   give(killer, token.itemId, Math.max(1, Math.round(amount)));
 }
@@ -93,6 +95,7 @@ function skillingXp(event) {
   if (Items.isCombat(event.skill) || Items.isLampXp(player) || !(event.experience > 0)) return;
   const request = { player, kind: "skilling", skill: event.skill, multiplier: 1 };
   api.emitCustomEvent("rewards:token-multiplier", request);
+  Caps.capTokens(request);
   const owed = (skillingOwed.get(player) ?? 0) + event.experience * DATA.tokens.skilling.perBaseXp * Math.max(0, request.multiplier);
   const whole = Math.floor(owed);
   skillingOwed.set(player, owed - whole);

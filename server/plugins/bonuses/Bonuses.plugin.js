@@ -1,0 +1,121 @@
+/**
+ * Bonuses (custom, not OSRS): every bonus the player has, from every system, in one window, with
+ * how close each stat is to its cap (data/bonuses.json; the caps themselves are applied where the
+ * bonus lands, Caps.Bonuses.js). The numbers come from the same hooks the game uses, asked for
+ * this player now, so the window always matches what a kill or a skill really gets:
+ * - Drop rate: "npc-drops:chance" rules tagged { bonus } (talents, sacrifice, feats, pet perks,
+ *   boss mastery, achievement tiers), plus the boosts that apply only somewhere ("luck:report").
+ * - Mystery boxes, loot keys: "mystery-box:chance" and "loot-chest:key-chance" with `bonuses`.
+ * - Double drop: the achievement shop's Double Drop.
+ * - Tokens: "rewards:token-multiplier" requests' `bonuses` per kind.
+ * ::bonuses (and ::luck) open it; so does the hub menu's Bonuses panel.
+ */
+const { createProgressWindow } = require("../interface/progressWindow");
+const Caps = require("./Caps.Bonuses");
+
+const GROUP_ID = 30060;
+const ICONS = { drop: 2572, box: 51005, key: 50029, double: 51004, boss: 50048, pvm: 50058, skilling: 50068 };
+const KIND_NAMES = { boss: "Boss tokens", pvm: "PvM tokens", skilling: "Skilling tokens" };
+
+let api;
+const isReal = (player) => player?.isPlayer?.() === true && player.isPlayerBot?.() !== true;
+const pct = (multiplier) => Math.round((multiplier - 1) * 1000) / 10;
+const round = (value) => Math.round(value * 10) / 10;
+
+/** Ask a hook safely: a system that needs a monster to answer simply adds nothing. */
+function ask(event, request) {
+  try {
+    api.emitCustomEvent(event, request);
+  } catch {
+    // a handler that needs a kill's context
+  }
+  return request;
+}
+
+/** "Name +x%, Name +y%" for a list of { name, multiplier }, merging repeats of a name. */
+function sourcesLine(entries) {
+  const byName = new Map();
+  for (const { name, multiplier } of entries) byName.set(name, (byName.get(name) ?? 1) * multiplier);
+  return [...byName].map(([name, multiplier]) => `${name} +${round(pct(multiplier))}%`).join(", ");
+}
+
+/** A row: the stat, its sources, a bar of have / cap. */
+function row(name, entries, cap, icon, note = "") {
+  const total = Caps.product(entries.map((entry) => entry.multiplier));
+  const raw = pct(total);
+  const have = Math.min(raw, cap);
+  const sources = sourcesLine(entries) || "Nothing yet";
+  return {
+    name,
+    about: `${sources}${note ? `  -  ${note}` : ""}`,
+    have, need: cap, done: raw >= cap,
+    barText: raw > cap ? `+${round(have)}% (capped; +${round(raw)}% before the cap)` : `+${round(have)}% of +${cap}%`,
+    rewards: [[icon, 1]],
+  };
+}
+
+function dropRow(player) {
+  const request = ask("npc-drops:chance", { player, npc: null, npcId: null, source: null, rules: [] });
+  const entries = request.rules.filter((rule) => rule.bonus && rule.multiplier > 0).map((rule) => ({ name: rule.bonus, multiplier: rule.multiplier }));
+  const luck = ask("luck:report", { player, sources: [] });
+  const conditional = luck.sources.filter((source) => source.when && source.when !== "all drops")
+    .map((source) => `${source.name} +${source.percent}% ${source.when}`);
+  return row("Drop rate", entries, Caps.CAPS.dropRate, ICONS.drop, conditional.join("; "));
+}
+
+function chanceRow(player, name, event, base, extra, cap, icon) {
+  const request = ask(event, { player, npc: null, chance: base, ...extra });
+  const entries = Array.isArray(request.bonuses) ? request.bonuses : [];
+  return row(name, entries, cap, icon);
+}
+
+function doubleRow(player) {
+  const Shop = require("../achievements/achievements/Shop.Achievements");
+  const percent = Shop.effect(player, "doubleDrop");
+  const entries = percent > 0 ? [{ name: "Double Drop", multiplier: 1 + percent / 100 }] : [];
+  const r = row("Double drop", entries, Caps.CAPS.doubleDrop, ICONS.double, "the chance a kill's whole drop comes twice");
+  r.barText = percent > Caps.CAPS.doubleDrop ? `${Caps.CAPS.doubleDrop}% (capped)` : `${percent}% of ${Caps.CAPS.doubleDrop}%`;
+  return r;
+}
+
+function tokenRow(player, kind) {
+  const request = ask("rewards:token-multiplier", { player, kind, npc: null, multiplier: 1 });
+  const entries = Array.isArray(request.bonuses) ? request.bonuses : [];
+  const note = kind === "boss" ? "boss pets add more against their own boss; a boss's tier and variant are on top" : "";
+  return row(KIND_NAMES[kind], entries, Caps.CAPS.tokens, ICONS[kind], note);
+}
+
+const WINDOW = createProgressWindow(GROUP_ID, {
+  title: "Bonuses",
+  tabs: ["Drops", "Tokens"],
+  footer: null,
+  rows: (player, tab) => (tab === 0
+    ? [
+      dropRow(player),
+      chanceRow(player, "Mystery boxes", "mystery-box:chance", 100, {}, Caps.CAPS.boxChance, ICONS.box),
+      chanceRow(player, "Loot keys", "loot-chest:key-chance", 100, { tier: 1 }, Caps.CAPS.keyChance, ICONS.key),
+      doubleRow(player),
+    ]
+    : ["boss", "pvm", "skilling"].map((kind) => tokenRow(player, kind))),
+  summary: (_player, tab) => (tab === 0
+    ? "Every bonus to your drops, and the most they can add together."
+    : "Every bonus to your tokens, and the most they can add together."),
+});
+
+function open({ player }) {
+  if (isReal(player)) WINDOW.open(player);
+  return true;
+}
+
+module.exports = {
+  name: "Bonuses",
+  description: "Every bonus from every system in one window, with the caps that hold them (::bonuses).",
+  GROUP_ID,
+  _test: { dropRow, tokenRow, chanceRow, doubleRow },
+  register(pluginApi) {
+    api = pluginApi;
+    WINDOW.attach(pluginApi);
+    pluginApi.registerCommand("bonuses", open, undefined, "Show every bonus you have and its cap");
+    pluginApi.onCustomEvent("bonuses:open", open);
+  },
+};

@@ -16,6 +16,7 @@
 const SHOP = require("../data/achievement-shop.json");
 const Tracker = require("./Tracker.Achievements");
 const { createCardWindow } = require("../../interface/cardWindow");
+const Caps = require("../../bonuses/Caps.Bonuses");
 
 const GROUP_ID = 30059;
 const TABS = ["Perks", "Boxes", "Items"];
@@ -229,7 +230,10 @@ function clickClose({ player }) {
 function boxChance(request) {
   if (!isReal(request.player)) return;
   const percent = effect(request.player, "boxChance");
-  if (percent > 0) request.chance = request.chance / (1 + percent / 100);
+  if (percent > 0) {
+    request.chance = request.chance / (1 + percent / 100);
+    (request.bonuses ??= []).push({ name: "Treasure Hunter", multiplier: 1 + percent / 100 });
+  }
 }
 
 function boxRolls(request) {
@@ -238,22 +242,31 @@ function boxRolls(request) {
   if (percent > 0 && Math.random() * 100 < percent) request.rolls = (request.rolls ?? 1) + 1;
 }
 
+/** A bonus to a token request: its multiplier, recorded by name for the cap (plugins/bonuses). */
+function addBonus(request, name, multiplier) {
+  request.multiplier = (request.multiplier ?? 1) * multiplier;
+  (request.bonuses ??= []).push({ name, multiplier });
+}
+
 function tokenMultiplier(request) {
   if (!isReal(request.player) || !["boss", "pvm", "skilling"].includes(request.kind)) return;
   const percent = effect(request.player, "tokens");
-  if (percent > 0) request.multiplier = (request.multiplier ?? 1) * (1 + percent / 100);
+  if (percent > 0) addBonus(request, "Token Surge", 1 + percent / 100);
 }
 
 function keyChance(request) {
   if (!isReal(request.player) || !(request.chance > 0)) return;
   const percent = effect(request.player, "keyChance");
-  if (percent > 0) request.chance = request.chance / (1 + percent / 100);
+  if (percent > 0) {
+    request.chance = request.chance / (1 + percent / 100);
+    (request.bonuses ??= []).push({ name: "Key Finder", multiplier: 1 + percent / 100 });
+  }
 }
 
 function doubleDrop(event) {
   const { player, drops } = event;
   if (!isReal(player) || !Array.isArray(drops) || !drops.length) return;
-  const percent = effect(player, "doubleDrop");
+  const percent = Math.min(Caps.CAPS.doubleDrop, effect(player, "doubleDrop"));
   if (!(percent > 0) || Math.random() * 100 >= percent) return;
   drops.push(...drops.map((drop) => ({ ...drop })));
   player.sendMessage("<col=ff981f>Double Drop! This kill's loot comes twice.</col>");
@@ -262,7 +275,7 @@ function doubleDrop(event) {
 function dropChance(request) {
   if (!isReal(request.player) || !Array.isArray(request.rules)) return;
   const percent = tierDropRate(request.player);
-  if (percent > 0) request.rules.push({ pattern: /./, multiplier: 1 + percent / 100 });
+  if (percent > 0) request.rules.push({ pattern: /./, multiplier: 1 + percent / 100, bonus: "Achievement tiers" });
 }
 
 function attach(pluginApi) {

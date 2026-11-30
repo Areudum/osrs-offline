@@ -6,7 +6,7 @@
  * achievements share it: createProgressWindow(groupId, options) builds one window.
  *
  * options { title, tabs: [label], footer: "Check now" | null,
- *           rows(player, tab) -> [{ name, about, have, need, done, rewards: [[itemId, amount]], button }],
+ *           rows(player, tab) -> [{ name, about, have, need, done, barText?, rewards: [[itemId, amount]], button }],
  *           summary(player, tab) -> string,
  *           onButton(player, tab, index) -> void, onFooter(player, tab) -> void }
  */
@@ -138,7 +138,7 @@ function createProgressWindow(groupId, options) {
       sender.sendString(entry.name, uid(C.NAME_START + row));
       sender.sendString(entry.about ?? "", uid(C.ABOUT_START + row));
       sender.sendInterfacePosition(uid(C.RED_START + row), Math.round(fraction * BAR.width), 0);
-      sender.sendString(entry.done ? "Complete" : `${fmt(have)} / ${fmt(need)}`, uid(C.BAR_TEXT_START + row));
+      sender.sendString(entry.barText ?? (entry.done ? "Complete" : `${fmt(have)} / ${fmt(need)}`), uid(C.BAR_TEXT_START + row));
       if (hasButton) sender.sendString(entry.button, uid(C.BUTTON_LABEL_START + row));
     }
   }

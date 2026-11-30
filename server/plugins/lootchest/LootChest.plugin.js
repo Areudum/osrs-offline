@@ -9,6 +9,7 @@
 const DATA = require("./data/loot-chest.json");
 const Values = require("../economy/Values");
 const RollWindow = require("../interface/rollWindow");
+const Caps = require("../bonuses/Caps.Bonuses");
 
 const CHEST_ID = 36582; // Elven Crystal Chest's look; Prifddinas keeps its own (outside the hub)
 const HUB_BOX = { minX: 4352, maxX: 4415, minY: 4992, maxY: 5055 };
@@ -189,7 +190,7 @@ function bossKill({ player, monster, previous, total }) {
   // "loot-chest:key-chance" { player, tier, chance }: 1 in `chance` per kill; content may lower it.
   const keyRequest = { player, tier: request.tier, chance: DATA.keyChance[request.tier - 1] };
   if (keyRequest.chance) api.emitCustomEvent("loot-chest:key-chance", keyRequest);
-  const chance = keyRequest.chance;
+  const chance = Caps.capChance(DATA.keyChance[request.tier - 1], keyRequest.chance, Caps.CAPS.keyChance);
   const key = DATA.keys[request.tier - 1];
   if (!chance || !key) return;
   for (let kill = previous; kill < total; kill++) {

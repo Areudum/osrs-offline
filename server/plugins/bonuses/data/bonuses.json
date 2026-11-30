@@ -1,0 +1,4 @@
+{
+  "$comment": "Bonus caps (custom, not OSRS): the most every bonus system together may add, in percent, so no stack of perks breaks the game. Drop rate: the product of every tagged boost to a kill's drops (talents, sacrifice, feats, pet perks, boss mastery, achievement tiers). Tokens: the product of the bonus part of a kill's or a skill's tokens (pets, feats, the slayer streak, Token Surge); a boss's tier and a harder variant's own multipliers are its design and stay outside. Mystery boxes and loot keys: how much more often they drop. Double drop: the chance a kill's drop comes twice.",
+  "caps": { "dropRate": 50, "tokens": 100, "boxChance": 100, "keyChance": 100, "doubleDrop": 5 }
+}
