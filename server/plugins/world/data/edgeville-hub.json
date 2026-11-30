@@ -81,16 +81,16 @@
     {
       "name": "Hub Guide (teleports, restore)",
       "id": 5314,
-      "x": 4386,
-      "y": 5017,
+      "x": 4380,
+      "y": 5019,
       "role": "guide",
       "exact": true
     },
     {
       "name": "Nieve (Slayer master: tasks for your level)",
       "id": 6797,
-      "x": 4375,
-      "y": 5025,
+      "x": 4391,
+      "y": 5029,
       "role": "native",
       "exact": true
     },
@@ -98,23 +98,23 @@
       "name": "Bob Barter (decanting)",
       "id": 5449,
       "x": 4391,
-      "y": 5029,
+      "y": 5024,
       "role": "native",
       "exact": true
     },
     {
       "name": "Probita (pets)",
       "id": 5906,
-      "x": 4387,
-      "y": 5031,
+      "x": 4392,
+      "y": 5023,
       "role": "native",
       "exact": true
     },
     {
       "name": "Quest Broker (buy key quests)",
       "id": 2109,
-      "x": 4380,
-      "y": 5031,
+      "x": 4387,
+      "y": 5019,
       "role": "quests",
       "exact": true
     },
@@ -153,32 +153,32 @@
     {
       "name": "Boss Token Store",
       "id": 13556,
-      "x": 4392,
-      "y": 5022,
+      "x": 4375,
+      "y": 5030,
       "role": "store-boss",
       "exact": true
     },
     {
       "name": "PvM Token Store",
       "id": 6895,
-      "x": 4392,
-      "y": 5026,
+      "x": 4376,
+      "y": 5029,
       "role": "store-pvm",
       "exact": true
     },
     {
       "name": "Skilling Token Store",
       "id": 3193,
-      "x": 4376,
-      "y": 5022,
+      "x": 4375,
+      "y": 5023,
       "role": "store-skilling",
       "exact": true
     },
     {
       "name": "AFK Store",
       "id": 2814,
-      "x": 4378,
-      "y": 5017,
+      "x": 4376,
+      "y": 5024,
       "role": "store-afk",
       "exact": true
     }
@@ -1482,8 +1482,8 @@
     {
       "name": "Gilded altar",
       "id": 13197,
-      "x": 4393,
-      "y": 5011,
+      "x": 4383,
+      "y": 5016,
       "face": 0,
       "note": "POH gilded altar: Pray restores prayer; bones can be offered on it.",
       "exact": true
@@ -1491,8 +1491,8 @@
     {
       "name": "Altar of the Occult",
       "id": 29150,
-      "x": 4396,
-      "y": 5011,
+      "x": 4383,
+      "y": 5036,
       "face": 0,
       "note": "Switches between the standard, Ancient, Lunar and Arceuus spellbooks.",
       "exact": true
@@ -1500,8 +1500,8 @@
     {
       "name": "Ornate pool of Rejuvenation",
       "id": 29241,
-      "x": 4372,
-      "y": 5011,
+      "x": 4371,
+      "y": 5026,
       "face": 0,
       "exact": true,
       "note": "Drink: restores hitpoints, prayer, run energy, special attack and stats."
@@ -1509,81 +1509,53 @@
     {
       "name": "Slayer teleporter",
       "id": 48201,
-      "x": 4371,
-      "y": 5022,
+      "x": 4392,
+      "y": 5030,
       "face": 0,
       "exact": true,
       "note": "Activate: teleport to your current Slayer task (plugins/slayerteleporter)."
     },
     {
       "name": "Bank booth",
-      "id": 10355,
-      "x": 4380,
-      "y": 5012,
-      "face": 0,
-      "exact": true
-    },
-    {
-      "name": "Bank booth",
-      "id": 10355,
+      "id": 36559,
       "x": 4381,
-      "y": 5012,
+      "y": 5017,
       "face": 0,
-      "exact": true
+      "exact": true,
+      "note": "Prifddinas crystal bank booth."
     },
     {
       "name": "Bank booth",
-      "id": 10355,
+      "id": 36559,
       "x": 4382,
-      "y": 5012,
+      "y": 5017,
       "face": 0,
-      "exact": true
+      "exact": true,
+      "note": "Prifddinas crystal bank booth."
     },
     {
       "name": "Bank booth",
-      "id": 10355,
-      "x": 4383,
-      "y": 5012,
-      "face": 0,
-      "exact": true
-    },
-    {
-      "name": "Bank booth",
-      "id": 10355,
-      "x": 4384,
-      "y": 5012,
-      "face": 0,
-      "exact": true
-    },
-    {
-      "name": "Bank booth",
-      "id": 10355,
+      "id": 36559,
       "x": 4385,
-      "y": 5012,
+      "y": 5017,
       "face": 0,
-      "exact": true
+      "exact": true,
+      "note": "Prifddinas crystal bank booth."
     },
     {
       "name": "Bank booth",
-      "id": 10355,
+      "id": 36559,
       "x": 4386,
-      "y": 5012,
+      "y": 5017,
       "face": 0,
-      "exact": true
-    },
-    {
-      "name": "Bank booth",
-      "id": 10355,
-      "x": 4387,
-      "y": 5012,
-      "face": 0,
-      "exact": true
+      "exact": true,
+      "note": "Prifddinas crystal bank booth."
     },
     {
       "name": "Notice board",
       "id": 24098,
-      "x": 4389,
-      "y": 5017,
+      "x": 4379,
+      "y": 5019,
       "face": 0,
       "exact": true,
       "note": "Read: the task board."
@@ -1591,8 +1563,8 @@
     {
       "name": "Loot chest",
       "id": 36582,
-      "x": 4384,
-      "y": 5032,
+      "x": 4388,
+      "y": 5019,
       "face": 0,
       "exact": true,
       "note": "Open with a Loot key (plugins/lootchest)."
