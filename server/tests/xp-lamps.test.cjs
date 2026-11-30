@@ -51,3 +51,17 @@ test("old XP tokens become lamps of the same store value, in the bank", (t) => {
   assert.equal(xp, 72_000);
   assert.deepEqual(lamps, [[50009, 1], [50008, 1], [50006, 1]]);
 });
+
+test("a lamp's name carries the XP it gives this player, sent to their client", (t) => {
+  const p = player(t);
+  p.setAttribute("hub:xp-rate", 20);
+  const sent = [];
+  p.getPacketSender().sendContentData = (source, datasets) => { sent.push(...datasets); return p.getPacketSender(); };
+  Items.sendLampNames(p);
+  const names = sent.find((dataset) => dataset.key === "customItemNames").rows;
+  assert.equal(names.length, 5);
+  const tenK = names.find((row) => row.id === 50007).name;
+  assert.match(tenK, /^10k XP lamp \(\d+(\.\d+)?k(-\d+(\.\d+)?k)? XP\)$/, tenK);
+  const low = Math.min(...core.Skill.values().map((skill) => Math.floor(Items.lampXpFor(p, skill, 10_000))));
+  assert.ok(tenK.startsWith(`10k XP lamp (${low / 1000}k`), `${tenK} vs ${low}`);
+});

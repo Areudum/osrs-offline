@@ -416,6 +416,19 @@ export function loadFromPayload(payload: {
                 }
                 customModIconsRevision++;
                 break;
+            case "customItemNames":
+                // [{ id, name }]: per-player names for registered custom items (XP lamps with their XP).
+                try {
+                    const { CustomItemRegistry } = require("../../custom/items/CustomItemRegistry");
+                    for (const row of dataset.rows as Array<{ id?: unknown; name?: unknown }>) {
+                        if (Number.isInteger(row?.id) && typeof row?.name === "string") {
+                            CustomItemRegistry.rename(row.id as number, row.name);
+                        }
+                    }
+                } catch (err) {
+                    console.log("[GamemodeContentStore] failed to rename custom items", err);
+                }
+                break;
             case "customItems":
                 try {
                     const { CustomItemRegistry } = require("../../custom/items/CustomItemRegistry");

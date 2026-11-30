@@ -46,6 +46,19 @@ class CustomItemRegistryImpl {
     }
 
     /**
+     * Gives a registered custom item another name for this player (an XP lamp showing the XP it
+     * gives at their rate). Returns whether anything changed; unknown ids are ignored.
+     */
+    rename(id: number, name: string): boolean {
+        const registered = this.items.get(id);
+        if (!registered || typeof name !== "string" || !name || name.length > 80) return false;
+        if (registered.definition.objType.name === name) return false;
+        registered.definition = { ...registered.definition, objType: { ...registered.definition.objType, name } };
+        this.revision++;
+        return true;
+    }
+
+    /**
      * Allocate the next available custom item ID.
      */
     allocateId(): number {

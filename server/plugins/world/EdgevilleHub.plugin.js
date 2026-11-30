@@ -365,6 +365,7 @@ function xpRateMenu(player) {
   pagedMenu(player, `XP rate: ${current}x`, entries, ({ rate }) => {
     player.setAttribute(XP_RATE_ATTRIBUTE, rate);
     player.sendMessage(`Your XP rate is now ${rate}x.`);
+    api.emitCustomEvent("xp:rate-changed", { player, rate });
   }, () => guideMenu(player));
 }
 

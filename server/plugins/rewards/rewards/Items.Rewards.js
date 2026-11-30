@@ -5,6 +5,7 @@
  * value at login (TOKEN_LAMP_XP), and a boost already running finishes.
  */
 const DATA = require("../data/rewards.json");
+const CUSTOM_ITEMS = require("../../../data/definitions/custom-items.json");
 
 const BOOST_ATTRIBUTE = "rewards:xp-boosts"; // { skilling: { until, boost }, combat: { until, boost } }
 const COMBAT_SKILLS = ["ATTACK", "STRENGTH", "DEFENCE", "RANGED", "MAGIC", "HITPOINTS", "PRAYER"];
@@ -52,6 +53,28 @@ function lampXpFor(player, skill, amount) {
   return Math.floor(amount * world * request.multiplier * 10 + 1e-6) / 10;
 }
 
+const short = (xp) => xp >= 1e6 ? `${+(xp / 1e6).toFixed(xp % 1e6 ? 2 : 0)}M` : xp >= 1e3 ? `${+(xp / 1e3).toFixed(xp % 1e3 ? 1 : 0)}k` : String(Math.floor(xp));
+const baseName = (id) => CUSTOM_ITEMS.find?.((item) => item.id === id)?.objType?.name ?? `${short(DATA.lamps[id])} XP lamp`;
+
+/** A lamp's name for this player: "10k XP lamp (200k XP)", a range when skills' bonuses differ. */
+function lampName(player, id) {
+  const skills = core.Skill.values().filter((skill) => skill !== core.Skill.SAILING || core.WorldDefinition?.isMembersWorld?.());
+  const amounts = skills.map((skill) => Math.floor(lampXpFor(player, skill, DATA.lamps[id])));
+  const low = Math.min(...amounts);
+  const high = Math.max(...amounts);
+  return `${baseName(id)} (${low === high ? short(low) : `${short(low)}-${short(high)}`} XP)`;
+}
+
+/**
+ * Sends this player's lamp names (with the XP they give at their rate and bonuses) to their client,
+ * so the store, bank and inventory show it ("customItemNames", client GamemodeContentStore).
+ */
+function sendLampNames(player) {
+  if (player?.isPlayer?.() !== true || player.isPlayerBot?.() === true) return;
+  const rows = Object.keys(DATA.lamps).map((id) => ({ id: Number(id), name: lampName(player, Number(id)) }));
+  player.getPacketSender?.()?.sendContentData?.("server", [{ key: "customItemNames", rows }]);
+}
+
 function skillMenu(player, title, label, onPick, page = 0) {
   const skills = core.Skill.values().filter((skill) => skill !== core.Skill.SAILING || core.WorldDefinition?.isMembersWorld?.());
   const perPage = MENU_OPTIONS - 1;
@@ -80,6 +103,7 @@ function rubLamp(event, amount) {
     }
     const gained = player.getSkillManager().getExperience(skill) - before;
     player.sendMessage(`<col=ff981f>The lamp gives you ${Math.round(gained).toLocaleString()} ${skill.getName()} XP.</col>`);
+    sendLampNames(player);
   });
 }
 
@@ -147,9 +171,17 @@ function attach(pluginApi) {
   pluginApi.onItemAction(itemAction);
   pluginApi.onCanGainExperience(boostXp);
   pluginApi.onCustomEvent("xp:preview", boostXp);
-  pluginApi.onPlayerLogin(({ player }) => { if (player?.isPlayerBot?.() !== true) convertXpTokens(player); });
+  pluginApi.onPlayerLogin(({ player }) => {
+    if (player?.isPlayerBot?.() === true) return;
+    convertXpTokens(player);
+    // After the login's custom item registry has reached the client.
+    api.getTaskManager().submit(new core.CountdownTask(player, 2, () => sendLampNames(player)));
+  });
+  // Rates and bonuses change: shown again whenever a shop opens or the XP rate changes.
+  pluginApi.onCustomEvent("shop:opened", ({ player }) => sendLampNames(player));
+  pluginApi.onCustomEvent("xp:rate-changed", ({ player }) => sendLampNames(player));
   // "rewards:lamp-xp" { player } -> lamp: whether the XP landing now is from one of our lamps.
   pluginApi.onCustomEvent("rewards:lamp-xp", (request) => { if (request?.player && lampXp.has(request.player)) request.lamp = true; });
 }
 
-module.exports = { attach, lampXpFor, lampsFor, convertXpTokens, TOKEN_LAMP_XP, isLampXp: (player) => lampXp.has(player), isCombat: (skill) => isCombat(skill) };
+module.exports = { attach, lampXpFor, lampName, sendLampNames, lampsFor, convertXpTokens, TOKEN_LAMP_XP, isLampXp: (player) => lampXp.has(player), isCombat: (skill) => isCombat(skill) };
