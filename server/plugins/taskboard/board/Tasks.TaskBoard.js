@@ -68,20 +68,19 @@ function give(player, itemId, amount) {
   else player.getBank(core.Bank.getTabForItem(player, itemId)).add(item, true);
 }
 
-/** What finishing a task pays: { tokens: [[itemId, amount]] (its own token, then the loot key), coins }. */
+/** What finishing a task pays: { tokens: [[itemId, amount]] (its own token, then the loot key) }; progress points come with it (Points.Achievements.js). */
 function rewardOf(period, task) {
   const pay = DATA.periods[period];
   const tokens = [[DATA.tokens[task.kind], pay.reward]];
   if (pay.key) tokens.push([pay.key, 1]);
-  return { tokens, coins: pay.coins[task.kind] ?? 0 };
+  return { tokens };
 }
 
 function complete(player, period, task) {
   task.done = true;
   task.progress = task.amount;
-  const { tokens, coins } = rewardOf(period, task);
+  const { tokens } = rewardOf(period, task);
   for (const [itemId, amount] of tokens) give(player, itemId, amount);
-  give(player, core.ItemIdentifiers.COINS, coins);
   player.sendMessage(`<col=ff981f>Task board: "${task.name}" complete! Rewards paid.</col>`);
   api.emitCustomEvent("task-board:task-done", { player, period, kind: task.kind });
 }

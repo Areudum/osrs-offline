@@ -87,7 +87,6 @@ function render(player) {
     bossTokens: token("boss"),
     pvmTokens: token("pvm"),
     skillingTokens: token("skilling"),
-    afkPoints: Math.max(0, Math.floor(Number(player.getAttribute("rewards:afk-points")) || 0)),
     ...pvp.stats,
     ...wealth(player),
     kdr: RATIO.format(pvp.stats?.kdr ?? 0),

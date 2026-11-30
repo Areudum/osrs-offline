@@ -106,7 +106,7 @@ function give(player, itemId, amount) {
 function complete(player, entry, finished) {
   finished.add(entry.key);
   for (const [itemId, amount] of rewardsOf(entry)) give(player, itemId, amount);
-  player.sendMessage(`<col=ffd27a>Achievement complete (${DATA.tiers[entry.tier]}): ${entry.name}! +${pointsOf(entry)} achievement points.</col>`);
+  player.sendMessage(`<col=ffd27a>Achievement complete (${DATA.tiers[entry.tier]}): ${entry.name}! +${pointsOf(entry)} progress points.</col>`);
   payTierBonus(player, finished, entry.tier);
 }
 

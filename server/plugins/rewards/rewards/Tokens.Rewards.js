@@ -1,9 +1,9 @@
 /**
  * The token currencies: boss tokens (boss kills), PvM tokens (other kills, double on a slayer
- * task) and skilling tokens (non-combat XP), plus AFK points. They're balances, not items: shown
+ * task) and skilling tokens (non-combat XP; the AFK zone and idle mode add a bonus). They're balances, not items: shown
  * in the Character Summary and spent straight from the balance in the hub's token stores.
- * Tokens held as items from before are turned into balance at login.
- *   "rewards:afk-points" { player, points }: adds AFK points.
+ * Tokens held as items from before are turned into balance at login, and so are the old AFK points
+ * (AFK_POINTS_PER_TOKEN to a skilling token).
  *   "rewards:give-token" { player, itemId, amount } -> handled: a reward paying a token item id
  *     (50014-50016) goes to the balance instead (task board, chest, milestones, achievements).
  *   "rewards:token-balance" { player, kind } -> balance;  "rewards:spend-tokens" { player, kind, amount } -> spent
@@ -12,7 +12,8 @@ const DATA = require("../data/rewards.json");
 const Items = require("./Items.Rewards");
 const Caps = require("../../bonuses/Caps.Bonuses");
 
-const AFK_ATTRIBUTE = "rewards:afk-points";
+const AFK_ATTRIBUTE = "rewards:afk-points"; // the old AFK point balance, migrated at login
+const AFK_POINTS_PER_TOKEN = 10;
 const BALANCE_ATTRIBUTE = (kind) => `rewards:${kind}-tokens`;
 const KIND_BY_ITEM = new Map(Object.entries(DATA.tokens).map(([kind, token]) => [token.itemId, kind]));
 const CURRENCY_BY_KIND = { boss: "BOSS TOKEN", pvm: "PVM TOKEN", skilling: "SKILLING TOKEN" };
@@ -102,17 +103,14 @@ function skillingXp(event) {
   give(player, DATA.tokens.skilling.itemId, whole);
 }
 
-function afkPoints(player) {
-  return Math.max(0, Math.floor(Number(player.getAttribute(AFK_ATTRIBUTE)) || 0));
-}
-
-function setAfkPoints(player, points) {
-  player.setAttribute(AFK_ATTRIBUTE, Math.max(0, Math.floor(points)));
-}
-
-/** "rewards:afk-points" { player, points }: adds AFK points (the AFK zone, idle mode). */
-function addAfkPoints({ player, points }) {
-  if (player && points > 0) setAfkPoints(player, afkPoints(player) + points);
+/** AFK points (gone: the AFK zone pays skilling tokens now) become skilling tokens, 10 to 1. */
+function convertAfkPoints(player) {
+  const points = Math.max(0, Math.floor(Number(player.getAttribute(AFK_ATTRIBUTE)) || 0));
+  if (points <= 0) return;
+  player.setAttribute(AFK_ATTRIBUTE, 0);
+  const tokens = Math.ceil(points / AFK_POINTS_PER_TOKEN);
+  addTokens(player, "skilling", tokens);
+  player.sendMessage(`<col=ff981f>Your ${points.toLocaleString("en-US")} AFK points became ${tokens.toLocaleString("en-US")} skilling tokens (AFK points are gone; the AFK zone pays skilling tokens now).</col>`);
 }
 
 function registerCurrencies() {
@@ -126,18 +124,6 @@ function registerCurrencies() {
       remove: (player, amount) => setBalance(player, kind, balance(player, kind) - amount),
     });
   }
-  ShopManager.registerCurrency(DATA.afkPoints.currency, {
-    name: "AFK points",
-    unit: "AFK points",
-    amount: (player) => afkPoints(player),
-    add: (player, amount) => setAfkPoints(player, afkPoints(player) + amount),
-    remove: (player, amount) => setAfkPoints(player, afkPoints(player) - amount),
-  });
-}
-
-function showPoints({ player }) {
-  player.sendMessage(`You have ${afkPoints(player).toLocaleString()} AFK points.`);
-  return true;
 }
 
 function attach(pluginApi) {
@@ -146,7 +132,9 @@ function attach(pluginApi) {
   pluginApi.persistAttribute(AFK_ATTRIBUTE, 0);
   for (const kind of Object.keys(DATA.tokens)) pluginApi.persistAttribute(BALANCE_ATTRIBUTE(kind), 0);
   pluginApi.onPlayerLogin(({ player }) => {
-    if (player?.isPlayerBot?.() !== true) convertHeldTokens(player);
+    if (player?.isPlayerBot?.() === true) return;
+    convertHeldTokens(player);
+    convertAfkPoints(player);
   });
   pluginApi.onCustomEvent("rewards:give-token", (request) => {
     const kind = KIND_BY_ITEM.get(request?.itemId);
@@ -166,8 +154,6 @@ function attach(pluginApi) {
   registerCurrencies();
   pluginApi.onNpcDeath(npcKilled);
   pluginApi.onCanGainExperience(skillingXp);
-  pluginApi.onCustomEvent("rewards:afk-points", addAfkPoints);
-  pluginApi.registerCommand("afkpoints", showPoints, undefined, "Show your AFK points");
 }
 
-module.exports = { attach, afkPoints, balance, addTokens, convertHeldTokens, KIND_BY_ITEM };
+module.exports = { attach, balance, addTokens, convertHeldTokens, convertAfkPoints, KIND_BY_ITEM };

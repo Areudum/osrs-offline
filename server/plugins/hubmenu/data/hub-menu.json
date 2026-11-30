@@ -14,16 +14,10 @@
       "text": "Spend talent points in the PvM, skilling and utility trees."
     },
     {
-      "name": "Achievements",
+      "name": "Progress",
       "icon": 13069,
-      "event": "achievements:open",
-      "text": "Achievements and their rewards."
-    },
-    {
-      "name": "Achievement shop",
-      "icon": 51005,
-      "event": "achievement-shop:open",
-      "text": "Spend achievement points on perks, mystery boxes and more."
+      "event": "progress:open",
+      "text": "Achievements, feats and tasks, and the shop their progress points buy from."
     },
     {
       "name": "Bonuses",
@@ -50,22 +44,10 @@
       "text": "Forge key OSRS gear through tiers I to V."
     },
     {
-      "name": "Task board",
-      "icon": 50016,
-      "event": "task-board:open",
-      "text": "Daily and weekly tasks for tokens and coins."
-    },
-    {
       "name": "Boss mastery",
       "icon": 52002,
       "event": "boss-mastery:open",
       "text": "Boss tiers, kill milestones, variants and teleports."
-    },
-    {
-      "name": "Feats",
-      "icon": 19835,
-      "event": "feats:open",
-      "text": "Task sets that unlock permanent perks."
     },
     {
       "name": "Pet perks",

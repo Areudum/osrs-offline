@@ -10,7 +10,7 @@
  *   Wilderness. A combat run also measures your kills, your Slayer task kills and the damage you take.
  * - Logging in pays out the time away (up to `capHours`) at `rate` of the measured run: XP, the
  *   items it made (to the bank), the materials it used (from inventory then bank, stopping when
- *   they run out or the bank is full), and AFK points. A scroll shows what happened.
+ *   they run out or the bank is full), and bonus skilling tokens. A scroll shows what happened.
  * - Currencies (coins, tokens, loot keys) are never materials: spending them in a shop mid-run
  *   isn't part of the activity.
  * - Food and potions only count when you were really losing hitpoints (more than
@@ -20,6 +20,7 @@
  *   completing it as usual.
  */
 const DATA = require("./data/idle.json");
+const SKILLING_TOKEN = 50016;
 const { openLongScroll } = require("../quests/QuestRuntime");
 
 const TASK_ATTRIBUTE = "idle:task";
@@ -293,9 +294,9 @@ function payOut(player, task) {
     if (slayer.completed && !stopped) stopped = "Your Slayer task is complete!";
   }
   player.setAttribute(LAST_ATTRIBUTE, { at: Date.now(), xp: Object.fromEntries(levels.map(([name, amount]) => [name, amount])) });
-  const afkPoints = Math.floor((elapsed / MINUTE) * DATA.afkPointsPerMinute * DATA.rate);
-  if (afkPoints > 0) api.emitCustomEvent("rewards:afk-points", { player, points: afkPoints });
-  return { away, elapsed, levels, made, used, afkPoints, stopped, activity: task.activity, slayer };
+  const tokens = Math.floor((elapsed / MINUTE) * DATA.skillingTokensPerMinute * DATA.rate);
+  if (tokens > 0) api.emitCustomEvent("rewards:give-token", { player, itemId: SKILLING_TOKEN, amount: tokens });
+  return { away, elapsed, levels, made, used, tokens, stopped, activity: task.activity, slayer };
 }
 
 function report(player, result) {
@@ -320,7 +321,7 @@ function report(player, result) {
       ? `Slayer task: ${result.slayer.kills} kills - task complete!`
       : `Slayer task: ${result.slayer.kills} kills, ${result.slayer.left} to go.`);
   }
-  if (result.afkPoints) lines.push("", `AFK points: +${result.afkPoints.toLocaleString()}`);
+  if (result.tokens) lines.push("", `Bonus skilling tokens: +${result.tokens.toLocaleString()}`);
   if (result.extras?.length) lines.push("", ...result.extras);
   const finished = result.slayer?.completed;
   lines.push("", finished ? "Done: your Slayer task is complete!" : result.stopped ? `Stopped early: ${result.stopped}` : "It kept going the whole time.");

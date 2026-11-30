@@ -44,8 +44,8 @@ const WINDOW = createProgressWindow(GROUP_ID, {
   },
 });
 
-function openCommand({ player }) {
-  const tab = Number(player.getAttribute(TAB_ATTRIBUTE));
+function openCommand({ player, tier }) {
+  const tab = Number.isInteger(tier) ? tier : Number(player.getAttribute(TAB_ATTRIBUTE));
   WINDOW.open(player, Number.isInteger(tab) && tab >= 0 && tab < TIERS.length ? tab : 0);
   return true;
 }

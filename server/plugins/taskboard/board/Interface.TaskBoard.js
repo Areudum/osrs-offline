@@ -5,6 +5,7 @@
  */
 const { createProgressWindow } = require("../../interface/progressWindow");
 const Tasks = require("./Tasks.TaskBoard");
+const Points = require("../../achievements/achievements/Points.Achievements");
 
 const GROUP_ID = 30046;
 const TABS = ["Daily", "Weekly"];
@@ -17,12 +18,12 @@ let core;
 function rows(player, tab) {
   const period = Tasks.PERIODS[tab];
   return Tasks.board(player)[period].tasks.map((task) => {
-    const { tokens, coins } = Tasks.rewardOf(period, task);
+    const { tokens } = Tasks.rewardOf(period, task);
     return {
       name: task.name,
-      about: `${KIND_LABEL[task.kind] ?? task.kind} task${task.done ? " - rewards paid" : ` - reroll for ${fmt(Tasks.DATA.rerollCost)} coins`}`,
+      about: `${KIND_LABEL[task.kind] ?? task.kind} task, +${Points.TASK_POINTS[period]} progress points${task.done ? " - rewards paid" : ` - reroll for ${fmt(Tasks.DATA.rerollCost)} coins`}`,
       have: task.progress, need: task.amount, done: task.done,
-      rewards: [...tokens, [core.ItemIdentifiers.COINS, coins]].slice(0, 3),
+      rewards: tokens.slice(0, 3),
       button: task.done ? null : "Reroll",
     };
   });

@@ -64,7 +64,7 @@ test("a slayer task completes the daily slayer task and pays PvM tokens, a bronz
   assert.equal(p.getInventory().getAmount(PVM), 0);
   assert.equal(p.getInventory().getAmount(50027), 1);
   assert.equal(p.getInventory().getAmount(SKILLING), 0);
-  assert.ok(p.getInventory().getAmount(995) >= 600_000); // other content may pay coins for a task too
+  assert.equal(p.getAttribute("progress:task-points"), 10, "a daily task pays 10 progress points, no coins");
 });
 
 test("boss tasks count kills of bosses at or above their tier", (t) => {

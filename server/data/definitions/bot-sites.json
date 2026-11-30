@@ -9,8 +9,8 @@
       }
     },
     {
-      "id": "home_hub", "enabled": true, "x": 4384, "y": 5023, "radius": 8,
-      "bots": { "roaming": 8 }
+      "id": "home_hub", "enabled": true, "x": 4384, "y": 5023, "radius": 12,
+      "bots": { "roaming": 22 }
     },
     {
       "id": "afk_zone", "enabled": true, "x": 4429, "y": 5024, "radius": 18,

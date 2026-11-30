@@ -1,11 +1,12 @@
 /**
  * The AFK zone (custom, after the August private server): a fenced area south of the Edgeville
  * hub where gathering never depletes, gathered items go straight to the bank, and every minute
- * spent training pays AFK points for the AFK Store. ::afk takes you there. Idle mode carries
+ * spent training pays bonus skilling tokens (the Skilling Token Store). ::afk takes you there. Idle mode carries
  * on from here like anywhere else. Training dummies and fishing spots are spawned here; the rest
  * of the zone is map placements. Bounds, rates and NPCs: data/afk-zone.json.
  */
 const DATA = require("./data/afk-zone.json");
+const SKILLING_TOKEN = 50016;
 
 const TICKS_PER_MINUTE = 100;
 const NO_RETALIATE = "combat:no-retaliate";
@@ -26,7 +27,7 @@ function createZone(pluginApi) {
     }
 
     postEnter(mobile) {
-      if (mobile?.isPlayer?.() === true) mobile.sendMessage("You enter the AFK zone: nothing runs out, your gathering goes to the bank, and training earns AFK points.");
+      if (mobile?.isPlayer?.() === true) mobile.sendMessage("You enter the AFK zone: nothing runs out, your gathering goes to the bank, and training earns bonus skilling tokens.");
     }
 
     postLeave(mobile) {
@@ -36,7 +37,7 @@ function createZone(pluginApi) {
   return new AfkZone(DATA.bounds.map(({ x, y, x2, y2, z }) => new pluginApi.core.Boundary(x, x2, y, y2, z)));
 }
 
-/** A minute in the zone with XP in the last `activeWithinSeconds` pays the minute's AFK points. */
+/** A minute in the zone with XP in the last `activeWithinSeconds` pays the minute's bonus skilling tokens. */
 function tickPlayer(player) {
   const count = (ticks.get(player) ?? 0) + 1;
   if (count < TICKS_PER_MINUTE) {
@@ -45,7 +46,7 @@ function tickPlayer(player) {
   }
   ticks.set(player, 0);
   const active = Date.now() - (lastXp.get(player) ?? 0) <= DATA.activeWithinSeconds * 1000;
-  if (active) api.emitCustomEvent("rewards:afk-points", { player, points: DATA.afkPointsPerMinute });
+  if (active) api.emitCustomEvent("rewards:give-token", { player, itemId: SKILLING_TOKEN, amount: DATA.skillingTokensPerMinute });
 }
 
 function noteXp({ player }) {
@@ -159,7 +160,7 @@ function tendDummy(npc) {
 
 module.exports = {
   name: "AfkZone",
-  description: "AFK zone south of the Edgeville hub: no depletion, gathering to the bank, AFK points per minute (::afk).",
+  description: "AFK zone south of the Edgeville hub: no depletion, gathering to the bank, bonus skilling tokens per minute (::afk).",
   register(pluginApi) {
     api = pluginApi;
     registerZone(pluginApi);

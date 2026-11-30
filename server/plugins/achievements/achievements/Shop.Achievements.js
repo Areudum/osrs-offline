@@ -1,5 +1,5 @@
 /**
- * The achievement shop (custom, not OSRS): achievement points (every completed achievement's, by
+ * The achievement shop (custom, not OSRS): progress points (every completed achievement's, by
  * tier; kept as the done list is, so points count backwards for achievements done before the shop)
  * buy permanent perks, mystery boxes and items (data/achievement-shop.json), in the shared card
  * window: tabs Perks, Boxes and Items, green when a perk is maxed, brown when affordable, red when
@@ -15,6 +15,7 @@
  */
 const SHOP = require("../data/achievement-shop.json");
 const Tracker = require("./Tracker.Achievements");
+const Points = require("./Points.Achievements");
 const { createCardWindow } = require("../../interface/cardWindow");
 const Caps = require("../../bonuses/Caps.Bonuses");
 
@@ -41,7 +42,7 @@ const isReal = (player) => player?.isPlayer?.() === true && player.isPlayerBot?.
 // ---------------------------------------------------------------- points and perks
 
 const spent = (player) => Math.max(0, Math.floor(Number(player.getAttribute(SPENT_ATTRIBUTE)) || 0));
-const points = (player) => Math.max(0, Tracker.pointsEarned(player) - spent(player));
+const points = (player) => Math.max(0, Points.earned(player) - spent(player));
 
 function perks(player) {
   const saved = player.getAttribute(PERKS_ATTRIBUTE);
@@ -72,19 +73,19 @@ function buy(player, card) {
     const level = levelOf(player, perk);
     if (level >= perk.costs.length) return `${perk.name} is at its highest level.`;
     const cost = perk.costs[level];
-    if (have < cost) return `${perk.name} ${level + 1} costs ${fmt(cost)} achievement points; you have ${fmt(have)}.`;
+    if (have < cost) return `${perk.name} ${level + 1} costs ${fmt(cost)} progress points; you have ${fmt(have)}.`;
     player.setAttribute(SPENT_ATTRIBUTE, spent(player) + cost);
     player.setAttribute(PERKS_ATTRIBUTE, { ...perks(player), [perk.key]: level + 1 });
     return `<col=ffd27a>${perk.name} is now level ${level + 1}: ${describe(perk, level + 1)}</col>`;
   }
   const item = card.item;
-  if (have < item.cost) return `${item.name} costs ${fmt(item.cost)} achievement points; you have ${fmt(have)}.`;
+  if (have < item.cost) return `${item.name} costs ${fmt(item.cost)} progress points; you have ${fmt(have)}.`;
   const inventory = player.getInventory();
   const stack = new core.Item(item.id, 1);
   if ((inventory.getAddableAmount?.(stack) ?? 0) < 1) return "Make room in your inventory first.";
   player.setAttribute(SPENT_ATTRIBUTE, spent(player) + item.cost);
   inventory.adds(item.id, 1);
-  return `<col=ffd27a>You buy a ${item.name} for ${fmt(item.cost)} achievement points.</col>`;
+  return `<col=ffd27a>You buy a ${item.name} for ${fmt(item.cost)} progress points.</col>`;
 }
 
 const describe = (perk, level) => perk.describe.replace("{total}", String(perk.per * level));
@@ -149,7 +150,7 @@ function selectedTab(player) {
 }
 
 function titleLine(player) {
-  return `Achievement shop  -  Points: ${fmt(points(player))}  -  Drop rate from completed tiers: +${tierDropRate(player)}%`;
+  return `Progress shop  -  Points: ${fmt(points(player))}  -  Drop rate from completed tiers: +${tierDropRate(player)}%`;
 }
 
 function send(player, activeTab = undefined) {
@@ -171,10 +172,10 @@ function showPanel(player, card) {
 
 function showIntro(player) {
   player.getPacketSender()
-    .sendString("Achievement shop", uid(COMPONENT.PANEL_TITLE))
+    .sendString("Progress shop", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString("Every achievement pays points by its tier. Spend them on permanent perks, mystery boxes, Imbue scrolls "
-      + "and boss cores. Finishing a whole tier also raises your drop rate for good.", uid(COMPONENT.PANEL_DESCRIPTION))
+    .sendString("Achievements, feat steps and task board tasks pay progress points. Spend them on permanent perks, mystery boxes, "
+      + "Imbue scrolls and boss cores. Finishing a whole achievement tier also raises your drop rate for good.", uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Buy", uid(COMPONENT.ADD_LABEL))
     .sendString("Close", uid(COMPONENT.RESET_LABEL));
 }
@@ -182,7 +183,7 @@ function showIntro(player) {
 function open(player) {
   player.setInterfaceId(GROUP_ID);
   player.getPacketSender().sendSubInterface(WINDOW.MAIN_MODAL_UID, GROUP_ID, 0, {
-    postScripts: [{ scriptId: 227, args: [uid(COMPONENT.FRAME), "Achievement shop"] }],
+    postScripts: [{ scriptId: 227, args: [uid(COMPONENT.FRAME), "Progress shop"] }],
   });
   selected.delete(player);
   send(player, selectedTab(player));
@@ -285,7 +286,7 @@ function attach(pluginApi) {
   pluginApi.persistAttribute(SPENT_ATTRIBUTE, 0);
   pluginApi.persistAttribute(PERKS_ATTRIBUTE, {});
   pluginApi.persistAttribute(TAB_ATTRIBUTE, 0);
-  pluginApi.registerCommand("achshop", ({ player }) => { open(player); return true; }, undefined, "Open the achievement shop");
+  pluginApi.registerCommand("achshop", ({ player }) => { open(player); return true; }, undefined, "Open the progress shop");
   pluginApi.onCustomEvent("achievement-shop:open", ({ player }) => open(player));
   pluginApi.onInterfaceActionButton(TAB_UIDS, clickTab);
   pluginApi.onInterfaceActionButton(ROW_UIDS, clickRow);

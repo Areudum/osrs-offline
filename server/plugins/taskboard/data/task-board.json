@@ -1,11 +1,11 @@
 {
-  "$comment": "Task board (custom, not OSRS): three daily and three weekly tasks, one from each `kind` (skilling, slayer, bossing), drawn at random from the pool when the day (server midnight) or week (Monday) turns over. A task's `track`: `xp` = base XP (before the XP rate) in `skill`, lamps excluded (`skill` \"any\" = any non-combat skill); `slayer-task` = slayer tasks completed; `superior` = superiors slain; `monster` = non-boss monsters killed; `boss` = boss log kills of a tiered boss of tier `minTier` or higher (plugins/bossmastery). `{skill}` in a name is picked from `skills`. Rewards are paid on completion: `reward` of the task's own token, a loot key (`key`: bronze daily, silver weekly) and `coins` by the task's kind, so a task pays about what that time spent on the activity earns (plugins/economy). Reroll: an unfinished task for `rerollCost` coins.",
+  "$comment": "Task board (custom, not OSRS): three daily and three weekly tasks, one from each `kind` (skilling, slayer, bossing), drawn at random from the pool when the day (server midnight) or week (Monday) turns over. A task's `track`: `xp` = base XP (before the XP rate) in `skill`, lamps excluded (`skill` \"any\" = any non-combat skill); `slayer-task` = slayer tasks completed; `superior` = superiors slain; `monster` = non-boss monsters killed; `boss` = boss log kills of a tiered boss of tier `minTier` or higher (plugins/bossmastery). `{skill}` in a name is picked from `skills`. Rewards are paid on completion: `reward` of the task's own token, a loot key (`key`: bronze daily, silver weekly) and progress points (10 a daily, 60 a weekly; plugins/achievements Points.Achievements.js). No coins: gold comes from money making. Reroll: an unfinished task for `rerollCost` coins.",
   "rerollCost": 250000,
   "tokens": { "skilling": 50016, "slayer": 50015, "bossing": 50014 },
   "skills": ["MINING", "SMITHING", "FISHING", "COOKING", "WOODCUTTING", "FIREMAKING", "FLETCHING", "CRAFTING", "HERBLORE", "AGILITY", "THIEVING", "RUNECRAFTING", "HUNTER", "FARMING", "CONSTRUCTION"],
   "periods": {
-    "daily": { "reward": 5000, "key": 50027, "coins": { "skilling": 300000, "slayer": 600000, "bossing": 800000 } },
-    "weekly": { "reward": 30000, "key": 50028, "coins": { "skilling": 1000000, "slayer": 3000000, "bossing": 3000000 } }
+    "daily": { "reward": 5000, "key": 50027 },
+    "weekly": { "reward": 30000, "key": 50028 }
   },
   "pool": {
     "daily": [

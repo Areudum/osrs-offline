@@ -8,6 +8,8 @@
 const Tracker = require("./achievements/Tracker.Achievements");
 const Interface = require("./achievements/Interface.Achievements");
 const Shop = require("./achievements/Shop.Achievements");
+const Points = require("./achievements/Points.Achievements");
+const Progress = require("./achievements/Progress.Achievements");
 
 module.exports = {
   name: "Achievements",
@@ -16,5 +18,7 @@ module.exports = {
     Tracker.attach(api);
     Interface.attach(api);
     Shop.attach(api);
+    Points.attach(api);
+    Progress.attach(api);
   },
 };

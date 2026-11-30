@@ -376,7 +376,7 @@ function applyXpRate(event) {
 
 function shopsMenu(player) {
   // The token stores have their own NPCs in the hub; the guide lists the rest.
-  const OWN_NPC = new Set(["store-boss", "store-pvm", "store-skilling", "store-afk"]);
+  const OWN_NPC = new Set(["store-boss", "store-pvm", "store-skilling"]);
   const entries = HUB.shops.filter((shop) => !OWN_NPC.has(shop.role)).map((shop) => ({ label: shop.name, role: shop.role }));
   pagedMenu(player, "Hub shops", entries, ({ role }) => openShop(player, role), () => guideMenu(player));
 }
@@ -394,7 +394,7 @@ function guideMenu(player) {
 function progressMenu(player) {
   api.sendMultiChatboxPrompt(player, "Progress",
     "Talents", () => api.emitCustomEvent("talents:open", { player }),
-    "Achievements", () => api.emitCustomEvent("achievements:open", { player }),
+    "Achievements, feats and tasks", () => api.emitCustomEvent("progress:open", { player }),
     "Item sacrifice perks", () => api.emitCustomEvent("sacrifice:open", { player }),
     "Prestige", () => api.emitCustomEvent("prestige:open", { player }),
     "More...", () => moreProgressMenu(player));
@@ -402,7 +402,6 @@ function progressMenu(player) {
 
 function moreProgressMenu(player) {
   api.sendMultiChatboxPrompt(player, "Progress",
-    "Task board", () => api.emitCustomEvent("task-board:open", { player }),
     "Boss mastery", () => api.emitCustomEvent("boss-mastery:open", { player }),
     "The forge", () => api.emitCustomEvent("forge:open", { player }),
     "Take me to the AFK zone", () => api.emitCustomEvent("afk-zone:teleport", { player }));

@@ -55,8 +55,8 @@ test("points come from the done list (achievements done before the shop count) a
   assert.match(Shop.buy(p, perkCard("treasure-hunter")), /Treasure Hunter is now level 1/);
   assert.equal(Shop.points(p), 50);
   assert.equal(Shop.levelOf(p, perkCard("treasure-hunter").perk), 1);
-  assert.match(Shop.buy(p, perkCard("treasure-hunter")), /costs 300 achievement points; you have 50/);
-  assert.match(Shop.buy(p, itemCard(51002)), /costs 60 achievement points; you have 50/);
+  assert.match(Shop.buy(p, perkCard("treasure-hunter")), /costs 300 progress points; you have 50/);
+  assert.match(Shop.buy(p, itemCard(51002)), /costs 60 progress points; you have 50/);
   assert.match(Shop.buy(p, itemCard(51001)), /You buy a Common mystery box/);
   assert.equal(p.getInventory().getAmount(51001), 1);
   assert.equal(Shop.points(p), 30);
@@ -92,4 +92,32 @@ test("a completed tier raises the drop rate for good", (t) => {
   const request = { player: p, npc: null, rules: [] };
   PM.emitCustomEvent("npc-drops:chance", request);
   assert.ok(request.rules.some((rule) => Math.abs(rule.multiplier - 1.02) < 1e-9));
+});
+
+test("the progress window shows achievements, feats, tasks and the shop on one currency", (t) => {
+  const Progress = require("../plugins/achievements/achievements/Progress.Achievements");
+  const Points = require("../plugins/achievements/achievements/Points.Achievements");
+  const p = player(t);
+  p.setAttribute("achievements:done", tierKeys(0).slice(0, 2)); // two Starter: 10 points
+  p.setAttribute("feats:done", ["slayer:0"]); // a Bronze feat step: 25
+  PM.emitCustomEvent("task-board:task-done", { player: p, period: "daily", kind: "skilling" }); // 10
+  assert.equal(Points.earned(p), 45);
+  assert.deepEqual(Points.breakdown(p), { achievements: 10, feats: 25, tasks: 10 });
+  assert.equal(Shop.points(p), 45);
+  assert.equal(Progress.achievementRows(p).length, Tracker.DATA.tiers.length);
+  assert.equal(Progress.achievementRows(p)[0].have, 2);
+  assert.ok(Progress.featRows(p).length > 0);
+  assert.equal(Progress.taskRows(p).length, 6);
+  const shop = Progress.shopRows(p);
+  assert.match(shop[0].name, /^45 progress points/);
+  assert.equal(shop.length, 1 + Shop.SHOP.perks.length);
+});
+
+test("old AFK points become skilling tokens at 10 to 1", (t) => {
+  const Tokens = require("../plugins/rewards/rewards/Tokens.Rewards");
+  const p = player(t);
+  p.setAttribute("rewards:afk-points", 12_345);
+  Tokens.convertAfkPoints(p);
+  assert.equal(Tokens.balance(p, "skilling"), 1235);
+  assert.equal(Number(p.getAttribute("rewards:afk-points")), 0);
 });

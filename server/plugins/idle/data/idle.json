@@ -6,7 +6,7 @@
   "sessionGapMinutes": 5,
   "minimumAwayMinutes": 1,
   "dummyNamePattern": "dummy",
-  "afkPointsPerMinute": 1000,
+  "skillingTokensPerMinute": 100,
   "minimumItemChange": 3,
   "safeDamagePerMinute": 2
 }

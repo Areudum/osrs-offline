@@ -24,6 +24,8 @@ const { createProgressWindow } = require("../interface/progressWindow");
 
 const COUNTERS_ATTRIBUTE = "feats:counters"; // { counter or task key: amount }
 const DONE_ATTRIBUTE = "feats:done"; // ["<set>:<step>"]
+/** Progress points a finished step pays (Points.Achievements.js counts them; this is for the chat line). */
+const FEAT_STEP_POINTS = [25, 75, 200];
 const SET_GROUP = 30055;
 const STEP_GROUP = 30056;
 const BARROWS = ["ahrim", "dharok", "guthan", "karil", "torag", "verac"];
@@ -119,7 +121,7 @@ function check(player) {
       if (!set.steps[step].tasks.every((task) => { const [have, need] = progress(player, task); return have >= need; })) break;
       done.add(stepKey(set, step));
       changed = true;
-      player.sendMessage(`<col=ef1020>Feat unlocked: ${set.name} (${DATA.steps[step]}) - ${set.steps[step].perk.text}!</col>`);
+      player.sendMessage(`<col=ef1020>Feat unlocked: ${set.name} (${DATA.steps[step]}) - ${set.steps[step].perk.text}! +${FEAT_STEP_POINTS[step]} progress points.</col>`);
     }
   }
   if (changed) {
@@ -456,6 +458,14 @@ const STEP_WINDOW = createProgressWindow(STEP_GROUP, {
   },
 });
 
+/** One set's step window (the progress window's feat rows open it). */
+function openSet(player, key) {
+  const set = DATA.sets.find((entry) => entry.key === key);
+  if (!set) return;
+  selected.set(player, set.key);
+  STEP_WINDOW.open(player, Math.min(2, currentStep(player, set)));
+}
+
 function openCommand({ player }) {
   check(player);
   SET_WINDOW.open(player, 0);
@@ -488,7 +498,7 @@ function nextTask(request) {
 module.exports = {
   name: "Feats",
   description: "Themed task sets (Bronze, Silver, Gold) that unlock permanent perks (::feats).",
-  DATA,
+  DATA, setRow, currentStep,
   _test: { progress, check, effects, currentStep, setRow, counters, COUNTERS_ATTRIBUTE, DONE_ATTRIBUTE },
   register(pluginApi) {
     api = pluginApi;
@@ -499,6 +509,7 @@ module.exports = {
     STEP_WINDOW.attach(pluginApi);
     pluginApi.registerCommand("feats", openCommand, undefined, "Open your feats: task sets that unlock perks");
     pluginApi.onCustomEvent("feats:open", openCommand);
+    pluginApi.onCustomEvent("feats:open-set", ({ player, key }) => openSet(player, key));
     pluginApi.onCustomEvent("feats:summary", summaryRequest);
     pluginApi.onCustomEvent("feats:next-task", nextTask);
     // tracking

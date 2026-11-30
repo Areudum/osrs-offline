@@ -1,5 +1,5 @@
 {
-  "$comment": "The AFK zone (custom, after the August private server's area next to home): a walled square east of the hub's east gate (Falador castle walls, entered through the west gateway), laid out as nine themed blocks: a woodcutting grove (north-west), the farm plot and the Ourania and chaos altars (north), a mining quarry (north-east), the shops and a hunter field by the entrance (west), the plaza with bank chests and a fountain (centre), the agility pen (east), a thieving market of stalls and pickpocket NPCs (south-west), a workshop with furnace, anvils, range, spinning wheels, loom and pottery (south) and a fishing pond with chinchompas (south-east). Objects are map placements in data/definitions/object-spawns.json; the shop NPCs are hub NPCs ('exact' entries in plugins/world/data/edgeville-hub.json). 'farmPatches': Falador's south allotment, flower and herb patches and compost bin copied tile for tile, joined to Farming through farming:add-patches (varbits 4772-4775). Inside the bounds nothing depletes, gathered items go to the bank, and each minute of training pays AFK points. 'npcs': spawned by this plugin (standing still unless 'wander' is set).",
+  "$comment": "The AFK zone (custom, after the August private server's area next to home): a walled square east of the hub's east gate (Falador castle walls, entered through the west gateway), laid out as nine themed blocks: a woodcutting grove (north-west), the farm plot and the Ourania and chaos altars (north), a mining quarry (north-east), the shops and a hunter field by the entrance (west), the plaza with bank chests and a fountain (centre), the agility pen (east), a thieving market of stalls and pickpocket NPCs (south-west), a workshop with furnace, anvils, range, spinning wheels, loom and pottery (south) and a fishing pond with chinchompas (south-east). Objects are map placements in data/definitions/object-spawns.json; the shop NPCs are hub NPCs ('exact' entries in plugins/world/data/edgeville-hub.json). 'farmPatches': Falador's south allotment, flower and herb patches and compost bin copied tile for tile, joined to Farming through farming:add-patches (varbits 4772-4775). Inside the bounds nothing depletes, gathered items go to the bank, and each minute of training pays a bonus of skilling tokens. 'npcs': spawned by this plugin (standing still unless 'wander' is set).",
   "bounds": [
     { "x": 4406, "y": 5000, "x2": 4453, "y2": 5047, "z": 0 }
   ],
@@ -10,7 +10,7 @@
     { "id": 7836, "type": "COMPOST", "varbit": 4775, "x": 4427, "y": 5043, "z": 0, "maxX": 4427, "maxY": 5043 }
   ],
   "arrival": { "x": 4409, "y": 5023, "z": 0 },
-  "afkPointsPerMinute": 1000,
+  "skillingTokensPerMinute": 100,
   "activeWithinSeconds": 60,
   "npcs": [
     { "id": 1530, "name": "Fishing spot (net, bait)", "x": 4442, "y": 5006 },

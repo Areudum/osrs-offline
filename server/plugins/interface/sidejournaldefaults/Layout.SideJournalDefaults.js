@@ -27,7 +27,6 @@ const SECTIONS = [
     [44, "bossTokens", "Boss tokens"],
     [45, "pvmTokens", "PvM tokens"],
     [46, "skillingTokens", "Skilling tokens"],
-    [47, "afkPoints", "AFK points"],
   ]],
   [20, "PK Information", [
     [21, "playerKills", "Player Kills"],

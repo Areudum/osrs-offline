@@ -120,8 +120,8 @@
     },
     {
       "id": 2814,
-      "name": "AFK Store (AFK zone entrance)",
-      "role": "store-afk",
+      "name": "Skilling Token Store (AFK zone entrance)",
+      "role": "store-skilling",
       "x": 4410,
       "y": 5028,
       "exact": true
@@ -172,14 +172,6 @@
       "x": 4375,
       "y": 5023,
       "role": "store-skilling",
-      "exact": true
-    },
-    {
-      "name": "AFK Store",
-      "id": 2814,
-      "x": 4376,
-      "y": 5024,
-      "role": "store-afk",
       "exact": true
     }
   ],
@@ -443,8 +435,16 @@
       "role": "store-skilling",
       "currency": "SKILLING TOKEN",
       "items": [
+        50005,
+        50006,
+        50007,
+        50008,
+        50009,
         50010,
         50011,
+        50012,
+        50013,
+        "Bronze loot key",
         50018,
         50019,
         50020,
@@ -510,8 +510,16 @@
         "Graceful cape"
       ],
       "prices": {
+        "50005": 999,
+        "50006": 1998,
+        "50007": 9990,
+        "50008": 19980,
+        "50009": 49950,
         "50010": 3000,
         "50011": 9500,
+        "50012": 3000,
+        "50013": 9500,
+        "Bronze loot key": 40000,
         "50018": 75000,
         "50019": 75000,
         "50020": 75000,
@@ -575,37 +583,6 @@
         "Graceful gloves": 2500,
         "Graceful boots": 2500,
         "Graceful cape": 2500
-      },
-      "stockAmount": 100
-    },
-    {
-      "id": 61006,
-      "name": "AFK Store",
-      "role": "store-afk",
-      "currency": "AFK POINTS",
-      "items": [
-        50005,
-        50006,
-        50007,
-        50008,
-        50009,
-        50010,
-        50011,
-        50012,
-        50013,
-        "Bronze loot key"
-      ],
-      "prices": {
-        "50005": 9990,
-        "50006": 19980,
-        "50007": 99900,
-        "50008": 199800,
-        "50009": 499500,
-        "50010": 79920,
-        "50011": 139860,
-        "50012": 79920,
-        "50013": 139860,
-        "Bronze loot key": 400000
       },
       "stockAmount": 100
     },

@@ -53,7 +53,7 @@ test("Boss Token Store tradeables cost about a boss token's worth each", () => {
 test("a weekly task pays more than a daily one of the same kind", () => {
   const data = require("../plugins/taskboard/data/task-board.json");
   for (const kind of Object.keys(data.tokens)) {
-    const pay = (period) => worth([[data.tokens[kind], data.periods[period].reward], [data.periods[period].key, 1], [995, data.periods[period].coins[kind]]]);
+    const pay = (period) => worth([[data.tokens[kind], data.periods[period].reward], [data.periods[period].key, 1]]);
     assert.ok(pay("weekly") > pay("daily") * 2, kind);
   }
 });
