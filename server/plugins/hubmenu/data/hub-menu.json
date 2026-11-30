@@ -20,6 +20,12 @@
       "text": "Achievements and their rewards."
     },
     {
+      "name": "Achievement shop",
+      "icon": 51005,
+      "event": "achievement-shop:open",
+      "text": "Spend achievement points on perks, mystery boxes and more."
+    },
+    {
       "name": "Item sacrifice",
       "icon": 22124,
       "event": "sacrifice:open",

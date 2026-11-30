@@ -1,0 +1,21 @@
+{
+  "$comment": "The achievement shop (custom, not OSRS): achievement points (achievements.json `points`, 5 to 320 an achievement, about 12,200 for all 237) buy permanent perks, mystery boxes and items. Perks have levels; `per` is the effect of one level and `costs` the price of each level in turn. Effects: boxChance (mystery boxes drop that much more often), boxRolls (percent chance a box rolls its loot twice), tokens (percent more boss, PvM and skilling tokens), keyChance (loot keys drop that much more often), doubleDrop (percent chance a kill's whole drop comes twice). Completing every achievement of a tier also adds its tierDropRate to the drop rate, for free.",
+  "perks": [
+    { "key": "treasure-hunter", "name": "Treasure Hunter", "icon": 51005, "effect": "boxChance", "per": 15, "costs": [150, 300, 600, 1000, 1500], "describe": "Mystery boxes drop {total}% more often." },
+    { "key": "lucky-box", "name": "Lucky Box", "icon": 51004, "effect": "boxRolls", "per": 8, "costs": [200, 400, 700, 1100, 1600], "describe": "{total}% chance a mystery box rolls its loot twice." },
+    { "key": "token-surge", "name": "Token Surge", "icon": 50048, "effect": "tokens", "per": 5, "costs": [250, 500, 900, 1400], "describe": "{total}% more boss, PvM and skilling tokens." },
+    { "key": "key-finder", "name": "Key Finder", "icon": 50029, "effect": "keyChance", "per": 10, "costs": [200, 450, 800], "describe": "Loot keys drop {total}% more often." },
+    { "key": "double-drop", "name": "Double Drop", "icon": 2572, "effect": "doubleDrop", "per": 1, "costs": [500, 1000, 1800], "describe": "{total}% chance a kill's whole drop comes twice." }
+  ],
+  "items": [
+    { "name": "Common mystery box", "id": 51001, "cost": 20, "tab": "Boxes" },
+    { "name": "Uncommon mystery box", "id": 51002, "cost": 50, "tab": "Boxes" },
+    { "name": "Rare mystery box", "id": 51003, "cost": 150, "tab": "Boxes" },
+    { "name": "Epic mystery box", "id": 51004, "cost": 600, "tab": "Boxes" },
+    { "name": "Legendary mystery box", "id": 51005, "cost": 2500, "tab": "Boxes" },
+    { "name": "Imbue scroll", "id": 51000, "cost": 300, "tab": "Items" },
+    { "name": "Boss core (I)", "id": 52000, "cost": 60, "tab": "Items" },
+    { "name": "Boss core (II)", "id": 52001, "cost": 150, "tab": "Items" },
+    { "name": "Boss core (III)", "id": 52002, "cost": 400, "tab": "Items" }
+  ]
+}

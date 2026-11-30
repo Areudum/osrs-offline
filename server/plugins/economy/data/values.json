@@ -16,6 +16,12 @@
     "50026": { "value": 57500000, "why": "Shiny pet dye: 250,000 boss tokens" },
     "50027": { "value": 1840000, "why": "Bronze loot key: 8,000 boss tokens" },
     "50028": { "value": 3450000, "why": "Silver loot key: 15,000 boss tokens" },
-    "50029": { "value": 9000000, "why": "Gold loot key: not sold; about its chest's expected value" }
+    "50029": { "value": 9000000, "why": "Gold loot key: not sold; about its chest's expected value" },
+    "51000": { "value": 2500000, "why": "Imbue scroll: its GE price, about 1.6-2.9 hours of slayer (the PvM tokens an imbue costs)" },
+    "51001": { "value": 30000, "why": "Common mystery box: its GE price, its loot's expected value (plugins/mysteryboxes)" },
+    "51002": { "value": 85000, "why": "Uncommon mystery box: its GE price, its loot's expected value" },
+    "51003": { "value": 375000, "why": "Rare mystery box: its GE price, its loot's expected value" },
+    "51004": { "value": 2300000, "why": "Epic mystery box: its GE price, its loot's expected value" },
+    "51005": { "value": 12500000, "why": "Legendary mystery box: its GE price, its loot's expected value" }
   }
 }

@@ -1,5 +1,5 @@
 {
- "$comment": "Achievements (custom, not OSRS), in the August private server's seven tiers and its categories, for content this server has. Each tier pays its rewards plus talent point orbs of the achievement's `orb` tree (50002 PvM, 50003 Skilling, 50004 Utility). Each also pays `tokens` of its category's kind (`categoryTokens`; boss tokens on their own, smaller scale, as they're worth more) and, from Adept up, a loot key; finishing every achievement of a tier pays its `tierBonus` once.",
+ "$comment": "Achievements (custom, not OSRS), in the August private server's seven tiers and its categories, for content this server has. Each pays its tier's rewards (no coins: gold comes from money making; XP lamps, from Adept a loot key, and a mystery box of its tier, plugins/mysteryboxes), talent point orbs of the achievement's `orb` tree (50002 PvM, 50003 Skilling, 50004 Utility), `tokens` of its category's kind (`categoryTokens`), and achievement `points` for the achievement shop (achievements/Shop.Achievements.js). Tokens are a share of the hours a tier takes at each kind's earn rate (plugins/rewards: PvM ~28,000, boss ~9,000, skilling ~5,000 an hour): Starter 0.25 h, Apprentice 0.5 h, Adept 1 h, Expert 3 h, Master 8 h, Grandmaster 20 h, Heroic 50 h (skilling a little more, as base-XP methods vary). Finishing every achievement of a tier pays its `tierBonus` once and adds its `tierDropRate` percent to the drop rate for good.",
  "tiers": [
   "Starter",
   "Apprentice",
@@ -15,15 +15,17 @@
   "utility": 50004
  },
  "rewards": [
-  {"orbs": 1, "items": [[50005, 1], [995, 100000]]},
-  {"orbs": 1, "items": [[50006, 1], [995, 300000]]},
-  {"orbs": 1, "items": [[50027, 1], [50007, 1], [995, 750000]]},
-  {"orbs": 2, "items": [[50028, 1], [50008, 1], [995, 2000000]]},
-  {"orbs": 2, "items": [[50028, 1], [50009, 1], [995, 5000000]]},
-  {"orbs": 3, "items": [[50029, 1], [50009, 2], [995, 10000000]]},
-  {"orbs": 5, "items": [[50029, 2], [50009, 5], [995, 20000000]]}
+  {"orbs": 1, "items": [[50005, 1], [51001, 1]]},
+  {"orbs": 1, "items": [[50006, 1], [51001, 1]]},
+  {"orbs": 1, "items": [[50027, 1], [50007, 1], [51002, 1]]},
+  {"orbs": 2, "items": [[50028, 1], [50008, 1], [51003, 1]]},
+  {"orbs": 2, "items": [[50028, 1], [50009, 1], [51003, 1]]},
+  {"orbs": 3, "items": [[50029, 1], [50009, 2], [51004, 1]]},
+  {"orbs": 5, "items": [[50029, 2], [50009, 5], [51005, 1]]}
  ],
- "tokens": { "standard": [1500, 4000, 10000, 25000, 60000, 140000, 300000], "boss": [400, 1000, 2500, 6000, 15000, 35000, 75000] },
+ "tokens": {"pvm": [7000, 14000, 28000, 84000, 225000, 560000, 1400000], "skilling": [3000, 6000, 12000, 36000, 100000, 250000, 600000], "boss": [2250, 4500, 9000, 27000, 72000, 180000, 450000]},
+ "points": [5, 10, 20, 40, 80, 160, 320],
+ "tierDropRate": [1, 1, 1, 1, 2, 2, 2],
  "categoryTokens": { "Bosses": "boss", "Slaying": "pvm", "Slayer": "pvm", "Clues": "pvm", "Chests": "pvm", "Skills": "skilling", "Total level": "skilling", "Idle": "skilling", "Prestige": "skilling", "Talents": "skilling" },
  "tokenItems": { "boss": 50014, "pvm": 50015, "skilling": 50016 },
  "tierBonus": [

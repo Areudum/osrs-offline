@@ -7,9 +7,14 @@
 const { createCardWindow } = require("../../interface/cardWindow");
 const Items = require("./Items.Forge");
 const Upgrade = require("./Upgrade.Forge");
+const Imbue = require("./Imbue.Forge");
 
 const GROUP_ID = 30044;
-const TABS = Items.DATA.tabs;
+const TABS = [...Items.DATA.tabs, "Imbue"];
+const IMBUE_TAB = TABS.length - 1;
+/** Imbue cards' ids: past every forge item's (the card list sends numeric ids back). */
+const IMBUE_ID_BASE = 1000;
+const imbueFamily = (key) => Imbue.FAMILIES[Number(key) - IMBUE_ID_BASE] ?? null;
 const WINDOW = createCardWindow(GROUP_ID, TABS, ["Forge", "Close"]);
 const { COMPONENT, COLOR, uid } = WINDOW;
 const TAB_ATTRIBUTE = "forge:tab";
@@ -64,7 +69,34 @@ function colorsOf(player, item) {
   return Upgrade.refusal(player, item) ? COLOR.locked : COLOR.open;
 }
 
+function imbuePanel(player, family) {
+  const refusal = Imbue.refusal(player, family);
+  const scroll = player.getInventory().getAmount(Imbue.IMBUE_SCROLL) > 0;
+  const owned = Imbue.ownsImbued(player, family);
+  return {
+    title: `${family.name} (i)`,
+    info: scroll ? "Imbue scroll" : `${short(family.price)} PvM tokens`,
+    description: `${family.effect}<br><col=b8ab94>Costs</col> ${short(family.price)} PvM tokens, or one Imbue scroll (used first when carried).`
+      + (owned ? "<br><col=5fd35f>You have one imbued.</col>" : refusal ? `<br><col=ff7a5c>${refusal}</col>` : ""),
+    favourite: scroll ? "Imbue (scroll)" : "Imbue",
+    rank: owned ? "(i)" : short(family.price),
+    hit: "",
+  };
+}
+
+function imbueRows(player) {
+  return Imbue.FAMILIES.map((family, index) => ({
+    id: IMBUE_ID_BASE + index, name: family.name, icon: Imbue.iconOf(family), terms: `imbue ${family.name}`,
+    panel: imbuePanel(player, family),
+    colors: Imbue.ownsImbued(player, family) ? COLOR.maxed : Imbue.refusal(player, family) ? COLOR.locked : COLOR.open,
+  }));
+}
+
 function rows(player) {
+  return [...forgeRows(player), ...imbueRows(player)];
+}
+
+function forgeRows(player) {
   return Items.ITEMS.map((item) => {
     const best = Upgrade.bestTier(player, item);
     return {
@@ -74,7 +106,8 @@ function rows(player) {
   });
 }
 
-const tabLayout = (tab) => Items.ITEMS.filter((item) => item.tab === tab).map((item) => item.key);
+const tabLayout = (tab, index) => (index === IMBUE_TAB ? Imbue.FAMILIES.map((_, i) => IMBUE_ID_BASE + i)
+  : Items.ITEMS.filter((item) => item.tab === tab).map((item) => item.key));
 
 function selectedTab(player) {
   const tab = Number(player.getAttribute(TAB_ATTRIBUTE));
@@ -83,20 +116,20 @@ function selectedTab(player) {
 
 function titleLine(player) {
   const inventory = player.getInventory();
-  return `The forge  -  Coins: ${fmt(inventory.getAmount(core.ItemIdentifiers.COINS))}`
-    + `  -  Boss tokens: ${fmt(Upgrade.tokenBalance(player))}`;
+  return `The forge  -  Coins: ${short(inventory.getAmount(core.ItemIdentifiers.COINS))}`
+    + `  -  Boss tokens: ${short(Upgrade.tokenBalance(player))}  -  PvM tokens: ${short(Imbue.pvmTokens(player))}`;
 }
 
 function send(player, activeTab = undefined) {
   WINDOW.sendRows(player, rows(player));
-  const layout = { tabs: TABS.map(tabLayout) };
+  const layout = { tabs: TABS.map((tab, index) => tabLayout(tab, index)) };
   if (activeTab !== undefined) layout.active = activeTab;
   player.getPacketSender().sendString(JSON.stringify(layout), uid(COMPONENT.LAYOUT));
   player.getPacketSender().sendString(titleLine(player), uid(COMPONENT.POINTS));
 }
 
 function showPanel(player, item) {
-  const panel = panelOf(player, item);
+  const panel = item.bases ? imbuePanel(player, item) : panelOf(player, item);
   player.getPacketSender()
     .sendString(panel.title, uid(COMPONENT.PANEL_TITLE))
     .sendString(panel.info, uid(COMPONENT.PANEL_RANK))
@@ -108,7 +141,7 @@ function showIntro(player) {
   player.getPacketSender()
     .sendString("The forge", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString("Forge key OSRS gear past its limits: tiers I to V, each with stronger stats and a brighter glow. Carry the item and the coins; boss tokens come from your balance, and from tier III boss cores. Forged tools gather extra resources.",
+    .sendString("Forge key OSRS gear past its limits: tiers I to V, each with stronger stats and a brighter glow. Carry the item and the coins; boss tokens come from your balance, and from tier III boss cores. Forged tools gather extra resources. The Imbue tab imbues rings, masks, helmets and salves.",
       uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Forge", uid(COMPONENT.ADD_LABEL))
     .sendString("Close", uid(COMPONENT.RESET_LABEL));
@@ -131,8 +164,21 @@ function forgeSelected(player, item) {
   showPanel(player, item);
 }
 
+function imbueSelected(player, family) {
+  player.sendMessage(Imbue.imbue(player, family));
+  if (!isOpen(player)) return;
+  send(player);
+  showPanel(player, family);
+}
+
 function clickRow({ player, slot, opId }) {
   if (!isOpen(player)) return false;
+  const family = imbueFamily(slot);
+  if (family) {
+    selected.set(player, Number(slot));
+    if (opId === OP.ADD) imbueSelected(player, family);
+    return true;
+  }
   const item = Items.byKey(slot);
   if (!item) return true;
   selected.set(player, item.key);
@@ -148,6 +194,11 @@ function clickTab({ player, buttonId }) {
 }
 
 function clickForge({ player }) {
+  const family = isOpen(player) ? imbueFamily(selected.get(player)) : null;
+  if (family) {
+    imbueSelected(player, family);
+    return true;
+  }
   const item = isOpen(player) ? Items.byKey(selected.get(player)) : undefined;
   if (item) forgeSelected(player, item);
   else if (isOpen(player)) player.sendMessage("Pick an item first.");
@@ -166,6 +217,7 @@ function openCommand({ player }) {
 
 function attach(pluginApi) {
   core = pluginApi.core;
+  Imbue.attach(pluginApi);
   pluginApi.registerCustomInterface(WINDOW.definition);
   pluginApi.persistAttribute(TAB_ATTRIBUTE, 0);
   pluginApi.registerCommand("forge", openCommand, undefined, "Open the forge");
@@ -176,4 +228,4 @@ function attach(pluginApi) {
   pluginApi.onInterfaceActionButton([uid(COMPONENT.RESET_BUTTON)], clickClose);
 }
 
-module.exports = { attach, rows, GROUP_ID };
+module.exports = { attach, rows, GROUP_ID, IMBUE_ID_BASE };

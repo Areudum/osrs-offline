@@ -68,11 +68,13 @@ function progress(player, entry, saved = counters(player)) {
 /** Tokens of the achievement's own kind: [itemId, amount] (paid to the token balance). */
 function tokensOf(entry) {
   const kind = DATA.categoryTokens?.[entry.category] ?? "skilling";
-  const table = kind === "boss" ? DATA.tokens.boss : DATA.tokens.standard;
-  return [DATA.tokenItems[kind], table[entry.tier]];
+  return [DATA.tokenItems[kind], DATA.tokens[kind][entry.tier]];
 }
 
-/** What an achievement pays, most exciting first: talent orb, key, tokens, then lamps and coins. */
+/** Achievement points an achievement is worth (the achievement shop's currency). */
+const pointsOf = (entry) => DATA.points[entry.tier] ?? 0;
+
+/** What an achievement pays, most exciting first: talent orb, key, tokens, then lamps and its mystery box. */
 function rewardsOf(entry) {
   const tier = DATA.rewards[entry.tier];
   const keys = tier.items.filter(([id]) => id >= 50027 && id <= 50029);
@@ -88,7 +90,7 @@ function payTierBonus(player, finished, tier) {
   if (paid.includes(tier) || !ALL.filter((entry) => entry.tier === tier).every((entry) => finished.has(entry.key))) return;
   for (const [itemId, amount] of DATA.tierBonus[tier] ?? []) give(player, itemId, amount);
   player.setAttribute(BONUS_ATTRIBUTE, [...paid, tier]);
-  player.sendMessage(`<col=ef1020>Every ${DATA.tiers[tier]} achievement is done! Tier bonus paid.</col>`);
+  player.sendMessage(`<col=ef1020>Every ${DATA.tiers[tier]} achievement is done! Tier bonus paid, and +${DATA.tierDropRate?.[tier] ?? 0}% drop rate for good.</col>`);
 }
 
 function give(player, itemId, amount) {
@@ -104,7 +106,7 @@ function give(player, itemId, amount) {
 function complete(player, entry, finished) {
   finished.add(entry.key);
   for (const [itemId, amount] of rewardsOf(entry)) give(player, itemId, amount);
-  player.sendMessage(`<col=ffd27a>Achievement complete (${DATA.tiers[entry.tier]}): ${entry.name}!</col>`);
+  player.sendMessage(`<col=ffd27a>Achievement complete (${DATA.tiers[entry.tier]}): ${entry.name}! +${pointsOf(entry)} achievement points.</col>`);
   payTierBonus(player, finished, entry.tier);
 }
 
@@ -161,7 +163,19 @@ function attach(pluginApi) {
   pluginApi.onPlayerLogin(checkEvent);
 }
 
+/** Every tier whose achievements are all done (the drop-rate bonus counts these). */
+function completedTiers(player) {
+  const finished = done(player);
+  return DATA.tiers.map((_, tier) => tier).filter((tier) => ALL.filter((entry) => entry.tier === tier).every((entry) => finished.has(entry.key)));
+}
+
+/** Achievement points earned so far: every completed achievement's, kept as the done list is. */
+function pointsEarned(player) {
+  const finished = done(player);
+  return ALL.filter((entry) => finished.has(entry.key)).reduce((sum, entry) => sum + pointsOf(entry), 0);
+}
+
 module.exports = {
-  attach, check, progress, rewardsOf, tokensOf, done, DATA, ALL, BONUS_ATTRIBUTE,
+  attach, check, progress, rewardsOf, tokensOf, pointsOf, pointsEarned, completedTiers, done, DATA, ALL, BONUS_ATTRIBUTE,
   byId: (id) => BY_ID.get(id),
 };

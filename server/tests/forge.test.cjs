@@ -94,3 +94,27 @@ test("tier III needs five tier I boss cores and takes them", (t) => {
   assert.equal(p.getInventory().getAmount(Items.itemId(whip(), 3)), 1);
   assert.equal(p.getInventory().getAmount(CORE_I), 1);
 });
+
+test("the Imbue tab imbues for PvM tokens, or free with an Imbue scroll", (t) => {
+  const Imbue = require("../plugins/forge/forge/Imbue.Forge");
+  const ring = Imbue.FAMILIES.find((family) => family.name === "Berserker ring");
+  const helmet = Imbue.FAMILIES.find((family) => family.name === "Slayer helmet");
+  const p = player(t, 0);
+  assert.match(Imbue.refusal(p, ring), /Carry a Berserker ring/);
+  p.getInventory().add(new core.Item(6737, 1));
+  p.setAttribute("rewards:pvm-tokens", 44_000);
+  assert.match(Imbue.refusal(p, ring), /costs 45,000 PvM tokens/);
+  p.setAttribute("rewards:pvm-tokens", 50_000);
+  assert.match(Imbue.imbue(p, ring), /imbues your Berserker ring/);
+  assert.equal(p.getInventory().getAmount(11773), 1, "Berserker ring (i)");
+  assert.equal(p.getInventory().getAmount(6737), 0);
+  assert.equal(Number(p.getAttribute("rewards:pvm-tokens")), 5_000);
+  // A recoloured slayer helmet imbues to its own (i), paid with the scroll; tokens untouched.
+  p.getInventory().add(new core.Item(21264, 1));
+  p.getInventory().add(new core.Item(Imbue.IMBUE_SCROLL, 1));
+  assert.match(Imbue.imbue(p, helmet), /an Imbue scroll/);
+  assert.equal(p.getInventory().getAmount(21266), 1, "Purple slayer helmet (i)");
+  assert.equal(p.getInventory().getAmount(Imbue.IMBUE_SCROLL), 0);
+  assert.equal(Number(p.getAttribute("rewards:pvm-tokens")), 5_000);
+  assert.equal(Imbue.ownsImbued(p, helmet), true);
+});

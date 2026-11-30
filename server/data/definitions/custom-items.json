@@ -780,5 +780,77 @@
       "inventoryActions": [null, null, null, null, null]
     },
     "itemDef": { "tradeable": false, "value": 1, "stackable": true }
+  },
+  {
+    "id": 51000,
+    "baseItemId": 12786,
+    "objType": {
+      "recolorFrom": [6464, 6583, 6587, 6604, 6608, 6740],
+      "recolorTo": [52928, 52919, 52923, 52940, 52944, 52948],
+      "name": "Imbue scroll",
+      "examine": "Imbues one ring, black mask, slayer helmet or salve amulet at the forge, free.",
+      "inventoryActions": [null, null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": true, "value": 2500000, "grandExchangeValue": 2500000, "grandExchangeSellValue": 2425000, "guidePrice": 2500000 }
+  },
+  {
+    "id": 51001,
+    "baseItemId": 6199,
+    "objType": {
+      "recolorFrom": [2999, 22410],
+      "recolorTo": [7718, 78],
+      "name": "Common mystery box",
+      "examine": "A common mystery box. Open it for a random reward.",
+      "inventoryActions": ["Open", null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": true, "value": 30000, "grandExchangeValue": 30000, "grandExchangeSellValue": 29100, "guidePrice": 30000 }
+  },
+  {
+    "id": 51002,
+    "baseItemId": 6199,
+    "objType": {
+      "recolorFrom": [2999, 22410],
+      "recolorTo": [112, 22317],
+      "name": "Uncommon mystery box",
+      "examine": "A uncommon mystery box. Open it for a random reward.",
+      "inventoryActions": ["Open", null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": true, "value": 85000, "grandExchangeValue": 85000, "grandExchangeSellValue": 82450, "guidePrice": 85000 }
+  },
+  {
+    "id": 51003,
+    "baseItemId": 6199,
+    "objType": {
+      "recolorFrom": [2999, 22410],
+      "recolorTo": [9158, 43952],
+      "name": "Rare mystery box",
+      "examine": "A rare mystery box. Open it for a random reward.",
+      "inventoryActions": ["Open", null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": true, "value": 375000, "grandExchangeValue": 375000, "grandExchangeSellValue": 363750, "guidePrice": 375000 }
+  },
+  {
+    "id": 51004,
+    "baseItemId": 6199,
+    "objType": {
+      "recolorFrom": [2999, 22410],
+      "recolorTo": [10190, 53160],
+      "name": "Epic mystery box",
+      "examine": "A epic mystery box. Open it for a random reward.",
+      "inventoryActions": ["Open", null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": true, "value": 2300000, "grandExchangeValue": 2300000, "grandExchangeSellValue": 2231000, "guidePrice": 2300000 }
+  },
+  {
+    "id": 51005,
+    "baseItemId": 6199,
+    "objType": {
+      "recolorFrom": [2999, 22410],
+      "recolorTo": [944, 9150],
+      "name": "Legendary mystery box",
+      "examine": "A legendary mystery box. Open it for a random reward.",
+      "inventoryActions": ["Open", null, null, null, "Drop"]
+    },
+    "itemDef": { "tradeable": true, "value": 12500000, "grandExchangeValue": 12500000, "grandExchangeSellValue": 12125000, "guidePrice": 12500000 }
   }
 ]

@@ -91,7 +91,9 @@ function skillingXp(event) {
   const player = event.player;
   if (player?.isPlayer?.() !== true || player.isPlayerBot?.() === true || event.allow === false) return;
   if (Items.isCombat(event.skill) || Items.isLampXp(player) || !(event.experience > 0)) return;
-  const owed = (skillingOwed.get(player) ?? 0) + event.experience * DATA.tokens.skilling.perBaseXp;
+  const request = { player, kind: "skilling", skill: event.skill, multiplier: 1 };
+  api.emitCustomEvent("rewards:token-multiplier", request);
+  const owed = (skillingOwed.get(player) ?? 0) + event.experience * DATA.tokens.skilling.perBaseXp * Math.max(0, request.multiplier);
   const whole = Math.floor(owed);
   skillingOwed.set(player, owed - whole);
   give(player, DATA.tokens.skilling.itemId, whole);
