@@ -40,6 +40,24 @@ export type CustomInterfaceDeclaration = {
     dockBesideSidePanel?: boolean;
     /** Retain public browser state while another custom interface is open. */
     preserveState?: boolean;
+    /**
+     * A reel of item cells that slides left and slows to a stop on one cell (a case opening). The
+     * server sends the reel once as JSON in `dataComponent`'s text: `{ seq, items: [{ id, amount,
+     * color }], stop, duration, offset }`; the client animates it every client tick with an ease-out,
+     * the cells reused as they scroll past, and leaves cell `stop` centred (plus `offset` pixels)
+     * under the marker. Cells are `slotCount` icons from `iconStart` (and backgrounds from
+     * `backgroundStart`), children of a clipping layer `viewWidth` wide.
+     */
+    spinner?: {
+        dataComponent: number;
+        iconStart: number;
+        backgroundStart?: number;
+        slotCount: number;
+        cellWidth: number;
+        viewWidth: number;
+        iconX: number;
+        backgroundX?: number;
+    };
     search?: {
         /** Text component the typed query is rendered into. */
         inputComponent: number;
@@ -442,6 +460,8 @@ type ParkedInterfaceState = {
 export class CustomInterfaceRuntime {
     private readonly previewModels = new WeakMap<object, Record<string, unknown>>();
     private declaration?: CustomInterfaceDeclaration;
+    /** The spinner's reel while it runs (or rests on its stop): see `spinner`. */
+    private spin?: { items: Array<{ id: number; amount: number; color?: number }>; start: number; duration: number; distance: number; first: number; frac: number; done: boolean };
     private focused = false;
     private query = "";
     private rows: CustomInterfaceRow[] = [];
@@ -596,6 +616,11 @@ export class CustomInterfaceRuntime {
 
     /** The server can drive the query too - prefill, clear, or correct it. */
     handleSetText(uid: number, text: string): boolean {
+        const spinner = this.declaration?.spinner;
+        if (spinner && uid === this.uid(spinner.dataComponent)) {
+            this.startSpin(text);
+            return true;
+        }
         const search = this.declaration?.search;
         const socket = search?.socket;
         if (socket && uid === this.uid(socket.sessionComponent)) {
@@ -1201,6 +1226,61 @@ export class CustomInterfaceRuntime {
     }
 
     /** Keeps each open side panel docked. */
+    /** A new reel from the server: start sliding it (see `spinner`). */
+    private startSpin(text: string): void {
+        const spinner = this.declaration?.spinner;
+        let data: any;
+        try { data = JSON.parse(text); } catch { return; }
+        const items = Array.isArray(data?.items) ? data.items.filter((item: any) => Number.isInteger(item?.id)) : [];
+        if (!spinner || !items.length) { this.spin = undefined; return; }
+        const stop = Math.max(0, Math.min(items.length - 1, data.stop | 0));
+        const cell = spinner.cellWidth;
+        const distance = stop * cell + cell / 2 - spinner.viewWidth / 2 + (Number(data.offset) || 0);
+        this.spin = { items, start: performance.now(), duration: Math.max(1, Number(data.duration) || 5000),
+            distance: Math.max(0, distance), first: -1, frac: -1, done: false };
+        this.animateSpin();
+    }
+
+    /** One frame of the reel: an ease-out (fast, then a long slow finish) over `duration`. */
+    private animateSpin(): void {
+        const spinner = this.declaration?.spinner;
+        const spin = this.spin;
+        if (!spinner || !spin) return;
+        const t = Math.min(1, (performance.now() - spin.start) / spin.duration);
+        const eased = 1 - Math.pow(1 - t, 4);
+        const offset = spin.distance * eased;
+        const cell = spinner.cellWidth;
+        const first = Math.floor(offset / cell);
+        const frac = Math.round(offset - first * cell);
+        if (t >= 1) spin.done = true;
+        if (first === spin.first && frac === spin.frac) return;
+        spin.first = first;
+        spin.frac = frac;
+        for (let slot = 0; slot < spinner.slotCount; slot++) {
+            const item = spin.items[first + slot];
+            const x = slot * cell - frac;
+            const icon = this.widget(spinner.iconStart + slot);
+            const background = spinner.backgroundStart === undefined ? undefined : this.widget(spinner.backgroundStart + slot);
+            for (const widget of [icon, background]) {
+                if (!widget) continue;
+                widget.hidden = !item;
+                const rawX = x + (widget === icon ? spinner.iconX : spinner.backgroundX ?? 0);
+                widget.rawX = rawX;
+                widget.x = rawX;
+            }
+            if (icon && item) {
+                icon.itemId = item.id;
+                icon.itemQuantity = icon.itemAmount = Math.max(1, item.amount | 0);
+            }
+            if (background && item && Number.isInteger(item.color)) background.color = item.color;
+            for (const widget of [icon, background]) {
+                if (!widget) continue;
+                this.deps.widgetManager.invalidateWidget(widget, "custom-interface-spinner");
+                this.deps.widgetManager.invalidateWidgetRender?.(widget);
+            }
+        }
+    }
+
     private tickOverlays(): void {
         for (const [groupId, overlay] of this.overlays) {
             if (overlay.declaration.dockBesideSidePanel) this.dockBesideSidePanel(groupId, overlay);
@@ -1212,6 +1292,7 @@ export class CustomInterfaceRuntime {
         if (!this.declaration || !this.isAttached()) {
             return;
         }
+        if (this.spin && !this.spin.done) this.animateSpin();
         const list = this.declaration.list;
         const view = list ? this.widget(list.viewComponent) : undefined;
         if (view) {
@@ -1230,6 +1311,7 @@ export class CustomInterfaceRuntime {
     }
 
     private reset(): void {
+        this.spin = undefined;
         this.finishTabTransition();
         tooltipManager.remove(this.hoverTooltip);
         if (this.fetchTimer) {

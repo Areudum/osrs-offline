@@ -40,8 +40,10 @@ test("the five boxes are tradeable, priced near what they hold, and better each 
     const expected = Boxes._test.expectedValue(entry);
     const price = definition.getGrandExchangeValue();
     assert.ok(expected > previous, `${entry.name}: ${expected} > ${previous}`);
-    assert.ok(price > expected * 0.5 && price < expected * 2, `${entry.name} priced ${price} near its ${Math.round(expected)}`);
-    for (const row of entry.loot) assert.ok(core.ItemDefinition.forId(row.id).getName(), `${entry.name}: item ${row.id}`);
+    assert.ok(price > expected * 0.6 && price < expected * 1.6, `${entry.name} priced ${price} near its ${Math.round(expected)}`);
+    const rows = [...entry.supplies, ...entry.bands.flatMap((band) => band.loot)];
+    for (const row of rows) assert.ok(core.ItemDefinition.forId(row.id).getName(), `${entry.name}: item ${row.id}`);
+    assert.equal(Math.round(entry.bands.reduce((sum, band) => sum + band.chance, 0) * 100) / 100, 100, `${entry.name} bands make 100%`);
     previous = expected;
   }
   assert.equal(core.ItemDefinition.forId(51000).getName(), "Imbue scroll");
@@ -49,27 +51,35 @@ test("the five boxes are tradeable, priced near what they hold, and better each 
   assert.equal(core.ItemDefinition.forId(51000).getGrandExchangeValue(), 2_500_000);
 });
 
-test("rolls follow the weights: the first and last rows at the ends of the roll", () => {
+test("most opens are gear and supplies; the uniques are rare and the megas ultra rare", () => {
   const legendary = box("legendary");
-  assert.equal(Boxes._test.rollLoot(legendary, () => 0).itemId, legendary.loot[0].id);
-  assert.equal(Boxes._test.rollLoot(legendary, () => 0.999999).itemId, legendary.loot.at(-1).id);
+  const common = legendary.bands.filter((band) => band.name === "Gear" || band.name === "Rare").reduce((sum, band) => sum + band.chance, 0);
+  assert.ok(common >= 90, `a legendary box is Gear or Rare ${common}% of the time`);
+  const odds = new Map(Boxes._test.mainOdds(legendary).map((row) => [core.ItemDefinition.forId(row.id).getName(), row.chance]));
+  assert.ok(odds.get("Tumeken's shadow (uncharged)") < 1 / 50_000, "the shadow is ultra rare");
+  assert.ok(odds.get("Twisted bow") < 1 / 100_000);
+  assert.ok(odds.get("Ancestral robe top") > 1 / 2_000 && odds.get("Ancestral robe top") < 1 / 100, "an ancestral piece is a rare find");
   const top = Boxes._test.topRewards(legendary);
   assert.equal(top.length, 8);
-  assert.ok(top[0].value >= top[1].value);
   assert.equal(core.ItemDefinition.forId(top[0].id).getName(), "Twisted bow");
 });
 
-test("opening a box takes it and gives its reward, noted when it's a pile", (t) => {
+test("opening gives the main reward and the supply bundle, and the reel stops on the main reward", (t) => {
   const p = player(t);
-  p.getInventory().add(new core.Item(51001, 3));
-  const before = p.getInventory().getValidItems().length;
-  const rewards = Boxes._test.openBox(p, box("common"));
-  assert.equal(rewards.length, 1);
-  assert.equal(p.getInventory().getAmount(51001), 2);
-  const reward = rewards[0];
-  const held = p.getInventory().getAmount(reward.itemId) + p.getInventory().getAmount(core.ItemDefinition.forId(reward.itemId).getNoteId());
-  assert.equal(held, reward.amount);
-  assert.ok(p.getInventory().getValidItems().length <= before + 1);
+  const epic = box("epic");
+  p.getInventory().add(new core.Item(epic.itemId, 2));
+  const opened = Boxes._test.openBox(p, epic);
+  assert.equal(p.getInventory().getAmount(epic.itemId), 1);
+  assert.equal(opened.extras.length, epic.supplyRolls, "a bundle of supplies");
+  for (const reward of [opened.main, ...opened.extras]) {
+    const noted = core.ItemDefinition.forId(reward.itemId).getNoteId();
+    const held = p.getInventory().getAmount(reward.itemId) + (noted > 0 ? p.getInventory().getAmount(noted) : 0);
+    assert.ok(held >= reward.amount, `${reward.itemId} x ${reward.amount} given`);
+  }
+  assert.ok(epic.supplies.some((row) => row.id === opened.extras[0].itemId), "the bundle comes from the supplies");
+  const reel = Boxes._test.buildReel(epic, opened.main);
+  assert.equal(reel[Boxes._test.REEL_STOP].itemId, opened.main.itemId);
+  assert.ok(reel.length > Boxes._test.REEL_STOP + 4);
 });
 
 test("monsters drop boxes by level and bosses more often; Treasure Hunter shrinks the chance", (t) => {

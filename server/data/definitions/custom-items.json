@@ -803,7 +803,7 @@
       "examine": "A common mystery box. Open it for a random reward.",
       "inventoryActions": ["Open", null, null, null, "Drop"]
     },
-    "itemDef": { "tradeable": true, "value": 30000, "grandExchangeValue": 30000, "grandExchangeSellValue": 29100, "guidePrice": 30000 }
+    "itemDef": { "tradeable": true, "value": 25000, "grandExchangeValue": 25000, "grandExchangeSellValue": 24250, "guidePrice": 25000 }
   },
   {
     "id": 51002,
@@ -815,7 +815,7 @@
       "examine": "A uncommon mystery box. Open it for a random reward.",
       "inventoryActions": ["Open", null, null, null, "Drop"]
     },
-    "itemDef": { "tradeable": true, "value": 85000, "grandExchangeValue": 85000, "grandExchangeSellValue": 82450, "guidePrice": 85000 }
+    "itemDef": { "tradeable": true, "value": 125000, "grandExchangeValue": 125000, "grandExchangeSellValue": 121250, "guidePrice": 125000 }
   },
   {
     "id": 51003,
@@ -827,7 +827,7 @@
       "examine": "A rare mystery box. Open it for a random reward.",
       "inventoryActions": ["Open", null, null, null, "Drop"]
     },
-    "itemDef": { "tradeable": true, "value": 375000, "grandExchangeValue": 375000, "grandExchangeSellValue": 363750, "guidePrice": 375000 }
+    "itemDef": { "tradeable": true, "value": 575000, "grandExchangeValue": 575000, "grandExchangeSellValue": 557750, "guidePrice": 575000 }
   },
   {
     "id": 51004,
@@ -851,6 +851,6 @@
       "examine": "A legendary mystery box. Open it for a random reward.",
       "inventoryActions": ["Open", null, null, null, "Drop"]
     },
-    "itemDef": { "tradeable": true, "value": 12500000, "grandExchangeValue": 12500000, "grandExchangeSellValue": 12125000, "guidePrice": 12500000 }
+    "itemDef": { "tradeable": true, "value": 8500000, "grandExchangeValue": 8500000, "grandExchangeSellValue": 8245000, "guidePrice": 8500000 }
   }
 ]

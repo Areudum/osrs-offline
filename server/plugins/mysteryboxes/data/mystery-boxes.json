@@ -1,189 +1,442 @@
 {
-  "$comment": "Mystery boxes (custom, not OSRS): five rarities of the OSRS mystery box, recoloured (data/definitions/custom-items.json 51001-51005). Opening one rolls its loot once: [itemId, min, max, weight], one row by weight, amount uniform in min..max (stackables noted when many). Values were set against GE guide prices (item-guide-prices.json, Nov 2026) for an expected value near each box's GE price: common ~30k, uncommon ~85k, rare ~375k, epic ~2.3M, legendary ~12.5M. Monsters drop boxes: each kill of a monster of combat level 10+ rolls 1 in `chance` for its band, then a box by the band's weights; bosses (bossHitpoints or more, from plugins/rewards) use the boss band. 'mystery-box:chance' and 'mystery-box:rolls' let content change the chance and the number of rolls per box (achievement perks).",
+  "$comment": "Mystery boxes (custom, not OSRS): five rarities of the OSRS mystery box, recoloured (data/definitions/custom-items.json 51001-51005). Like a clue casket, a box gives a bundle: `supplyRolls` rolls of its supplies (potions, food, runes, bars, bones, seeds; amount uniform in min..max, noted when many) and one main roll: a band by `chance` (percent), then an item in the band by weight. Most opens land in Gear (rune and dragon items, cheaper uniques); the uniques sit in Rare, Very rare and Ultra rare. Weights inside a band were set inversely to price (cheaper items come more often; hand-set weights for the megas), against GE guide prices (Nov 2026), for an expected value near each box's GE price: common ~25k, uncommon ~125k, rare ~575k, epic ~2.3M, legendary ~8.5M. Monsters drop boxes: each kill of a monster of combat level 10+ rolls 1 in `chance` for its band, then a box by the band's weights; bosses (bossHitpoints or more, plugins/rewards) use the boss band. 'mystery-box:chance' and 'mystery-box:rolls' let content change the drop chance and how many main rolls a box makes (achievement perks).",
   "boxes": [
     {
-      "key": "common", "name": "Common", "itemId": 51001, "color": "ffffff",
-      "loot": [
-        { "item": "Death rune", "id": 560, "min": 100, "max": 250, "weight": 6 },
-        { "item": "Blood rune", "id": 565, "min": 80, "max": 200, "weight": 6 },
-        { "item": "Nature rune", "id": 561, "min": 100, "max": 300, "weight": 8 },
-        { "item": "Law rune", "id": 563, "min": 100, "max": 300, "weight": 8 },
-        { "item": "Chaos rune", "id": 562, "min": 200, "max": 500, "weight": 8 },
-        { "item": "Cosmic rune", "id": 564, "min": 150, "max": 300, "weight": 6 },
-        { "item": "Shark", "id": 385, "min": 10, "max": 25, "weight": 8 },
-        { "item": "Monkfish", "id": 7946, "min": 20, "max": 40, "weight": 8 },
-        { "item": "Cooked karambwan", "id": 3144, "min": 15, "max": 30, "weight": 6 },
-        { "item": "Prayer potion(4)", "id": 2434, "min": 3, "max": 8, "weight": 6 },
-        { "item": "Adamantite bar", "id": 2361, "min": 10, "max": 25, "weight": 5 },
-        { "item": "Runite ore", "id": 451, "min": 3, "max": 8, "weight": 4 },
-        { "item": "Coal", "id": 453, "min": 100, "max": 250, "weight": 6 },
-        { "item": "Gold ore", "id": 444, "min": 40, "max": 100, "weight": 5 },
-        { "item": "Magic logs", "id": 1513, "min": 30, "max": 80, "weight": 5 },
-        { "item": "Yew logs", "id": 1515, "min": 100, "max": 250, "weight": 6 },
-        { "item": "Grimy ranarr weed", "id": 207, "min": 5, "max": 15, "weight": 5 },
-        { "item": "Grimy snapdragon", "id": 3051, "min": 3, "max": 10, "weight": 4 },
-        { "item": "Grimy toadflax", "id": 3049, "min": 10, "max": 25, "weight": 5 },
-        { "item": "Uncut diamond", "id": 1617, "min": 5, "max": 15, "weight": 5 },
-        { "item": "Uncut dragonstone", "id": 1631, "min": 1, "max": 3, "weight": 3 },
-        { "item": "Ranarr seed", "id": 5295, "min": 1, "max": 3, "weight": 4 },
-        { "item": "Snapdragon seed", "id": 5300, "min": 1, "max": 2, "weight": 3 },
-        { "item": "Dragon bones", "id": 536, "min": 10, "max": 25, "weight": 6 },
-        { "item": "Rune full helm", "id": 1163, "min": 1, "max": 1, "weight": 3 },
-        { "item": "Rune platelegs", "id": 1079, "min": 1, "max": 1, "weight": 2 },
-        { "item": "Rune scimitar", "id": 1333, "min": 1, "max": 1, "weight": 3 },
-        { "item": "Rune kiteshield", "id": 1201, "min": 1, "max": 1, "weight": 2 },
-        { "item": "Amulet of glory(6)", "id": 11978, "min": 1, "max": 1, "weight": 2 },
-        { "item": "Magic seed", "id": 5316, "min": 1, "max": 1, "weight": 0.6 },
-        { "item": "Rune platebody", "id": 1127, "min": 1, "max": 1, "weight": 1 },
-        { "item": "Dragon dagger", "id": 1215, "min": 1, "max": 1, "weight": 1 }
+      "key": "common", "name": "Common", "itemId": 51001, "color": "ffffff", "supplyRolls": 1,
+      "supplies": [
+        { "item": "Shark", "id": 385, "min": 5, "max": 10, "weight": 1 },
+        { "item": "Monkfish", "id": 7946, "min": 10, "max": 20, "weight": 1 },
+        { "item": "Prayer potion(4)", "id": 2434, "min": 1, "max": 3, "weight": 1 },
+        { "item": "Death rune", "id": 560, "min": 50, "max": 100, "weight": 1 },
+        { "item": "Law rune", "id": 563, "min": 50, "max": 150, "weight": 1 },
+        { "item": "Nature rune", "id": 561, "min": 50, "max": 150, "weight": 1 },
+        { "item": "Coal", "id": 453, "min": 50, "max": 100, "weight": 1 },
+        { "item": "Gold ore", "id": 444, "min": 20, "max": 40, "weight": 1 },
+        { "item": "Yew logs", "id": 1515, "min": 50, "max": 100, "weight": 1 },
+        { "item": "Grimy toadflax", "id": 3049, "min": 5, "max": 10, "weight": 1 },
+        { "item": "Grimy ranarr weed", "id": 207, "min": 2, "max": 5, "weight": 1 },
+        { "item": "Uncut ruby", "id": 1619, "min": 3, "max": 8, "weight": 1 },
+        { "item": "Dragon bones", "id": 536, "min": 5, "max": 10, "weight": 1 },
+        { "item": "Big bones", "id": 532, "min": 20, "max": 40, "weight": 1 },
+        { "item": "Steel cannonball", "id": 2, "min": 100, "max": 250, "weight": 1 }
+      ],
+      "bands": [
+        {
+          "name": "Gear", "chance": 88,
+          "loot": [
+            { "item": "Adamant platebody", "id": 1123, "min": 1, "max": 1, "weight": 1.3839 },
+            { "item": "Adamant platelegs", "id": 1073, "min": 1, "max": 1, "weight": 2.7777 },
+            { "item": "Adamant full helm", "id": 1161, "min": 1, "max": 1, "weight": 4.4206 },
+            { "item": "Adamant kiteshield", "id": 1199, "min": 1, "max": 1, "weight": 3.1485 },
+            { "item": "Rune full helm", "id": 1163, "min": 1, "max": 1, "weight": 0.7999 },
+            { "item": "Rune kiteshield", "id": 1201, "min": 1, "max": 1, "weight": 0.5869 },
+            { "item": "Rune scimitar", "id": 1333, "min": 1, "max": 1, "weight": 1.0 },
+            { "item": "Rune longsword", "id": 1303, "min": 1, "max": 1, "weight": 0.8547 },
+            { "item": "Rune med helm", "id": 1147, "min": 1, "max": 1, "weight": 1.2348 },
+            { "item": "Rune chainbody", "id": 1113, "min": 1, "max": 1, "weight": 0.6189 },
+            { "item": "Rune platelegs", "id": 1079, "min": 1, "max": 1, "weight": 0.5213 },
+            { "item": "Rune battleaxe", "id": 1373, "min": 1, "max": 1, "weight": 0.7061 },
+            { "item": "Green d'hide body", "id": 1135, "min": 1, "max": 1, "weight": 2.402 },
+            { "item": "Amulet of power", "id": 1731, "min": 1, "max": 1, "weight": 3.7187 }
+          ]
+        },
+        {
+          "name": "Rare", "chance": 11.5,
+          "loot": [
+            { "item": "Rune platebody", "id": 1127, "min": 1, "max": 1, "weight": 1.3537 },
+            { "item": "Dragon dagger", "id": 1215, "min": 1, "max": 1, "weight": 2.3776 },
+            { "item": "Dragon scimitar", "id": 4587, "min": 1, "max": 1, "weight": 0.9934 },
+            { "item": "Dragon longsword", "id": 1305, "min": 1, "max": 1, "weight": 1.0 },
+            { "item": "Amulet of glory(6)", "id": 11978, "min": 1, "max": 1, "weight": 3.4468 },
+            { "item": "Mystic robe top", "id": 4091, "min": 1, "max": 1, "weight": 0.8754 }
+          ]
+        },
+        {
+          "name": "Very rare", "chance": 0.5,
+          "loot": [
+            { "item": "Dragon boots", "id": 11840, "min": 1, "max": 1, "weight": 1.0 },
+            { "item": "Amulet of fury", "id": 6585, "min": 1, "max": 1, "weight": 0.3 },
+            { "item": "Dragon med helm", "id": 1149, "min": 1, "max": 1, "weight": 1.867 }
+          ]
+        }
       ]
     },
     {
-      "key": "uncommon", "name": "Uncommon", "itemId": 51002, "color": "3fd63f",
-      "loot": [
-        { "item": "Rune platebody", "id": 1127, "min": 1, "max": 1, "weight": 6 },
-        { "item": "Rune platelegs", "id": 1079, "min": 1, "max": 1, "weight": 6 },
-        { "item": "Rune plateskirt", "id": 1093, "min": 1, "max": 1, "weight": 5 },
-        { "item": "Rune full helm", "id": 1163, "min": 1, "max": 1, "weight": 6 },
-        { "item": "Rune kiteshield", "id": 1201, "min": 1, "max": 1, "weight": 6 },
-        { "item": "Rune 2h sword", "id": 1319, "min": 1, "max": 1, "weight": 5 },
-        { "item": "Rune battleaxe", "id": 1373, "min": 1, "max": 1, "weight": 5 },
-        { "item": "Dragon dagger", "id": 1215, "min": 1, "max": 1, "weight": 5 },
-        { "item": "Dragon scimitar", "id": 4587, "min": 1, "max": 1, "weight": 5 },
-        { "item": "Dragon longsword", "id": 1305, "min": 1, "max": 1, "weight": 5 },
-        { "item": "Dragon mace", "id": 1434, "min": 1, "max": 1, "weight": 5 },
-        { "item": "Dragon battleaxe", "id": 1377, "min": 1, "max": 1, "weight": 4 },
-        { "item": "Dragon med helm", "id": 1149, "min": 1, "max": 1, "weight": 4 },
-        { "item": "Mystic robe top", "id": 4091, "min": 1, "max": 1, "weight": 4 },
-        { "item": "Black d'hide body", "id": 2503, "min": 1, "max": 1, "weight": 4 },
-        { "item": "Red d'hide body", "id": 2501, "min": 1, "max": 1, "weight": 4 },
-        { "item": "Super combat potion(4)", "id": 12695, "min": 3, "max": 8, "weight": 5 },
-        { "item": "Saradomin brew(4)", "id": 6685, "min": 3, "max": 8, "weight": 5 },
-        { "item": "Super restore(4)", "id": 3024, "min": 5, "max": 10, "weight": 5 },
-        { "item": "Prayer potion(4)", "id": 2434, "min": 10, "max": 20, "weight": 5 },
-        { "item": "Stamina potion(4)", "id": 12625, "min": 3, "max": 6, "weight": 4 },
-        { "item": "Death rune", "id": 560, "min": 300, "max": 600, "weight": 5 },
-        { "item": "Blood rune", "id": 565, "min": 250, "max": 500, "weight": 5 },
-        { "item": "Runite bar", "id": 2363, "min": 5, "max": 15, "weight": 4 },
-        { "item": "Black dragonhide", "id": 1747, "min": 20, "max": 50, "weight": 4 },
-        { "item": "Magic logs", "id": 1513, "min": 80, "max": 200, "weight": 4 },
-        { "item": "Uncut dragonstone", "id": 1631, "min": 3, "max": 8, "weight": 4 },
-        { "item": "Dragon bones", "id": 536, "min": 25, "max": 60, "weight": 5 },
-        { "item": "Battlestaff", "id": 1391, "min": 10, "max": 20, "weight": 4 },
-        { "item": "Ranarr seed", "id": 5295, "min": 3, "max": 8, "weight": 3 },
-        { "item": "Snapdragon seed", "id": 5300, "min": 2, "max": 5, "weight": 3 },
-        { "item": "Torstol seed", "id": 5304, "min": 1, "max": 3, "weight": 2 },
-        { "item": "Amulet of fury", "id": 6585, "min": 1, "max": 1, "weight": 0.8 },
-        { "item": "Dragon boots", "id": 11840, "min": 1, "max": 1, "weight": 0.8 },
-        { "item": "Berserker ring", "id": 6737, "min": 1, "max": 1, "weight": 0.5 }
+      "key": "uncommon", "name": "Uncommon", "itemId": 51002, "color": "3fd63f", "supplyRolls": 2,
+      "supplies": [
+        { "item": "Shark", "id": 385, "min": 6, "max": 12, "weight": 1 },
+        { "item": "Cooked karambwan", "id": 3144, "min": 6, "max": 12, "weight": 1 },
+        { "item": "Prayer potion(4)", "id": 2434, "min": 2, "max": 4, "weight": 1 },
+        { "item": "Super restore(4)", "id": 3024, "min": 1, "max": 3, "weight": 1 },
+        { "item": "Super combat potion(4)", "id": 12695, "min": 1, "max": 2, "weight": 1 },
+        { "item": "Saradomin brew(4)", "id": 6685, "min": 1, "max": 2, "weight": 1 },
+        { "item": "Death rune", "id": 560, "min": 60, "max": 120, "weight": 1 },
+        { "item": "Blood rune", "id": 565, "min": 60, "max": 120, "weight": 1 },
+        { "item": "Chaos rune", "id": 562, "min": 120, "max": 240, "weight": 1 },
+        { "item": "Runite ore", "id": 451, "min": 1, "max": 3, "weight": 1 },
+        { "item": "Adamantite bar", "id": 2361, "min": 6, "max": 12, "weight": 1 },
+        { "item": "Magic logs", "id": 1513, "min": 12, "max": 30, "weight": 1 },
+        { "item": "Grimy ranarr weed", "id": 207, "min": 3, "max": 6, "weight": 1 },
+        { "item": "Grimy snapdragon", "id": 3051, "min": 2, "max": 4, "weight": 1 },
+        { "item": "Dragon bones", "id": 536, "min": 6, "max": 15, "weight": 1 },
+        { "item": "Steel cannonball", "id": 2, "min": 150, "max": 300, "weight": 1 },
+        { "item": "Uncut diamond", "id": 1617, "min": 3, "max": 6, "weight": 1 }
+      ],
+      "bands": [
+        {
+          "name": "Gear", "chance": 86.9,
+          "loot": [
+            { "item": "Rune platebody", "id": 1127, "min": 1, "max": 1, "weight": 0.9896 },
+            { "item": "Rune platelegs", "id": 1079, "min": 1, "max": 1, "weight": 0.9996 },
+            { "item": "Rune plateskirt", "id": 1093, "min": 1, "max": 1, "weight": 0.9975 },
+            { "item": "Rune full helm", "id": 1163, "min": 1, "max": 1, "weight": 1.5337 },
+            { "item": "Rune kiteshield", "id": 1201, "min": 1, "max": 1, "weight": 1.1253 },
+            { "item": "Rune 2h sword", "id": 1319, "min": 1, "max": 1, "weight": 1.0 },
+            { "item": "Rune battleaxe", "id": 1373, "min": 1, "max": 1, "weight": 1.3539 },
+            { "item": "Dragon dagger", "id": 1215, "min": 1, "max": 1, "weight": 1.7382 },
+            { "item": "Dragon scimitar", "id": 4587, "min": 1, "max": 1, "weight": 0.7263 },
+            { "item": "Dragon longsword", "id": 1305, "min": 1, "max": 1, "weight": 0.7311 },
+            { "item": "Dragon mace", "id": 1434, "min": 1, "max": 1, "weight": 1.1953 },
+            { "item": "Dragon battleaxe", "id": 1377, "min": 1, "max": 1, "weight": 0.446 },
+            { "item": "Dragon med helm", "id": 1149, "min": 1, "max": 1, "weight": 0.7349 },
+            { "item": "Blue d'hide body", "id": 2499, "min": 1, "max": 1, "weight": 4.2117 },
+            { "item": "Red d'hide body", "id": 2501, "min": 1, "max": 1, "weight": 3.7198 },
+            { "item": "Black d'hide body", "id": 2503, "min": 1, "max": 1, "weight": 3.1862 },
+            { "item": "Mystic robe top", "id": 4091, "min": 1, "max": 1, "weight": 0.64 },
+            { "item": "Mystic robe bottom", "id": 4093, "min": 1, "max": 1, "weight": 0.8515 },
+            { "item": "Amulet of glory(6)", "id": 11978, "min": 1, "max": 1, "weight": 2.5199 }
+          ]
+        },
+        {
+          "name": "Rare", "chance": 12,
+          "loot": [
+            { "item": "Dragon boots", "id": 11840, "min": 1, "max": 1, "weight": 1.5849 },
+            { "item": "Dragon platelegs", "id": 4087, "min": 1, "max": 1, "weight": 1.4584 },
+            { "item": "Dragon plateskirt", "id": 4585, "min": 1, "max": 1, "weight": 1.4587 },
+            { "item": "Dragon chainbody", "id": 3140, "min": 1, "max": 1, "weight": 1.359 },
+            { "item": "Abyssal whip", "id": 4151, "min": 1, "max": 1, "weight": 0.5393 },
+            { "item": "Granite maul", "id": 4153, "min": 1, "max": 1, "weight": 2.8859 },
+            { "item": "Amulet of fury", "id": 6585, "min": 1, "max": 1, "weight": 0.4 },
+            { "item": "Berserker ring", "id": 6737, "min": 1, "max": 1, "weight": 0.3 },
+            { "item": "Warrior ring", "id": 6735, "min": 1, "max": 1, "weight": 3.2535 },
+            { "item": "Seers ring", "id": 6731, "min": 1, "max": 1, "weight": 0.6034 },
+            { "item": "Archers ring", "id": 6733, "min": 1, "max": 1, "weight": 0.4 },
+            { "item": "Dark bow", "id": 11235, "min": 1, "max": 1, "weight": 0.7464 },
+            { "item": "Occult necklace", "id": 12002, "min": 1, "max": 1, "weight": 1.0 }
+          ]
+        },
+        {
+          "name": "Very rare", "chance": 1,
+          "loot": [
+            { "item": "Bandos boots", "id": 11836, "min": 1, "max": 1, "weight": 2.2299 },
+            { "item": "Armadyl helmet", "id": 11826, "min": 1, "max": 1, "weight": 0.3914 },
+            { "item": "Staff of the dead", "id": 11791, "min": 1, "max": 1, "weight": 0.6393 },
+            { "item": "Zamorakian hasta", "id": 11889, "min": 1, "max": 1, "weight": 2.0458 },
+            { "item": "Abyssal dagger", "id": 13265, "min": 1, "max": 1, "weight": 1.8373 },
+            { "item": "Dragonfire shield", "id": 11284, "min": 1, "max": 1, "weight": 1.0 }
+          ]
+        },
+        {
+          "name": "Ultra rare", "chance": 0.1,
+          "loot": [
+            { "item": "Bandos tassets", "id": 11834, "min": 1, "max": 1, "weight": 1.0276 },
+            { "item": "Bandos godsword", "id": 11804, "min": 1, "max": 1, "weight": 1.0 },
+            { "item": "Zamorak godsword", "id": 11808, "min": 1, "max": 1, "weight": 0.9957 },
+            { "item": "Armadyl godsword", "id": 11802, "min": 1, "max": 1, "weight": 1.4648 }
+          ]
+        }
       ]
     },
     {
-      "key": "rare", "name": "Rare", "itemId": 51003, "color": "3c8cff",
-      "loot": [
-        { "item": "Dragon boots", "id": 11840, "min": 1, "max": 1, "weight": 6 },
-        { "item": "Dragon platelegs", "id": 4087, "min": 1, "max": 1, "weight": 6 },
-        { "item": "Dragon plateskirt", "id": 4585, "min": 1, "max": 1, "weight": 5 },
-        { "item": "Dragon chainbody", "id": 3140, "min": 1, "max": 1, "weight": 4 },
-        { "item": "Dragon 2h sword", "id": 7158, "min": 1, "max": 1, "weight": 5 },
-        { "item": "Dragon pickaxe", "id": 11920, "min": 1, "max": 1, "weight": 2 },
-        { "item": "Dragon axe", "id": 6739, "min": 1, "max": 1, "weight": 4 },
-        { "item": "Amulet of fury", "id": 6585, "min": 1, "max": 1, "weight": 1.5 },
-        { "item": "Berserker ring", "id": 6737, "min": 1, "max": 1, "weight": 1 },
-        { "item": "Archers ring", "id": 6733, "min": 1, "max": 1, "weight": 1.5 },
-        { "item": "Seers ring", "id": 6731, "min": 1, "max": 1, "weight": 2 },
-        { "item": "Warrior ring", "id": 6735, "min": 1, "max": 1, "weight": 5 },
-        { "item": "Granite maul", "id": 4153, "min": 1, "max": 1, "weight": 5 },
-        { "item": "Abyssal whip", "id": 4151, "min": 1, "max": 1, "weight": 6 },
-        { "item": "Dragon crossbow", "id": 21902, "min": 1, "max": 1, "weight": 4 },
-        { "item": "Occult necklace", "id": 12002, "min": 1, "max": 1, "weight": 3 },
-        { "item": "Dark bow", "id": 11235, "min": 1, "max": 1, "weight": 5 },
-        { "item": "Saradomin sword", "id": 11838, "min": 1, "max": 1, "weight": 3 },
-        { "item": "Zamorakian spear", "id": 11824, "min": 1, "max": 1, "weight": 3 },
-        { "item": "Black mask", "id": 8921, "min": 1, "max": 1, "weight": 2 },
-        { "item": "Mystic steam staff", "id": 11789, "min": 1, "max": 1, "weight": 3 },
-        { "item": "Dragon bones", "id": 536, "min": 60, "max": 120, "weight": 5 },
-        { "item": "Runite bar", "id": 2363, "min": 20, "max": 40, "weight": 5 },
-        { "item": "Magic logs", "id": 1513, "min": 200, "max": 500, "weight": 5 },
-        { "item": "Super combat potion(4)", "id": 12695, "min": 10, "max": 20, "weight": 4 },
-        { "item": "Saradomin brew(4)", "id": 6685, "min": 10, "max": 20, "weight": 4 },
-        { "item": "Torstol seed", "id": 5304, "min": 3, "max": 8, "weight": 3 },
-        { "item": "Bandos boots", "id": 11836, "min": 1, "max": 1, "weight": 2 },
-        { "item": "Armadyl helmet", "id": 11826, "min": 1, "max": 1, "weight": 0.25 },
-        { "item": "Zamorakian hasta", "id": 11889, "min": 1, "max": 1, "weight": 1 }
+      "key": "rare", "name": "Rare", "itemId": 51003, "color": "3c8cff", "supplyRolls": 2,
+      "supplies": [
+        { "item": "Anglerfish", "id": 13441, "min": 10, "max": 20, "weight": 1 },
+        { "item": "Shark", "id": 385, "min": 20, "max": 35, "weight": 1 },
+        { "item": "Prayer potion(4)", "id": 2434, "min": 5, "max": 10, "weight": 1 },
+        { "item": "Super restore(4)", "id": 3024, "min": 5, "max": 8, "weight": 1 },
+        { "item": "Super combat potion(4)", "id": 12695, "min": 3, "max": 6, "weight": 1 },
+        { "item": "Saradomin brew(4)", "id": 6685, "min": 4, "max": 8, "weight": 1 },
+        { "item": "Ranging potion(4)", "id": 2444, "min": 3, "max": 6, "weight": 1 },
+        { "item": "Stamina potion(4)", "id": 12625, "min": 2, "max": 4, "weight": 1 },
+        { "item": "Death rune", "id": 560, "min": 200, "max": 400, "weight": 1 },
+        { "item": "Blood rune", "id": 565, "min": 200, "max": 400, "weight": 1 },
+        { "item": "Runite bar", "id": 2363, "min": 3, "max": 8, "weight": 1 },
+        { "item": "Magic logs", "id": 1513, "min": 50, "max": 100, "weight": 1 },
+        { "item": "Dragon bones", "id": 536, "min": 20, "max": 40, "weight": 1 },
+        { "item": "Grimy torstol", "id": 219, "min": 3, "max": 8, "weight": 1 },
+        { "item": "Ranarr seed", "id": 5295, "min": 2, "max": 5, "weight": 1 },
+        { "item": "Steel cannonball", "id": 2, "min": 500, "max": 1000, "weight": 1 },
+        { "item": "Uncut dragonstone", "id": 1631, "min": 2, "max": 5, "weight": 1 }
+      ],
+      "bands": [
+        {
+          "name": "Gear", "chance": 85.2,
+          "loot": [
+            { "item": "Dragon boots", "id": 11840, "min": 1, "max": 1, "weight": 1.0867 },
+            { "item": "Dragon platelegs", "id": 4087, "min": 1, "max": 1, "weight": 1.0 },
+            { "item": "Dragon plateskirt", "id": 4585, "min": 1, "max": 1, "weight": 1.0002 },
+            { "item": "Dragon chainbody", "id": 3140, "min": 1, "max": 1, "weight": 0.9319 },
+            { "item": "Dragon 2h sword", "id": 7158, "min": 1, "max": 1, "weight": 1.1513 },
+            { "item": "Dragon pickaxe", "id": 11920, "min": 1, "max": 1, "weight": 0.4186 },
+            { "item": "Dragon axe", "id": 6739, "min": 1, "max": 1, "weight": 1.8464 },
+            { "item": "Abyssal whip", "id": 4151, "min": 1, "max": 1, "weight": 0.3698 },
+            { "item": "Granite maul", "id": 4153, "min": 1, "max": 1, "weight": 1.9788 },
+            { "item": "Dark bow", "id": 11235, "min": 1, "max": 1, "weight": 0.5118 },
+            { "item": "Dragon crossbow", "id": 21902, "min": 1, "max": 1, "weight": 0.5017 },
+            { "item": "Amulet of fury", "id": 6585, "min": 1, "max": 1, "weight": 0.5 },
+            { "item": "Warrior ring", "id": 6735, "min": 1, "max": 1, "weight": 2.2308 },
+            { "item": "Seers ring", "id": 6731, "min": 1, "max": 1, "weight": 0.4137 },
+            { "item": "Occult necklace", "id": 12002, "min": 1, "max": 1, "weight": 0.6857 },
+            { "item": "Mystic steam staff", "id": 11789, "min": 1, "max": 1, "weight": 1.478 },
+            { "item": "Black d'hide body", "id": 2503, "min": 1, "max": 1, "weight": 8.7964 }
+          ]
+        },
+        {
+          "name": "Rare", "chance": 13,
+          "loot": [
+            { "item": "Berserker ring", "id": 6737, "min": 1, "max": 1, "weight": 0.7717 },
+            { "item": "Archers ring", "id": 6733, "min": 1, "max": 1, "weight": 1.0 },
+            { "item": "Bandos boots", "id": 11836, "min": 1, "max": 1, "weight": 1.9812 },
+            { "item": "Armadyl helmet", "id": 11826, "min": 1, "max": 1, "weight": 0.3477 },
+            { "item": "Zamorakian hasta", "id": 11889, "min": 1, "max": 1, "weight": 1.8176 },
+            { "item": "Staff of the dead", "id": 11791, "min": 1, "max": 1, "weight": 0.568 },
+            { "item": "Toxic blowpipe (empty)", "id": 12924, "min": 1, "max": 1, "weight": 0.4064 },
+            { "item": "Serpentine helm (uncharged)", "id": 12929, "min": 1, "max": 1, "weight": 0.8659 },
+            { "item": "Abyssal dagger", "id": 13265, "min": 1, "max": 1, "weight": 1.6324 },
+            { "item": "Dragonfire shield", "id": 11284, "min": 1, "max": 1, "weight": 0.8885 },
+            { "item": "Heavy ballista", "id": 19481, "min": 1, "max": 1, "weight": 1.7474 },
+            { "item": "Kraken tentacle", "id": 12004, "min": 1, "max": 1, "weight": 6.3252 },
+            { "item": "Saradomin sword", "id": 11838, "min": 1, "max": 1, "weight": 8.2192 },
+            { "item": "Zamorakian spear", "id": 11824, "min": 1, "max": 1, "weight": 2.177 }
+          ]
+        },
+        {
+          "name": "Very rare", "chance": 1.5,
+          "loot": [
+            { "item": "Bandos chestplate", "id": 11832, "min": 1, "max": 1, "weight": 0.7841 },
+            { "item": "Bandos tassets", "id": 11834, "min": 1, "max": 1, "weight": 1.0276 },
+            { "item": "Bandos godsword", "id": 11804, "min": 1, "max": 1, "weight": 1.0 },
+            { "item": "Zamorak godsword", "id": 11808, "min": 1, "max": 1, "weight": 0.9957 },
+            { "item": "Armadyl godsword", "id": 11802, "min": 1, "max": 1, "weight": 1.4648 },
+            { "item": "Saradomin godsword", "id": 11806, "min": 1, "max": 1, "weight": 0.6851 },
+            { "item": "Dragon warhammer", "id": 13576, "min": 1, "max": 1, "weight": 0.9924 },
+            { "item": "Abyssal bludgeon", "id": 13263, "min": 1, "max": 1, "weight": 1.1645 },
+            { "item": "Eternal boots", "id": 13235, "min": 1, "max": 1, "weight": 2.435 }
+          ]
+        },
+        {
+          "name": "Ultra rare", "chance": 0.3,
+          "loot": [
+            { "item": "Dragon claws", "id": 13652, "min": 1, "max": 1, "weight": 0.9379 },
+            { "item": "Pegasian boots", "id": 13237, "min": 1, "max": 1, "weight": 0.8295 },
+            { "item": "Primordial boots", "id": 13239, "min": 1, "max": 1, "weight": 1.4194 },
+            { "item": "Armadyl chestplate", "id": 11828, "min": 1, "max": 1, "weight": 0.808 },
+            { "item": "Armadyl chainskirt", "id": 11830, "min": 1, "max": 1, "weight": 1.0 },
+            { "item": "Necklace of anguish", "id": 19547, "min": 1, "max": 1, "weight": 1.5185 },
+            { "item": "Amulet of torture", "id": 19553, "min": 1, "max": 1, "weight": 1.4929 }
+          ]
+        }
       ]
     },
     {
-      "key": "epic", "name": "Epic", "itemId": 51004, "color": "b45cff",
-      "loot": [
-        { "item": "Bandos chestplate", "id": 11832, "min": 1, "max": 1, "weight": 0.5 },
-        { "item": "Bandos tassets", "id": 11834, "min": 1, "max": 1, "weight": 0.7 },
-        { "item": "Bandos boots", "id": 11836, "min": 1, "max": 1, "weight": 10 },
-        { "item": "Armadyl helmet", "id": 11826, "min": 1, "max": 1, "weight": 1.5 },
-        { "item": "Armadyl chestplate", "id": 11828, "min": 1, "max": 1, "weight": 0.2 },
-        { "item": "Armadyl chainskirt", "id": 11830, "min": 1, "max": 1, "weight": 0.25 },
-        { "item": "Bandos godsword", "id": 11804, "min": 1, "max": 1, "weight": 0.7 },
-        { "item": "Saradomin godsword", "id": 11806, "min": 1, "max": 1, "weight": 0.3 },
-        { "item": "Zamorak godsword", "id": 11808, "min": 1, "max": 1, "weight": 0.7 },
-        { "item": "Armadyl godsword", "id": 11802, "min": 1, "max": 1, "weight": 2 },
-        { "item": "Zamorakian hasta", "id": 11889, "min": 1, "max": 1, "weight": 10 },
-        { "item": "Staff of the dead", "id": 11791, "min": 1, "max": 1, "weight": 4 },
-        { "item": "Abyssal dagger", "id": 13265, "min": 1, "max": 1, "weight": 10 },
-        { "item": "Primordial boots", "id": 13239, "min": 1, "max": 1, "weight": 0.4 },
-        { "item": "Pegasian boots", "id": 13237, "min": 1, "max": 1, "weight": 0.2 },
-        { "item": "Eternal boots", "id": 13235, "min": 1, "max": 1, "weight": 4 },
-        { "item": "Necklace of anguish", "id": 19547, "min": 1, "max": 1, "weight": 0.5 },
-        { "item": "Amulet of torture", "id": 19553, "min": 1, "max": 1, "weight": 0.5 },
-        { "item": "Ring of suffering", "id": 19550, "min": 1, "max": 1, "weight": 0.5 },
-        { "item": "Dragonfire shield", "id": 11284, "min": 1, "max": 1, "weight": 6 },
-        { "item": "Toxic blowpipe (empty)", "id": 12924, "min": 1, "max": 1, "weight": 1.5 },
-        { "item": "Serpentine helm (uncharged)", "id": 12929, "min": 1, "max": 1, "weight": 5 },
-        { "item": "Heavy ballista", "id": 19481, "min": 1, "max": 1, "weight": 6 },
-        { "item": "Kraken tentacle", "id": 12004, "min": 1, "max": 1, "weight": 10 },
-        { "item": "Abyssal bludgeon", "id": 13263, "min": 1, "max": 1, "weight": 0.8 },
-        { "item": "Zenyte shard", "id": 19529, "min": 1, "max": 1, "weight": 0.6 },
-        { "item": "Dragon claws", "id": 13652, "min": 1, "max": 1, "weight": 0.2 },
-        { "item": "Dragon warhammer", "id": 13576, "min": 1, "max": 1, "weight": 0.5 },
-        { "item": "Elysian spirit shield", "id": 12817, "min": 1, "max": 1, "weight": 0.004 },
-        { "item": "Dragon bones", "id": 536, "min": 150, "max": 300, "weight": 14 },
-        { "item": "Runite bar", "id": 2363, "min": 50, "max": 100, "weight": 12 },
-        { "item": "Zulrah's scales", "id": 12934, "min": 800, "max": 1500, "weight": 14 }
+      "key": "epic", "name": "Epic", "itemId": 51004, "color": "b45cff", "supplyRolls": 3,
+      "supplies": [
+        { "item": "Anglerfish", "id": 13441, "min": 20, "max": 35, "weight": 1 },
+        { "item": "Prayer potion(4)", "id": 2434, "min": 8, "max": 15, "weight": 1 },
+        { "item": "Super restore(4)", "id": 3024, "min": 8, "max": 12, "weight": 1 },
+        { "item": "Super combat potion(4)", "id": 12695, "min": 5, "max": 10, "weight": 1 },
+        { "item": "Saradomin brew(4)", "id": 6685, "min": 6, "max": 12, "weight": 1 },
+        { "item": "Ranging potion(4)", "id": 2444, "min": 5, "max": 8, "weight": 1 },
+        { "item": "Stamina potion(4)", "id": 12625, "min": 4, "max": 6, "weight": 1 },
+        { "item": "Divine super combat potion(4)", "id": 23685, "min": 2, "max": 4, "weight": 1 },
+        { "item": "Blood rune", "id": 565, "min": 400, "max": 800, "weight": 1 },
+        { "item": "Death rune", "id": 560, "min": 400, "max": 800, "weight": 1 },
+        { "item": "Wrath rune", "id": 21880, "min": 100, "max": 200, "weight": 1 },
+        { "item": "Runite bar", "id": 2363, "min": 8, "max": 15, "weight": 1 },
+        { "item": "Dragon bones", "id": 536, "min": 40, "max": 70, "weight": 1 },
+        { "item": "Superior dragon bones", "id": 22124, "min": 10, "max": 20, "weight": 1 },
+        { "item": "Grimy torstol", "id": 219, "min": 8, "max": 15, "weight": 1 },
+        { "item": "Torstol seed", "id": 5304, "min": 1, "max": 3, "weight": 1 },
+        { "item": "Steel cannonball", "id": 2, "min": 1000, "max": 2000, "weight": 1 },
+        { "item": "Zulrah's scales", "id": 12934, "min": 300, "max": 600, "weight": 1 }
+      ],
+      "bands": [
+        {
+          "name": "Gear", "chance": 74,
+          "loot": [
+            { "item": "Dragon boots", "id": 11840, "min": 1, "max": 1, "weight": 2.1661 },
+            { "item": "Dragon platelegs", "id": 4087, "min": 1, "max": 1, "weight": 1.9933 },
+            { "item": "Dragon chainbody", "id": 3140, "min": 1, "max": 1, "weight": 1.8575 },
+            { "item": "Dragon pickaxe", "id": 11920, "min": 1, "max": 1, "weight": 0.8344 },
+            { "item": "Abyssal whip", "id": 4151, "min": 1, "max": 1, "weight": 0.737 },
+            { "item": "Dark bow", "id": 11235, "min": 1, "max": 1, "weight": 1.0201 },
+            { "item": "Dragon crossbow", "id": 21902, "min": 1, "max": 1, "weight": 1.0 },
+            { "item": "Amulet of fury", "id": 6585, "min": 1, "max": 1, "weight": 0.3324 },
+            { "item": "Berserker ring", "id": 6737, "min": 1, "max": 1, "weight": 0.2649 },
+            { "item": "Archers ring", "id": 6733, "min": 1, "max": 1, "weight": 0.3433 },
+            { "item": "Seers ring", "id": 6731, "min": 1, "max": 1, "weight": 0.8247 },
+            { "item": "Occult necklace", "id": 12002, "min": 1, "max": 1, "weight": 1.3668 },
+            { "item": "Granite maul", "id": 4153, "min": 1, "max": 1, "weight": 3.9443 },
+            { "item": "Saradomin sword", "id": 11838, "min": 1, "max": 1, "weight": 2.8215 },
+            { "item": "Zamorakian spear", "id": 11824, "min": 1, "max": 1, "weight": 0.7473 },
+            { "item": "Kraken tentacle", "id": 12004, "min": 1, "max": 1, "weight": 2.1713 },
+            { "item": "Black mask", "id": 8921, "min": 1, "max": 1, "weight": 0.5666 }
+          ]
+        },
+        {
+          "name": "Rare", "chance": 22,
+          "loot": [
+            { "item": "Bandos boots", "id": 11836, "min": 1, "max": 1, "weight": 4.81 },
+            { "item": "Armadyl helmet", "id": 11826, "min": 1, "max": 1, "weight": 0.8443 },
+            { "item": "Zamorakian hasta", "id": 11889, "min": 1, "max": 1, "weight": 4.4129 },
+            { "item": "Staff of the dead", "id": 11791, "min": 1, "max": 1, "weight": 1.379 },
+            { "item": "Toxic blowpipe (empty)", "id": 12924, "min": 1, "max": 1, "weight": 0.9867 },
+            { "item": "Serpentine helm (uncharged)", "id": 12929, "min": 1, "max": 1, "weight": 2.1023 },
+            { "item": "Abyssal dagger", "id": 13265, "min": 1, "max": 1, "weight": 3.9632 },
+            { "item": "Dragonfire shield", "id": 11284, "min": 1, "max": 1, "weight": 2.1571 },
+            { "item": "Heavy ballista", "id": 19481, "min": 1, "max": 1, "weight": 4.2425 },
+            { "item": "Eternal boots", "id": 13235, "min": 1, "max": 1, "weight": 1.6624 },
+            { "item": "Bandos tassets", "id": 11834, "min": 1, "max": 1, "weight": 0.7015 },
+            { "item": "Bandos godsword", "id": 11804, "min": 1, "max": 1, "weight": 0.6827 },
+            { "item": "Zamorak godsword", "id": 11808, "min": 1, "max": 1, "weight": 0.6798 },
+            { "item": "Armadyl godsword", "id": 11802, "min": 1, "max": 1, "weight": 1.0 },
+            { "item": "Abyssal bludgeon", "id": 13263, "min": 1, "max": 1, "weight": 0.795 },
+            { "item": "Zenyte shard", "id": 19529, "min": 1, "max": 1, "weight": 0.6603 }
+          ]
+        },
+        {
+          "name": "Very rare", "chance": 3.5,
+          "loot": [
+            { "item": "Dragon claws", "id": 13652, "min": 1, "max": 1, "weight": 0.7892 },
+            { "item": "Dragon warhammer", "id": 13576, "min": 1, "max": 1, "weight": 1.4487 },
+            { "item": "Primordial boots", "id": 13239, "min": 1, "max": 1, "weight": 1.1943 },
+            { "item": "Pegasian boots", "id": 13237, "min": 1, "max": 1, "weight": 0.698 },
+            { "item": "Bandos chestplate", "id": 11832, "min": 1, "max": 1, "weight": 1.1446 },
+            { "item": "Saradomin godsword", "id": 11806, "min": 1, "max": 1, "weight": 1.0 },
+            { "item": "Armadyl chestplate", "id": 11828, "min": 1, "max": 1, "weight": 0.6799 },
+            { "item": "Armadyl chainskirt", "id": 11830, "min": 1, "max": 1, "weight": 0.8415 },
+            { "item": "Necklace of anguish", "id": 19547, "min": 1, "max": 1, "weight": 1.2777 },
+            { "item": "Amulet of torture", "id": 19553, "min": 1, "max": 1, "weight": 1.2562 },
+            { "item": "Ring of suffering", "id": 19550, "min": 1, "max": 1, "weight": 1.3004 },
+            { "item": "Dragon hunter crossbow", "id": 21012, "min": 1, "max": 1, "weight": 0.803 },
+            { "item": "Ancestral hat", "id": 21018, "min": 1, "max": 1, "weight": 0.7376 }
+          ]
+        },
+        {
+          "name": "Ultra rare", "chance": 0.5,
+          "loot": [
+            { "item": "Elysian spirit shield", "id": 12817, "min": 1, "max": 1, "weight": 0.2 },
+            { "item": "Arcane spirit shield", "id": 12825, "min": 1, "max": 1, "weight": 3 },
+            { "item": "Spectral spirit shield", "id": 12821, "min": 1, "max": 1, "weight": 6 },
+            { "item": "Torva full helm (damaged)", "id": 26376, "min": 1, "max": 1, "weight": 1.5 },
+            { "item": "Ancestral robe top", "id": 21021, "min": 1, "max": 1, "weight": 2 },
+            { "item": "Kodai insignia", "id": 21043, "min": 1, "max": 1, "weight": 4 },
+            { "item": "Avernic defender hilt", "id": 22477, "min": 1, "max": 1, "weight": 4 }
+          ]
+        }
       ]
     },
     {
-      "key": "legendary", "name": "Legendary", "itemId": 51005, "color": "ff981f",
-      "loot": [
-        { "item": "Dragon claws", "id": 13652, "min": 1, "max": 1, "weight": 3 },
-        { "item": "Dragon warhammer", "id": 13576, "min": 1, "max": 1, "weight": 10 },
-        { "item": "Elysian spirit shield", "id": 12817, "min": 1, "max": 1, "weight": 0.08 },
-        { "item": "Arcane spirit shield", "id": 12825, "min": 1, "max": 1, "weight": 0.3 },
-        { "item": "Spectral spirit shield", "id": 12821, "min": 1, "max": 1, "weight": 5 },
-        { "item": "Ancestral hat", "id": 21018, "min": 1, "max": 1, "weight": 2 },
-        { "item": "Ancestral robe top", "id": 21021, "min": 1, "max": 1, "weight": 0.3 },
-        { "item": "Ancestral robe bottom", "id": 21024, "min": 1, "max": 1, "weight": 0.8 },
-        { "item": "Dragon hunter crossbow", "id": 21012, "min": 1, "max": 1, "weight": 2.5 },
-        { "item": "Twisted buckler", "id": 21000, "min": 1, "max": 1, "weight": 14 },
-        { "item": "Kodai insignia", "id": 21043, "min": 1, "max": 1, "weight": 2 },
-        { "item": "Dexterous prayer scroll", "id": 21034, "min": 1, "max": 1, "weight": 7 },
-        { "item": "Arcane prayer scroll", "id": 21079, "min": 1, "max": 1, "weight": 24 },
-        { "item": "Justiciar faceguard", "id": 22326, "min": 1, "max": 1, "weight": 10 },
-        { "item": "Justiciar chestguard", "id": 22327, "min": 1, "max": 1, "weight": 10 },
-        { "item": "Justiciar legguards", "id": 22328, "min": 1, "max": 1, "weight": 10 },
-        { "item": "Torva full helm (damaged)", "id": 26376, "min": 1, "max": 1, "weight": 0.2 },
-        { "item": "Torva platebody (damaged)", "id": 26378, "min": 1, "max": 1, "weight": 0.2 },
-        { "item": "Torva platelegs (damaged)", "id": 26380, "min": 1, "max": 1, "weight": 0.3 },
-        { "item": "Zaryte crossbow", "id": 26374, "min": 1, "max": 1, "weight": 0.1 },
-        { "item": "Masori mask", "id": 27226, "min": 1, "max": 1, "weight": 5 },
-        { "item": "Avernic defender hilt", "id": 22477, "min": 1, "max": 1, "weight": 2 },
-        { "item": "Bandos godsword", "id": 11804, "min": 1, "max": 1, "weight": 10 },
-        { "item": "Armadyl godsword", "id": 11802, "min": 1, "max": 1, "weight": 18 },
-        { "item": "Armadyl chestplate", "id": 11828, "min": 1, "max": 1, "weight": 2 },
-        { "item": "Twisted bow", "id": 20997, "min": 1, "max": 1, "weight": 0.01 },
-        { "item": "Scythe of vitur (uncharged)", "id": 22486, "min": 1, "max": 1, "weight": 0.015 },
-        { "item": "Tumeken's shadow (uncharged)", "id": 27277, "min": 1, "max": 1, "weight": 0.02 }
+      "key": "legendary", "name": "Legendary", "itemId": 51005, "color": "ff981f", "supplyRolls": 3,
+      "supplies": [
+        { "item": "Anglerfish", "id": 13441, "min": 35, "max": 60, "weight": 1 },
+        { "item": "Prayer potion(4)", "id": 2434, "min": 15, "max": 25, "weight": 1 },
+        { "item": "Super restore(4)", "id": 3024, "min": 12, "max": 20, "weight": 1 },
+        { "item": "Super combat potion(4)", "id": 12695, "min": 8, "max": 15, "weight": 1 },
+        { "item": "Saradomin brew(4)", "id": 6685, "min": 12, "max": 20, "weight": 1 },
+        { "item": "Divine super combat potion(4)", "id": 23685, "min": 4, "max": 8, "weight": 1 },
+        { "item": "Divine ranging potion(4)", "id": 23733, "min": 4, "max": 8, "weight": 1 },
+        { "item": "Stamina potion(4)", "id": 12625, "min": 6, "max": 10, "weight": 1 },
+        { "item": "Blood rune", "id": 565, "min": 800, "max": 1500, "weight": 1 },
+        { "item": "Wrath rune", "id": 21880, "min": 200, "max": 400, "weight": 1 },
+        { "item": "Runite bar", "id": 2363, "min": 15, "max": 30, "weight": 1 },
+        { "item": "Superior dragon bones", "id": 22124, "min": 20, "max": 40, "weight": 1 },
+        { "item": "Torstol seed", "id": 5304, "min": 3, "max": 6, "weight": 1 },
+        { "item": "Zulrah's scales", "id": 12934, "min": 800, "max": 1500, "weight": 1 },
+        { "item": "Steel cannonball", "id": 2, "min": 2000, "max": 4000, "weight": 1 }
+      ],
+      "bands": [
+        {
+          "name": "Gear", "chance": 62,
+          "loot": [
+            { "item": "Bandos boots", "id": 11836, "min": 1, "max": 1, "weight": 1.2137 },
+            { "item": "Armadyl helmet", "id": 11826, "min": 1, "max": 1, "weight": 0.213 },
+            { "item": "Zamorakian hasta", "id": 11889, "min": 1, "max": 1, "weight": 1.1135 },
+            { "item": "Staff of the dead", "id": 11791, "min": 1, "max": 1, "weight": 0.348 },
+            { "item": "Abyssal dagger", "id": 13265, "min": 1, "max": 1, "weight": 1.0 },
+            { "item": "Dragonfire shield", "id": 11284, "min": 1, "max": 1, "weight": 0.5443 },
+            { "item": "Heavy ballista", "id": 19481, "min": 1, "max": 1, "weight": 1.0705 },
+            { "item": "Eternal boots", "id": 13235, "min": 1, "max": 1, "weight": 0.4195 },
+            { "item": "Abyssal whip", "id": 4151, "min": 1, "max": 1, "weight": 1.3153 },
+            { "item": "Amulet of fury", "id": 6585, "min": 1, "max": 1, "weight": 0.5932 },
+            { "item": "Berserker ring", "id": 6737, "min": 1, "max": 1, "weight": 0.4727 },
+            { "item": "Archers ring", "id": 6733, "min": 1, "max": 1, "weight": 0.6126 },
+            { "item": "Occult necklace", "id": 12002, "min": 1, "max": 1, "weight": 2.439 },
+            { "item": "Dark bow", "id": 11235, "min": 1, "max": 1, "weight": 1.8204 },
+            { "item": "Dragon boots", "id": 11840, "min": 1, "max": 1, "weight": 3.8655 },
+            { "item": "Dragon platelegs", "id": 4087, "min": 1, "max": 1, "weight": 3.5571 },
+            { "item": "Kraken tentacle", "id": 12004, "min": 1, "max": 1, "weight": 3.8748 },
+            { "item": "Serpentine helm (uncharged)", "id": 12929, "min": 1, "max": 1, "weight": 0.5305 },
+            { "item": "Toxic blowpipe (empty)", "id": 12924, "min": 1, "max": 1, "weight": 0.249 }
+          ]
+        },
+        {
+          "name": "Rare", "chance": 30,
+          "loot": [
+            { "item": "Bandos chestplate", "id": 11832, "min": 1, "max": 1, "weight": 0.7901 },
+            { "item": "Bandos tassets", "id": 11834, "min": 1, "max": 1, "weight": 1.0354 },
+            { "item": "Bandos godsword", "id": 11804, "min": 1, "max": 1, "weight": 1.0076 },
+            { "item": "Zamorak godsword", "id": 11808, "min": 1, "max": 1, "weight": 1.0033 },
+            { "item": "Armadyl godsword", "id": 11802, "min": 1, "max": 1, "weight": 1.476 },
+            { "item": "Saradomin godsword", "id": 11806, "min": 1, "max": 1, "weight": 0.6903 },
+            { "item": "Dragon warhammer", "id": 13576, "min": 1, "max": 1, "weight": 1.0 },
+            { "item": "Dragon claws", "id": 13652, "min": 1, "max": 1, "weight": 0.5448 },
+            { "item": "Abyssal bludgeon", "id": 13263, "min": 1, "max": 1, "weight": 1.1734 },
+            { "item": "Primordial boots", "id": 13239, "min": 1, "max": 1, "weight": 0.8244 },
+            { "item": "Pegasian boots", "id": 13237, "min": 1, "max": 1, "weight": 0.4818 },
+            { "item": "Necklace of anguish", "id": 19547, "min": 1, "max": 1, "weight": 0.882 },
+            { "item": "Amulet of torture", "id": 19553, "min": 1, "max": 1, "weight": 0.8672 },
+            { "item": "Ring of suffering", "id": 19550, "min": 1, "max": 1, "weight": 0.8976 },
+            { "item": "Justiciar faceguard", "id": 22326, "min": 1, "max": 1, "weight": 1.3973 },
+            { "item": "Justiciar chestguard", "id": 22327, "min": 1, "max": 1, "weight": 1.4322 },
+            { "item": "Justiciar legguards", "id": 22328, "min": 1, "max": 1, "weight": 1.4699 },
+            { "item": "Twisted buckler", "id": 21000, "min": 1, "max": 1, "weight": 1.3338 },
+            { "item": "Dexterous prayer scroll", "id": 21034, "min": 1, "max": 1, "weight": 0.9536 },
+            { "item": "Arcane prayer scroll", "id": 21079, "min": 1, "max": 1, "weight": 2.6917 },
+            { "item": "Zenyte shard", "id": 19529, "min": 1, "max": 1, "weight": 0.9745 }
+          ]
+        },
+        {
+          "name": "Very rare", "chance": 7.5,
+          "loot": [
+            { "item": "Ancestral hat", "id": 21018, "min": 1, "max": 1, "weight": 1.0848 },
+            { "item": "Ancestral robe top", "id": 21021, "min": 1, "max": 1, "weight": 0.5691 },
+            { "item": "Ancestral robe bottom", "id": 21024, "min": 1, "max": 1, "weight": 0.796 },
+            { "item": "Torva full helm (damaged)", "id": 26376, "min": 1, "max": 1, "weight": 0.3685 },
+            { "item": "Torva platebody (damaged)", "id": 26378, "min": 1, "max": 1, "weight": 0.411 },
+            { "item": "Torva platelegs (damaged)", "id": 26380, "min": 1, "max": 1, "weight": 0.5783 },
+            { "item": "Kodai insignia", "id": 21043, "min": 1, "max": 1, "weight": 0.9373 },
+            { "item": "Avernic defender hilt", "id": 22477, "min": 1, "max": 1, "weight": 1.0035 },
+            { "item": "Dragon hunter crossbow", "id": 21012, "min": 1, "max": 1, "weight": 1.181 },
+            { "item": "Masori mask", "id": 27226, "min": 1, "max": 1, "weight": 1.9483 },
+            { "item": "Spectral spirit shield", "id": 12821, "min": 1, "max": 1, "weight": 1.765 },
+            { "item": "Armadyl chestplate", "id": 11828, "min": 1, "max": 1, "weight": 1.0 },
+            { "item": "Armadyl chainskirt", "id": 11830, "min": 1, "max": 1, "weight": 1.2376 }
+          ]
+        },
+        {
+          "name": "Ultra rare", "chance": 0.5,
+          "loot": [
+            { "item": "Elysian spirit shield", "id": 12817, "min": 1, "max": 1, "weight": 30 },
+            { "item": "Arcane spirit shield", "id": 12825, "min": 1, "max": 1, "weight": 40 },
+            { "item": "Zaryte crossbow", "id": 26374, "min": 1, "max": 1, "weight": 20 },
+            { "item": "Twisted bow", "id": 20997, "min": 1, "max": 1, "weight": 0.08 },
+            { "item": "Scythe of vitur (uncharged)", "id": 22486, "min": 1, "max": 1, "weight": 0.1 },
+            { "item": "Tumeken's shadow (uncharged)", "id": 27277, "min": 1, "max": 1, "weight": 0.12 }
+          ]
+        }
       ]
     }
   ],
-  "drops": {"minimumLevel": 10, "bands": [{"minLevel": 10, "chance": 200, "weights": [85, 14, 1, 0, 0]}, {"minLevel": 50, "chance": 175, "weights": [65, 28, 6.5, 0.5, 0]}, {"minLevel": 100, "chance": 150, "weights": [45, 35, 17, 2.8, 0.2]}, {"minLevel": 200, "chance": 120, "weights": [30, 38, 25, 6, 1]}], "boss": {"chance": 30, "weights": [10, 30, 42, 15, 3]}},
-  "announceValue": 1000000
+  "drops": {"minimumLevel": 10, "bands": [{"minLevel": 10, "chance": 200, "weights": [85, 14, 1, 0, 0]}, {"minLevel": 50, "chance": 175, "weights": [65, 28, 6.5, 0.5, 0]}, {"minLevel": 100, "chance": 150, "weights": [45, 35, 17, 2.8, 0.2]}, {"minLevel": 200, "chance": 120, "weights": [30, 38, 25, 6, 1]}], "boss": {"chance": 30, "weights": [10, 30, 42, 15, 3]}}
 }

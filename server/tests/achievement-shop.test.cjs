@@ -56,9 +56,10 @@ test("points come from the done list (achievements done before the shop count) a
   assert.equal(Shop.points(p), 50);
   assert.equal(Shop.levelOf(p, perkCard("treasure-hunter").perk), 1);
   assert.match(Shop.buy(p, perkCard("treasure-hunter")), /costs 300 achievement points; you have 50/);
-  assert.match(Shop.buy(p, itemCard(51002)), /You buy a Uncommon mystery box/);
-  assert.equal(p.getInventory().getAmount(51002), 1);
-  assert.equal(Shop.points(p), 0);
+  assert.match(Shop.buy(p, itemCard(51002)), /costs 60 achievement points; you have 50/);
+  assert.match(Shop.buy(p, itemCard(51001)), /You buy a Common mystery box/);
+  assert.equal(p.getInventory().getAmount(51001), 1);
+  assert.equal(Shop.points(p), 30);
 });
 
 test("perks work through their hooks: tokens, loot keys and double drops", (t) => {

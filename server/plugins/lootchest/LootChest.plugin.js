@@ -2,13 +2,13 @@
  * The hub's loot chest (custom, not OSRS; data/loot-chest.json). A bronze, silver or gold key
  * opens it: the key sets the odds of five tiers, the tier gives one reward, each tier ~4x rarer
  * and ~4x more valuable than the last (values from plugins/economy). Every `pity` keys without a
- * Rare or better makes the next one Rare at least. Opening shows a window that spins through
- * rewards and lands on yours, coloured by tier; Epic and Legendary finds are announced. Bronze
+ * Rare or better makes the next one Rare at least. Opening spins the roll window's reel
+ * (interface/rollWindow.js) through rewards and stops on yours; Epic and Legendary finds are announced. Bronze
  * keys drop from tier I bosses, silver from tier II, gold (the only Legendary key) from tier III.
  */
 const DATA = require("./data/loot-chest.json");
 const Values = require("../economy/Values");
-const { FLAG_OP1, TYPE_GRAPHIC, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("../interface/widgetGroup");
+const RollWindow = require("../interface/rollWindow");
 
 const CHEST_ID = 36582; // Elven Crystal Chest's look; Prifddinas keeps its own (outside the hub)
 const HUB_BOX = { minX: 4352, maxX: 4415, minY: 4992, maxY: 5055 };
@@ -17,7 +17,8 @@ const LOG_ATTRIBUTE = "loot-chest:log"; // { opened, common, uncommon, rare, epi
 const TIER_ORDER = DATA.tiers.map((tier) => tier.key);
 const RARE_INDEX = TIER_ORDER.indexOf("rare");
 const OPEN_ANIMATION = 536;
-const SPIN_TICKS = 8;
+const REEL_LENGTH = 48;
+const REEL_STOP = 41;
 
 let api;
 let core;
@@ -92,112 +93,70 @@ function give(player, reward, amount) {
 
 // ---------------------------------------------------------------- window
 
-const GROUP_ID = 30051;
-const MAIN_MODAL_UID = (161 << 16) | 16;
-const C = {
-  ROOT: 0, FRAME: 1, PANEL: 2, GLOW: 3, ICON: 4, NAME: 5, TIER: 6, VALUE: 7, PITY: 8, LOG: 9,
-  AGAIN_EDGE: 10, AGAIN: 11, AGAIN_LABEL: 12, ODDS: 13,
-};
-const uid = (component) => (GROUP_ID << 16) | component;
-const rgb15 = (rgb) => (((rgb >> 19) & 31) << 10) | (((rgb >> 11) & 31) << 5) | ((rgb >> 3) & 31);
-const text = (x, y, width, height, overrides = {}) => ({
-  type: TYPE_TEXT, rawX: x, rawY: y, rawWidth: width, rawHeight: height, width, height,
-  text: "", fontId: 494, textColor: 0xe6d6b0, textShadowed: true, xTextAlignment: 1, yTextAlignment: 1, ...overrides,
-});
-const box = (x, y, width, height, color, overrides = {}) => ({
-  type: TYPE_RECTANGLE, rawX: x, rawY: y, rawWidth: width, rawHeight: height, width, height, filled: true, color, opacity: 0, ...overrides,
-});
-
-function definition() {
-  const { widgets, add } = createWidgetGroup(GROUP_ID);
-  const root = add(C.ROOT, -1, { rawWidth: 0, rawHeight: 0, widthMode: 1, heightMode: 1, width: 512, height: 334, xPositionMode: 1, yPositionMode: 1 });
-  add(C.FRAME, root, { widthMode: 1, heightMode: 1, width: 512, height: 334 });
-  add(C.PANEL, root, box(126, 44, 260, 150, 0x24211e));
-  add(C.GLOW, root, box(216, 58, 80, 72, 0x3a332b));
-  add(C.ICON, root, { type: TYPE_GRAPHIC, rawX: 238, rawY: 76, rawWidth: 36, rawHeight: 32, width: 36, height: 32, itemQuantityMode: 0 });
-  add(C.NAME, root, text(126, 136, 260, 20, { fontId: 496, textColor: 0xff981f }));
-  add(C.TIER, root, text(126, 156, 260, 18, { fontId: 495 }));
-  add(C.VALUE, root, text(126, 174, 260, 16, { textColor: 0xb8ab94 }));
-  add(C.ODDS, root, text(20, 202, 472, 32, { textColor: 0xb8ab94 }));
-  add(C.PITY, root, text(20, 236, 472, 18, { textColor: 0xffd27a }));
-  add(C.LOG, root, text(20, 254, 472, 18, { textColor: 0xb8ab94 }));
-  add(C.AGAIN_EDGE, root, box(181, 282, 150, 28, 0x8a7040));
-  add(C.AGAIN, root, box(182, 283, 148, 26, 0x5a4a2e, { mouseOverColor: 0x6e5a36, actions: ["Open another"], flags: FLAG_OP1 }));
-  add(C.AGAIN_LABEL, root, text(181, 282, 150, 28, { fontId: 495, textColor: 0xff981f, text: "Open another" }));
-  return { groupId: GROUP_ID, widgets };
-}
-
 const lastKey = new WeakMap(); // player -> key last used
-const spinning = new WeakSet();
+const KEY_COLOURS = { Bronze: "d08a4a", Silver: "d6d6d6", Gold: "ffd27a" };
+const keyColour = (key) => KEY_COLOURS[key.name.split(" ")[0]] ?? "ffd27a";
 
 function oddsLine(key) {
   return `${key.name}: ` + TIER_ORDER.filter((tier) => key.odds[tier] > 0)
     .map((tier) => `<col=${tierOf(tier).colour}>${tierOf(tier).name} ${key.odds[tier]}%</col>`).join("  ");
 }
 
-function footer(player, key) {
-  const sender = player.getPacketSender();
+/** The roll window's text lines: the key's odds, the pity count and the player's opening log. */
+function footerLines(player, key) {
   const since = Math.max(0, Number(player.getAttribute(PITY_ATTRIBUTE)) || 0);
   const log = player.getAttribute(LOG_ATTRIBUTE) ?? {};
-  sender.sendString(oddsLine(key), uid(C.ODDS));
   const keysLeft = Math.max(1, pityOf(player) - since);
-  sender.sendString(`A Rare or better is guaranteed within ${keysLeft} more key${keysLeft === 1 ? "" : "s"}.`, uid(C.PITY));
-  sender.sendString(`Opened ${fmt(log.opened ?? 0)}  -  ` + TIER_ORDER.map((tier) => `<col=${tierOf(tier).colour}>${tierOf(tier).name}: ${log[tier] ?? 0}</col>`).join("  "), uid(C.LOG));
-  const left = player.getInventory().getAmount(key.id);
-  sender.sendString(left > 0 ? `Open another (${left})` : "No keys left", uid(C.AGAIN_LABEL));
+  return [
+    oddsLine(key),
+    `<col=ffd27a>A Rare or better is guaranteed within ${keysLeft} more key${keysLeft === 1 ? "" : "s"}.</col>`,
+    `Opened ${fmt(log.opened ?? 0)}  -  ` + TIER_ORDER.map((tier) => `<col=${tierOf(tier).colour}>${tierOf(tier).name}: ${log[tier] ?? 0}</col>`).join("  "),
+  ];
 }
 
-function show(player, reward, amount, tier, final) {
-  const sender = player.getPacketSender();
-  sender.sendItemOnInterfaces(uid(C.ICON), reward.id, amount);
-  sender.sendString(`${fmt(amount)} x ${itemName(reward.id)}`, uid(C.NAME));
-  sender.sendString(final ? `<col=${tierOf(tier).colour}>${tierOf(tier).name}</col>` : "...", uid(C.TIER));
-  sender.sendString(final ? `Worth about ${short(Values.valueOf(reward.id, amount))}` : "", uid(C.VALUE));
-  sender.sendInterfaceColour(uid(C.GLOW), rgb15(final ? parseInt(tierOf(tier).colour, 16) : 0x3a332b));
-}
-
-function openWindow(player) {
-  player.setInterfaceId(GROUP_ID);
-  player.getPacketSender().sendSubInterface(MAIN_MODAL_UID, GROUP_ID, 0, {
-    postScripts: [{ scriptId: 227, args: [uid(C.FRAME), "Loot chest"] }],
+/** A reel of the key's rewards, stopping (at REEL_STOP) on the real one. */
+function buildReel(key, result) {
+  const reel = Array.from({ length: REEL_LENGTH }, () => {
+    const fake = rollReward(rollTier(key));
+    return { itemId: fake.reward.id, amount: fake.amount };
   });
+  reel[REEL_STOP] = { itemId: result.reward.id, amount: result.amount };
+  return reel.map((item) => ({ ...item, value: Values.valueOf(item.itemId, item.amount) }));
 }
 
 /** The best key the player holds (gold, then silver, then bronze). */
 const bestKey = (player) => [...DATA.keys].reverse().find((key) => player.getInventory().getAmount(key.id) > 0) ?? null;
 
 function open(player, key = bestKey(player)) {
-  if (spinning.has(player)) return;
+  if (RollWindow.isRolling(player)) return;
   if (!key || player.getInventory().getAmount(key.id) < 1) {
     player.sendMessage("The chest is locked. Loot keys drop from bosses (bronze from tier I, silver from tier II, gold from tier III); the Boss Token Store sells bronze and silver.");
     return;
   }
+  // Paid at once: closing the window or logging out mid-roll loses nothing.
   const result = openWith(player, key);
   lastKey.set(player, key);
   player.performAnimation?.(new core.Animation(OPEN_ANIMATION));
-  openWindow(player);
-  footer(player, key);
-  spinning.add(player);
-  // The spin: random rewards, slowing down, then the real one. It's paid already, so closing
-  // the window or logging out mid-spin loses nothing.
-  let tick = 0;
-  const task = new core.Task(1);
-  task.execute = () => {
-    tick += 1;
-    if (player.getInterfaceId?.() === GROUP_ID && tick < SPIN_TICKS) {
-      const fake = rollReward(rollTier(key));
-      show(player, fake.reward, fake.amount, fake.tier, false);
-      return;
-    }
-    task.stop();
-    spinning.delete(player);
-    if (player.getInterfaceId?.() === GROUP_ID) {
-      show(player, result.reward, result.amount, result.tier, true);
-      footer(player, key);
-    }
-    announce(player, result);
-  };
-  api.getTaskManager().submit(task);
+  const tier = tierOf(result.tier);
+  const left = player.getInventory().getAmount(key.id);
+  RollWindow.roll(player, {
+    title: "Loot chest",
+    intro: `You open the loot chest with a <col=${keyColour(key)}>${key.name.toLowerCase()}</col>...`,
+    reel: buildReel(key, result),
+    stop: REEL_STOP,
+    result: {
+      headline: `<col=${tier.colour}>${tier.name}${result.pity ? " (guaranteed)" : ""}!</col>  ${fmt(result.amount)} x ${itemName(result.reward.id)}`,
+      items: [{ itemId: result.reward.id, amount: result.amount, value: result.value }],
+      total: `Worth about ${short(result.value)}`,
+    },
+    strip: { title: "Loot chest odds", lines: footerLines(player, key) },
+    againLabel: left > 0 ? `Open another (${left})` : "No keys left",
+    onAgain: (who) => {
+      const last = lastKey.get(who);
+      open(who, last && who.getInventory().getAmount(last.id) > 0 ? last : bestKey(who));
+    },
+    onReveal: (who) => announce(who, result),
+  });
 }
 
 function announce(player, result) {
@@ -242,21 +201,15 @@ function bossKill({ player, monster, previous, total }) {
 
 module.exports = {
   name: "LootChest",
-  description: "The hub's loot chest: bronze, silver and gold keys from bosses open it for a tiered reward, with a spin window and a pity counter.",
+  description: "The hub's loot chest: bronze, silver and gold keys from bosses open it for a tiered reward, spun on the roll window's reel, with a pity counter.",
   _test: { rollTier, rollReward, openWith, bossKill, keyById, PITY_ATTRIBUTE },
   register(pluginApi) {
     api = pluginApi;
     core = pluginApi.core;
     pluginApi.persistAttribute(PITY_ATTRIBUTE, 0);
     pluginApi.persistAttribute(LOG_ATTRIBUTE, {});
-    pluginApi.registerCustomInterface(definition());
+    RollWindow.attach(pluginApi);
     pluginApi.onBeforeObjectInteraction(interaction);
-    pluginApi.onInterfaceActionButton([uid(C.AGAIN)], ({ player }) => {
-      if (player.getInterfaceId?.() !== GROUP_ID) return false;
-      const last = lastKey.get(player);
-      open(player, last && player.getInventory().getAmount(last.id) > 0 ? last : bestKey(player));
-      return true;
-    });
     pluginApi.onCustomEvent("combat-achievements:kill-added", bossKill);
   },
 };
