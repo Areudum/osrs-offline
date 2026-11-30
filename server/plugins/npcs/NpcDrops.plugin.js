@@ -941,6 +941,11 @@ function resolveEntry(entry, player, context = null) {
       drops.push({ itemId: bonus.item_id, amount: rollQuantity(bonus, context), noted: bonus.noted === true });
     }
   }
+  // The row's table odds ride along, unenumerated so drop lists compare as before: the rare
+  // drop announcement (RareDrops.plugin.js) reads them.
+  if (entry.weight > 0 && entry.out_of > 0) {
+    for (const drop of drops) Object.defineProperty(drop, "chance", { value: entry.weight / entry.out_of, enumerable: false });
+  }
   return drops;
 }
 

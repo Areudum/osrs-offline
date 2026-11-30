@@ -20,6 +20,7 @@
  * except dropRate and all-skill xp, where the best step counts (they say "replaces").
  */
 const DATA = require("./data/feats.json");
+const { celebrate } = require("../interface/celebrate");
 const { createProgressWindow } = require("../interface/progressWindow");
 
 const COUNTERS_ATTRIBUTE = "feats:counters"; // { counter or task key: amount }
@@ -122,6 +123,7 @@ function check(player) {
       done.add(stepKey(set, step));
       changed = true;
       player.sendMessage(`<col=ef1020>Feat unlocked: ${set.name} (${DATA.steps[step]}) - ${set.steps[step].perk.text}! +${FEAT_STEP_POINTS[step]} progress points.</col>`);
+      celebrate(api, player, { title: `Feat unlocked: ${set.name} (${DATA.steps[step]})`, text: set.steps[step].perk.text, big: true });
     }
   }
   if (changed) {

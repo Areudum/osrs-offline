@@ -15,6 +15,26 @@ const ROW_UIDS = [COMPONENT.CARD_HIT_START, COMPONENT.CARD_NAME_START, COMPONENT
 const ITEMS = PANELS.map((panel, index) => ({ ...panel, key: index + 1 }));
 
 let api;
+// Read on open for the status line (their own plugins keep them).
+const Points = () => require("../achievements/achievements/Points.Achievements");
+const XP_RATE_ATTRIBUTE = "hub:xp-rate";
+
+/** "20x XP  -  1,375 progress points  -  3/6 tasks done today": where you stand, at a glance. */
+function statusLine(player) {
+  const parts = [];
+  const rate = Number(player.getAttribute(XP_RATE_ATTRIBUTE));
+  if (rate > 0) parts.push(`${rate}x XP`);
+  try {
+    parts.push(`${Points().earned(player).toLocaleString("en-US")} progress points earned`);
+  } catch {
+    // achievements not loaded
+  }
+  const board = player.getAttribute("task-board:state");
+  const tasks = ["daily", "weekly"].flatMap((period) => board?.[period]?.tasks ?? []);
+  if (tasks.length) parts.push(`${tasks.filter((task) => task.done).length}/${tasks.length} tasks done`);
+  return parts.join("  -  ") || "Pick a panel";
+}
+
 const isOpen = (player) => player.getInterfaceId?.() === GROUP_ID;
 
 function rows() {
@@ -33,10 +53,10 @@ function open({ player }) {
   WINDOW.sendRows(player, rows());
   player.getPacketSender()
     .sendString(JSON.stringify({ tabs: [ITEMS.map((panel) => panel.key)], active: 0 }), uid(COMPONENT.LAYOUT))
-    .sendString("Edgeville hub  -  pick a panel", uid(COMPONENT.POINTS))
-    .sendString("Edgeville hub", uid(COMPONENT.PANEL_TITLE))
+    .sendString(statusLine(player), uid(COMPONENT.POINTS))
+    .sendString("Welcome back", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString("Click a panel to open it.", uid(COMPONENT.PANEL_DESCRIPTION))
+    .sendString("Click a panel to open it. ::commands lists every command; ::menu opens this window anywhere.", uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Text menu", uid(COMPONENT.ADD_LABEL))
     .sendString("Close", uid(COMPONENT.RESET_LABEL));
   return true;

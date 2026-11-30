@@ -21,7 +21,7 @@ function rows(player, tab) {
     const { tokens } = Tasks.rewardOf(period, task);
     return {
       name: task.name,
-      about: `${KIND_LABEL[task.kind] ?? task.kind} task, +${Points.TASK_POINTS[period]} progress points${task.done ? " - rewards paid" : ` - reroll for ${fmt(Tasks.DATA.rerollCost)} coins`}`,
+      about: task.done ? `${KIND_LABEL[task.kind] ?? task.kind} - done, rewards paid` : `+${Points.TASK_POINTS[period]} progress points, reroll ${fmt(Tasks.DATA.rerollCost)} coins`,
       have: task.progress, need: task.amount, done: task.done,
       rewards: tokens.slice(0, 3),
       button: task.done ? null : "Reroll",

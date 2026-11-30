@@ -8,6 +8,7 @@
  * Talks to the collection log through its events (collection-log:slot-filled, :slots, ...).
  */
 const DATA = require("./data/clog-rewards.json");
+const { celebrate } = require("../interface/celebrate");
 const { createProgressWindow } = require("../interface/progressWindow");
 
 const GROUP_ID = 30050;
@@ -65,11 +66,15 @@ function slotFilled({ player, itemId }) {
     give(player, token, amount);
     paid.push(entry.name);
     player.sendMessage(`<col=ef1020>Collection log: ${entry.name} complete! ${fmt(amount)} ${core.ItemDefinition.forId(token).getName()} paid.</col>`);
+    celebrate(api, player, { title: "Collection log page complete!", text: `${entry.name}: ${fmt(amount)} ${core.ItemDefinition.forId(token).getName()}s`, big: true });
   }
   player.setAttribute(PAID_ATTRIBUTE, paid);
   const total = filled(player);
   const milestone = DATA.milestones.find((entry) => entry.slots === total);
-  if (milestone) player.sendMessage(`<col=ef1020>Collection log milestone: ${fmt(milestone.slots)} slots! Claim it with ::clogrewards.</col>`);
+  if (milestone) {
+    player.sendMessage(`<col=ef1020>Collection log milestone: ${fmt(milestone.slots)} slots! Claim it with ::clogrewards.</col>`);
+    celebrate(api, player, { title: `${fmt(milestone.slots)} collection log slots!`, text: "Claim the reward with ::clogrewards", big: true });
+  }
 }
 
 /** Claims a reached milestone; returns the message to show. */

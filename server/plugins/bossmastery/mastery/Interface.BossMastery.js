@@ -5,6 +5,7 @@
  * Teleport goes to the selected boss and Variant cycles its unlocked variants (Normal, Hard, Elite).
  */
 const { createCardWindow } = require("../../interface/cardWindow");
+const { fitLines } = require("../../interface/textFit");
 const Data = require("./Data.BossMastery");
 const Kills = require("./Kills.BossMastery");
 
@@ -63,9 +64,20 @@ function colorsOf(player, boss) {
   return kills > 0 ? COLOR.open : COLOR.locked;
 }
 
+/** A boss's card icon: its pet (plugins/petperks), or its tier's boss core when it has none. */
+const icons = new Map();
+function iconOf(boss) {
+  if (!icons.has(boss.key)) {
+    const request = { name: boss.name, itemId: null };
+    api?.emitCustomEvent("pet-perks:boss-pet", request);
+    icons.set(boss.key, Number.isInteger(request.itemId) ? request.itemId : boss.tier.core.id);
+  }
+  return icons.get(boss.key);
+}
+
 function rows(player) {
   return BOSSES.map((boss) => ({
-    id: boss.key, name: boss.name, icon: boss.tier.core.id,
+    id: boss.key, name: boss.name, icon: iconOf(boss),
     terms: `tier ${boss.tier.numeral}`, panel: panelOf(player, boss), colors: colorsOf(player, boss),
   }));
 }
@@ -108,7 +120,7 @@ function showIntro(player) {
   player.getPacketSender()
     .sendString("Boss mastery", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString(`Milestones at ${[first, ...rest].join("/")} kills: +${damage}% damage, +${dropRate}% drops each, against that boss. Pick a boss to teleport there or change its variant (Hard at 100 kills, Elite at 250).`,
+    .sendString(fitLines(`Milestones at ${[first, ...rest].join("/")} kills: +${damage}% damage, +${dropRate}% drops each, against that boss. Pick a boss to teleport there or change its variant (Hard at 100 kills, Elite at 250).`, 358, 3),
       uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Teleport", uid(COMPONENT.ADD_LABEL))
     .sendString("Variant", uid(COMPONENT.RESET_LABEL));
@@ -129,7 +141,7 @@ function showPanel(player, boss) {
   player.getPacketSender()
     .sendString(panel.title, uid(COMPONENT.PANEL_TITLE))
     .sendString(panel.info, uid(COMPONENT.PANEL_RANK))
-    .sendString(panel.description, uid(COMPONENT.PANEL_DESCRIPTION));
+    .sendString(fitLines(panel.description, 358, 3), uid(COMPONENT.PANEL_DESCRIPTION));
 }
 
 function clickRow({ player, slot }) {

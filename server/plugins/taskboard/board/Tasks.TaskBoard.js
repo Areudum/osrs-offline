@@ -4,6 +4,7 @@
  * Data: data/task-board.json.
  */
 const DATA = require("../data/task-board.json");
+const { celebrate } = require("../../interface/celebrate");
 
 const ATTRIBUTE = "task-board:state";
 const PERIODS = ["daily", "weekly"];
@@ -82,6 +83,7 @@ function complete(player, period, task) {
   const { tokens } = rewardOf(period, task);
   for (const [itemId, amount] of tokens) give(player, itemId, amount);
   player.sendMessage(`<col=ff981f>Task board: "${task.name}" complete! Rewards paid.</col>`);
+  celebrate(api, player, { title: "Task complete!", text: task.name });
   api.emitCustomEvent("task-board:task-done", { player, period, kind: task.kind });
 }
 

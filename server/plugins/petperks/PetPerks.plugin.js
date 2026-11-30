@@ -60,6 +60,20 @@ function perks() {
   return list;
 }
 
+const plain = (name) => String(name ?? "").toLowerCase().replace(/^dk:\s*/, "dagannoth ").replace(/[^a-z0-9]/g, "");
+
+/**
+ * "pet-perks:boss-pet" { name } -> itemId: the pet of the boss with that name (boss mastery's
+ * card icons), from the npcs whose drop table has the pet and the data's extra boss names.
+ */
+function bossPet(request) {
+  const wanted = plain(request?.name);
+  if (!wanted) return;
+  const perk = perks().find((entry) => entry.kind === "boss" &&
+    [...String(entry.bossLabel ?? "").split(" / "), ...entry.bossNames].some((name) => plain(name) === wanted));
+  if (perk) request.itemId = perk.iconId;
+}
+
 /** perk -> multiplier (1 when not owned, 1 owned, shinyMultiplier when shiny), for this player. */
 function strength(player, perk) {
   const owned = player.getAttribute(OWNED_ATTRIBUTE);
@@ -238,6 +252,7 @@ module.exports = {
   register(pluginApi) {
     api = pluginApi;
     core = pluginApi.core;
+    pluginApi.onCustomEvent("pet-perks:boss-pet", bossPet);
     WINDOW.attach(pluginApi);
     pluginApi.registerCommand("petperks", openCommand, undefined, "Your pets' permanent perks");
     pluginApi.onCustomEvent("pet-perks:open", openCommand);

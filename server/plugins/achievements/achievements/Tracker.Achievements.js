@@ -4,6 +4,7 @@
  * its rewards. Completed keys are saved; finishing one sends a chat line.
  */
 const DATA = require("../data/achievements.json");
+const { celebrate } = require("../../interface/celebrate");
 
 const COUNTERS_ATTRIBUTE = "achievements:counters";
 const DONE_ATTRIBUTE = "achievements:done";
@@ -91,6 +92,7 @@ function payTierBonus(player, finished, tier) {
   for (const [itemId, amount] of DATA.tierBonus[tier] ?? []) give(player, itemId, amount);
   player.setAttribute(BONUS_ATTRIBUTE, [...paid, tier]);
   player.sendMessage(`<col=ef1020>Every ${DATA.tiers[tier]} achievement is done! Tier bonus paid, and +${DATA.tierDropRate?.[tier] ?? 0}% drop rate for good.</col>`);
+  celebrate(api, player, { title: `${DATA.tiers[tier]} tier complete!`, text: `+${DATA.tierDropRate?.[tier] ?? 0}% drop rate for good`, big: true });
 }
 
 function give(player, itemId, amount) {
@@ -115,16 +117,22 @@ function check(player) {
   if (player?.isPlayer?.() !== true || player.isPlayerBot?.() === true) return;
   const finished = done(player);
   const saved = counters(player);
-  let changed = false;
+  const completed = [];
   for (const entry of ALL) {
     if (finished.has(entry.key)) continue;
     const [have, need] = progress(player, entry, saved);
     if (have >= need) {
       complete(player, entry, finished);
-      changed = true;
+      completed.push(entry);
     }
   }
-  if (changed) player.setAttribute(DONE_ATTRIBUTE, [...finished]);
+  if (!completed.length) return;
+  player.setAttribute(DONE_ATTRIBUTE, [...finished]);
+  // One popup a check: several at once (a backlog, "Check now") share it.
+  const points = completed.reduce((sum, entry) => sum + pointsOf(entry), 0);
+  celebrate(api, player, completed.length === 1
+    ? { title: "Achievement complete!", text: `${completed[0].name}<br>+${points} progress points` }
+    : { title: `${completed.length} achievements complete!`, text: `+${points} progress points` });
 }
 
 /** Boss kill counts only keep names that some achievement asks for. */

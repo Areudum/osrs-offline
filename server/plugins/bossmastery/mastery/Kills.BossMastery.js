@@ -6,6 +6,7 @@
  * for a boss (Hard, Elite) makes it last longer and hit harder, and pays more tokens, cores and drops.
  */
 const Data = require("./Data.BossMastery");
+const { celebrate } = require("../../interface/celebrate");
 
 let api;
 let core;
@@ -70,6 +71,7 @@ function announceVariants(player, boss, previous, total) {
   for (const variant of Data.VARIANTS) {
     if (variant.unlockKills === 0 || previous >= variant.unlockKills || total < variant.unlockKills) continue;
     player.sendMessage(`<col=ef1020>${boss}: the ${variant.name} variant is unlocked! Pick it in Boss mastery (Variant button) to fight it.</col>`);
+    celebrate(api, player, { title: `${variant.name} variant unlocked!`, text: `${boss}: pick it in Boss mastery`, big: true });
   }
 }
 
@@ -78,6 +80,7 @@ function announceMilestones(player, boss, previous, total) {
     if (previous >= milestone || total < milestone) continue;
     const { damage, dropRate } = Data.bonuses(Data.reached(total));
     player.sendMessage(`<col=ff981f>${boss} mastery: ${milestone} kills! Against it you now deal +${damage}% damage and have +${dropRate}% drop rate.</col>`);
+    celebrate(api, player, { title: `${boss} mastery: ${milestone} kills`, text: `+${damage}% damage, +${dropRate}% drop rate`, big: true });
   }
 }
 

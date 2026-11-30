@@ -84,11 +84,22 @@ function buildInterface() {
   };
 }
 
+/** Stands in for a player with no rank: only commands open to everyone pass its rights check. */
+const ANY_PLAYER = { getRights: () => ({ getId: () => 0 }) };
+
 function openCommands({ player, parts = [] }) {
   const sender = player.getPacketSender();
-  const rows = pluginApi.getRegisteredCommands(player).map(({ command, description }, index) => ({
-    id: index + 1, name: `::${command}${description ? ` - ${description}` : ""}`,
-  }));
+  // Everyday commands first (the ones any player may run), then the admin and testing tools a
+  // world owner also has, under their own heading, so the list doesn't open on debug commands.
+  const everyone = new Set(pluginApi.getRegisteredCommands(ANY_PLAYER).map(({ command }) => command));
+  const all = pluginApi.getRegisteredCommands(player);
+  const line = ({ command, description }) => `::${command}${description ? ` - ${description}` : ""}`;
+  const everyday = all.filter(({ command }) => everyone.has(command)).map(line);
+  const tools = all.filter(({ command }) => !everyone.has(command)).map(line);
+  const names = tools.length
+    ? [`--- Commands (${everyday.length}) ---`, ...everyday, " ", `--- Admin and testing tools (${tools.length}) ---`, ...tools]
+    : everyday;
+  const rows = names.map((name, index) => ({ id: index + 1, name }));
   player.setInterfaceId(GROUP_ID);
   sender.sendSubInterface(MAIN_MODAL_UID, GROUP_ID, 0, {
     postScripts: [{ scriptId: 227, args: [uid(COMPONENT.FRAME), "Commands"] }],

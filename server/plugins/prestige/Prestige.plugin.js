@@ -8,6 +8,7 @@
  * The Prestige Master at the hub ("prestige:open") and ::prestige open the menu.
  */
 const DATA = require("./data/prestige.json");
+const { celebrate } = require("../interface/celebrate");
 const Window = require("./Window.Prestige");
 
 const RANKS_ATTRIBUTE = "prestige:ranks"; // { skillName: prestige count }
@@ -98,6 +99,7 @@ function prestige(player, skill) {
   if (utility > 0) api.emitCustomEvent("talents:add-points", { player, tree: "utility", points: utility });
   player.sendMessage(`<col=ff981f>You prestige ${skill.getName()} to P${rank + 1}: +${points} ${tree === "pvm" ? "PvM" : "Skilling"} and +${utility} Utility talent points.</col>`);
   api.emitCustomEvent("prestige:done", { player, skill, rank: rank + 1 });
+  celebrate(api, player, { title: `${skill.getName()} prestige ${rank + 1}!`, text: `+${points} ${tree === "pvm" ? "PvM" : "Skilling"} and +${utility} Utility talent points`, big: true });
 }
 
 function confirm(player, skill, after = null) {

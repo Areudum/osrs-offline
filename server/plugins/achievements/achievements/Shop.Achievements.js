@@ -14,6 +14,7 @@
  * The tier drop rate answers "npc-drops:chance" like the pet perks' collection bonus.
  */
 const SHOP = require("../data/achievement-shop.json");
+const { fitLines } = require("../../interface/textFit");
 const Tracker = require("./Tracker.Achievements");
 const Points = require("./Points.Achievements");
 const { createCardWindow } = require("../../interface/cardWindow");
@@ -166,7 +167,7 @@ function showPanel(player, card) {
   player.getPacketSender()
     .sendString(panel.title, uid(COMPONENT.PANEL_TITLE))
     .sendString(panel.info, uid(COMPONENT.PANEL_RANK))
-    .sendString(panel.description, uid(COMPONENT.PANEL_DESCRIPTION))
+    .sendString(fitLines(panel.description, 358, 3), uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString(panel.favourite, uid(COMPONENT.ADD_LABEL));
 }
 
@@ -174,8 +175,8 @@ function showIntro(player) {
   player.getPacketSender()
     .sendString("Progress shop", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString("Achievements, feat steps and task board tasks pay progress points. Spend them on permanent perks, mystery boxes, "
-      + "Imbue scrolls and boss cores. Finishing a whole achievement tier also raises your drop rate for good.", uid(COMPONENT.PANEL_DESCRIPTION))
+    .sendString(fitLines("Achievements, feat steps and task board tasks pay progress points. Spend them on permanent perks, mystery boxes, "
+      + "Imbue scrolls and boss cores. Finishing a whole achievement tier also raises your drop rate for good.", 358, 3), uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Buy", uid(COMPONENT.ADD_LABEL))
     .sendString("Close", uid(COMPONENT.RESET_LABEL));
 }

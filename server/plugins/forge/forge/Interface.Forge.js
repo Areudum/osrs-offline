@@ -5,6 +5,7 @@
  * and costs; Forge upgrades the selected item.
  */
 const { createCardWindow } = require("../../interface/cardWindow");
+const { fitLines } = require("../../interface/textFit");
 const Items = require("./Items.Forge");
 const Upgrade = require("./Upgrade.Forge");
 const Imbue = require("./Imbue.Forge");
@@ -133,7 +134,7 @@ function showPanel(player, item) {
   player.getPacketSender()
     .sendString(panel.title, uid(COMPONENT.PANEL_TITLE))
     .sendString(panel.info, uid(COMPONENT.PANEL_RANK))
-    .sendString(panel.description, uid(COMPONENT.PANEL_DESCRIPTION))
+    .sendString(fitLines(panel.description, 358, 3), uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString(panel.favourite, uid(COMPONENT.ADD_LABEL));
 }
 
@@ -141,7 +142,7 @@ function showIntro(player) {
   player.getPacketSender()
     .sendString("The forge", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString("Forge key OSRS gear past its limits: tiers I to V, each with stronger stats and a brighter glow. Carry the item and the coins; boss tokens come from your balance, and from tier III boss cores. Forged tools gather extra resources. The Imbue tab imbues rings, masks, helmets and salves.",
+    .sendString(fitLines("Push key gear through tiers I to V for stronger stats and a brighter glow. Carry the item and coins; boss tokens come from your balance, cores from tier III. Imbue rings and helmets on the Imbue tab.", 358, 3),
       uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Forge", uid(COMPONENT.ADD_LABEL))
     .sendString("Close", uid(COMPONENT.RESET_LABEL));

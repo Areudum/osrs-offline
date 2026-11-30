@@ -11,6 +11,7 @@
  *           onButton(player, tab, index) -> void, onFooter(player, tab) -> void }
  */
 const { FLAG_OP1, TYPE_GRAPHIC, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("./widgetGroup");
+const { fit } = require("./textFit");
 
 const MAIN_MODAL_UID = (161 << 16) | 16;
 const WIDTH = 512;
@@ -80,7 +81,7 @@ function createProgressWindow(groupId, options) {
       add(C.BAR_TEXT_START + row, root, text(ROW.x + BAR.x, y + BAR.y - 1, BAR.width, BAR.height + 2, { xTextAlignment: 1, yTextAlignment: 1 }));
       for (let reward = 0; reward < REWARDS; reward++) {
         add(C.REWARD_START + row * REWARDS + reward, root, {
-          type: TYPE_GRAPHIC, rawX: ROW.x + REWARD_BOX.x + 4 + reward * 40, rawY: y + 6, rawWidth: 36, rawHeight: 32, width: 36, height: 32, itemQuantityMode: 1,
+          type: TYPE_GRAPHIC, rawX: ROW.x + REWARD_BOX.x + 4 + reward * 40, rawY: y + 6, rawWidth: 36, rawHeight: 32, width: 36, height: 32, itemQuantityMode: 2, // a count above 1 only
         });
       }
       const bx = ROW.x + ROW.width - 70;
@@ -115,7 +116,7 @@ function createProgressWindow(groupId, options) {
       sender.sendString(index === st.tab ? `<col=ff981f>${tabs[index]}</col>` : tabs[index], uid(C.TAB_LABEL_START + index));
     });
     sender.sendString(`${st.page + 1} / ${pages}`, uid(C.PAGE));
-    sender.sendString(options.summary?.(player, st.tab) ?? "", uid(C.SUMMARY));
+    sender.sendString(fit(options.summary?.(player, st.tab) ?? "", 200 * 2 - 10), uid(C.SUMMARY)); // two lines
     for (let row = 0; row < PER_PAGE; row++) {
       const entry = list[st.page * PER_PAGE + row];
       const parts = [C.ROW_START, C.NAME_START, C.ABOUT_START, C.BAR_START, C.BAR_TEXT_START, C.REWARD_BOX_START];
@@ -135,8 +136,10 @@ function createProgressWindow(groupId, options) {
       const have = Math.min(need, Math.max(0, entry.have));
       const fraction = entry.done ? 1 : have / need;
       sender.sendInterfaceColour(uid(C.ROW_START + row), rgb15(entry.done ? COLOR.rowDone : COLOR.row));
-      sender.sendString(entry.name, uid(C.NAME_START + row));
-      sender.sendString(entry.about ?? "", uid(C.ABOUT_START + row));
+      // Name and line stop short of the reward box (or the button, on a row without rewards).
+      const textWidth = entry.rewards?.length ? REWARD_BOX.x - 14 : ROW.width - 90;
+      sender.sendString(fit(entry.name, textWidth, 495), uid(C.NAME_START + row));
+      sender.sendString(fit(entry.about ?? "", textWidth, 494), uid(C.ABOUT_START + row));
       sender.sendInterfacePosition(uid(C.RED_START + row), Math.round(fraction * BAR.width), 0);
       sender.sendString(entry.barText ?? (entry.done ? "Complete" : `${fmt(have)} / ${fmt(need)}`), uid(C.BAR_TEXT_START + row));
       if (hasButton) sender.sendString(entry.button, uid(C.BUTTON_LABEL_START + row));

@@ -3,6 +3,7 @@
  * layout go out as JSON; buying or resetting sends them again so labels and points stay current.
  */
 const T = require("./Common.Talents");
+const { fitLines } = require("../../interface/textFit");
 const Layout = require("./Layout.Talents");
 
 const { GROUP_ID, MAIN_MODAL_UID, COMPONENT, uid } = Layout;
@@ -102,7 +103,7 @@ function showPanel(player, talent) {
   player.getPacketSender()
     .sendString(panel.title, uid(COMPONENT.PANEL_TITLE))
     .sendString(panel.info, uid(COMPONENT.PANEL_RANK))
-    .sendString(panel.description, uid(COMPONENT.PANEL_DESCRIPTION))
+    .sendString(fitLines(panel.description, 358, 3), uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString(panel.favourite, uid(COMPONENT.ADD_LABEL));
 }
 
@@ -110,7 +111,7 @@ function showIntro(player) {
   player.getPacketSender()
     .sendString("Talents", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString("Click a card to see it. You earn a point every 40 levels (PvM from combat skills, Skilling from the rest, Utility from any) and big batches from prestige (Utility from every prestige too). Orbs add one, up to 25 a tree (15 Utility). Reset tree is free.",
+    .sendString(fitLines("Click a card to see it. A point every 40 levels (PvM: combat skills, Skilling: the rest, Utility: any), more from prestige. Orbs add one, up to 25 a tree (15 Utility). Resetting a tree is free.", 358, 3),
       uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Add point", uid(COMPONENT.ADD_LABEL));
 }

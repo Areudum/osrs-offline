@@ -7,6 +7,7 @@
  * Tabs: Available (requirements met), Locked, Completed and All.
  */
 const { createCardWindow } = require("../../interface/cardWindow");
+const { fitLines } = require("../../interface/textFit");
 
 const GROUP_ID = 30057;
 const TABS = ["Available", "Locked", "Completed", "All"];
@@ -145,7 +146,7 @@ function showPanel(player, quest) {
   player.getPacketSender()
     .sendString(panel.title, uid(COMPONENT.PANEL_TITLE))
     .sendString(panel.info, uid(COMPONENT.PANEL_RANK))
-    .sendString(panel.description, uid(COMPONENT.PANEL_DESCRIPTION))
+    .sendString(fitLines(panel.description, 358, 3), uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString(panel.favourite, uid(COMPONENT.ADD_LABEL));
 }
 
@@ -153,8 +154,8 @@ function showIntro(player) {
   player.getPacketSender()
     .sendString("Quest Broker", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString("Buy the key quests that unlock areas, skills and gear. You need the quest's own skill levels "
-      + "(a prestiged skill counts as 99) and the quests before it, as if you were doing it yourself; carry the coins.", uid(COMPONENT.PANEL_DESCRIPTION))
+    .sendString(fitLines("Buy the key quests that unlock areas, skills and gear. You need the quest's own skill levels "
+      + "(a prestiged skill counts as 99) and the quests before it, as if you were doing it yourself; carry the coins.", 358, 3), uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Buy", uid(COMPONENT.ADD_LABEL))
     .sendString("Close", uid(COMPONENT.RESET_LABEL));
 }
