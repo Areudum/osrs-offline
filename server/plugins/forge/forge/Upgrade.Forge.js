@@ -1,6 +1,6 @@
 /**
- * Forging one tier: the item (base or forged) must be in the inventory; tier N needs prestige N in
- * the item's skill ("prestige:ranks"), and costs that tier's coins, boss tokens and materials (boss
+ * Forging one tier: the item (base or forged) must be in the inventory, and it costs that tier's
+ * coins, boss tokens and materials (boss
  * cores from tier III), all from the inventory. The item is replaced in its slot by the next tier.
  */
 const Items = require("./Items.Forge");
@@ -70,8 +70,6 @@ function refusal(player, item) {
   }
   const next = held.tier + 1;
   const tier = Items.TIERS[next - 1];
-  const prestige = prestigeOf(player, item);
-  if (prestige < next) return `Tier ${tier.numeral} needs ${skillName(item)} prestige ${next} (you have ${prestige}).`;
   const inventory = player.getInventory();
   if (inventory.getAmount(core.ItemIdentifiers.COINS) < tier.coins) return `Tier ${tier.numeral} costs ${fmt(tier.coins)} coins; carry them in your inventory.`;
   if (tokenBalance(player) < tier.bossTokens) return `Tier ${tier.numeral} costs ${fmt(tier.bossTokens)} boss tokens; you have ${fmt(tokenBalance(player))}.`;

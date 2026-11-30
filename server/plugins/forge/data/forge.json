@@ -1,10 +1,11 @@
 {
- "$comment": "The forge (custom, not OSRS): an endgame layer on top of normal OSRS gear. Each item here can be forged through tiers I-V once its skill is prestiged: tier N needs prestige N in `skill`. A tier raises the item's positive attack, strength, ranged strength and magic damage bonuses by `offence`% and its positive defence bonuses by `defence`% (at least `minStep` each, so small bonuses still move), adds `prayer` to its prayer bonus, and gives the icon a coloured outline (`glow`, RGB) and the name its numeral. Costs per tier: `coins` and `bossTokens`, any `materials` (tiers III-V take boss cores from plugins/bossmastery: 5 of tier I, II and III cores in turn), plus the item itself; an item's own `materialsPerTier` adds that many per tier number (the slayer helmet's slayer cores: 5 for tier I up to 25 for tier V). Forged ids are 53000 + 5 x the item's index + (tier - 1): only ever APPEND items, never reorder or remove them, or saved items change identity.",
+ "$comment": "The forge (custom, not OSRS): an endgame layer on top of normal OSRS gear. Each item here can be forged through tiers I-V; there is no level or prestige requirement, only the costs. `skill` groups the item (and names a tool's skill: a forged tool gathers an extra resource 10% of the time per tier). A tier raises the item's positive attack, strength, ranged strength and magic damage bonuses by `offence`% and its positive defence bonuses by `defence`% (at least `minStep` each, so small bonuses still move), adds `prayer` to its prayer bonus, and gives the icon a coloured outline (`glow`, RGB) and the name its numeral. Costs per tier: `coins` and `bossTokens`, any `materials` (tiers III-V take boss cores from plugins/bossmastery: 5 of tier I, II and III cores in turn), plus the item itself; an item's own `materialsPerTier` adds that many per tier number (the slayer helmet's slayer cores: 5 for tier I up to 25 for tier V). Forged ids are 53000 + 5 x the item's index + (tier - 1): only ever APPEND items, never reorder or remove them, or saved items change identity.",
  "baseId": 53000,
  "tabs": [
   "Weapons",
   "Armour",
-  "Accessories"
+  "Accessories",
+  "Tools"
  ],
  "tiers": [
   {
@@ -36,7 +37,12 @@
    "prayer": 6,
    "coins": 10000000,
    "bossTokens": 20000,
-   "materials": [{ "id": 52000, "amount": 5 }]
+   "materials": [
+    {
+     "id": 52000,
+     "amount": 5
+    }
+   ]
   },
   {
    "numeral": "IV",
@@ -47,7 +53,12 @@
    "prayer": 8,
    "coins": 20000000,
    "bossTokens": 40000,
-   "materials": [{ "id": 52001, "amount": 5 }]
+   "materials": [
+    {
+     "id": 52001,
+     "amount": 5
+    }
+   ]
   },
   {
    "numeral": "V",
@@ -58,7 +69,12 @@
    "prayer": 10,
    "coins": 40000000,
    "bossTokens": 80000,
-   "materials": [{ "id": 52002, "amount": 5 }]
+   "materials": [
+    {
+     "id": 52002,
+     "amount": 5
+    }
+   ]
   }
  ],
  "items": [
@@ -625,7 +641,420 @@
    "name": "Slayer helmet (i)",
    "tab": "Armour",
    "skill": "SLAYER",
-   "materialsPerTier": [{ "id": 50017, "amount": 5 }]
+   "materialsPerTier": [
+    {
+     "id": 50017,
+     "amount": 5
+    }
+   ]
+  },
+  {
+   "id": 20997,
+   "name": "Twisted bow",
+   "tab": "Weapons",
+   "skill": "RANGED"
+  },
+  {
+   "id": 24417,
+   "name": "Inquisitor's mace",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 26219,
+   "name": "Osmumten's fang",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 25484,
+   "name": "Soulreaper axe",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 27690,
+   "name": "Voidwaker",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 22978,
+   "name": "Dragon hunter lance",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 21012,
+   "name": "Dragon hunter crossbow",
+   "tab": "Weapons",
+   "skill": "RANGED"
+  },
+  {
+   "id": 26374,
+   "name": "Zaryte crossbow",
+   "tab": "Weapons",
+   "skill": "RANGED"
+  },
+  {
+   "id": 21006,
+   "name": "Kodai wand",
+   "tab": "Weapons",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 24422,
+   "name": "Nightmare staff",
+   "tab": "Weapons",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 24423,
+   "name": "Harmonised nightmare staff",
+   "tab": "Weapons",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 24424,
+   "name": "Volatile nightmare staff",
+   "tab": "Weapons",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 24425,
+   "name": "Eldritch nightmare staff",
+   "tab": "Weapons",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 26233,
+   "name": "Ancient godsword",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 28997,
+   "name": "Dual macuahuitl",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 27610,
+   "name": "Venator bow",
+   "tab": "Weapons",
+   "skill": "RANGED"
+  },
+  {
+   "id": 11791,
+   "name": "Staff of the dead",
+   "tab": "Weapons",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 20727,
+   "name": "Leaf-bladed battleaxe",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 25981,
+   "name": "Keris partisan of breaching",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 29796,
+   "name": "Noxious halberd",
+   "tab": "Weapons",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 29000,
+   "name": "Eclipse atlatl",
+   "tab": "Weapons",
+   "skill": "RANGED"
+  },
+  {
+   "id": 26382,
+   "name": "Torva full helm",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 26384,
+   "name": "Torva platebody",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 26386,
+   "name": "Torva platelegs",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 22326,
+   "name": "Justiciar faceguard",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 22327,
+   "name": "Justiciar chestguard",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 22328,
+   "name": "Justiciar legguards",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 24419,
+   "name": "Inquisitor's great helm",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 24420,
+   "name": "Inquisitor's hauberk",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 24421,
+   "name": "Inquisitor's plateskirt",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 27226,
+   "name": "Masori mask",
+   "tab": "Armour",
+   "skill": "RANGED"
+  },
+  {
+   "id": 27229,
+   "name": "Masori body",
+   "tab": "Armour",
+   "skill": "RANGED"
+  },
+  {
+   "id": 27232,
+   "name": "Masori chaps",
+   "tab": "Armour",
+   "skill": "RANGED"
+  },
+  {
+   "id": 26241,
+   "name": "Virtus mask",
+   "tab": "Armour",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 26243,
+   "name": "Virtus robe top",
+   "tab": "Armour",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 26245,
+   "name": "Virtus robe bottom",
+   "tab": "Armour",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 12817,
+   "name": "Elysian spirit shield",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 12825,
+   "name": "Arcane spirit shield",
+   "tab": "Armour",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 12821,
+   "name": "Spectral spirit shield",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 21015,
+   "name": "Dinh's bulwark",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 21000,
+   "name": "Twisted buckler",
+   "tab": "Armour",
+   "skill": "RANGED"
+  },
+  {
+   "id": 11283,
+   "name": "Dragonfire shield",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 21633,
+   "name": "Ancient wyvern shield",
+   "tab": "Armour",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 25985,
+   "name": "Elidinis' ward",
+   "tab": "Armour",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 24271,
+   "name": "Neitiznot faceguard",
+   "tab": "Armour",
+   "skill": "DEFENCE"
+  },
+  {
+   "id": 29801,
+   "name": "Amulet of rancour",
+   "tab": "Accessories",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 26235,
+   "name": "Zaryte vambraces",
+   "tab": "Accessories",
+   "skill": "RANGED"
+  },
+  {
+   "id": 22981,
+   "name": "Ferocious gloves",
+   "tab": "Accessories",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 19544,
+   "name": "Tormented bracelet",
+   "tab": "Accessories",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 25485,
+   "name": "Ultor ring",
+   "tab": "Accessories",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 25488,
+   "name": "Bellator ring",
+   "tab": "Accessories",
+   "skill": "ATTACK"
+  },
+  {
+   "id": 25486,
+   "name": "Magus ring",
+   "tab": "Accessories",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 25487,
+   "name": "Venator ring",
+   "tab": "Accessories",
+   "skill": "RANGED"
+  },
+  {
+   "id": 25975,
+   "name": "Lightbearer",
+   "tab": "Accessories",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 31088,
+   "name": "Avernic treads",
+   "tab": "Accessories",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 21791,
+   "name": "Imbued saradomin cape",
+   "tab": "Accessories",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 21793,
+   "name": "Imbued guthix cape",
+   "tab": "Accessories",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 21795,
+   "name": "Imbued zamorak cape",
+   "tab": "Accessories",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 21913,
+   "name": "Mythical cape",
+   "tab": "Accessories",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 12018,
+   "name": "Salve amulet(ei)",
+   "tab": "Accessories",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 22975,
+   "name": "Brimstone ring",
+   "tab": "Accessories",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 31106,
+   "name": "Confliction gauntlets",
+   "tab": "Accessories",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 11920,
+   "name": "Dragon pickaxe",
+   "tab": "Tools",
+   "skill": "MINING"
+  },
+  {
+   "id": 20014,
+   "name": "3rd age pickaxe",
+   "tab": "Tools",
+   "skill": "MINING"
+  },
+  {
+   "id": 6739,
+   "name": "Dragon axe",
+   "tab": "Tools",
+   "skill": "WOODCUTTING"
+  },
+  {
+   "id": 20011,
+   "name": "3rd age axe",
+   "tab": "Tools",
+   "skill": "WOODCUTTING"
+  },
+  {
+   "id": 28217,
+   "name": "Dragon felling axe",
+   "tab": "Tools",
+   "skill": "WOODCUTTING"
+  },
+  {
+   "id": 21028,
+   "name": "Dragon harpoon",
+   "tab": "Tools",
+   "skill": "FISHING"
   }
  ]
 }

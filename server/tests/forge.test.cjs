@@ -1,5 +1,5 @@
 // Run after `yarn build`: node --test tests/forge.test.cjs
-// The forge (custom): tier N of an item needs prestige N in its skill, coins and boss tokens, and from tier III
+// The forge (custom): no prestige needed; a tier costs coins and boss tokens, and from tier III
 // boss cores; forging swaps the inventory item for the next tier, whose bonuses are raised. Real engine.
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -61,10 +61,27 @@ test("tier I: prestige 1, coins and boss tokens; the whip becomes Abyssal whip I
   assert.equal(balance(p), 0);
 });
 
-test("tier II is refused below prestige 2", (t) => {
-  const p = player(t, 1);
+test("no prestige is needed: tier II forges with prestige 0, for its costs", (t) => {
+  const p = player(t, 0);
   give(p, Items.itemId(whip(), 1), 1); give(p, COINS, 5_000_000); give(p, BOSS_TOKEN, 10_000);
-  assert.match(Upgrade.refusal(p, whip()), /needs Attack prestige 2 \(you have 1\)/);
+  assert.equal(Upgrade.refusal(p, whip()), null);
+});
+
+test("the forge has the endgame gear and a Tools tab; a forged tool of a skill is found", (t) => {
+  const names = Items.ITEMS.map((item) => item.name);
+  for (const name of ["Twisted bow", "Torva platebody", "Masori body", "Elysian spirit shield", "Ultor ring", "Dragon pickaxe"]) assert.ok(names.includes(name), name);
+  assert.ok(Items.DATA.tabs.includes("Tools"));
+  const p = player(t, 0);
+  const pickaxe = Items.ITEMS.find((item) => item.name === "Dragon pickaxe");
+  give(p, Items.itemId(pickaxe, 3), 1);
+  const Tools = require("../plugins/forge/forge/Tools.Forge");
+  assert.equal(Tools.toolTier(p, core.Skill.MINING), 3);
+  assert.equal(Tools.toolTier(p, core.Skill.WOODCUTTING), 0);
+  // Mining keys pickaxes by id: the forged one answers as its dragon pickaxe, under its own id.
+  const request = { player: p, pickaxes: [{ id: 11920, requiredLevel: 61, rank: 7 }], pickaxe: null };
+  PM.emitCustomEvent("mining:tool", request);
+  assert.equal(request.pickaxe?.id, Items.itemId(pickaxe, 3));
+  assert.equal(request.pickaxe?.requiredLevel, 61);
 });
 
 test("tier III needs five tier I boss cores and takes them", (t) => {

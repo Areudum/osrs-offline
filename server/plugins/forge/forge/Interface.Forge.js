@@ -1,7 +1,7 @@
 /**
  * The forge window: the shared card window with a tab per kind (weapons, armour, accessories) and
  * a card per forgeable item, its icon the best tier you hold (green fully forged, brown ready for
- * its next tier, red not yet). The details bar shows the next tier's stat changes, prestige need
+ * its next tier, red not yet). The details bar shows the next tier's stat changes, costs
  * and costs; Forge upgrades the selected item.
  */
 const { createCardWindow } = require("../../interface/cardWindow");
@@ -45,7 +45,7 @@ function panelOf(player, item) {
   const refusal = maxed ? null : Upgrade.refusal(player, item);
   const description = maxed ? "Fully forged."
     : `<col=b8ab94>Tier ${tier.numeral}:</col> ${statChanges(item, at)}<br>`
-      + `<col=b8ab94>Needs</col> ${Upgrade.skillName(item)} prestige ${at + 1}, ${short(tier.coins)} coins, ${short(tier.bossTokens)} boss tokens`
+      + `<col=b8ab94>Costs</col> ${short(tier.coins)} coins, ${short(tier.bossTokens)} boss tokens`
       + Upgrade.materialsOf(item, at + 1).map(({ id, amount }) => `, ${fmt(amount)} x ${Upgrade.itemName(id)}`).join("")
       + (refusal ? `<br><col=ff7a5c>${refusal}</col>` : "");
   return {
@@ -108,7 +108,7 @@ function showIntro(player) {
   player.getPacketSender()
     .sendString("The forge", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString("Forge key OSRS gear past its limits: tiers I to V, each with stronger stats and a brighter glow. Tier N needs prestige N in the item's skill. Carry the item, the coins and boss tokens, and from tier III boss cores.",
+    .sendString("Forge key OSRS gear past its limits: tiers I to V, each with stronger stats and a brighter glow. Carry the item and the coins; boss tokens come from your balance, and from tier III boss cores. Forged tools gather extra resources.",
       uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Forge", uid(COMPONENT.ADD_LABEL))
     .sendString("Close", uid(COMPONENT.RESET_LABEL));
