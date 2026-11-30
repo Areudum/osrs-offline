@@ -2,12 +2,6 @@
   "$comment": "Rewards (custom, not OSRS). Boss tokens come from boss mastery's tiered bosses and any NPC with bossHitpoints or more. Item ids are this server's custom items (data/definitions/custom-items.json). Token earn rates are this server's own (August doesn't publish them), set against the store prices (August's): yews (~52k base XP an hour) pay ~5,000 skilling tokens an hour, an outfit piece (5,000) an hour; level-70 slayer monsters ~28,000 PvM tokens an hour, a rune pouch (40,000) in ~1.5 hours; Vorkath (level 732, ~25 kills) ~9,000 boss tokens an hour, a prayer scroll (15,000) in under 2 hours; the AFK zone and idle mode add a bonus 50 skilling tokens a minute (idle at its rate; PvM tokens for an idle combat run), about 1.5 times normal skilling, and a 1k XP lamp (500) every 10 minutes of AFK training.",
   "orbs": { "50002": "pvm", "50003": "skilling", "50004": "utility" },
   "lamps": { "50005": 1000, "50006": 2000, "50007": 10000, "50008": 20000, "50009": 50000 },
-  "xpTokens": {
-    "50010": { "kind": "skilling", "boost": 50, "minutes": 30 },
-    "50011": { "kind": "skilling", "boost": 100, "minutes": 30 },
-    "50012": { "kind": "combat", "boost": 50, "minutes": 30 },
-    "50013": { "kind": "combat", "boost": 100, "minutes": 30 }
-  },
   "tokens": {
     "boss": { "itemId": 50014, "name": "Boss token", "perCombatLevel": 0.5 },
     "pvm": { "itemId": 50015, "name": "PvM token", "perCombatLevel": 1, "slayerTaskMultiplier": 2 },

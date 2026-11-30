@@ -537,6 +537,8 @@ module.exports = {
     pluginApi.onCustomEvent("hunter:catch-chance", catchChance);
     pluginApi.onCustomEvent("storage:gather", gathered);
     pluginApi.onCanGainExperience(xpBonus);
+    // "xp:preview" { player, skill, multiplier }: the same bonus, with no XP gained (the XP lamp shows its real amount).
+    pluginApi.onCustomEvent("xp:preview", xpBonus);
     pluginApi.onCustomEvent("treasure-trails:roll-casket", casket);
     pluginApi.onCustomEvent("loot-chest:pity", chestPity);
     pluginApi.onCustomEvent("loot-chest:odds", chestOdds);

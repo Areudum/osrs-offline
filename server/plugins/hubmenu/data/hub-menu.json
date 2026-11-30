@@ -81,7 +81,7 @@
     },
     {
       "name": "XP rate",
-      "icon": 50011,
+      "icon": 50009,
       "event": "hub:xp-rate",
       "text": "Change your XP rate."
     },

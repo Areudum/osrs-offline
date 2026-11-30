@@ -247,6 +247,8 @@ module.exports = {
     pluginApi.onCustomEvent("rewards:token-multiplier", tokenMultiplier);
     pluginApi.onCustomEvent("minigame:points", minigamePoints);
     pluginApi.onCanGainExperience(xpBonus);
+    // "xp:preview" { player, skill, multiplier }: the same bonus, with no XP gained (the XP lamp shows its real amount).
+    pluginApi.onCustomEvent("xp:preview", xpBonus);
     pluginApi.onCustomEvent("storage:gather", gathered);
     pluginApi.onCustomEvent("runecrafting:success", runesCrafted);
     pluginApi.onCustomEvent("luck:report", luckReport);

@@ -1,12 +1,18 @@
 /**
- * The reward items: talent point orbs (Absorb), XP lamps (Rub, then pick a skill) and XP tokens
- * (Read: a skilling or combat XP boost for half an hour, kept across logouts).
+ * The reward items: talent point orbs (Absorb) and XP lamps (Rub, then pick a skill; each skill in
+ * the menu shows the XP you'd really get, with your XP rate and bonuses). XP tokens (half-hour
+ * boosts) are gone: your XP rate does their job. Any still held become lamps of the same store
+ * value at login (TOKEN_LAMP_XP), and a boost already running finishes.
  */
 const DATA = require("../data/rewards.json");
 
 const BOOST_ATTRIBUTE = "rewards:xp-boosts"; // { skilling: { until, boost }, combat: { until, boost } }
 const COMBAT_SKILLS = ["ATTACK", "STRENGTH", "DEFENCE", "RANGED", "MAGIC", "HITPOINTS", "PRAYER"];
 const MENU_OPTIONS = 5;
+// Old XP token ids -> the lamp XP they're worth (their store price over a 1k lamp's, 500 a 1k).
+const TOKEN_LAMP_XP = { 50010: 16000, 50011: 28000, 50012: 16000, 50013: 28000 };
+// Lamp ids by XP, largest first, for paying an amount of lamp XP in as few lamps as possible.
+const LAMPS_BY_XP = () => Object.entries(DATA.lamps).map(([id, xp]) => [Number(id), xp]).sort((a, b) => b[1] - a[1]);
 
 let api;
 let core;
@@ -34,20 +40,33 @@ function absorbOrb(event, tree) {
   player.sendMessage(`<col=ff981f>You absorb the orb: +1 ${tree === "pvm" ? "PvM" : tree === "skilling" ? "Skilling" : "Utility"} talent point.</col>`);
 }
 
-function skillMenu(player, title, onPick, page = 0) {
+/**
+ * The XP a lamp of `amount` really gives in `skill`: the world's rate and every bonus that answers
+ * "xp:preview" (your XP rate, talents, sacrifice, feats, pet perks, a running boost), rounded to
+ * tenths as the skill manager does.
+ */
+function lampXpFor(player, skill, amount) {
+  const request = { player, skill, experience: amount, multiplier: 1 };
+  api.emitCustomEvent("xp:preview", request);
+  const world = Number(core.GameConstants?.EXPERIENCE_MULTIPLIER) || 1;
+  return Math.floor(amount * world * request.multiplier * 10 + 1e-6) / 10;
+}
+
+function skillMenu(player, title, label, onPick, page = 0) {
   const skills = core.Skill.values().filter((skill) => skill !== core.Skill.SAILING || core.WorldDefinition?.isMembersWorld?.());
   const perPage = MENU_OPTIONS - 1;
   const start = page * perPage;
   const pairs = [];
-  for (const skill of skills.slice(start, start + perPage)) pairs.push(skill.getName(), () => onPick(skill));
-  if (start + perPage < skills.length) pairs.push("More...", () => skillMenu(player, title, onPick, page + 1));
-  else pairs.push("Back to start", () => skillMenu(player, title, onPick, 0));
+  for (const skill of skills.slice(start, start + perPage)) pairs.push(label(skill), () => onPick(skill));
+  if (start + perPage < skills.length) pairs.push("More...", () => skillMenu(player, title, label, onPick, page + 1));
+  else pairs.push("Back to start", () => skillMenu(player, title, label, onPick, 0));
   api.sendMultiChatboxPrompt(player, title, ...pairs);
 }
 
 function rubLamp(event, amount) {
   const { player, itemId } = event;
-  skillMenu(player, `Choose a skill: ${amount.toLocaleString()} XP x your XP rate`, (skill) => {
+  const label = (skill) => `${skill.getName()}: +${Math.floor(lampXpFor(player, skill, amount)).toLocaleString("en-US")} XP`;
+  skillMenu(player, "Choose a skill (XP with your rate and bonuses)", label, (skill) => {
     const inventory = player.getInventory();
     if (inventory.getAmount(itemId) <= 0) return;
     inventory.delete(itemId, 1);
@@ -69,18 +88,35 @@ function boosts(player) {
   return saved && typeof saved === "object" ? { ...saved } : {};
 }
 
-function readToken(event, token) {
-  const { player, itemId } = event;
-  const saved = boosts(player);
-  const now = Date.now();
-  const current = saved[token.kind];
-  const active = current && current.until > now;
-  const until = (active ? current.until : now) + token.minutes * 60_000;
-  saved[token.kind] = { until, boost: active ? Math.max(current.boost, token.boost) : token.boost };
-  player.setAttribute(BOOST_ATTRIBUTE, saved);
-  player.getInventory().delete(itemId, 1);
-  const minutes = Math.round((until - now) / 60_000);
-  player.sendMessage(`<col=ff981f>+${saved[token.kind].boost}% ${token.kind} XP for the next ${minutes} minutes.</col>`);
+/** Lamps worth `xp`, fewest first: [[lampId, count]]. */
+function lampsFor(xp) {
+  const lamps = [];
+  let left = xp;
+  for (const [id, each] of LAMPS_BY_XP()) {
+    const count = Math.floor(left / each);
+    if (count > 0) lamps.push([id, count]);
+    left -= count * each;
+  }
+  return lamps;
+}
+
+/** XP tokens still held (inventory and bank) become lamps of the same store value, in the bank. */
+function convertXpTokens(player) {
+  let xp = 0;
+  for (const [id, worth] of Object.entries(TOKEN_LAMP_XP)) {
+    for (const container of [player.getInventory(), ...(player.getBanks?.() ?? [])]) {
+      const have = container?.getAmount?.(Number(id)) ?? 0;
+      if (have > 0) {
+        container.delete(Number(id), have);
+        xp += have * worth;
+      }
+    }
+  }
+  if (xp <= 0) return [];
+  const lamps = lampsFor(xp);
+  for (const [id, count] of lamps) player.getBank(core.Bank.getTabForItem(player, id)).add(new core.Item(id, count), true);
+  player.sendMessage(`<col=ff981f>XP tokens are gone: yours became ${xp.toLocaleString("en-US")} XP of lamps, in your bank.</col>`);
+  return lamps;
 }
 
 /** Each answer claims the click, so nothing after it (the base genie lamp's own Rub) undoes the menu. */
@@ -93,13 +129,10 @@ function itemAction(event) {
   } else if (DATA.lamps[id] && usedOption(event, "Rub")) {
     event.handled = true;
     rubLamp(event, DATA.lamps[id]);
-  } else if (DATA.xpTokens[id] && usedOption(event, "Read")) {
-    event.handled = true;
-    readToken(event, DATA.xpTokens[id]);
   }
 }
 
-/** Active XP tokens multiply matching XP. */
+/** A boost from an XP token read before they were removed runs out on its own. */
 function boostXp(event) {
   const player = event.player;
   if (player?.isPlayer?.() !== true || player.isPlayerBot?.() === true) return;
@@ -113,8 +146,10 @@ function attach(pluginApi) {
   pluginApi.persistAttribute(BOOST_ATTRIBUTE, {});
   pluginApi.onItemAction(itemAction);
   pluginApi.onCanGainExperience(boostXp);
+  pluginApi.onCustomEvent("xp:preview", boostXp);
+  pluginApi.onPlayerLogin(({ player }) => { if (player?.isPlayerBot?.() !== true) convertXpTokens(player); });
   // "rewards:lamp-xp" { player } -> lamp: whether the XP landing now is from one of our lamps.
   pluginApi.onCustomEvent("rewards:lamp-xp", (request) => { if (request?.player && lampXp.has(request.player)) request.lamp = true; });
 }
 
-module.exports = { attach, isLampXp: (player) => lampXp.has(player), isCombat: (skill) => isCombat(skill) };
+module.exports = { attach, lampXpFor, lampsFor, convertXpTokens, TOKEN_LAMP_XP, isLampXp: (player) => lampXp.has(player), isCombat: (skill) => isCombat(skill) };

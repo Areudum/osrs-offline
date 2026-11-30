@@ -469,6 +469,8 @@ function feedFire(event) {
 module.exports = function attachSkilling(pluginApi) {
   api = pluginApi;
   pluginApi.onCanGainExperience(xpBonus);
+  // "xp:preview" { player, skill, multiplier }: the same bonus, with no XP gained (the XP lamp shows its real amount).
+  pluginApi.onCustomEvent("xp:preview", xpBonus);
   pluginApi.onCustomEvent("storage:gather", gather);
   pluginApi.onCustomEvent("skills:action-interval", actionInterval);
   pluginApi.onCustomEvent("fishing:interval", fishingInterval);

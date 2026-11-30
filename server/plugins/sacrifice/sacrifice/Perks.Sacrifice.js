@@ -198,6 +198,8 @@ function attach(pluginApi) {
   pluginApi.persistAttribute(LEVELS_ATTRIBUTE, {});
   pluginApi.onPlayerLogin(applyOnLogin);
   pluginApi.onCanGainExperience(xpBonus);
+  // "xp:preview" { player, skill, multiplier }: the same bonus, with no XP gained (the XP lamp shows its real amount).
+  pluginApi.onCustomEvent("xp:preview", xpBonus);
   pluginApi.registerBonusProvider({ apply: bonuses });
   pluginApi.onCustomEvent("drops:chance", sourceChance);
   pluginApi.onCustomEvent("npc-drops:chance", dropChance);

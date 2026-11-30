@@ -567,6 +567,8 @@ module.exports = {
     pluginApi.onItemOnNpc(itemOnHubNpc);
     pluginApi.onItemAction(openStarterBox);
     pluginApi.onCanGainExperience(applyXpRate);
+    // "xp:preview" { player, skill, multiplier }: the same bonus, with no XP gained (the XP lamp shows its real amount).
+    pluginApi.onCustomEvent("xp:preview", applyXpRate);
     pluginApi.registerCommand("hub", hubCommand, undefined, "Teleport to the home hub");
     pluginApi.registerCommand("xp", xpCommand, undefined, "Change your XP rate");
   },
