@@ -165,6 +165,21 @@ function requirementLevels(request) {
   }
 }
 
+/**
+ * "prestige:levels-reached" { player, levels: { skillName: level } }: the highest level each skill
+ * has reached, for requirements met once (the Quest Broker): its peak before a reset, and 99 for
+ * any skill prestiged at all (a prestige needs a 99).
+ */
+function levelsReached(request) {
+  if (!request?.player) return;
+  const levels = request.levels ?? (request.levels = {});
+  const peaks = record(request.player, PEAKS_ATTRIBUTE);
+  for (const [name, rank] of Object.entries(record(request.player, RANKS_ATTRIBUTE))) {
+    if (Number(rank) > 0) levels[name] = Math.max(Number(levels[name]) || 0, 99, Number(peaks[name]) || 0);
+  }
+  for (const [name, level] of Object.entries(peaks)) levels[name] = Math.max(Number(levels[name]) || 0, Number(level) || 0);
+}
+
 /** "prestige:ranks" { player, ranks, combat }: each skill's prestige count by name, and which are combat skills. */
 function answerRanks(request) {
   if (!request?.player) return;
@@ -189,6 +204,7 @@ module.exports = {
     pluginApi.persistAttribute(OWED_ATTRIBUTE, {});
     pluginApi.onCustomEvent("prestige:open", open);
     pluginApi.onCustomEvent("prestige:ranks", answerRanks);
+    pluginApi.onCustomEvent("prestige:levels-reached", levelsReached);
     pluginApi.onCustomEvent("combat:attack-roll", attackRoll);
     pluginApi.onCustomEvent("combat:defence-roll", defenceRoll);
     pluginApi.onCustomEvent("equipment:requirement-reduction", requirementLevels);

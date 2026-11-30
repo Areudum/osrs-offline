@@ -74,3 +74,13 @@ test("without the coins nothing is bought", (t) => {
   assert.match(Broker.buy(p, quest("Rune Mysteries")), /You need 25,000 coins/);
   assert.equal(complete(p, "Rune Mysteries"), false);
 });
+
+test("a level reached once counts: a prestiged skill is 99 for a quest's requirements", (t) => {
+  const p = player(t);
+  p.getSkillManager().setMaxLevels(core.Skill.AGILITY, 1, false);
+  assert.equal(Broker.skillChecks(p, quest("Troll Stronghold")).find((check) => check.name === "Agility").met, false);
+  p.setAttribute("prestige:ranks", { Agility: 1 });
+  const agility = Broker.skillChecks(p, quest("Troll Stronghold")).find((check) => check.name === "Agility");
+  assert.equal(agility.have, 99);
+  assert.equal(agility.met, true);
+});

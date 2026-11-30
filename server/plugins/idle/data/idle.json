@@ -1,5 +1,5 @@
 {
-  "$comment": "Idle mode (custom, not OSRS): what you were training when you logged out keeps going while you're away. Rates are measured from your own play, then scaled by `rate`. Tools and other unstackable gear, and item changes smaller than `minimumItemChange`, are one-offs and never count as made or used up. `safeDamagePerMinute`: below this much damage taken per minute (about what hitpoints regenerate), food and potions aren't needed and aren't used up offline.",
+  "$comment": "Idle mode (custom, not OSRS): what you were training when you logged out keeps going while you're away. Rates are measured from your own play, then scaled by `rate`. Tools and other unstackable gear, and item changes smaller than `minimumItemChange`, are one-offs and never count as made or used up. `safeDamagePerMinute`: below this much damage taken per minute (about what hitpoints regenerate), food and potions aren't needed and aren't used up offline. `skillingTokensPerMinute`: the idle bonus a minute (times `rate`), paid in PvM tokens instead for a combat run; a combat run also keeps earning the PvM and boss tokens its kills paid, at the measured rate.",
   "rate": 0.5,
   "capHours": 12,
   "minimumSessionMinutes": 2,

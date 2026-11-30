@@ -120,3 +120,17 @@ test("the payout report lists tokens earned while away, and ::inbox reopens it",
   p.setAttribute("idle:last-report", { at: Date.now(), lines: ["Woodcutting: +100 XP"] });
   assert.equal(Idle._test.inbox({ player: p }), true);
 });
+
+test("a combat run keeps paying the PvM tokens its kills earned, and its bonus in PvM tokens", (t) => {
+  const p = player(t);
+  const balance = (kind) => { const r = { player: p, kind, balance: 0 }; PM.emitCustomEvent("rewards:token-balance", r); return r.balance; };
+  const before = { pvm: balance("pvm"), skilling: balance("skilling") };
+  // A 10-minute run that earned 1,000 PvM tokens, then an hour away (half rate): 3,000 more, and a 3,000 PvM bonus.
+  const task = { logoutAt: Date.now() - hour, span: 10 * 60_000, xp: { Strength: 20000 }, items: {},
+    activity: "fighting", kills: 20, taskKills: 0, damageTaken: 0, tokens: { pvm: 1000 } };
+  const result = Idle._test.payOut(p, task);
+  assert.equal(result.killTokens.pvm, 3000);
+  assert.equal(result.bonusKind, "PvM");
+  assert.equal(balance("pvm") - before.pvm, 3000 + result.tokens);
+  assert.ok(balance("skilling") - before.skilling < result.tokens, "the bonus isn't skilling tokens");
+});

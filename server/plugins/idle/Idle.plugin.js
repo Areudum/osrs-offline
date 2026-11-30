@@ -21,6 +21,7 @@
  */
 const DATA = require("./data/idle.json");
 const SKILLING_TOKEN = 50016;
+const TOKEN_ITEMS = { pvm: 50015, boss: 50014 }; // kill tokens a combat run keeps earning offline
 const { openLongScroll } = require("../quests/QuestRuntime");
 
 const TASK_ATTRIBUTE = "idle:task";
@@ -76,7 +77,7 @@ function experienceGained({ player, skill, experience }) {
   let session = sessions.get(player);
   if (!session || now - session.last > DATA.sessionGapMinutes * MINUTE) {
     // The run is measured from this first drop: its XP and items are already in `before`.
-    session = { start: now, last: now, xp: new Map(), drops: new Map(), before: totals(player), announced: false, kills: 0, taskKills: 0, damageTaken: 0 };
+    session = { start: now, last: now, xp: new Map(), drops: new Map(), before: totals(player), tokensBefore: tokenBalances(player), announced: false, kills: 0, taskKills: 0, damageTaken: 0 };
     sessions.set(player, session);
     return;
   }
@@ -87,6 +88,15 @@ function experienceGained({ player, skill, experience }) {
     session.announced = true;
     player.sendMessage(`<col=8fd1ff>Idle mode: log out now and you'll keep ${activityOf(session)} while you're away.</col>`);
   }
+}
+
+/** Kill-token balances (plugins/rewards), so a combat run's token rate can be measured. */
+function tokenBalances(player) {
+  return Object.fromEntries(Object.keys(TOKEN_ITEMS).map((kind) => {
+    const request = { player, kind, balance: 0 };
+    api.emitCustomEvent("rewards:token-balance", request);
+    return [kind, Number(request.balance) || 0];
+  }));
 }
 
 function hitNpc({ player, target }) {
@@ -171,10 +181,16 @@ function taskFrom(player, session) {
     if (!isActivityItem(id, delta)) continue;
     items[id] = delta;
   }
+  const tokensAfter = tokenBalances(player);
+  const tokens = {};
+  for (const kind of Object.keys(TOKEN_ITEMS)) {
+    const gained = (tokensAfter[kind] ?? 0) - (session.tokensBefore?.[kind] ?? tokensAfter[kind] ?? 0);
+    if (session.kills > 0 && gained > 0) tokens[kind] = gained;
+  }
   const activity = session.taskKills > 0 ? "doing your Slayer task" : session.kills > 0 ? `fighting (${mainSkill(session)})` : activityOf(session);
   return {
     logoutAt: now, span, xp: Object.fromEntries(trainedXp(session)), items, activity,
-    kills: session.kills, taskKills: session.taskKills, damageTaken: session.damageTaken,
+    kills: session.kills, taskKills: session.taskKills, damageTaken: session.damageTaken, tokens,
   };
 }
 
@@ -294,9 +310,20 @@ function payOut(player, task) {
     if (slayer.completed && !stopped) stopped = "Your Slayer task is complete!";
   }
   player.setAttribute(LAST_ATTRIBUTE, { at: Date.now(), xp: Object.fromEntries(levels.map(([name, amount]) => [name, amount])) });
+  // Kills keep paying the PvM and boss tokens the run earned (measured, so slayer and perks are in it).
+  const killTokens = {};
+  for (const [kind, gained] of Object.entries(task.tokens ?? {})) {
+    const amount = Math.floor(gained * perMs * elapsed);
+    if (amount > 0 && TOKEN_ITEMS[kind]) {
+      killTokens[kind] = amount;
+      api.emitCustomEvent("rewards:give-token", { player, itemId: TOKEN_ITEMS[kind], amount });
+    }
+  }
+  // The idle bonus: PvM tokens for a combat run, skilling tokens otherwise.
+  const combat = (Number(task.kills) || 0) > 0;
   const tokens = Math.floor((elapsed / MINUTE) * DATA.skillingTokensPerMinute * DATA.rate);
-  if (tokens > 0) api.emitCustomEvent("rewards:give-token", { player, itemId: SKILLING_TOKEN, amount: tokens });
-  return { away, elapsed, levels, made, used, tokens, stopped, activity: task.activity, slayer };
+  if (tokens > 0) api.emitCustomEvent("rewards:give-token", { player, itemId: combat ? TOKEN_ITEMS.pvm : SKILLING_TOKEN, amount: tokens });
+  return { away, elapsed, levels, made, used, tokens, bonusKind: combat ? "PvM" : "skilling", killTokens, stopped, activity: task.activity, slayer };
 }
 
 function report(player, result) {
@@ -321,7 +348,11 @@ function report(player, result) {
       ? `Slayer task: ${result.slayer.kills} kills - task complete!`
       : `Slayer task: ${result.slayer.kills} kills, ${result.slayer.left} to go.`);
   }
-  if (result.tokens) lines.push("", `Bonus skilling tokens: +${result.tokens.toLocaleString()}`);
+  const tokenLines = [];
+  if (result.killTokens?.pvm) tokenLines.push(`PvM tokens from kills: +${result.killTokens.pvm.toLocaleString()}`);
+  if (result.killTokens?.boss) tokenLines.push(`Boss tokens from kills: +${result.killTokens.boss.toLocaleString()}`);
+  if (result.tokens) tokenLines.push(`Bonus ${result.bonusKind ?? "skilling"} tokens: +${result.tokens.toLocaleString()}`);
+  if (tokenLines.length) lines.push("", ...tokenLines);
   if (result.extras?.length) lines.push("", ...result.extras);
   const finished = result.slayer?.completed;
   lines.push("", finished ? "Done: your Slayer task is complete!" : result.stopped ? `Stopped early: ${result.stopped}` : "It kept going the whole time.");

@@ -1,7 +1,7 @@
 /**
  * The Quest Broker's window (custom): the shared card window with a card per key quest you can
  * buy (data/edgeville-hub.json "quests"). A quest is bought only when it could be done: its own
- * skill levels (the OSRS Wiki's requirements, real levels, no boosts) and the key quests it
+ * skill levels (the OSRS Wiki's requirements, real levels, no boosts; a level reached once counts, so a prestiged skill is 99) and the key quests it
  * needs. Cards are green when completed, brown when you meet every requirement and red while
  * a level or a quest is missing; the details bar lists each requirement against your levels.
  * Tabs: Available (requirements met), Locked, Completed and All.
@@ -46,15 +46,19 @@ function questStates(player) {
   return new Map((request.quests ?? []).map((quest) => [quest.name, quest]));
 }
 
-function levelOf(player, skillName) {
+/** A level reached once counts: a prestiged skill as 99, or its peak before a reset (plugins/prestige). */
+function levelOf(player, skillName, reached) {
   const skill = core.Skill[skillName === "Runecraft" ? "RUNECRAFTING" : skillName.toUpperCase()];
-  return skill ? player.getSkillManager().getMaxLevel(skill) : 0;
+  if (!skill) return 0;
+  return Math.max(player.getSkillManager().getMaxLevel(skill), Number(reached[skill.getName()]) || 0);
 }
 
 /** Each skill the quest needs: { name, need, have, met }. */
 function skillChecks(player, quest) {
+  const request = { player, levels: {} };
+  api.emitCustomEvent("prestige:levels-reached", request);
   return Object.entries(quest.skills ?? {}).map(([name, need]) => {
-    const have = levelOf(player, name);
+    const have = levelOf(player, name, request.levels);
     return { name, need, have, met: have >= need };
   });
 }
@@ -150,7 +154,7 @@ function showIntro(player) {
     .sendString("Quest Broker", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
     .sendString("Buy the key quests that unlock areas, skills and gear. You need the quest's own skill levels "
-      + "and the quests before it, as if you were doing it yourself; carry the coins.", uid(COMPONENT.PANEL_DESCRIPTION))
+      + "(a prestiged skill counts as 99) and the quests before it, as if you were doing it yourself; carry the coins.", uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Buy", uid(COMPONENT.ADD_LABEL))
     .sendString("Close", uid(COMPONENT.RESET_LABEL));
 }
