@@ -1461,6 +1461,9 @@ export class Bank extends ItemContainer {
         }
         const opening = !Bank.isOpen(this.getPlayer());
         if (opening) this.getPlayer().setNoteWithdrawal(false);
+        // Ours: the bank always opens on the all-items view (tab 0). Reopening on the tab left
+        // last could leave the all-items tab unresponsive on the Steam Deck client.
+        if (opening && !this.getPlayer().isSearchingBank()) this.getPlayer().setCurrentBankTab(0);
 
         // Update player status
         this.getPlayer().setStatus(PlayerStatus.BANKING);
