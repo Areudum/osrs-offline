@@ -13,7 +13,7 @@
       "bots": { "roaming": 8 }
     },
     {
-      "id": "afk_zone", "enabled": true, "x": 4449, "y": 5024, "radius": 18,
+      "id": "afk_zone", "enabled": true, "x": 4429, "y": 5024, "radius": 18,
       "switchMinutes": [15, 30],
       "bots": { "woodcutting": 4, "mining": 4, "fishing": 3 }
     },

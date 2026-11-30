@@ -122,7 +122,7 @@
       "id": 2814,
       "name": "AFK Store (AFK zone entrance)",
       "role": "store-afk",
-      "x": 4430,
+      "x": 4410,
       "y": 5028,
       "exact": true
     },
@@ -130,7 +130,7 @@
       "id": 7995,
       "name": "Item sacrifice (AFK zone entrance)",
       "role": "open:sacrifice",
-      "x": 4433,
+      "x": 4413,
       "y": 5028,
       "exact": true
     },
@@ -138,7 +138,7 @@
       "id": 2817,
       "name": "AFK Supplies (AFK zone)",
       "role": "afk-supplies",
-      "x": 4437,
+      "x": 4417,
       "y": 5028,
       "exact": true
     },
@@ -146,7 +146,7 @@
       "id": 3097,
       "name": "Builder (AFK zone house)",
       "role": "open:afk-house",
-      "x": 4440,
+      "x": 4420,
       "y": 5028,
       "exact": true
     },
