@@ -1253,37 +1253,44 @@
     {
       "name": "Rune Mysteries",
       "price": 25000,
-      "unlocks": "Runecrafting"
+      "unlocks": "Runecrafting",
+      "icon": 1438
     },
     {
       "name": "Druidic Ritual",
       "price": 25000,
-      "unlocks": "Herblore"
+      "unlocks": "Herblore",
+      "icon": 249
     },
     {
       "name": "Priest in Peril",
       "price": 25000,
-      "unlocks": "Morytania"
+      "unlocks": "Morytania",
+      "icon": 2952
     },
     {
       "name": "Death Plateau",
       "price": 25000,
-      "unlocks": "Trollheim access"
+      "unlocks": "Trollheim access",
+      "icon": 3105
     },
     {
       "name": "Client of Kourend",
       "price": 25000,
-      "unlocks": "Kourend teleport and favour"
+      "unlocks": "Kourend teleport and favour",
+      "icon": 13393
     },
     {
       "name": "Plague City",
       "price": 25000,
-      "unlocks": "Ardougne teleport"
+      "unlocks": "Ardougne teleport",
+      "icon": 1506
     },
     {
       "name": "Children of the Sun",
       "price": 50000,
-      "unlocks": "Varlamore"
+      "unlocks": "Varlamore",
+      "icon": 29271
     },
     {
       "name": "Biohazard",
@@ -1291,32 +1298,47 @@
       "unlocks": "West Ardougne",
       "requires": [
         "Plague City"
-      ]
+      ],
+      "icon": 420
     },
     {
       "name": "Waterfall Quest",
       "price": 75000,
-      "unlocks": "Attack/Strength XP, Waterfall dungeon"
+      "unlocks": "Attack/Strength XP, Waterfall dungeon",
+      "icon": 295
     },
     {
       "name": "Tree Gnome Village",
       "price": 75000,
-      "unlocks": "Spirit trees"
+      "unlocks": "Spirit trees",
+      "icon": 587
     },
     {
       "name": "Animal Magnetism",
       "price": 100000,
-      "unlocks": "Ava's devices"
+      "unlocks": "Ava's devices",
+      "icon": 10498,
+      "skills": {
+        "Crafting": 19,
+        "Ranged": 30,
+        "Slayer": 18,
+        "Woodcutting": 35
+      }
     },
     {
       "name": "Bone Voyage",
       "price": 100000,
-      "unlocks": "Fossil Island"
+      "unlocks": "Fossil Island",
+      "icon": 11190
     },
     {
       "name": "Temple of the Eye",
       "price": 100000,
-      "unlocks": "Guardians of the Rift"
+      "unlocks": "Guardians of the Rift",
+      "icon": 26792,
+      "skills": {
+        "Runecraft": 10
+      }
     },
     {
       "name": "The Grand Tree",
@@ -1324,17 +1346,27 @@
       "unlocks": "Gnome gliders",
       "requires": [
         "Tree Gnome Village"
-      ]
+      ],
+      "icon": 793,
+      "skills": {
+        "Agility": 25
+      }
     },
     {
       "name": "Lost City",
       "price": 150000,
-      "unlocks": "Zanaris, dragon dagger and longsword"
+      "unlocks": "Zanaris, dragon dagger and longsword",
+      "icon": 1215,
+      "skills": {
+        "Crafting": 31,
+        "Woodcutting": 36
+      }
     },
     {
       "name": "The Fremennik Trials",
       "price": 200000,
-      "unlocks": "Rellekka, Fremennik helms"
+      "unlocks": "Rellekka, Fremennik helms",
+      "icon": 3751
     },
     {
       "name": "Troll Stronghold",
@@ -1342,22 +1374,38 @@
       "unlocks": "God Wars Dungeon access",
       "requires": [
         "Death Plateau"
-      ]
+      ],
+      "icon": 3135,
+      "skills": {
+        "Agility": 15
+      }
     },
     {
       "name": "Dragon Slayer I",
       "price": 300000,
-      "unlocks": "Rune platebody, green d'hide body"
+      "unlocks": "Rune platebody, green d'hide body",
+      "icon": 1127
     },
     {
       "name": "Family Crest",
       "price": 300000,
-      "unlocks": "Steel gauntlets (cooking/goldsmith/chaos)"
+      "unlocks": "Steel gauntlets (cooking/goldsmith/chaos)",
+      "icon": 776,
+      "skills": {
+        "Crafting": 40,
+        "Magic": 59,
+        "Mining": 40,
+        "Smithing": 40
+      }
     },
     {
       "name": "Horror from the Deep",
       "price": 300000,
-      "unlocks": "God books"
+      "unlocks": "God books",
+      "icon": 3840,
+      "skills": {
+        "Agility": 35
+      }
     },
     {
       "name": "Eadgar's Ruse",
@@ -1366,12 +1414,23 @@
       "requires": [
         "Troll Stronghold",
         "Druidic Ritual"
-      ]
+      ],
+      "icon": 3261,
+      "skills": {
+        "Herblore": 31
+      }
     },
     {
       "name": "Heroes' Quest",
       "price": 400000,
-      "unlocks": "Heroes' Guild, dragon battleaxe and mace"
+      "unlocks": "Heroes' Guild, dragon battleaxe and mace",
+      "icon": 1377,
+      "skills": {
+        "Cooking": 53,
+        "Fishing": 53,
+        "Herblore": 25,
+        "Mining": 50
+      }
     },
     {
       "name": "Fairytale II - Cure a Queen",
@@ -1379,7 +1438,13 @@
       "unlocks": "Fairy rings",
       "requires": [
         "Lost City"
-      ]
+      ],
+      "icon": 772,
+      "skills": {
+        "Farming": 49,
+        "Herblore": 57,
+        "Thieving": 40
+      }
     },
     {
       "name": "Underground Pass",
@@ -1387,7 +1452,11 @@
       "unlocks": "Iban's staff, way to Tirannwn",
       "requires": [
         "Biohazard"
-      ]
+      ],
+      "icon": 1409,
+      "skills": {
+        "Ranged": 25
+      }
     },
     {
       "name": "A Kingdom Divided",
@@ -1395,7 +1464,17 @@
       "unlocks": "Kourend upgrades",
       "requires": [
         "Client of Kourend"
-      ]
+      ],
+      "icon": 25818,
+      "skills": {
+        "Agility": 54,
+        "Crafting": 38,
+        "Herblore": 50,
+        "Magic": 35,
+        "Mining": 42,
+        "Thieving": 52,
+        "Woodcutting": 52
+      }
     },
     {
       "name": "Lunar Diplomacy",
@@ -1403,7 +1482,17 @@
       "unlocks": "Lunar spellbook",
       "requires": [
         "The Fremennik Trials"
-      ]
+      ],
+      "icon": 9084,
+      "skills": {
+        "Crafting": 61,
+        "Defence": 40,
+        "Firemaking": 49,
+        "Herblore": 5,
+        "Magic": 65,
+        "Mining": 60,
+        "Woodcutting": 55
+      }
     },
     {
       "name": "Regicide",
@@ -1411,7 +1500,11 @@
       "unlocks": "Tirannwn (Zulrah)",
       "requires": [
         "Underground Pass"
-      ]
+      ],
+      "icon": 4212,
+      "skills": {
+        "Agility": 56
+      }
     },
     {
       "name": "Monkey Madness I",
@@ -1419,12 +1512,20 @@
       "unlocks": "Dragon scimitar",
       "requires": [
         "The Grand Tree"
-      ]
+      ],
+      "icon": 4587
     },
     {
       "name": "Desert Treasure I",
       "price": 2000000,
-      "unlocks": "Ancient Magicks"
+      "unlocks": "Ancient Magicks",
+      "icon": 4675,
+      "skills": {
+        "Firemaking": 50,
+        "Magic": 50,
+        "Slayer": 10,
+        "Thieving": 53
+      }
     },
     {
       "name": "Sins of the Father",
@@ -1432,7 +1533,17 @@
       "unlocks": "Darkmeyer",
       "requires": [
         "Priest in Peril"
-      ]
+      ],
+      "icon": 24699,
+      "skills": {
+        "Agility": 52,
+        "Attack": 50,
+        "Crafting": 56,
+        "Fletching": 60,
+        "Magic": 49,
+        "Slayer": 50,
+        "Woodcutting": 62
+      }
     },
     {
       "name": "Legends' Quest",
@@ -1442,12 +1553,31 @@
         "Heroes' Quest",
         "Family Crest",
         "Underground Pass"
-      ]
+      ],
+      "icon": 1052,
+      "skills": {
+        "Agility": 50,
+        "Crafting": 50,
+        "Herblore": 45,
+        "Magic": 56,
+        "Mining": 52,
+        "Prayer": 42,
+        "Smithing": 50,
+        "Strength": 50,
+        "Thieving": 50,
+        "Woodcutting": 50
+      }
     },
     {
       "name": "Recipe for Disaster",
       "price": 5000000,
-      "unlocks": "Barrows gloves, Culinaromancer's chest"
+      "unlocks": "Barrows gloves, Culinaromancer's chest",
+      "icon": 7462,
+      "skills": {
+        "Agility": 48,
+        "Cooking": 70,
+        "Firemaking": 20
+      }
     },
     {
       "name": "Dragon Slayer II",
@@ -1458,7 +1588,18 @@
         "Legends' Quest",
         "Bone Voyage",
         "Animal Magnetism"
-      ]
+      ],
+      "icon": 22109,
+      "skills": {
+        "Agility": 60,
+        "Construction": 50,
+        "Crafting": 62,
+        "Hitpoints": 50,
+        "Magic": 75,
+        "Mining": 68,
+        "Smithing": 70,
+        "Thieving": 60
+      }
     },
     {
       "name": "Monkey Madness II",
@@ -1467,7 +1608,15 @@
       "requires": [
         "Monkey Madness I",
         "Regicide"
-      ]
+      ],
+      "icon": 19481,
+      "skills": {
+        "Agility": 55,
+        "Crafting": 70,
+        "Firemaking": 60,
+        "Hunter": 60,
+        "Slayer": 69
+      }
     },
     {
       "name": "Desert Treasure II - The Fallen Empire",
@@ -1475,7 +1624,16 @@
       "unlocks": "DT2 bosses and rings",
       "requires": [
         "Desert Treasure I"
-      ]
+      ],
+      "icon": 28307,
+      "skills": {
+        "Construction": 60,
+        "Firemaking": 75,
+        "Herblore": 62,
+        "Magic": 75,
+        "Runecraft": 60,
+        "Thieving": 70
+      }
     }
   ],
   "objects": [

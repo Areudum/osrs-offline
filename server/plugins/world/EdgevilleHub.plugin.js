@@ -3,7 +3,7 @@
  *  - spawns the hub NPCs on tiles you can actually walk to (flood fill from the Amulet of glory
  *    Edgeville tile), moves the world spawn there and rescues players saved on a closed-in tile;
  *  - Hub Guide: teleports, a personal XP rate, the two hub shops;
- *  - Quest Broker: buy the key quests that unlock things, for coins (needs listed quests first);
+ *  - Quest Broker: buy the key quests that unlock things, for coins, with their skill levels and earlier quests (hub/QuestBroker.Hub.js);
  *  - Starter box on a character's first login: coins and melee/ranged/magic starter gear;
  *  - every other quest is marked complete on login (quest points only, no rewards).
  * NPCs with role "native" keep their own OSRS behaviour; only this plugin's own guide/shop/broker
@@ -24,6 +24,7 @@ const HIDE_COMPLETED_VARBIT = 13777;
 const HIDE_COMPLETED_VALUE = 2;
 const MOVED_ATTRIBUTE = "hub:moved-to-courtyard";
 const SEARCH_RADIUS = 20; // tiles around the anchor the flood fill may visit (the whole walled courtyard)
+const QuestBroker = require("./hub/QuestBroker.Hub");
 const HUB_BOX = { minX: 4352, maxX: 4415, minY: 4992, maxY: 5055 }; // rescue area: the hub's map square
 
 let api;
@@ -416,49 +417,9 @@ function questStates(player) {
   return new Map((request.quests ?? []).map((quest) => [quest.name, quest]));
 }
 
+/** The Quest Broker's window (hub/QuestBroker.Hub.js): buy key quests you have the levels for. */
 function questMenu(player) {
-  const states = questStates(player);
-  const entries = HUB.quests
-    .filter((quest) => states.has(quest.name))
-    .map((quest) => {
-      const done = states.get(quest.name).complete;
-      return { quest, label: done ? `(done) ${quest.name}` : `${quest.name} - ${formatCoins(quest.price)}` };
-    });
-  pagedMenu(player, "Buy a quest (its rewards and unlocks)", entries,
-    ({ quest }) => questDetails(player, quest), () => {});
-}
-
-function questDetails(player, quest) {
-  const states = questStates(player);
-  if (states.get(quest.name)?.complete) {
-    player.sendMessage(`You've already completed ${quest.name}.`);
-    return;
-  }
-  const missing = (quest.requires ?? []).filter((name) => states.has(name) && !states.get(name).complete);
-  if (missing.length > 0) {
-    player.sendMessage(`${quest.name} needs these first: ${missing.join(", ")}.`);
-    return;
-  }
-  api.sendMultiChatboxPrompt(player, `${quest.name}: ${quest.unlocks}`,
-    `Buy for ${formatCoins(quest.price)} coins`, () => buyQuest(player, quest),
-    "No thanks", () => questMenu(player));
-}
-
-function buyQuest(player, quest) {
-  const state = questStates(player).get(quest.name);
-  if (!state || state.complete) return;
-  const inventory = player.getInventory();
-  if (inventory.getAmount(core.ItemIdentifiers.COINS) < quest.price) {
-    player.sendMessage(`You need ${formatCoins(quest.price)} coins in your inventory for ${quest.name}.`);
-    return;
-  }
-  inventory.delete(core.ItemIdentifiers.COINS, quest.price);
-  const request = { player, key: state.key, action: "complete" };
-  api.emitCustomEvent("quests:admin", request);
-  if (request.error || !questStates(player).get(quest.name)?.complete) {
-    inventory.add(new core.Item(core.ItemIdentifiers.COINS, quest.price));
-    player.sendMessage(`Something went wrong completing ${quest.name}; your coins were returned.`);
-  }
+  QuestBroker.open(player);
 }
 
 // ---------------------------------------------------------------- wiring
@@ -597,6 +558,7 @@ module.exports = {
     pluginApi.onCustomEvent("hub:xp-rate", ({ player }) => xpRateMenu(player));
     pluginApi.onCustomEvent("hub:guide-menu", ({ player }) => guideMenu(player));
     pluginApi.registerDefinitionSource("shops", { name: "edgeville-hub", load: hubShops });
+    QuestBroker.attach(pluginApi, HUB.quests);
     pluginApi.onServerStartup(setupHub);
     pluginApi.onCustomEvent("presets:account-barred", barPresets);
     pluginApi.onObjectClick(Object.keys(PORTAL_TABS).map(Number), 1, usePortal);

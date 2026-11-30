@@ -1,0 +1,239 @@
+/**
+ * The Quest Broker's window (custom): the shared card window with a card per key quest you can
+ * buy (data/edgeville-hub.json "quests"). A quest is bought only when it could be done: its own
+ * skill levels (the OSRS Wiki's requirements, real levels, no boosts) and the key quests it
+ * needs. Cards are green when completed, brown when you meet every requirement and red while
+ * a level or a quest is missing; the details bar lists each requirement against your levels.
+ * Tabs: Available (requirements met), Locked, Completed and All.
+ */
+const { createCardWindow } = require("../../interface/cardWindow");
+
+const GROUP_ID = 30057;
+const TABS = ["Available", "Locked", "Completed", "All"];
+const WINDOW = createCardWindow(GROUP_ID, TABS, ["Buy", "Close"]);
+const { COMPONENT, COLOR, uid } = WINDOW;
+const TAB_ATTRIBUTE = "quest-broker:tab";
+const TAB_UIDS = TABS.map((_, index) => uid(COMPONENT.TAB_START + index));
+const ROW_UIDS = [COMPONENT.CARD_HIT_START, COMPONENT.CARD_NAME_START, COMPONENT.CARD_BORDER_START]
+  .flatMap((start) => Array.from({ length: WINDOW.SLOTS }, (_, slot) => uid(start + slot)));
+const OP = { BUY: 2 };
+const GREEN = "5fd35f";
+const RED = "ff7a5c";
+const MUTED = "b8ab94";
+/** Short skill names, so the longest list (Dragon Slayer II's eight) fits one line. */
+const SHORT = {
+  Attack: "Att", Strength: "Str", Defence: "Def", Ranged: "Rng", Prayer: "Pray", Magic: "Mag", Runecraft: "RC",
+  Construction: "Con", Hitpoints: "HP", Agility: "Agi", Herblore: "Herb", Thieving: "Thv", Crafting: "Cra",
+  Fletching: "Flet", Slayer: "Slay", Hunter: "Hunt", Mining: "Min", Smithing: "Smi", Fishing: "Fish",
+  Cooking: "Cook", Firemaking: "FM", Woodcutting: "WC", Farming: "Farm",
+};
+
+let api;
+let core;
+let quests = [];
+const selected = new WeakMap(); // player -> card id
+const isOpen = (player) => player.getInterfaceId?.() === GROUP_ID;
+const fmt = (value) => value.toLocaleString("en-US");
+const short = (value) => (value >= 1e6 ? `${value / 1e6}M` : value >= 1e3 ? `${value / 1e3}k` : fmt(value));
+/** A card's id: the quest's place in the list plus one (the card list sends numeric ids back). */
+const keyOf = (quest) => quests.indexOf(quest) + 1;
+const byKey = (key) => quests[Number(key) - 1];
+
+/** Registered quests by display name, from the quest plugin: { key, name, complete }. */
+function questStates(player) {
+  const request = { player };
+  api.emitCustomEvent("quests:admin", request);
+  return new Map((request.quests ?? []).map((quest) => [quest.name, quest]));
+}
+
+function levelOf(player, skillName) {
+  const skill = core.Skill[skillName === "Runecraft" ? "RUNECRAFTING" : skillName.toUpperCase()];
+  return skill ? player.getSkillManager().getMaxLevel(skill) : 0;
+}
+
+/** Each skill the quest needs: { name, need, have, met }. */
+function skillChecks(player, quest) {
+  return Object.entries(quest.skills ?? {}).map(([name, need]) => {
+    const have = levelOf(player, name);
+    return { name, need, have, met: have >= need };
+  });
+}
+
+/** Each key quest it needs that the broker knows: { name, met }. */
+function questChecks(quest, states) {
+  return (quest.requires ?? []).filter((name) => states.has(name))
+    .map((name) => ({ name, met: states.get(name).complete === true }));
+}
+
+/** Why the quest can't be bought yet (levels or quests), or null. Coins are checked on buying. */
+function lockReason(player, quest, states) {
+  const quests = questChecks(quest, states).filter((check) => !check.met);
+  if (quests.length) return `Complete ${quests.map((check) => check.name).join(", ")} first.`;
+  const skills = skillChecks(player, quest).filter((check) => !check.met);
+  if (skills.length) return `Needs ${skills.map((check) => `${check.name} ${check.need} (you have ${check.have})`).join(", ")}.`;
+  return null;
+}
+
+function stateOf(player, quest, states) {
+  if (states.get(quest.name)?.complete) return "done";
+  return lockReason(player, quest, states) ? "locked" : "open";
+}
+
+function panelOf(player, quest, states) {
+  const state = stateOf(player, quest, states);
+  const skills = skillChecks(player, quest)
+    .map((check) => `<col=${check.met ? GREEN : RED}>${SHORT[check.name] ?? check.name} ${check.need}${check.met ? "" : ` (${check.have})`}</col>`);
+  const needs = questChecks(quest, states).map((check) => `<col=${check.met ? GREEN : RED}>${check.name}</col>`);
+  const lines = [`<col=${MUTED}>Unlocks</col> ${quest.unlocks}`];
+  lines.push(skills.length ? `<col=${MUTED}>Skills</col> ${skills.join("  ")}` : `<col=${MUTED}>Skills</col> none`);
+  if (needs.length) lines.push(`<col=${MUTED}>Quests</col> ${needs.join(", ")}`);
+  return {
+    title: quest.name,
+    info: state === "done" ? "Completed" : `${fmt(quest.price)} coins`,
+    description: lines.join("<br>"),
+    favourite: state === "done" ? "Completed" : state === "locked" ? "Locked" : `Buy ${short(quest.price)}`,
+    rank: state === "done" ? "Done" : short(quest.price),
+    hit: "",
+  };
+}
+
+function rows(player) {
+  const states = questStates(player);
+  return quests.filter((quest) => states.has(quest.name)).map((quest) => {
+    const state = stateOf(player, quest, states);
+    return {
+      id: keyOf(quest), name: quest.name, icon: quest.icon ?? 2949, terms: `${quest.name} ${quest.unlocks}`,
+      panel: panelOf(player, quest, states),
+      colors: state === "done" ? COLOR.maxed : state === "locked" ? COLOR.locked : COLOR.open,
+    };
+  });
+}
+
+function tabLayouts(player) {
+  const states = questStates(player);
+  const known = quests.filter((quest) => states.has(quest.name));
+  const keys = (state) => known.filter((quest) => stateOf(player, quest, states) === state).map(keyOf);
+  return [keys("open"), keys("locked"), keys("done"), known.map(keyOf)];
+}
+
+function selectedTab(player) {
+  const tab = Number(player.getAttribute(TAB_ATTRIBUTE));
+  return Number.isInteger(tab) && tab >= 0 && tab < TABS.length ? tab : 0;
+}
+
+function titleLine(player) {
+  const states = questStates(player);
+  const known = quests.filter((quest) => states.has(quest.name));
+  const done = known.filter((quest) => states.get(quest.name).complete).length;
+  return `Quest Broker  -  ${done}/${known.length} bought  -  Coins: ${fmt(player.getInventory().getAmount(core.ItemIdentifiers.COINS))}`;
+}
+
+function send(player, activeTab = undefined) {
+  WINDOW.sendRows(player, rows(player));
+  const layout = { tabs: tabLayouts(player) };
+  if (activeTab !== undefined) layout.active = activeTab;
+  player.getPacketSender().sendString(JSON.stringify(layout), uid(COMPONENT.LAYOUT));
+  player.getPacketSender().sendString(titleLine(player), uid(COMPONENT.POINTS));
+}
+
+function showPanel(player, quest) {
+  const panel = panelOf(player, quest, questStates(player));
+  player.getPacketSender()
+    .sendString(panel.title, uid(COMPONENT.PANEL_TITLE))
+    .sendString(panel.info, uid(COMPONENT.PANEL_RANK))
+    .sendString(panel.description, uid(COMPONENT.PANEL_DESCRIPTION))
+    .sendString(panel.favourite, uid(COMPONENT.ADD_LABEL));
+}
+
+function showIntro(player) {
+  player.getPacketSender()
+    .sendString("Quest Broker", uid(COMPONENT.PANEL_TITLE))
+    .sendString("", uid(COMPONENT.PANEL_RANK))
+    .sendString("Buy the key quests that unlock areas, skills and gear. You need the quest's own skill levels "
+      + "and the quests before it, as if you were doing it yourself; carry the coins.", uid(COMPONENT.PANEL_DESCRIPTION))
+    .sendString("Buy", uid(COMPONENT.ADD_LABEL))
+    .sendString("Close", uid(COMPONENT.RESET_LABEL));
+}
+
+function open(player) {
+  player.setInterfaceId(GROUP_ID);
+  player.getPacketSender().sendSubInterface(WINDOW.MAIN_MODAL_UID, GROUP_ID, 0, {
+    postScripts: [{ scriptId: 227, args: [uid(COMPONENT.FRAME), "Quest Broker"] }],
+  });
+  selected.delete(player);
+  send(player, selectedTab(player));
+  showIntro(player);
+}
+
+/** Buys the quest: requirements, then coins from the inventory; refunds if completing fails. Returns the message. */
+function buy(player, quest) {
+  const states = questStates(player);
+  const state = states.get(quest.name);
+  if (!state) return `${quest.name} isn't available.`;
+  if (state.complete) return `You've already completed ${quest.name}.`;
+  const reason = lockReason(player, quest, states);
+  if (reason) return `${quest.name}: ${reason}`;
+  const inventory = player.getInventory();
+  const COINS = core.ItemIdentifiers.COINS;
+  if (inventory.getAmount(COINS) < quest.price) return `You need ${fmt(quest.price)} coins in your inventory for ${quest.name}.`;
+  inventory.delete(COINS, quest.price);
+  const request = { player, key: state.key, action: "complete" };
+  api.emitCustomEvent("quests:admin", request);
+  if (request.error || !questStates(player).get(quest.name)?.complete) {
+    inventory.add(new core.Item(COINS, quest.price));
+    return `Something went wrong completing ${quest.name}; your coins were returned.`;
+  }
+  return `<col=ff981f>You bought ${quest.name}: ${quest.unlocks}.</col>`;
+}
+
+function buySelected(player, quest) {
+  player.sendMessage(buy(player, quest));
+  if (!isOpen(player)) return;
+  send(player);
+  showPanel(player, quest);
+}
+
+function clickRow({ player, slot, opId }) {
+  if (!isOpen(player)) return false;
+  const quest = byKey(slot);
+  if (!quest) return true;
+  selected.set(player, keyOf(quest));
+  if (opId === OP.BUY) buySelected(player, quest);
+  return true;
+}
+
+function clickTab({ player, buttonId }) {
+  if (!isOpen(player)) return false;
+  const tab = TAB_UIDS.indexOf(buttonId);
+  if (tab >= 0) player.setAttribute(TAB_ATTRIBUTE, tab);
+  return true;
+}
+
+function clickBuy({ player }) {
+  if (!isOpen(player)) return false;
+  const quest = byKey(selected.get(player));
+  if (quest) buySelected(player, quest);
+  else player.sendMessage("Pick a quest first.");
+  return true;
+}
+
+function clickClose({ player }) {
+  if (isOpen(player)) player.getPacketSender().closeInterface(GROUP_ID);
+  return true;
+}
+
+function attach(pluginApi, questList) {
+  api = pluginApi;
+  core = pluginApi.core;
+  quests = questList;
+  pluginApi.registerCustomInterface(WINDOW.definition);
+  pluginApi.persistAttribute(TAB_ATTRIBUTE, 0);
+  pluginApi.registerCommand("questbroker", ({ player }) => { open(player); return true; }, undefined, "Open the Quest Broker");
+  pluginApi.onCustomEvent("quest-broker:open", ({ player }) => open(player));
+  pluginApi.onInterfaceActionButton(TAB_UIDS, clickTab);
+  pluginApi.onInterfaceActionButton(ROW_UIDS, clickRow);
+  pluginApi.onInterfaceActionButton([uid(COMPONENT.ADD_BUTTON)], clickBuy);
+  pluginApi.onInterfaceActionButton([uid(COMPONENT.RESET_BUTTON)], clickClose);
+}
+
+module.exports = { attach, open, buy, lockReason, skillChecks, rows, GROUP_ID };
