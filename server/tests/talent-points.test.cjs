@@ -79,3 +79,18 @@ test("the prestige window's preview matches what a prestige pays", (t) => {
   const line = messages.find((m) => m.includes("You prestige Strength"));
   assert.match(line, new RegExp(`\\+${view.points} PvM and \\+${view.utility} Utility`));
 });
+
+test("PvM: no style locks, a full tree of 310, points from combat levels and boss milestones", (t) => {
+  const { p } = player(t);
+  const pvm = Common.TALENTS.filter((talent) => talent.tree === "pvm");
+  assert.ok(pvm.every((talent) => !(talent.excludes ?? []).length), "no PvM talent excludes another");
+  assert.equal(pvm.reduce((sum, talent) => sum + Common.costOf(talent) * talent.max, 0), 310);
+  const base = Common.earned(p, "pvm");
+  p.setAttribute("combat-achievements:kills", { Vorkath: 120, Zulrah: 60 }); // 2 + 1 milestones
+  assert.equal(Common.earned(p, "pvm") - base, 3, "a PvM point per boss mastery milestone");
+  // All three attack-speed talents and Key Stones together.
+  Common.addPoints({ player: p, tree: "pvm", points: 400 });
+  for (const key of ["fluid_strikes", "quick_shot", "double_cast"]) assert.equal(Common.buy(p, Common.byKey(key)), null, key);
+  assert.equal(Common.rank(p, "fluid_strikes") + Common.rank(p, "quick_shot") + Common.rank(p, "double_cast"), 3);
+  assert.match(Common.describe(Common.byKey("vanguard"), 1), /\+15% melee damage/);
+});

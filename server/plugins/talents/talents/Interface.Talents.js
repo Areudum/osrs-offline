@@ -111,7 +111,7 @@ function showIntro(player) {
   player.getPacketSender()
     .sendString("Talents", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString(fitLines("Click a card to see it. A point every 40 levels (PvM: combat skills, Skilling: the rest, Utility: any), more from prestige. Orbs add one, up to 25 a tree (15 Utility). Resetting a tree is free.", 358, 3),
+    .sendString(fitLines("Click a card to see it. PvM: a point every 20 combat levels and every boss mastery milestone. Skilling and Utility: every 40 levels. Prestige and orbs add more. Resetting a tree is free.", 358, 3),
       uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Add point", uid(COMPONENT.ADD_LABEL));
 }

@@ -1,5 +1,5 @@
 {
- "$comment": "Talent trees (custom, not OSRS), copied from the August private server's (wiki.august.games/wiki/Talents): names, ranks, values, tier thresholds and costs. Left out: talents that need systems this server doesn't have (prestige, pets, the AFK zone, custom items and NPCs). `values` are per rank; other per-rank lists fill {name} in `text`. `requires`: a talent that must be taken first (at its max rank). `excludes`: talents that can't be taken together. Points: see Common.Talents.js.",
+ "$comment": "Talent trees (custom, not OSRS), copied from the August private server's (wiki.august.games/wiki/Talents): names, ranks, values, tier thresholds and costs. Left out: talents that need systems this server doesn't have (prestige, pets, the AFK zone, custom items and NPCs). `values` are per rank; other per-rank lists fill {name} in `text`. `requires`: a talent that must be taken first (at its max rank). `excludes`: talents that can't be taken together. Points: see Common.Talents.js. Ours (PvM): no exclusions, so every melee, ranged and magic talent can be owned together and you switch styles freely; tier costs and thresholds are lower (1/1/1/2/2/3/20, full tree 310 points) and the Key Stones give +15% damage in their style instead of -1 tick; PvM points also come faster (Common.Talents.js).",
  "trees": [
   {
    "key": "pvm",
@@ -24,32 +24,32 @@
    {
     "tier": 2,
     "needs": 5,
-    "cost": 2
+    "cost": 1
    },
    {
     "tier": 3,
-    "needs": 25,
-    "cost": 3
+    "needs": 15,
+    "cost": 1
    },
    {
     "tier": 4,
-    "needs": 55,
-    "cost": 4
+    "needs": 30,
+    "cost": 2
    },
    {
     "tier": 5,
-    "needs": 95,
-    "cost": 5
+    "needs": 50,
+    "cost": 2
    },
    {
     "tier": 6,
-    "needs": 145,
-    "cost": 7
+    "needs": 75,
+    "cost": 3
    },
    {
     "tier": 7,
-    "needs": 215,
-    "cost": 50,
+    "needs": 110,
+    "cost": 20,
     "label": "Key Stone"
    }
   ],
@@ -123,11 +123,6 @@
     1
    ],
    "text": "Magic attack delay is halved, rounded up (5 ticks become 3).",
-   "excludes": [
-    "fluid_strikes",
-    "quick_shot",
-    "battlemage"
-   ],
    "icon": "magic"
   },
   {
@@ -139,11 +134,6 @@
     1
    ],
    "text": "Melee attack delay is halved, rounded up (5 ticks become 3).",
-   "excludes": [
-    "double_cast",
-    "quick_shot",
-    "vanguard"
-   ],
    "icon": "melee"
   },
   {
@@ -155,11 +145,6 @@
     1
    ],
    "text": "Ranged attack delay is halved, rounded up (5 ticks become 3).",
-   "excludes": [
-    "double_cast",
-    "fluid_strikes",
-    "trickster"
-   ],
    "icon": "ranged"
   },
   {
@@ -323,12 +308,6 @@
     9
    ],
    "text": "Take {v}% less damage.",
-   "excludes": [
-    "aggression",
-    "reach_around",
-    "adrenaline_assault",
-    "energy_efficiency"
-   ],
    "icon": "shield"
   },
   {
@@ -566,11 +545,6 @@
     24,
     30
    ],
-   "excludes": [
-    "resilience_1",
-    "resilience_2",
-    "reach_around"
-   ],
    "icon": "sword"
   },
   {
@@ -646,14 +620,6 @@
     20
    ],
    "text": "After a hit, a {v}% base chance (higher for cheap specials) that your next attack is your weapon's special, using no energy (3-tick cooldown).",
-   "excludes": [
-    "executioner",
-    "berserker",
-    "absolute_unit",
-    "energy_efficiency",
-    "resilience_1",
-    "resilience_2"
-   ],
    "icon": "sword"
   },
   {
@@ -665,12 +631,6 @@
     20
    ],
    "text": "Your hits instantly kill a monster below {v}% of its hitpoints.",
-   "excludes": [
-    "adrenaline_assault",
-    "berserker",
-    "absolute_unit",
-    "energy_efficiency"
-   ],
    "icon": "sword"
   },
   {
@@ -686,12 +646,6 @@
     5
    ],
    "text": "+{v}% damage for every 10% of your hitpoints missing.",
-   "excludes": [
-    "adrenaline_assault",
-    "executioner",
-    "absolute_unit",
-    "energy_efficiency"
-   ],
    "icon": "sword"
   },
   {
@@ -704,13 +658,6 @@
    ],
    "text": "Take {v}% less damage, and Porcupine reflects twice as much.",
    "requires": "porcupine",
-   "excludes": [
-    "adrenaline_assault",
-    "executioner",
-    "berserker",
-    "energy_efficiency",
-    "reach_around"
-   ],
    "icon": "shield"
   },
   {
@@ -727,11 +674,6 @@
    ],
    "text": "Take a further {v}% less damage (25% with Resilience I maxed).",
    "requires": "resilience_1",
-   "excludes": [
-    "aggression",
-    "adrenaline_assault",
-    "energy_efficiency"
-   ],
    "icon": "shield"
   },
   {
@@ -746,11 +688,6 @@
     4
    ],
    "text": "Your melee attacks reach +{v} tile(s).",
-   "excludes": [
-    "resilience_1",
-    "absolute_unit",
-    "aggression"
-   ],
    "icon": "melee"
   },
   {
@@ -768,14 +705,6 @@
     35
    ],
    "text": "Specials cost 10% less, with a {v}% chance to cost half.",
-   "excludes": [
-    "adrenaline_assault",
-    "executioner",
-    "berserker",
-    "absolute_unit",
-    "resilience_1",
-    "resilience_2"
-   ],
    "icon": "sword"
   },
   {
@@ -784,14 +713,9 @@
    "tier": 7,
    "name": "Key Stone: Vanguard",
    "values": [
-    1
+    15
    ],
-   "text": "Melee attack delay -1 tick (never below 3).",
-   "excludes": [
-    "fluid_strikes",
-    "trickster",
-    "battlemage"
-   ],
+   "text": "+{v}% melee damage.",
    "icon": "melee"
   },
   {
@@ -800,14 +724,9 @@
    "tier": 7,
    "name": "Key Stone: Trickster",
    "values": [
-    1
+    15
    ],
-   "text": "Ranged attack delay -1 tick (never below 3).",
-   "excludes": [
-    "quick_shot",
-    "vanguard",
-    "battlemage"
-   ],
+   "text": "+{v}% ranged damage.",
    "icon": "ranged"
   },
   {
@@ -816,14 +735,9 @@
    "tier": 7,
    "name": "Key Stone: Battlemage",
    "values": [
-    1
+    15
    ],
-   "text": "Magic attack delay -1 tick (never below 3).",
-   "excludes": [
-    "double_cast",
-    "vanguard",
-    "trickster"
-   ],
+   "text": "+{v}% magic damage.",
    "icon": "magic"
   },
   {

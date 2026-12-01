@@ -7,10 +7,13 @@ const DATA = require("../data/talents.json");
 const RANKS_ATTRIBUTE = "talents:ranks";
 const BONUS_ATTRIBUTE = "talents:bonus-points"; // { pvm, skilling, utility } from talent point orbs and rewards
 /**
- * August's rate: a point every 40 levels gained, PvM from combat skills, Skilling from the rest,
- * Utility from any. Prestige (its own plugin) pays the big batches through "talents:add-points".
+ * A point every 40 levels gained (August's rate), Skilling from non-combat skills, Utility from
+ * any; PvM (ours) every 20 combat levels, so every melee, ranged and magic talent can be owned.
+ * Prestige (its own plugin) pays the big batches through "talents:add-points".
  */
-const LEVELS_PER_POINT = { pvm: 40, skilling: 40, utility: 40 };
+const LEVELS_PER_POINT = { pvm: 20, skilling: 40, utility: 40 };
+/** Ours: each boss mastery milestone reached (50/100/250/500 kills of a boss) is a PvM point. */
+const PVM_POINTS_PER_MILESTONE = 1;
 /**
  * Orbs (achievement rewards) are a small extra on top of levels and prestige, never the main
  * source: each tree holds at most this many orb points; an orb past the cap isn't used up.
@@ -24,11 +27,21 @@ const TIERS = new Map(Object.entries(DATA.tiers).flatMap(([tree, tiers]) => tier
 const tierOf = (talent) => TIERS.get(`${talent.tree}:${talent.tier}`);
 
 let core;
+let api;
 
 const COMBAT_SKILLS = ["ATTACK", "STRENGTH", "DEFENCE", "RANGED", "MAGIC", "HITPOINTS", "PRAYER"];
 
-function init(api) {
-  core = api.core;
+function init(pluginApi) {
+  api = pluginApi;
+  core = pluginApi.core;
+}
+
+/** PvM points from boss mastery milestones ("boss-mastery:milestones" { player } -> reached). */
+function milestonePoints(player) {
+  if (!api) return 0;
+  const request = { player, reached: 0 };
+  api.emitCustomEvent("boss-mastery:milestones", request);
+  return Math.max(0, Math.floor(Number(request.reached) || 0)) * PVM_POINTS_PER_MILESTONE;
 }
 
 function ranks(player) {
@@ -78,7 +91,7 @@ function earned(player, tree) {
     const start = skill === core.Skill.HITPOINTS ? 10 : 1;
     levels += Math.max(0, skills.getMaxLevel(skill) - start);
   }
-  return Math.floor(levels / LEVELS_PER_POINT[tree]) + bonus(player, tree);
+  return Math.floor(levels / LEVELS_PER_POINT[tree]) + bonus(player, tree) + (tree === "pvm" ? milestonePoints(player) : 0);
 }
 
 function bonus(player, tree) {
@@ -210,7 +223,7 @@ function describe(talent, atRank) {
 }
 
 module.exports = {
-  DATA, TALENTS, TIERS, RANKS_ATTRIBUTE, BONUS_ATTRIBUTE, ORB_ATTRIBUTE, ORB_CAP, orbPoints, LEVELS_PER_POINT, addPoints, answerSpent, setExtra, init, ranks, rank, value, chance, earned, spent, available, blocker,
+  DATA, TALENTS, TIERS, PVM_POINTS_PER_MILESTONE, milestonePoints, RANKS_ATTRIBUTE, BONUS_ATTRIBUTE, ORB_ATTRIBUTE, ORB_CAP, orbPoints, LEVELS_PER_POINT, addPoints, answerSpent, setExtra, init, ranks, rank, value, chance, earned, spent, available, blocker,
   buy, resetTree, describe, costOf, tierOf, tidy,
   byKey: (key) => BY_KEY.get(key),
   byId: (id) => BY_ID.get(id),

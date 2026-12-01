@@ -63,14 +63,13 @@ function hit(target, damage, source, reflected = false) {
   target.getCombat().getHitQueue().addPendingDamage([splat]);
 }
 
-/** Attack delay: Key Stones (-1 tick, not below 3), the tier 1 halving, and flurries (no delay). */
+/** Attack delay: the tier 1 halving and flurries (no delay). Key Stones are damage now (damageDealt). */
 function attackSpeed(event) {
   const player = event.attacker;
   const style = styleOf(event.combatType);
   if (!style || player?.isPlayer?.() !== true) return;
   const names = STYLE[style];
   let speed = event.speed;
-  if (T.value(player, names.keystone) > 0 && speed > 3) speed = Math.max(3, speed - 1);
   if (T.value(player, names.halve) > 0) speed = Math.ceil(speed / 2);
   const state = flurries.get(player) ?? {};
   if ((state[style] ?? 0) > 0) {
@@ -99,7 +98,7 @@ function missingHitpointsFraction(player) {
   return max > 0 ? Math.max(0, max - player.getHitpoints()) / max : 0;
 }
 
-/** Damage you deal: Aggression, Unholy, Berserker, Giant Slayer, Headshot, Firebender, Consistency, Executioner. */
+/** Damage you deal: Aggression, Unholy, Berserker, Giant Slayer, the style's Key Stone, Headshot, Firebender, Consistency, Executioner. */
 function damageDealt(event) {
   const player = event.attacker;
   if (player?.isPlayer?.() !== true || !event.damage) return;
@@ -111,6 +110,8 @@ function damageDealt(event) {
   if (skills.getCurrentLevel(T.core.Skill.PRAYER) <= 0) bonus += T.value(player, "unholy");
   bonus += T.value(player, "berserker") * Math.floor(missingHitpointsFraction(player) * 10);
   if (style === "MELEE" && target?.isNpc?.()) bonus += T.value(player, "giant_slayer") * (target.size?.() ?? 1);
+  // Ours: a Key Stone is +15% damage in its own style (all three can be owned).
+  if (style) bonus += T.value(player, STYLE[style].keystone);
   damage = Math.floor(damage * (1 + bonus / 100));
   if (style === "RANGED" && event.accurate && T.chance(T.value(player, "headshot"))) damage *= 2;
   if (event.accurate && T.chance(T.value(player, "firebender")) && ready(player, "firebender")) {

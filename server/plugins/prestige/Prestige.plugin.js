@@ -8,6 +8,8 @@
  * The Prestige Master at the hub ("prestige:open") and ::prestige open the menu.
  */
 const DATA = require("./data/prestige.json");
+/** Levels a prestige counts per talent point: combat skills (the PvM tree) at `pvmLevelsPerTalentPoint`. */
+const levelsPerPoint = (tree) => (tree === "pvm" ? DATA.pvmLevelsPerTalentPoint ?? DATA.levelsPerTalentPoint : DATA.levelsPerTalentPoint);
 const { celebrate } = require("../interface/celebrate");
 const Window = require("./Window.Prestige");
 
@@ -53,10 +55,10 @@ function preview(player, skill) {
   const tree = isCombat(skill) ? "pvm" : "skilling";
   const owed = record(player, OWED_ATTRIBUTE);
   const owedBefore = Number(owed[tree]) || 0;
-  const progress = owedBefore + (gained * target.talentBonus) / 100 / DATA.levelsPerTalentPoint;
+  const progress = owedBefore + (gained * target.talentBonus) / 100 / levelsPerPoint(tree);
   const utilityProgress = (Number(owed.utility) || 0) + (gained * target.talentBonus * UTILITY_SHARE) / 100 / DATA.levelsPerTalentPoint;
   return {
-    tree, treeLabel: tree === "pvm" ? "PvM" : "Skilling", gained, bonus: target.talentBonus * gained / DATA.levelsPerTalentPoint,
+    tree, treeLabel: tree === "pvm" ? "PvM" : "Skilling", gained, bonus: target.talentBonus * gained / levelsPerPoint(tree),
     points: Math.floor(progress), utility: Math.floor(utilityProgress), progress, owedBefore,
   };
 }
@@ -86,7 +88,7 @@ function prestige(player, skill) {
 
   const tree = isCombat(skill) ? "pvm" : "skilling";
   const owed = record(player, OWED_ATTRIBUTE);
-  const progress = (Number(owed[tree]) || 0) + (gained * target.talentBonus) / 100 / DATA.levelsPerTalentPoint;
+  const progress = (Number(owed[tree]) || 0) + (gained * target.talentBonus) / 100 / levelsPerPoint(tree);
   const points = Math.floor(progress);
   owed[tree] = progress - points;
   player.setAttribute(OWED_ATTRIBUTE, owed);
@@ -194,8 +196,35 @@ function overview({ player }) {
   return true;
 }
 
+const BACKFILL_ATTRIBUTE = "prestige:pvm-rate-backfilled";
+
+/**
+ * Combat prestiges made before PvM progress doubled (pvmLevelsPerTalentPoint) are topped up once:
+ * the PvM points they paid at the old rate are paid again, so every prestige counts at the new one.
+ */
+function backfillPvmRate({ player }) {
+  if (player?.isPlayer?.() !== true || player.isPlayerBot?.() === true || player.getAttribute(BACKFILL_ATTRIBUTE) === true) return;
+  player.setAttribute(BACKFILL_ATTRIBUTE, true);
+  if (!(DATA.pvmLevelsPerTalentPoint < DATA.levelsPerTalentPoint)) return;
+  const ranks = record(player, RANKS_ATTRIBUTE);
+  let progress = 0;
+  for (const name of COMBAT_SKILLS) {
+    const skill = core.Skill[name];
+    const done = Math.floor(Number(ranks[skill?.getName?.()]) || 0);
+    const gained = skill === core.Skill.HITPOINTS ? 89 : 98;
+    for (let rank = 0; rank < done; rank++) {
+      const bonus = DATA.levels[Math.min(rank, DATA.levels.length - 1)].talentBonus;
+      progress += (gained * bonus) / 100 * (1 / DATA.pvmLevelsPerTalentPoint - 1 / DATA.levelsPerTalentPoint);
+    }
+  }
+  const points = Math.floor(progress);
+  if (points <= 0) return;
+  api.emitCustomEvent("talents:add-points", { player, tree: "pvm", points });
+  player.sendMessage(`<col=ff981f>Combat prestige now pays PvM talent points twice as fast: your earlier prestiges add ${points} PvM point${points === 1 ? "" : "s"}.</col>`);
+}
+
 module.exports = {
-  _test: { prestige, preview },
+  _test: { prestige, preview, backfillPvmRate },
   name: "Prestige",
   description: "August-style prestige: reset a skill with its next prestige's XP for talent points, combat roll bonuses and gear you keep wearing.",
   register(pluginApi) {
@@ -204,6 +233,8 @@ module.exports = {
     pluginApi.persistAttribute(RANKS_ATTRIBUTE, {});
     pluginApi.persistAttribute(PEAKS_ATTRIBUTE, {});
     pluginApi.persistAttribute(OWED_ATTRIBUTE, {});
+    pluginApi.persistAttribute(BACKFILL_ATTRIBUTE, false);
+    pluginApi.onPlayerLogin(backfillPvmRate);
     pluginApi.onCustomEvent("prestige:open", open);
     pluginApi.onCustomEvent("prestige:ranks", answerRanks);
     pluginApi.onCustomEvent("prestige:levels-reached", levelsReached);

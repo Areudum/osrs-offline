@@ -79,8 +79,8 @@ function announceMilestones(player, boss, previous, total) {
   for (const milestone of Data.MILESTONES) {
     if (previous >= milestone || total < milestone) continue;
     const { damage, dropRate } = Data.bonuses(Data.reached(total));
-    player.sendMessage(`<col=ff981f>${boss} mastery: ${milestone} kills! Against it you now deal +${damage}% damage and have +${dropRate}% drop rate.</col>`);
-    celebrate(api, player, { title: `${boss} mastery: ${milestone} kills`, text: `+${damage}% damage, +${dropRate}% drop rate`, big: true });
+    player.sendMessage(`<col=ff981f>${boss} mastery: ${milestone} kills! Against it you now deal +${damage}% damage and have +${dropRate}% drop rate, and you gain a PvM talent point.</col>`);
+    celebrate(api, player, { title: `${boss} mastery: ${milestone} kills`, text: `+${damage}% damage, +${dropRate}% drop rate<br>+1 PvM talent point`, big: true });
   }
 }
 
@@ -165,11 +165,26 @@ function setKillCount({ player, parts = [] }) {
   return true;
 }
 
+/**
+ * "boss-mastery:milestones" { player } -> reached: milestones reached over every tiered boss (each
+ * is a PvM talent point, plugins/talents). Read straight from the boss log's saved counts: the
+ * talent window asks often.
+ */
+function milestonesReached(request) {
+  const player = request?.player;
+  if (!player?.getAttribute) return;
+  const counts = player.getAttribute("combat-achievements:kills") ?? {};
+  let reached = 0;
+  for (const tier of Data.TIERS) for (const boss of tier.bosses) reached += Data.reached(Number(counts[boss]) || 0);
+  request.reached = reached;
+}
+
 function attach(pluginApi) {
   api = pluginApi;
   core = pluginApi.core;
   pluginApi.registerDefinitionSource("custom-items", { name: "boss-mastery", load: Data.coreRows });
   pluginApi.onCustomEvent("combat-achievements:kill-added", killAdded);
+  pluginApi.onCustomEvent("boss-mastery:milestones", milestonesReached);
   pluginApi.onCombatHitDamage(damageDealt);
   pluginApi.onPlayerHitModify(damageTaken);
   pluginApi.onCustomEvent("rewards:token-multiplier", tokenMultiplier);
@@ -190,4 +205,5 @@ function attach(pluginApi) {
   });
 }
 
-module.exports = { attach, killsOf, variantOf, cycleVariant };
+module.exports = {
+  milestonesReached, attach, killsOf, variantOf, cycleVariant };

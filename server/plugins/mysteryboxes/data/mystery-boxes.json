@@ -438,5 +438,5 @@
       ]
     }
   ],
-  "drops": {"minimumLevel": 10, "bands": [{"minLevel": 10, "chance": 200, "weights": [85, 14, 1, 0, 0]}, {"minLevel": 50, "chance": 175, "weights": [65, 28, 6.5, 0.5, 0]}, {"minLevel": 100, "chance": 150, "weights": [45, 35, 17, 2.8, 0.2]}, {"minLevel": 200, "chance": 120, "weights": [30, 38, 25, 6, 1]}], "boss": {"chance": 30, "weights": [10, 30, 42, 15, 3]}}
+  "drops": {"minimumLevel": 10, "bands": [{"minLevel": 10, "chance": 200, "weights": [85, 14, 1, 0, 0]}, {"minLevel": 50, "chance": 150, "weights": [65, 28, 6.5, 0.5, 0]}, {"minLevel": 100, "chance": 110, "weights": [45, 35, 17, 2.8, 0.2]}, {"minLevel": 200, "chance": 80, "weights": [30, 38, 25, 6, 1]}], "boss": {"chance": 18, "weights": [10, 30, 42, 15, 3]}}
 }

@@ -87,10 +87,10 @@ test("monsters drop boxes by level and bosses more often; Treasure Hunter shrink
   const npc = (level, hitpoints) => ({ getDefinition: () => ({ getCombatLevel: () => level }), getMaxHitpoints: () => hitpoints, getId: () => 1 });
   assert.equal(Boxes._test.bandOf(npc(5, 10)), null);
   assert.equal(Boxes._test.bandOf(npc(30, 30)).chance, 200);
-  assert.equal(Boxes._test.bandOf(npc(150, 150)).chance, 150);
-  assert.equal(Boxes._test.bandOf(npc(300, 500)).chance, 30, "a boss");
+  assert.equal(Boxes._test.bandOf(npc(150, 150)).chance, 110);
+  assert.equal(Boxes._test.bandOf(npc(300, 500)).chance, 18, "a boss");
   p.setAttribute("achievements:perks", { "treasure-hunter": 2 });
-  const request = { player: p, npc: npc(150, 150), chance: 150 };
+  const request = { player: p, npc: npc(150, 150), chance: 110 };
   PM.emitCustomEvent("mystery-box:chance", request);
-  assert.equal(Math.round(request.chance), Math.round(150 / 1.3));
+  assert.equal(Math.round(request.chance), Math.round(110 / 1.3));
 });
