@@ -6,6 +6,7 @@ if (typeof (global as any).navigator === "undefined") {
 }
 (global as any).Image = (global as any).Image ?? function () { return {}; };
 (global as any).HTMLCanvasElement = (global as any).HTMLCanvasElement ?? function () {};
+import "./compat/Node18";
 import * as path from "path";
 import * as fs from "fs";
 import Module = require("module");

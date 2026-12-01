@@ -1,6 +1,10 @@
 const http = require("http");
-const { McpServer } = require("@modelcontextprotocol/sdk/server/mcp.js");
-const { StreamableHTTPServerTransport } = require("@modelcontextprotocol/sdk/server/streamableHttp.js");
+// The MCP SDK loads only when AGENT_MCP=1: its web server touches Node's fetch globals, which a
+// runtime without WebAssembly (the iPhone app's Node) can't load.
+const sdk = () => ({
+  McpServer: require("@modelcontextprotocol/sdk/server/mcp.js").McpServer,
+  StreamableHTTPServerTransport: require("@modelcontextprotocol/sdk/server/streamableHttp.js").StreamableHTTPServerTransport,
+});
 const { createContext } = require("./mcp/Context.AgentMcp");
 
 // Lets an MCP client (Claude Code, etc.) drive an online player for testing. Actions are
@@ -48,7 +52,7 @@ function normalPlayer(event) {
 }
 
 function buildMcpServer(core) {
-  const server = new McpServer({ name: "tsps-agent", version: "1.0.0" });
+  const server = new (sdk().McpServer)({ name: "tsps-agent", version: "1.0.0" });
   const ctx = createContext(core, server);
   require("./mcp/Session.AgentMcp")(ctx);
   require("./mcp/World.AgentMcp")(ctx);
@@ -85,7 +89,7 @@ async function handleRequest(core, port, request, response) {
   }
   // Stateless: a fresh server per request, players are named on every tool call.
   const server = buildMcpServer(core);
-  const transport = new StreamableHTTPServerTransport({
+  const transport = new (sdk().StreamableHTTPServerTransport)({
     sessionIdGenerator: undefined,
     enableDnsRebindingProtection: true,
     allowedHosts: [`127.0.0.1:${port}`, `localhost:${port}`],

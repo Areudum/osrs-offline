@@ -1,6 +1,8 @@
 {
-  "$comment": "Pocket mode (POCKET_MODE=1, the phone build): laid over world.json and world.local.json so the server fits a phone's memory. Plugin switches here win over the others.",
+  "$comment": "Pocket mode (POCKET_MODE=1, the iPhone app): laid over world.json and world.local.json so the server fits a phone. Bots off; the world admin web panel off; saves as JSON files (the app's Node 18 has no node:sqlite). Plugin switches here win over the others.",
   "plugins": {
-    "PlayerBots": false
+    "PlayerBots": false,
+    "WorldAdmin": false,
+    "SqlitePlayerPersistence": false
   }
 }
