@@ -5,6 +5,8 @@
  *   40, to the PvM tree for combat skills and the Skilling tree for the rest ("talents:add-points").
  * - Attack, Defence, Ranged and Magic keep a hidden bonus to their combat rolls.
  * - Gear stays wearable: the highest level a skill reached counts for requirements.
+ * - Every rank also adds the skill's perk, a little drop rate for combat skills, and pays a
+ *   mystery box that climbs the rarity scale with the rank (Perks.Prestige.js).
  * The Prestige Master at the hub ("prestige:open") and ::prestige open the menu.
  */
 const DATA = require("./data/prestige.json");
@@ -12,6 +14,7 @@ const DATA = require("./data/prestige.json");
 const levelsPerPoint = (tree) => (tree === "pvm" ? DATA.pvmLevelsPerTalentPoint ?? DATA.levelsPerTalentPoint : DATA.levelsPerTalentPoint);
 const { celebrate } = require("../interface/celebrate");
 const Window = require("./Window.Prestige");
+const Perks = require("./Perks.Prestige");
 
 const RANKS_ATTRIBUTE = "prestige:ranks"; // { skillName: prestige count }
 const PEAKS_ATTRIBUTE = "prestige:peaks"; // { skillName: highest level reached before a reset }
@@ -242,7 +245,8 @@ module.exports = {
     pluginApi.onCustomEvent("combat:defence-roll", defenceRoll);
     pluginApi.onCustomEvent("equipment:requirement-reduction", requirementLevels);
     pluginApi.registerCommand("prestige", overview, undefined, "Prestige a skill");
-    window = Window.create({ api, skills, rankOf, next, ready, preview, earned: earnedPoints, confirm });
+    Perks.attach(pluginApi);
+    window = Window.create({ api, skills, rankOf, next, ready, preview, earned: earnedPoints, confirm, perk: Perks.describe, box: Perks.boxFor });
     window.attach(pluginApi);
   },
 };

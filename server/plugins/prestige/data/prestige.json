@@ -1,8 +1,20 @@
 {
-  "$comment": "Prestige (custom, not OSRS), from the August private server's rules (wiki.august.games/wiki/Prestige). `xp`: the XP a skill needs since its last reset; `talentBonus`: the share of the levels gained paid as talent progress; `combatBonus`: the hidden levels Attack, Defence, Ranged and Magic add to combat rolls after that many prestiges. August keeps prestige 8-10 for some game modes, so `maxPrestige` is 7. Ours: `pvmLevelsPerTalentPoint`, combat skills pay PvM talent progress twice as fast (20 levels a point instead of 40), so the whole PvM tree can be owned.",
+  "$comment": "Prestige (custom, not OSRS), from the August private server's rules (wiki.august.games/wiki/Prestige). `xp`: the XP a skill needs since its last reset; `talentBonus`: the share of the levels gained paid as talent progress; `combatBonus`: the hidden levels Attack, Defence, Ranged and Magic add to combat rolls after that many prestiges. August keeps prestige 8-10 for some game modes, so `maxPrestige` is 7. Ours: `pvmLevelsPerTalentPoint`, combat skills pay PvM talent progress twice as fast (20 levels a point instead of 40), so the whole PvM tree can be owned. `perks`: every prestige rank of a skill adds its perk again (`per` a rank, up to rank 7): combat skills by name, every other skill the `skilling` one (extra resources when gathering, and that skill's skilling tokens). `dropRatePerCombatRank`: percent drop rate for every combat prestige rank (all seven at rank 7 = +12.25%, inside the drop-rate cap). `boxByRank`: the mystery box each prestige pays, climbing the rarity scale with the new rank (51001 common to 51005 legendary).",
   "maxPrestige": 7,
   "levelsPerTalentPoint": 40,
   "pvmLevelsPerTalentPoint": 20,
+  "perks": {
+    "ATTACK": { "type": "damage", "style": "MELEE", "per": 1.5, "text": "+{total}% melee damage" },
+    "STRENGTH": { "type": "damage", "style": "MELEE", "per": 2, "text": "+{total}% melee damage" },
+    "RANGED": { "type": "damage", "style": "RANGED", "per": 1.5, "text": "+{total}% ranged damage" },
+    "MAGIC": { "type": "damage", "style": "MAGIC", "per": 1.5, "text": "+{total}% magic damage" },
+    "DEFENCE": { "type": "reduction", "per": 1, "text": "{total}% less damage taken" },
+    "HITPOINTS": { "type": "regen", "per": 2, "text": "+{total} hitpoints a minute" },
+    "PRAYER": { "type": "prayerDrain", "per": 5, "text": "prayer drains {total}% slower" },
+    "skilling": { "type": "gathering", "per": 3, "text": "+{total}% extra resources and skilling tokens in this skill" }
+  },
+  "dropRatePerCombatRank": 0.25,
+  "boxByRank": [51001, 51002, 51002, 51003, 51003, 51004, 51005],
   "levels": [
     { "level": 99, "xp": 13034431, "talentBonus": 245, "combatBonus": 99 },
     { "level": 101, "xp": 15889109, "talentBonus": 250, "combatBonus": 200 },

@@ -15,6 +15,7 @@ module.exports = {
     api.persistAttribute(Common.ORB_ATTRIBUTE, {});
     api.onCustomEvent("talents:add-points", Common.addPoints);
     api.onCustomEvent("talents:spent", Common.answerSpent);
+    api.onCustomEvent("talents:spare", Common.answerSpare);
     // "talents:earned" { player, tree, earned }: every point earned in a tree (levels, prestige, orbs).
     api.onCustomEvent("talents:earned", (request) => {
       if (request?.player && request.tree) request.earned = Common.earned(request.player, request.tree);

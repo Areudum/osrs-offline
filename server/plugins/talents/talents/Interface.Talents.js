@@ -80,7 +80,8 @@ function treeLayout(tree) {
 /** The title bar, as August's: the tree, the points spent in it, and what is left to spend. */
 function titleLine(player, treeKey) {
   const tree = TREES.find((entry) => entry.key === treeKey) ?? TREES[0];
-  return `${tree.label} Talent Tree  -  Points spent: ${T.spent(player, tree.key)}  -  Free: ${T.available(player, tree.key)}`;
+  const spare = T.spare(player, tree.key);
+  return `${tree.label} Talent Tree  -  Points spent: ${T.spent(player, tree.key)}  -  Free: ${T.available(player, tree.key)}${spare > 0 ? `  -  ${spare} spare: progress points` : ""}`;
 }
 
 function selectedTab(player) {

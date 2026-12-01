@@ -128,8 +128,14 @@ function create(deps) {
       lines.push(` - 'Productive' levels lost: <col=ffffff>${view.gained}</col>`);
       lines.push(` - Talent progress awarded: <col=ffffff>${view.bonus.toFixed(1)}%</col>`);
       lines.push(` - Utility points: <col=ffffff>+${view.utility}</col>`);
+      const box = deps.box?.(rank + 1);
+      if (box) lines.push(` - Reward: <col=ffffff>${deps.api.core.ItemDefinition.forId(box).getName()}</col>`);
     } else {
       lines.push("<col=4ce04c>Highest prestige reached.</col>");
+    }
+    if (deps.perk) {
+      const now = rank > 0 ? deps.perk(skill, rank) : "none yet";
+      lines.push(`Prestige perk: <col=ffd27a>${now}</col>${target ? `  (next: ${deps.perk(skill, rank + 1)})` : ""}`);
     }
     sender.sendString(lines.join("<br>"), uid(C.LINES));
     const total = deps.earned(player, view.tree);

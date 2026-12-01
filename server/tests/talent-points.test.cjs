@@ -80,11 +80,12 @@ test("the prestige window's preview matches what a prestige pays", (t) => {
   assert.match(line, new RegExp(`\\+${view.points} PvM and \\+${view.utility} Utility`));
 });
 
-test("PvM: no style locks, a full tree of 310, points from combat levels and boss milestones", (t) => {
+test("PvM: no style locks, a full tree of 508, points from combat levels and boss milestones", (t) => {
   const { p } = player(t);
   const pvm = Common.TALENTS.filter((talent) => talent.tree === "pvm");
   assert.ok(pvm.every((talent) => !(talent.excludes ?? []).length), "no PvM talent excludes another");
-  assert.equal(pvm.reduce((sum, talent) => sum + Common.costOf(talent) * talent.max, 0), 310);
+  assert.equal(pvm.reduce((sum, talent) => sum + Common.costOf(talent) * talent.max, 0), 508);
+  assert.equal(Common.fullCost("pvm"), 508);
   const base = Common.earned(p, "pvm");
   p.setAttribute("combat-achievements:kills", { Vorkath: 120, Zulrah: 60 }); // 2 + 1 milestones
   assert.equal(Common.earned(p, "pvm") - base, 3, "a PvM point per boss mastery milestone");
@@ -93,4 +94,35 @@ test("PvM: no style locks, a full tree of 310, points from combat levels and bos
   for (const key of ["fluid_strikes", "quick_shot", "double_cast"]) assert.equal(Common.buy(p, Common.byKey(key)), null, key);
   assert.equal(Common.rank(p, "fluid_strikes") + Common.rank(p, "quick_shot") + Common.rank(p, "double_cast"), 3);
   assert.match(Common.describe(Common.byKey("vanguard"), 1), /\+15% melee damage/);
+});
+
+test("prestige ranks keep paying: perks, drop rate, a box by rank, and spare talent points", (t) => {
+  const Perks = require("../plugins/prestige/Perks.Prestige");
+  const Points = require("../plugins/achievements/achievements/Points.Achievements");
+  const { p } = player(t);
+  p.setAttribute("prestige:ranks", { Strength: 3, Attack: 2, Defence: 2, Prayer: 4, Woodcutting: 2 });
+  assert.equal(Perks.describe(core.Skill.STRENGTH, 3), "+6% melee damage");
+  let damage = 100;
+  Perks._test.damageDealt({ attacker: p, combatType: core.CombatType.MELEE, damage: { getDamage: () => damage, setDamage: (v) => { damage = v; } } });
+  assert.equal(damage, 109, "Strength 3 (+6%) and Attack 2 (+3%)");
+  let taken = 100;
+  Perks._test.damageTaken({ player: p, hit: { getTotalDamage: () => taken, setTotalDamage: (v) => { taken = v; } } });
+  assert.equal(taken, 98, "Defence 2");
+  assert.equal(Perks._test.prayerDrain(p, 20), 16, "Prayer 4: 20% slower");
+  const tokens = { player: p, kind: "skilling", skill: core.Skill.WOODCUTTING, multiplier: 1 };
+  Perks._test.tokenMultiplier(tokens);
+  assert.ok(Math.abs(tokens.multiplier - 1.06) < 1e-9, "Woodcutting 2: +6% skilling tokens");
+  const drops = { player: p, rules: [] };
+  Perks._test.dropChance(drops);
+  assert.ok(Math.abs(drops.rules[0].multiplier - (1 + 11 * 0.0025)) < 1e-9, "11 combat ranks");
+  assert.equal(Perks.boxFor(1), 51001);
+  assert.equal(Perks.boxFor(7), 51005);
+  const before = p.getInventory().getAmount(51003);
+  Perks._test.prestiged({ player: p, rank: 4 });
+  assert.equal(p.getInventory().getAmount(51003) - before, 1, "rank 4: a rare box");
+  const progress = Points.earned(p);
+  Common.addPoints({ player: p, tree: "pvm", points: 600 });
+  const spare = Common.spare(p, "pvm");
+  assert.ok(spare > 0);
+  assert.equal(Points.earned(p) - progress, spare * Points.SPARE_TALENT_POINT_VALUE, "spare talent points are progress points");
 });

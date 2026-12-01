@@ -1,5 +1,5 @@
 {
- "$comment": "Talent trees (custom, not OSRS), copied from the August private server's (wiki.august.games/wiki/Talents): names, ranks, values, tier thresholds and costs. Left out: talents that need systems this server doesn't have (prestige, pets, the AFK zone, custom items and NPCs). `values` are per rank; other per-rank lists fill {name} in `text`. `requires`: a talent that must be taken first (at its max rank). `excludes`: talents that can't be taken together. Points: see Common.Talents.js. Ours (PvM): no exclusions, so every melee, ranged and magic talent can be owned together and you switch styles freely; tier costs and thresholds are lower (1/1/1/2/2/3/20, full tree 310 points) and the Key Stones give +15% damage in their style instead of -1 tick; PvM points also come faster (Common.Talents.js).",
+ "$comment": "Talent trees (custom, not OSRS), copied from the August private server's (wiki.august.games/wiki/Talents): names, ranks, values, tier thresholds and costs. Left out: talents that need systems this server doesn't have (prestige, pets, the AFK zone, custom items and NPCs). `values` are per rank; other per-rank lists fill {name} in `text`. `requires`: a talent that must be taken first (at its max rank). `excludes`: talents that can't be taken together. Points: see Common.Talents.js. Ours (PvM): no exclusions, so every melee, ranged and magic talent can be owned together and you switch styles freely; tier costs and thresholds are lower than August's (1/2/2/3/3/4/30, full tree 508 points, like Skilling) and the Key Stones give +15% damage in their style instead of -1 tick; PvM points also come faster (Common.Talents.js). Points past what a whole tree costs (spare) become progress points (plugins/achievements Points.Achievements.js).",
  "trees": [
   {
    "key": "pvm",
@@ -24,32 +24,32 @@
    {
     "tier": 2,
     "needs": 5,
-    "cost": 1
+    "cost": 2
    },
    {
     "tier": 3,
-    "needs": 15,
-    "cost": 1
+    "needs": 20,
+    "cost": 2
    },
    {
     "tier": 4,
-    "needs": 30,
-    "cost": 2
-   },
-   {
-    "tier": 5,
-    "needs": 50,
-    "cost": 2
-   },
-   {
-    "tier": 6,
-    "needs": 75,
+    "needs": 45,
     "cost": 3
    },
    {
+    "tier": 5,
+    "needs": 80,
+    "cost": 3
+   },
+   {
+    "tier": 6,
+    "needs": 120,
+    "cost": 4
+   },
+   {
     "tier": 7,
-    "needs": 110,
-    "cost": 20,
+    "needs": 170,
+    "cost": 30,
     "label": "Key Stone"
    }
   ],

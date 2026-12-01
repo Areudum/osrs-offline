@@ -3,13 +3,18 @@
  * the progress shop (Shop.Achievements.js). Earned points are counted, not stored, where they can
  * be: every completed achievement's (achievements.json `points`) and every finished feat step's
  * (FEAT_STEP_POINTS, Bronze/Silver/Gold), so both count backwards for what was done before;
- * task board tasks repeat, so theirs add up in an attribute as each is done.
+ * task board tasks repeat, so theirs add up in an attribute as each is done. Talent points earned
+ * past what a whole tree costs (spare, plugins/talents) are worth SPARE_TALENT_POINT_VALUE each,
+ * so prestiging past a full tree still pays.
  */
 const Tracker = require("./Tracker.Achievements");
 
 const FEAT_STEP_POINTS = [25, 75, 200];
 const TASK_POINTS = { daily: 10, weekly: 60 };
 const TASK_ATTRIBUTE = "progress:task-points";
+const SPARE_TALENT_POINT_VALUE = 5;
+
+let api;
 const FEATS_DONE_ATTRIBUTE = "feats:done"; // ["<set>:<step>"] (plugins/feats)
 
 /** Points from finished feat steps: "<set>:<step>", step 0-2 for Bronze, Silver, Gold. */
@@ -21,14 +26,22 @@ function featPoints(player) {
 
 const taskPoints = (player) => Math.max(0, Math.floor(Number(player.getAttribute(TASK_ATTRIBUTE)) || 0));
 
-/** Every progress point earned: achievements, feats and tasks. */
-function earned(player) {
-  return Tracker.pointsEarned(player) + featPoints(player) + taskPoints(player);
+/** Progress points from spare talent points ("talents:spare"). */
+function talentPoints(player) {
+  if (!api) return 0;
+  const request = { player, spare: 0 };
+  api.emitCustomEvent("talents:spare", request);
+  return Math.max(0, Math.floor(Number(request.spare) || 0)) * SPARE_TALENT_POINT_VALUE;
 }
 
-/** Where the points came from, for the progress window: { achievements, feats, tasks }. */
+/** Every progress point earned: achievements, feats, tasks and spare talent points. */
+function earned(player) {
+  return Tracker.pointsEarned(player) + featPoints(player) + taskPoints(player) + talentPoints(player);
+}
+
+/** Where the points came from, for the progress window: { achievements, feats, tasks, talents }. */
 function breakdown(player) {
-  return { achievements: Tracker.pointsEarned(player), feats: featPoints(player), tasks: taskPoints(player) };
+  return { achievements: Tracker.pointsEarned(player), feats: featPoints(player), tasks: taskPoints(player), talents: talentPoints(player) };
 }
 
 function taskDone({ player, period }) {
@@ -40,8 +53,9 @@ function taskDone({ player, period }) {
 }
 
 function attach(pluginApi) {
+  api = pluginApi;
   pluginApi.persistAttribute(TASK_ATTRIBUTE, 0);
   pluginApi.onCustomEvent("task-board:task-done", taskDone);
 }
 
-module.exports = { attach, earned, breakdown, featPoints, taskPoints, FEAT_STEP_POINTS, TASK_POINTS, TASK_ATTRIBUTE };
+module.exports = { attach, earned, breakdown, featPoints, taskPoints, talentPoints, SPARE_TALENT_POINT_VALUE, FEAT_STEP_POINTS, TASK_POINTS, TASK_ATTRIBUTE };

@@ -102,7 +102,7 @@ test("the progress window shows achievements, feats, tasks and the shop on one c
   p.setAttribute("feats:done", ["slayer:0"]); // a Bronze feat step: 25
   PM.emitCustomEvent("task-board:task-done", { player: p, period: "daily", kind: "skilling" }); // 10
   assert.equal(Points.earned(p), 45);
-  assert.deepEqual(Points.breakdown(p), { achievements: 10, feats: 25, tasks: 10 });
+  assert.deepEqual(Points.breakdown(p), { achievements: 10, feats: 25, tasks: 10, talents: 0 });
   assert.equal(Shop.points(p), 45);
   assert.equal(Progress.achievementRows(p).length, Tracker.DATA.tiers.length);
   assert.equal(Progress.achievementRows(p)[0].have, 2);

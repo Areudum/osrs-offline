@@ -146,6 +146,21 @@ function spent(player, tree) {
   return total;
 }
 
+/** What every rank of a tree costs together. */
+function fullCost(tree) {
+  return TALENTS.filter((talent) => talent.tree === tree).reduce((sum, talent) => sum + costOf(talent) * talent.max, 0);
+}
+
+/** Points earned past what the whole tree costs: they can never be spent, so they count elsewhere. */
+function spare(player, tree) {
+  return Math.max(0, earned(player, tree) - fullCost(tree));
+}
+
+/** "talents:spare" { player } -> spare: spare points over every tree (progress points, plugins/achievements). */
+function answerSpare(request) {
+  if (request?.player?.getSkillManager) request.spare = DATA.trees.reduce((sum, tree) => sum + spare(request.player, tree.key), 0);
+}
+
 function available(player, tree) {
   return earned(player, tree) - spent(player, tree);
 }
@@ -224,7 +239,7 @@ function describe(talent, atRank) {
 
 module.exports = {
   DATA, TALENTS, TIERS, PVM_POINTS_PER_MILESTONE, milestonePoints, RANKS_ATTRIBUTE, BONUS_ATTRIBUTE, ORB_ATTRIBUTE, ORB_CAP, orbPoints, LEVELS_PER_POINT, addPoints, answerSpent, setExtra, init, ranks, rank, value, chance, earned, spent, available, blocker,
-  buy, resetTree, describe, costOf, tierOf, tidy,
+  buy, resetTree, describe, costOf, tierOf, tidy, fullCost, spare, answerSpare,
   byKey: (key) => BY_KEY.get(key),
   byId: (id) => BY_ID.get(id),
   get core() { return core; },
