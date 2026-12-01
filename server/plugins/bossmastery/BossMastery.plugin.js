@@ -5,6 +5,7 @@
  */
 const Kills = require("./mastery/Kills.BossMastery");
 const Interface = require("./mastery/Interface.BossMastery");
+const Times = require("./mastery/Times.BossMastery");
 
 module.exports = {
   name: "BossMastery",
@@ -12,5 +13,6 @@ module.exports = {
   register(api) {
     Kills.attach(api);
     Interface.attach(api);
+    Times.attach(api);
   },
 };

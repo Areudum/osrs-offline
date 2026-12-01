@@ -1,17 +1,18 @@
 /**
  * Rare drop announcements (custom): a kill's drop of 1 in RARE or rarer gets its own chat line
  * with the table odds, "Rare drop: Dragon warhammer (1/5,000) from Lizardman shaman!", coloured
- * by how rare it is, and 1 in EPIC or rarer also the popup banner with the Combat Achievement
- * jingle. The odds are the drop table's own (NpcDrops.plugin.js sets each rolled drop's unlisted
+ * on the rarity scale (rarity.js: Rare blue from 1/400, Epic purple from 1/2,000, Legendary
+ * orange from 1/10,000), and 1 in EPIC or rarer also the popup banner in that colour with the
+ * Combat Achievement jingle. The odds are the drop table's own (NpcDrops.plugin.js sets each rolled drop's unlisted
  * `chance`), before drop-rate bonuses. Pets keep their own OSRS message and aren't repeated here.
  * Once per account it also turns on OSRS's own loot drop notifications ("Valuable drop: ..."),
  * off by default, at a 100,000 coin threshold; the Settings rows change or turn them off.
  */
 const { celebrate } = require("./celebrate");
+const Rarity = require("./rarity");
 
 const RARE = 1 / 400;
 const EPIC = 1 / 2000;
-const COLOUR = { rare: "c86bff", epic: "ffb83f" };
 const LOOT_ON = 5399; // ValueWarnings.plugin.js: loot drop notifications
 const LOOT_VALUE = 5400;
 const LOOT_DEFAULTS_ATTRIBUTE = "rare-drops:loot-notifications-set";
@@ -36,12 +37,14 @@ function announcement(drop, npcName, itemName) {
   const chance = Number(drop?.chance);
   if (!(chance > 0) || chance > RARE) return null;
   const epic = chance <= EPIC;
+  const rarity = Rarity.byChance(chance);
   const odds = `1/${fmt(1 / chance)}`;
   const amount = drop.amount > 1 ? `${fmt(drop.amount)} x ` : "";
   const from = npcName ? ` from ${npcName}` : "";
   return {
-    line: `<col=${epic ? COLOUR.epic : COLOUR.rare}>Rare drop: ${amount}${itemName} (${odds})${from}!</col>`,
-    popup: epic ? { title: "Rare drop!", text: `${amount}${itemName}<br>${odds}${from}`, big: true } : null,
+    rarity: rarity.key,
+    line: `<col=${rarity.colour}>${rarity.name} drop: ${amount}${itemName} (${odds})${from}!</col>`,
+    popup: epic ? { title: `${rarity.name} drop!`, text: `${amount}${itemName}<br>${odds}${from}`, big: true, colour: rarity.rgb } : null,
   };
 }
 

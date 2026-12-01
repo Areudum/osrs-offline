@@ -40,12 +40,12 @@ const COLOR = {
   well: 0x1b1916, panel: 0x24211e, bar: 0x2e2a25, cell: 0x3a332b, edge: 0x8a7040, gold: 0xffd27a,
   orange: 0xff981f, text: 0xe6d6b0, muted: 0xb8ab94, button: 0x5a4a2e, buttonHover: 0x6e5a36,
 };
-/** Worth steps, the loot beams' (client grounditems TIERED): frame and name colours. */
-const WORTH = [
-  { min: 10_000_000, color: 0xff981f }, { min: 1_000_000, color: 0xb45cff }, { min: 100_000, color: 0x3c8cff },
-  { min: 10_000, color: 0x3fd63f }, { min: 0, color: 0x9a9a9a },
-];
-const worthOf = (value) => WORTH.find((step) => value >= step.min);
+/** Worth colours: the rarity scale (rarity.js), the same as the loot beams' value tiers. */
+const Rarity = require("./rarity");
+const worthOf = (value) => {
+  const step = Rarity.byValue(value);
+  return { color: step.dim ?? step.rgb, name: step.name };
+};
 const hex = (rgb) => rgb.toString(16).padStart(6, "0");
 const uid = (component) => (GROUP_ID << 16) | component;
 const rgb15 = (rgb) => (((rgb >> 19) & 31) << 10) | (((rgb >> 11) & 31) << 5) | ((rgb >> 3) & 31);

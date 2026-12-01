@@ -65,7 +65,9 @@ test("a milestone is claimed once it's reached, and only once", (t) => {
   }
   for (const itemId of ids) PM.emitCustomEvent("collection-log:obtain", { player: p, itemId, ensure: true, silent: true });
   const coins = p.getInventory().getAmount(995);
+  const boxes = p.getInventory().getAmount(51003);
   assert.match(Rewards._test.claim(p, 0), /claimed!/);
-  assert.equal(p.getInventory().getAmount(995) - coins, 800000);
+  assert.equal(p.getInventory().getAmount(51003) - boxes, 2, "two rare mystery boxes");
+  assert.equal(p.getInventory().getAmount(995), coins, "no coins: gold comes from money making");
   assert.match(Rewards._test.claim(p, 0), /already/);
 });

@@ -5,6 +5,7 @@
  * Teleport goes to the selected boss and Variant cycles its unlocked variants (Normal, Hard, Elite).
  */
 const { createCardWindow } = require("../../interface/cardWindow");
+const Times = require("./Times.BossMastery");
 const { fitLines } = require("../../interface/textFit");
 const Data = require("./Data.BossMastery");
 const Kills = require("./Kills.BossMastery");
@@ -48,9 +49,10 @@ function panelOf(player, boss) {
       : `<col=b8ab94>Next:</col> ${fmt(next)} kills (${fmt(next - kills)} to go) for +${after.damage}% damage, +${after.dropRate}% drop rate`,
     variantLine(player, boss, kills),
   ].join("<br>");
+  const best = Times.bestOf(player, boss.name);
   return {
     title: boss.name,
-    info: `${fmt(kills)} kill${kills === 1 ? "" : "s"}`,
+    info: `${fmt(kills)} kill${kills === 1 ? "" : "s"}${best ? `  -  best ${Times.format(best)}` : ""}`,
     description,
     favourite: "Teleport",
     rank: `${count}/${Data.MILESTONES.length}`,

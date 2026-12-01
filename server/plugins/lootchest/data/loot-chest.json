@@ -22,7 +22,7 @@
       { "id": 50015, "amount": [12000, 18000] },
       { "id": 50016, "amount": [12000, 18000] }
     ]},
-    { "key": "uncommon", "name": "Uncommon", "colour": "4ce04c", "rewards": [
+    { "key": "uncommon", "name": "Uncommon", "colour": "3fd63f", "rewards": [
       { "id": 995, "amount": [2000000, 4000000] },
       { "id": 6585, "amount": [1, 1] },
       { "id": 6573, "amount": [1, 1], "noted": true },
@@ -49,7 +49,7 @@
       { "id": 22324, "amount": [1, 1] },
       { "id": 52001, "amount": [2, 2] }
     ]},
-    { "key": "epic", "name": "Epic", "colour": "c040ff", "rewards": [
+    { "key": "epic", "name": "Epic", "colour": "b45cff", "rewards": [
       { "id": 995, "amount": [45000000, 60000000] },
       { "id": 11828, "amount": [1, 1] },
       { "id": 21021, "amount": [1, 1] },
@@ -59,7 +59,7 @@
       { "id": 52002, "amount": [2, 2] },
       { "id": 50026, "amount": [1, 1] }
     ]},
-    { "key": "legendary", "name": "Legendary", "colour": "ff9020", "rewards": [
+    { "key": "legendary", "name": "Legendary", "colour": "ff981f", "rewards": [
       { "id": 20997, "amount": [1, 1] },
       { "id": 22486, "amount": [1, 1] },
       { "id": 27277, "amount": [1, 1] },

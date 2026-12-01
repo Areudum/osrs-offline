@@ -47,11 +47,13 @@ test("a rare drop is announced with its odds; an epic one also pops the banner",
   const { announcement } = RareDrops._test;
   assert.equal(announcement({ itemId: 1, amount: 1, chance: 1 / 128 }, "Goblin", "Bones"), null);
   const rare = announcement({ itemId: 1, amount: 1, chance: 1 / 512 }, "Abyssal demon", "Abyssal whip");
-  assert.match(rare.line, /Rare drop: Abyssal whip \(1\/512\) from Abyssal demon!/);
+  assert.match(rare.line, /^<col=3c8cff>Rare drop: Abyssal whip \(1\/512\) from Abyssal demon!/);
   assert.equal(rare.popup, null);
   const epic = announcement({ itemId: 1, amount: 1, chance: 1 / 5000 }, "Lizardman shaman", "Dragon warhammer");
-  assert.match(epic.line, /\(1\/5,000\)/);
+  assert.match(epic.line, /^<col=b45cff>Epic drop: Dragon warhammer \(1\/5,000\)/);
   assert.equal(epic.popup.big, true);
+  const legendary = announcement({ itemId: 1, amount: 1, chance: 1 / 32768 }, "Corporeal Beast", "Elysian sigil");
+  assert.match(legendary.line, /^<col=ff981f>Legendary drop: Elysian sigil \(1\/32,768\)/);
 });
 
 test("completing an achievement pops one banner, however many finish at once", (t) => {
@@ -85,4 +87,48 @@ test("everyday commands come first, admin tools under their own heading", () => 
   const everyday = new Set(PM.getRegisteredCommands(plain).map(({ command }) => command));
   assert.ok(everyday.has("progress") && everyday.has("teleports"), "player commands are open to everyone");
   assert.ok(!everyday.has("setkc"), "admin commands aren't");
+});
+
+test("one rarity scale: by worth and by odds", () => {
+  const Rarity = require("../plugins/interface/rarity");
+  assert.equal(Rarity.byValue(5_000).key, "common");
+  assert.equal(Rarity.byValue(50_000).key, "uncommon");
+  assert.equal(Rarity.byValue(500_000).key, "rare");
+  assert.equal(Rarity.byValue(5_000_000).key, "epic");
+  assert.equal(Rarity.byValue(50_000_000).key, "legendary");
+  assert.equal(Rarity.byChance(1 / 50).key, "common");
+  assert.equal(Rarity.byChance(1 / 400).key, "rare");
+  assert.equal(Rarity.byChance(1 / 5000).key, "epic");
+  assert.equal(Rarity.byChance(1 / 20000).key, "legendary");
+  const loot = require("../plugins/lootchest/data/loot-chest.json");
+  const boxes = require("../plugins/mysteryboxes/data/mystery-boxes.json").boxes;
+  for (const step of Rarity.RARITY) {
+    assert.ok(loot.tiers.some((tier) => tier.key === step.key && tier.colour === step.colour), `loot key ${step.key}`);
+    if (step.key !== "common") assert.ok(boxes.some((box) => box.name.toLowerCase() === step.key && box.color === step.colour), `box ${step.key}`);
+  }
+});
+
+test("every boss gets a personal-best time, shown in chat and kept", (t) => {
+  const Times = require("../plugins/bossmastery/mastery/Times.BossMastery");
+  const p = player(t);
+  const lines = [];
+  p.sendMessage = (line) => lines.push(line);
+  assert.equal(Times.format(72_600), "1:12.60");
+  const real = Date.now;
+  let now = 1_000_000;
+  Date.now = () => now;
+  try {
+    const npc = { isNpc: () => true, getDefinition: () => ({ getName: () => "Vorkath" }) };
+    Times._test.hit({ player: p, target: npc });
+    now += 90_000;
+    PM.emitCustomEvent("combat-achievements:kill-added", { player: p, monster: "Vorkath", previous: 0, total: 1 });
+    assert.match(lines.filter((l) => l.startsWith("Fight duration")).at(-1), /Fight duration: <col=ff0000>1:30\.00<\/col> \(new personal best\)/);
+    Times._test.hit({ player: p, target: npc });
+    now += 120_000;
+    PM.emitCustomEvent("combat-achievements:kill-added", { player: p, monster: "Vorkath", previous: 1, total: 2 });
+    assert.match(lines.filter((l) => l.startsWith("Fight duration")).at(-1), /Fight duration: <col=ff0000>2:00\.00<\/col>\. Personal best: 1:30\.00/);
+    assert.equal(Times.bestOf(p, "Vorkath"), 90_000);
+  } finally {
+    Date.now = real;
+  }
 });

@@ -157,7 +157,7 @@ export const GroundItemsConfig = ConfigGroup(
             position: 17,
             color: true,
             alpha: true,
-            default: opaque(0x66b2ff),
+            default: opaque(0x3fd63f), // ours: the server's rarity scale (uncommon green); RuneLite 0x66b2ff
         }),
         lowValuePrice: ConfigItem({
             name: "Low value price",
@@ -171,7 +171,7 @@ export const GroundItemsConfig = ConfigGroup(
             position: 19,
             color: true,
             alpha: true,
-            default: opaque(0x99ff99),
+            default: opaque(0x3c8cff), // ours: rare blue; RuneLite 0x99ff99
         }),
         mediumValuePrice: ConfigItem({
             name: "Medium value price",
@@ -185,7 +185,7 @@ export const GroundItemsConfig = ConfigGroup(
             position: 21,
             color: true,
             alpha: true,
-            default: opaque(0xff9600),
+            default: opaque(0xb45cff), // ours: epic purple; RuneLite 0xff9600
         }),
         highValuePrice: ConfigItem({
             name: "High value price",
@@ -199,7 +199,7 @@ export const GroundItemsConfig = ConfigGroup(
             position: 23,
             color: true,
             alpha: true,
-            default: opaque(0xff66b2),
+            default: opaque(0xff981f), // ours: legendary orange; RuneLite 0xff66b2
         }),
         insaneValuePrice: ConfigItem({
             name: "Insane value price",

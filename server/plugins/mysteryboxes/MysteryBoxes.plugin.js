@@ -22,7 +22,8 @@ const REEL_LENGTH = 48;
 const REEL_STOP = 41;
 /** How often each band shows on the reel (not the odds): the rare bands a little more, for show. */
 const REEL_BAND_SHOW = { Gear: 55, Rare: 28, "Very rare": 12, "Ultra rare": 5 };
-const BAND_COLOR = { Gear: "e6d6b0", Rare: "3c8cff", "Very rare": "b45cff", "Ultra rare": "ff981f" };
+const Rarity = require("../interface/rarity");
+const BAND_COLOR = { Gear: "e6d6b0", Rare: Rarity.BY_KEY.rare.colour, "Very rare": Rarity.BY_KEY.epic.colour, "Ultra rare": Rarity.BY_KEY.legendary.colour };
 const BOX_BY_ITEM = new Map(DATA.boxes.map((box) => [box.itemId, box]));
 const BOX_BY_KEY = new Map(DATA.boxes.map((box) => [box.key, box]));
 const fmt = (n) => Math.floor(n).toLocaleString("en-US");
