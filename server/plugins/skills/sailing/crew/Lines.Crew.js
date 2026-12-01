@@ -55,7 +55,7 @@ function load() {
   const file = path.join(common.core().GameConstants.DEFINITIONS_DIRECTORY, "npc-dialogues.json");
   let data;
   try {
-    data = JSON.parse(fs.readFileSync(file, "utf8"));
+    data = require(path.resolve(file)); // the shared copy every reader of the dump uses
   } catch {
     return lines;
   }

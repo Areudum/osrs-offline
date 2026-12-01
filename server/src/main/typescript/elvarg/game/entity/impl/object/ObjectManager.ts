@@ -1,3 +1,4 @@
+import { isPocketMode } from "../../../definition/WorldDefinition";
 import { World } from "../../../World";
 import { RegionManager } from "../../../collision/RegionManager";
 import { Player } from "../player/Player";
@@ -370,13 +371,20 @@ export class ObjectManager {
          * We add/remove to/from mapobjects aswell. This is because the server handles
          * clipping via the map objects and also checks for cheatclients via them.
          */
-        switch (type) {
-            case OperationType.SPAWN:
-                MapObjects.add(object);
-                break;
-            case OperationType.DESPAWN:
-                MapObjects.remove(object);
-                break;
+        // Pocket mode: a shared world object in a region nobody has loaded waits there. Loading
+        // the region replays every registered object and removal (RegionManager.replayWorldObjects),
+        // so plugins placing objects all over the world no longer load every region at boot.
+        const deferred = isPocketMode() && !object.getPrivateArea() && !object.getOwner()
+            && !RegionManager.isRegionLoaded(RegionManager.regionIdForTile(object.getLocation().getX(), object.getLocation().getY()));
+        if (!deferred) {
+            switch (type) {
+                case OperationType.SPAWN:
+                    MapObjects.add(object);
+                    break;
+                case OperationType.DESPAWN:
+                    MapObjects.remove(object);
+                    break;
+            }
         }
 
         /**

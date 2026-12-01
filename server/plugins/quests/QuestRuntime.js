@@ -1024,7 +1024,8 @@ function loadTranscripts(api) {
   const fs = require("fs");
   const path = require("path");
   const file = path.join(api.core.GameConstants.DEFINITIONS_DIRECTORY, "npc-dialogues.json");
-  transcriptCache = JSON.parse(fs.readFileSync(file, "utf8"));
+  // require: one shared copy with every other reader of the dump (it is ~50 MB parsed).
+  transcriptCache = require(path.resolve(file));
   return transcriptCache;
 }
 

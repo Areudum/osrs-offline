@@ -107,6 +107,11 @@ export class RegionManager {
         this.regions.delete(regionId);
     }
 
+    /** Whether a region's map is loaded (its objects and clipping are in memory). */
+    public static isRegionLoaded(regionId: number): boolean {
+        return RegionManager.regions.get(regionId)?.isLoaded() === true;
+    }
+
     public static regionIdForTile(x: number, y: number): number {
         return ((x >> 6) << 8) + (y >> 6);
     }

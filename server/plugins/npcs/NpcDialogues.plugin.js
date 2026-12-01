@@ -1582,7 +1582,8 @@ module.exports = {
     let loaded;
     const load = () => {
       if (loaded) return loaded;
-      let data = JSON.parse(fs.readFileSync(dialogueFile, "utf8"));
+      // require: one shared copy with every other reader of the dump (only shallow-copied below).
+      let data = require(path.resolve(dialogueFile));
       if (!data || typeof data !== "object" || Array.isArray(data)) {
         throw new Error(`${dialogueFile}: expected dialogues keyed by transcript name`);
       }

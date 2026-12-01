@@ -1,0 +1,6 @@
+{
+  "$comment": "Pocket mode (POCKET_MODE=1, the phone build): laid over world.json and world.local.json so the server fits a phone's memory. Plugin switches here win over the others.",
+  "plugins": {
+    "PlayerBots": false
+  }
+}

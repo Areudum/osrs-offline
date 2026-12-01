@@ -71,8 +71,27 @@ export function readWorldConfig(scopedSettings?: ScopedPluginSettings): JsonObje
         const file = mapEditFiles.effectiveFile(path.resolve("data/definitions", name), layers);
         if (file && fs.existsSync(file)) local[key] = JSON.parse(fs.readFileSync(file, "utf8"));
     }
-    if (!Object.keys(local).length) return preserveLegacyCrossFloorDefault(normalizeWorldPluginConfig(shipped, scopedSettings));
-    return mergeWorldConfig(shipped, local, scopedSettings);
+    const merged = !Object.keys(local).length
+        ? preserveLegacyCrossFloorDefault(normalizeWorldPluginConfig(shipped, scopedSettings))
+        : mergeWorldConfig(shipped, local, scopedSettings);
+    return applyPocketMode(merged, scopedSettings);
+}
+
+/**
+ * Pocket mode (ours, POCKET_MODE=1): the light profile for phones. world.pocket.json lays its
+ * plugin switches and settings over the merged world (bots off, and the like) so the server fits a
+ * phone's memory; the Deck never sets it and is unchanged.
+ */
+export function isPocketMode(): boolean {
+    return process.env.POCKET_MODE === "1";
+}
+
+function applyPocketMode(merged: JsonObject, scopedSettings?: ScopedPluginSettings): JsonObject {
+    if (!isPocketMode()) return merged;
+    const file = path.resolve("data/definitions/world.pocket.json");
+    if (!fs.existsSync(file)) return merged;
+    const pocket = object(JSON.parse(fs.readFileSync(file, "utf8")), "world.pocket.json");
+    return mergeWorldConfig(merged, pocket, scopedSettings);
 }
 
 /** The layering rule of readWorldConfig, for callers that already hold both layers. */

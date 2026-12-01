@@ -23,7 +23,7 @@ function init(pluginApi) {
   core = pluginApi.core;
   data = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "lovakengj-minecarts.json"), "utf8"));
   const cache = core.CacheDefinitions;
-  const dialogues = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "data", "definitions", "npc-dialogues.json"), "utf8"));
+  const dialogues = require(path.join(__dirname, "..", "..", "..", "data", "definitions", "npc-dialogues.json")); // shared copy
   ids = { conductors: new Map(), menu: cache.getInterfaceId("menu"), minecart: cache.getLocId("lovakengj_minecart") };
   for (const station of data.stations) {
     const id = cache.getNpcId(station.conductor);
