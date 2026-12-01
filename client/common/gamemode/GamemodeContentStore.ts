@@ -111,6 +111,12 @@ let worldLocSpawns: WorldLocSpawnRow[] = [];
 let worldTerrainOverrides: WorldTerrainOverrideRow[] = [];
 
 let ready = false;
+/** Skills-tab cell -> prestige rank, from the server ("prestigeRanks"). */
+let prestigeRanks = new Map<number, number>();
+
+export function getPrestigeRanks(): ReadonlyMap<number, number> {
+    return prestigeRanks;
+}
 
 export function isReady(): boolean {
     return ready;
@@ -415,6 +421,15 @@ export function loadFromPayload(payload: {
                     if (pixels) customModIcons.set(frame, { width, height, pixels });
                 }
                 customModIconsRevision++;
+                break;
+            case "prestigeRanks":
+                // [{ child, rank }]: each skill's prestige rank by its skills-tab cell (PrestigeRanksPlugin).
+                prestigeRanks = new Map();
+                for (const row of dataset.rows as Array<{ child?: unknown; rank?: unknown }>) {
+                    if (Number.isInteger(row?.child) && Number.isInteger(row?.rank) && (row.rank as number) > 0) {
+                        prestigeRanks.set(row.child as number, row.rank as number);
+                    }
+                }
                 break;
             case "customItemNames":
                 // [{ id, name }]: per-player names for registered custom items (XP lamps with their XP).

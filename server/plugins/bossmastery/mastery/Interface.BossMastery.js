@@ -28,8 +28,11 @@ let api;
 /** "Hard: 1.5x HP, 1.25x hits, 1.5x tokens, 2x cores, +15% drops" (the boss's HP as your damage makes it). */
 function variantLine(player, boss, kills) {
   const variant = Kills.variantOf(player, boss.name);
-  const next = Data.VARIANTS.find((entry) => entry.unlockKills > kills);
-  const unlock = next ? ` (${next.name} at ${fmt(next.unlockKills)} kills)` : " (Hard and Elite unlocked)";
+  const unlocked = Kills.unlockedFor(player, boss.name);
+  const next = Data.VARIANTS.find((entry) => !unlocked.includes(entry));
+  const unlock = !next ? " (every variant unlocked)"
+    : next.prestigeSet ? ` (${next.name}: ${fmt(next.unlockKills)} kills and Combat prestige set ${next.prestigeSet})`
+    : ` (${next.name} at ${fmt(next.unlockKills)} kills)`;
   if (variant.unlockKills === 0) return `<col=b8ab94>Variant:</col> Normal${unlock}`;
   const lasts = Math.round((1 / variant.damageDealt) * 10) / 10;
   return `<col=b8ab94>Variant:</col> <col=ff7a5c>${variant.name}</col>: ${lasts}x HP, ${variant.damageTaken}x hits, ${variant.tokens}x tokens, ${variant.coreChance}x cores, +${variant.dropRate}% drops`;
@@ -183,7 +186,7 @@ function clickVariant({ player }) {
     return true;
   }
   const variant = Kills.cycleVariant(player, boss.name);
-  if (Data.unlockedVariants(Kills.killsOf(player, boss.name)).length === 1) player.sendMessage(`${boss.name}: Hard unlocks at ${Data.VARIANTS[1].unlockKills} kills.`);
+  if (Kills.unlockedFor(player, boss.name).length === 1) player.sendMessage(`${boss.name}: Hard unlocks at ${Data.VARIANTS[1].unlockKills} kills.`);
   else player.sendMessage(`${boss.name}: you'll now fight the ${variant.name} variant.`);
   showPanel(player, boss);
   return true;

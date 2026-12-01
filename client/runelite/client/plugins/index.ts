@@ -41,6 +41,7 @@ import { ImplingsPlugin } from "../../../game/plugins/implings/ImplingsPlugin";
 import { InteractHighlightConfig } from "../../../game/plugins/interacthighlight/InteractHighlightConfig";
 import { InteractHighlightPlugin } from "../../../game/plugins/interacthighlight/InteractHighlightPlugin";
 import { InventoryTagsPlugin } from "../../../game/plugins/inventorytags/InventoryTagsPlugin";
+import { PrestigeRanksPlugin } from "../../../game/plugins/prestigeranks/PrestigeRanksPlugin";
 import { RunePouchPlugin } from "../../../game/plugins/runepouch/RunePouchPlugin";
 import { ItemStatsPlugin } from "../../../game/plugins/itemstats/ItemStatsPlugin";
 import { ItemPricesPlugin } from "../../../game/plugins/itemprices/ItemPricesPlugin";
@@ -131,6 +132,7 @@ export const CORE_PLUGINS: ReadonlyArray<PluginClass> = [
     TimersPlugin,
     StatusBarsPlugin,
     BoostsPlugin,
+    PrestigeRanksPlugin,
     RegenMeterPlugin,
     PingGrapherPlugin,
     RunEnergyPlugin,

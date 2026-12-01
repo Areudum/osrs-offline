@@ -143,6 +143,16 @@
       "tokens": 2.5,
       "coreChance": 3,
       "dropRate": 30
+    },
+    {
+      "name": "Ascended",
+      "unlockKills": 250,
+      "prestigeSet": 3,
+      "damageDealt": 0.4,
+      "damageTaken": 1.75,
+      "tokens": 4,
+      "coreChance": 5,
+      "dropRate": 50
     }
   ],
   "teleports": {

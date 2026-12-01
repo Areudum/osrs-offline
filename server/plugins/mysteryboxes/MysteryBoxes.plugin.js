@@ -239,5 +239,10 @@ module.exports = {
     RollWindow.attach(pluginApi);
     pluginApi.onItemAction(itemAction);
     pluginApi.onCustomEvent("npc-drops:add", addDrop);
+    // "mystery-box:open" { player, itemId }: opens one of the player's boxes on the reel (a prestige's box).
+    pluginApi.onCustomEvent("mystery-box:open", ({ player, itemId }) => {
+      const box = BOX_BY_ITEM.get(itemId);
+      if (box && player?.getInventory?.().getAmount(itemId) > 0) openAndRoll(player, box);
+    });
   },
 };

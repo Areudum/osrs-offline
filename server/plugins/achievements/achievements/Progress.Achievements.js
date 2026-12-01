@@ -60,12 +60,12 @@ function taskRows(player) {
 
 function shopRows(player) {
   const points = Shop.points(player);
-  const { achievements, feats, tasks, talents } = Points.breakdown(player);
+  const { achievements, feats, tasks, talents, prestige } = Points.breakdown(player);
   const next = Shop.CARDS.filter((card) => card.perk && Shop.levelOf(player, card.perk) < card.perk.costs.length)
     .map((card) => card.perk.costs[Shop.levelOf(player, card.perk)]).sort((a, b) => a - b)[0] ?? 0;
   const summary = {
     name: `${fmt(points)} progress points`,
-    about: `Earned: achievements ${fmt(achievements)}, feats ${fmt(feats)}, tasks ${fmt(tasks)}${talents ? `, spare talents ${fmt(talents)}` : ""}`,
+    about: `Earned: achievements ${fmt(achievements)}, feats ${fmt(feats)}, tasks ${fmt(tasks)}${prestige ? `, prestige ${fmt(prestige)}` : ""}${talents ? `, spare talents ${fmt(talents)}` : ""}`,
     have: next ? Math.min(points, next) : 1, need: next || 1, done: !next || points >= next,
     barText: next ? (points >= next ? "A perk level is affordable" : `${fmt(points)} / ${fmt(next)} for the next perk level`) : "Every perk maxed",
     rewards: [[51005, 1]], button: "Shop",

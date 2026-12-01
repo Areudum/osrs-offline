@@ -13,6 +13,8 @@ const FEAT_STEP_POINTS = [25, 75, 200];
 const TASK_POINTS = { daily: 10, weekly: 60 };
 const TASK_ATTRIBUTE = "progress:task-points";
 const SPARE_TALENT_POINT_VALUE = 5;
+/** A prestige to rank r pays r x this (plugins/prestige data `progressPointsPerRank`). */
+const PRESTIGE_POINTS_PER_RANK = require("../../prestige/data/prestige.json").progressPointsPerRank ?? 25;
 
 let api;
 const FEATS_DONE_ATTRIBUTE = "feats:done"; // ["<set>:<step>"] (plugins/feats)
@@ -34,14 +36,28 @@ function talentPoints(player) {
   return Math.max(0, Math.floor(Number(request.spare) || 0)) * SPARE_TALENT_POINT_VALUE;
 }
 
-/** Every progress point earned: achievements, feats, tasks and spare talent points. */
-function earned(player) {
-  return Tracker.pointsEarned(player) + featPoints(player) + taskPoints(player) + talentPoints(player);
+/** Progress points from prestiges, counted from the ranks: rank r of a skill paid 1+2+...+r times the rate. */
+function prestigePoints(player) {
+  if (!api) return 0;
+  const request = { player, ranks: null };
+  api.emitCustomEvent("prestige:ranks", request);
+  return Object.values(request.ranks ?? {}).reduce((sum, rank) => {
+    const r = Math.max(0, Math.floor(Number(rank) || 0));
+    return sum + (r * (r + 1)) / 2 * PRESTIGE_POINTS_PER_RANK;
+  }, 0);
 }
 
-/** Where the points came from, for the progress window: { achievements, feats, tasks, talents }. */
+/** Every progress point earned: achievements, feats, tasks, prestige and spare talent points. */
+function earned(player) {
+  return Tracker.pointsEarned(player) + featPoints(player) + taskPoints(player) + talentPoints(player) + prestigePoints(player);
+}
+
+/** Where the points came from, for the progress window. */
 function breakdown(player) {
-  return { achievements: Tracker.pointsEarned(player), feats: featPoints(player), tasks: taskPoints(player), talents: talentPoints(player) };
+  return {
+    achievements: Tracker.pointsEarned(player), feats: featPoints(player), tasks: taskPoints(player),
+    talents: talentPoints(player), prestige: prestigePoints(player),
+  };
 }
 
 function taskDone({ player, period }) {
@@ -58,4 +74,4 @@ function attach(pluginApi) {
   pluginApi.onCustomEvent("task-board:task-done", taskDone);
 }
 
-module.exports = { attach, earned, breakdown, featPoints, taskPoints, talentPoints, SPARE_TALENT_POINT_VALUE, FEAT_STEP_POINTS, TASK_POINTS, TASK_ATTRIBUTE };
+module.exports = { attach, earned, breakdown, featPoints, taskPoints, talentPoints, prestigePoints, SPARE_TALENT_POINT_VALUE, PRESTIGE_POINTS_PER_RANK, FEAT_STEP_POINTS, TASK_POINTS, TASK_ATTRIBUTE };

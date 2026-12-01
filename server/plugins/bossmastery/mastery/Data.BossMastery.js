@@ -12,8 +12,12 @@ const VARIANTS = DATA.variants;
 /** The teleport list's name for a boss (its kill-count field). */
 const teleportName = (boss) => DATA.teleports[boss] ?? boss;
 
-/** The variants `kills` has unlocked (Normal always). */
-const unlockedVariants = (kills) => VARIANTS.filter((variant) => kills >= variant.unlockKills);
+/**
+ * The variants `kills` has unlocked (Normal always); one with `prestigeSet` (Ascended) also needs
+ * the Combat prestige set at that rank (`setRank`, plugins/prestige).
+ */
+const unlockedVariants = (kills, setRank = 0) =>
+  VARIANTS.filter((variant) => kills >= variant.unlockKills && (variant.prestigeSet ?? 0) <= setRank);
 
 /** The tier of a boss log name, or null when the boss isn't tiered. */
 const tierOf = (boss) => BY_BOSS.get(boss) ?? null;

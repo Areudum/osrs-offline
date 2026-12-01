@@ -31,16 +31,28 @@ function bossOfNpc(npc) {
 
 const VARIANT_ATTRIBUTE = "boss-mastery:variants"; // { boss log name: variant index }
 
-/** The variant this player has picked for `boss`, held to what their kills have unlocked. */
+/** The Combat prestige set's rank ("prestige:set-rank"): Ascended needs it at 3. */
+function combatSetRank(player) {
+  const request = { player, set: "combat", rank: 0 };
+  api.emitCustomEvent("prestige:set-rank", request);
+  return Number(request.rank) || 0;
+}
+
+/** The variants this player has unlocked for `boss`: kills, and the prestige set for Ascended. */
+function unlockedFor(player, boss) {
+  return Data.unlockedVariants(killsOf(player, boss), combatSetRank(player));
+}
+
+/** The variant this player has picked for `boss`, held to what they have unlocked. */
 function variantOf(player, boss) {
   const picked = Math.max(0, Math.floor(Number((player.getAttribute(VARIANT_ATTRIBUTE) ?? {})[boss]) || 0));
-  const unlocked = Data.unlockedVariants(killsOf(player, boss)).length;
+  const unlocked = unlockedFor(player, boss).length;
   return Data.VARIANTS[Math.min(picked, unlocked - 1)];
 }
 
 /** Picks the next unlocked variant for `boss` (back to Normal after the last); returns it. */
 function cycleVariant(player, boss) {
-  const unlocked = Data.unlockedVariants(killsOf(player, boss));
+  const unlocked = unlockedFor(player, boss);
   const index = (unlocked.indexOf(variantOf(player, boss)) + 1) % unlocked.length;
   player.setAttribute(VARIANT_ATTRIBUTE, { ...(player.getAttribute(VARIANT_ATTRIBUTE) ?? {}), [boss]: index });
   return unlocked[index];
@@ -62,6 +74,10 @@ function give(player, itemId, amount) {
 }
 
 function rollCore(player, tier, multiplier = 1) {
+  // "boss-mastery:core-chance" { player, multiplier }: content makes cores likelier (the Combat prestige set).
+  const request = { player, multiplier };
+  api.emitCustomEvent("boss-mastery:core-chance", request);
+  multiplier = Number(request.multiplier) || multiplier;
   if (Math.random() * tier.coreChance >= multiplier) return;
   give(player, tier.core.id, 1);
   player.sendMessage(`<col=ef1020>You pull a ${tier.core.name} from the remains!</col>`);
@@ -70,6 +86,7 @@ function rollCore(player, tier, multiplier = 1) {
 function announceVariants(player, boss, previous, total) {
   for (const variant of Data.VARIANTS) {
     if (variant.unlockKills === 0 || previous >= variant.unlockKills || total < variant.unlockKills) continue;
+    if ((variant.prestigeSet ?? 0) > combatSetRank(player)) continue; // Ascended: the prestige set announces it
     player.sendMessage(`<col=ef1020>${boss}: the ${variant.name} variant is unlocked! Pick it in Boss mastery (Variant button) to fight it.</col>`);
     celebrate(api, player, { title: `${variant.name} variant unlocked!`, text: `${boss}: pick it in Boss mastery`, big: true });
   }
@@ -206,4 +223,4 @@ function attach(pluginApi) {
 }
 
 module.exports = {
-  milestonesReached, attach, killsOf, variantOf, cycleVariant };
+  milestonesReached, attach, killsOf, variantOf, cycleVariant, unlockedFor, combatSetRank };

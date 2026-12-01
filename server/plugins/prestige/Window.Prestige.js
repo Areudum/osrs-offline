@@ -33,7 +33,7 @@ const C = {
   ROOT: 0, FRAME: 1, PANEL: 2, HIGHLIGHT: 3, TITLE: 4, SUBTITLE: 5, LINES: 6,
   BEFORE_LABEL: 7, AFTER_LABEL: 8, BEFORE_BAR: 9, BEFORE_GREEN: 10, BEFORE_RED: 11, BEFORE_TEXT: 12,
   AFTER_BAR: 13, AFTER_GREEN: 14, AFTER_RED: 15, AFTER_TEXT: 16,
-  BUTTON_EDGE: 17, BUTTON: 18, BUTTON_LABEL: 19,
+  BUTTON_EDGE: 17, BUTTON: 18, BUTTON_LABEL: 19, SETS_EDGE: 20, SETS: 21, SETS_LABEL: 22,
   CELL_EDGE_START: 40, CELL_FACE_START: 70, CELL_ICON_START: 100, CELL_HIT_START: 130,
 };
 const uid = (component) => (GROUP_ID << 16) | component;
@@ -79,17 +79,21 @@ function definition() {
   const { x, y, width, height } = PANEL;
   add(C.PANEL, root, box(x, y, width, height, { color: COLOR.bar }));
   add(C.TITLE, root, text(x, y + 4, width, 20, { fontId: 496, textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1 }));
-  add(C.SUBTITLE, root, text(x + 10, y + 26, width - 20, 28, { textColor: COLOR.muted, xTextAlignment: 1, yTextAlignment: 1 }));
-  add(C.LINES, root, text(x + 12, y + 60, width - 24, 120, { textColor: COLOR.orange }));
+  add(C.SUBTITLE, root, text(x + 10, y + 22, width - 20, 14, { textColor: COLOR.muted, xTextAlignment: 1, yTextAlignment: 1 }));
+  // What the next prestige pays and what the skill gives now, one line each.
+  add(C.LINES, root, text(x + 12, y + 38, width - 24, 142, { textColor: COLOR.orange }));
   add(C.BEFORE_LABEL, root, text(x + 12, BAR.y - 34, BAR.width, 32, { textColor: COLOR.orange, yTextAlignment: 2 }));
   add(C.AFTER_LABEL, root, text(x + width - 12 - BAR.width, BAR.y - 34, BAR.width, 32, { textColor: COLOR.orange, yTextAlignment: 2 }));
   addBar(add, root, x + 12, { bar: C.BEFORE_BAR, green: C.BEFORE_GREEN, red: C.BEFORE_RED, text: C.BEFORE_TEXT });
   addBar(add, root, x + width - 12 - BAR.width, { bar: C.AFTER_BAR, green: C.AFTER_GREEN, red: C.AFTER_RED, text: C.AFTER_TEXT });
-  const bx = x + (width - 150) / 2;
   const by = y + height - 34;
-  add(C.BUTTON_EDGE, root, box(bx, by, 150, 28, { color: COLOR.buttonEdge }));
-  add(C.BUTTON, root, box(bx + 1, by + 1, 148, 26, { color: COLOR.button, mouseOverColor: COLOR.buttonHover, actions: ["Rank up"], flags: FLAG_OP1 }));
-  add(C.BUTTON_LABEL, root, text(bx, by, 150, 28, { fontId: 495, textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1, text: "Rank up" }));
+  const button = (edge, face, label, bx, caption) => {
+    add(edge, root, box(bx, by, 150, 28, { color: COLOR.buttonEdge }));
+    add(face, root, box(bx + 1, by + 1, 148, 26, { color: COLOR.button, mouseOverColor: COLOR.buttonHover, actions: [caption], flags: FLAG_OP1 }));
+    add(label, root, text(bx, by, 150, 28, { fontId: 495, textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1, text: caption }));
+  };
+  button(C.BUTTON_EDGE, C.BUTTON, C.BUTTON_LABEL, x + 18, "Rank up");
+  button(C.SETS_EDGE, C.SETS, C.SETS_LABEL, x + width - 168, "Prestige sets");
   return { groupId: GROUP_ID, widgets };
 }
 
@@ -118,24 +122,39 @@ function create(deps) {
     const view = deps.preview(player, skill);
     const name = skill.getName();
     sender.sendString(`Prestige ${name} for: ${view.treeLabel} talent points`, uid(C.TITLE));
-    sender.sendString("Gain talent progress for every level you reset by prestiging, and Utility progress on top.", uid(C.SUBTITLE));
+    sender.sendString(rank > 0 ? `Prestige rank ${rank} of 7` : "Not prestiged yet", uid(C.SUBTITLE));
     const xp = player.getSkillManager().getExperience(skill);
-    const lines = [`Current ${name} prestige rank: <col=ffffff>${rank}</col>`];
+    const W = (value) => `<col=ffffff>${value}</col>`;
+    const G = (value) => `<col=ffd27a>${value}</col>`;
+    const P = deps.perks;
+    const lines = [];
     if (target) {
       const ready = deps.ready(player, skill);
-      lines.push(`Level required to rank up: <col=ffffff>${target.level}</col> (${fmt(target.xp)} XP)`);
-      lines.push(`Your XP: <col=${ready ? "4ce04c" : "ffffff"}>${fmt(xp)}</col> (${percent(xp / target.xp)})`);
-      lines.push(` - 'Productive' levels lost: <col=ffffff>${view.gained}</col>`);
-      lines.push(` - Talent progress awarded: <col=ffffff>${view.bonus.toFixed(1)}%</col>`);
-      lines.push(` - Utility points: <col=ffffff>+${view.utility}</col>`);
-      const box = deps.box?.(rank + 1);
-      if (box) lines.push(` - Reward: <col=ffffff>${deps.api.core.ItemDefinition.forId(box).getName()}</col>`);
+      lines.push(`Rank ${rank + 1} needs level ${W(target.level)}: ${`<col=${ready ? "4ce04c" : "ffffff"}>${fmt(xp)}</col>`} / ${fmt(target.xp)} XP (${percent(xp / target.xp)})`);
+      lines.push("");
+      lines.push(`<col=ffffff>This prestige pays</col>`);
+      lines.push(` - ${W(`+${view.points}`)} ${view.treeLabel} and ${W(`+${view.utility}`)} Utility talent points, ${W(`+${fmt(P.progressFor(rank + 1))}`)} progress points`);
+      const [box, amount] = P.boxFor(rank + 1) ?? [];
+      if (box) lines.push(` - ${W(`${amount > 1 ? `${amount} x ` : "A "}${deps.api.core.ItemDefinition.forId(box).getName().toLowerCase()}`)}, opened at once`);
     } else {
-      lines.push("<col=4ce04c>Highest prestige reached.</col>");
+      lines.push("<col=4ce04c>Highest prestige reached: every rank's rewards are yours.</col>");
+      lines.push("");
+      lines.push(`<col=ffffff>This skill gives</col>`);
     }
-    if (deps.perk) {
-      const now = rank > 0 ? deps.perk(skill, rank) : "none yet";
-      lines.push(`Prestige perk: <col=ffd27a>${now}</col>${target ? `  (next: ${deps.perk(skill, rank + 1)})` : ""}`);
+    lines.push(` - Perk: ${G(rank > 0 ? P.describe(skill, rank) : "none yet")}${target ? `  ->  ${P.describe(skill, rank + 1)}` : ""}`);
+    const climbing = P.reclimbOf(player, skill);
+    const nextClimb = (rank + 1) * deps.data.reclimbXpPerRank;
+    lines.push(` - Re-climb: ${climbing ? `${G(`+${climbing}% XP`)} until 99 now; ` : ""}${target ? `next rank ${W(`+${nextClimb}% XP`)} until 99` : "no further ranks"}`);
+    if (deps.isCombat(skill)) {
+      const all = P.combatRanks(player) * deps.data.dropRatePerCombatRank;
+      lines.push(` - Drop rate: ${G(`+${all.toFixed(2)}%`)} from combat prestige${target ? `, ${W(`+${deps.data.dropRatePerCombatRank}%`)} more` : ""}`);
+    }
+    for (const set of deps.data.sets.filter((entry) => entry.skills.includes(P.nameOf(skill)))) {
+      const now = P.setRank(player, set);
+      const after = target ? P.setRankWith(player, set, skill, rank + 1) : now;
+      const reached = set.tiers.find((tier) => now < tier.rank && after >= tier.rank);
+      const next = set.tiers.find((tier) => now < tier.rank);
+      lines.push(` - ${set.name}: rank ${G(now)}${reached ? `  ->  this prestige unlocks ${W(reached.name)}!` : next ? `  (${next.name} at ${next.rank})` : "  (complete)"}`);
     }
     sender.sendString(lines.join("<br>"), uid(C.LINES));
     const total = deps.earned(player, view.tree);
@@ -171,6 +190,11 @@ function create(deps) {
     api.onInterfaceActionButton(cellUids, ({ player, buttonId }) => {
       if (!isOpen(player)) return false;
       showSkill(player, cellUids.indexOf(buttonId));
+      return true;
+    });
+    api.onInterfaceActionButton([uid(C.SETS)], ({ player }) => {
+      if (!isOpen(player)) return false;
+      api.emitCustomEvent("prestige-sets:open", { player });
       return true;
     });
     api.onInterfaceActionButton([uid(C.BUTTON)], ({ player }) => {

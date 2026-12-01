@@ -115,14 +115,51 @@ test("prestige ranks keep paying: perks, drop rate, a box by rank, and spare tal
   const drops = { player: p, rules: [] };
   Perks._test.dropChance(drops);
   assert.ok(Math.abs(drops.rules[0].multiplier - (1 + 11 * 0.0025)) < 1e-9, "11 combat ranks");
-  assert.equal(Perks.boxFor(1), 51001);
-  assert.equal(Perks.boxFor(7), 51005);
-  const before = p.getInventory().getAmount(51003);
-  Perks._test.prestiged({ player: p, rank: 4 });
-  assert.equal(p.getInventory().getAmount(51003) - before, 1, "rank 4: a rare box");
+  assert.deepEqual(Perks.boxFor(1), [51003, 1], "rank 1: a rare box");
+  assert.deepEqual(Perks.boxFor(7), [51005, 2], "rank 7: two legendary boxes");
+  const before = p.getInventory().getAmount(51004);
+  Perks._test.prestiged({ player: p, skill: core.Skill.STRENGTH, rank: 3 });
+  assert.equal(p.getInventory().getAmount(51004) - before, 1, "rank 3: an epic box");
   const progress = Points.earned(p);
   Common.addPoints({ player: p, tree: "pvm", points: 600 });
   const spare = Common.spare(p, "pvm");
   assert.ok(spare > 0);
   assert.equal(Points.earned(p) - progress, spare * Points.SPARE_TALENT_POINT_VALUE, "spare talent points are progress points");
+});
+
+test("prestige: re-climb XP, progress points, sets and the Ascended variant", (t) => {
+  const Perks = require("../plugins/prestige/Perks.Prestige");
+  const Points = require("../plugins/achievements/achievements/Points.Achievements");
+  const Sets = require("../plugins/prestige/Sets.Prestige");
+  const Kills = require("../plugins/bossmastery/mastery/Kills.BossMastery");
+  const { p } = player(t);
+  // Re-climb: rank 2 Woodcutting at level 1 gains 20% more XP until 99.
+  p.setAttribute("prestige:ranks", { Woodcutting: 2 });
+  const xp = { player: p, skill: core.Skill.WOODCUTTING, multiplier: 1 };
+  Perks._test.experience(xp);
+  assert.ok(Math.abs(xp.multiplier - 1.2) < 1e-9, `re-climb ${xp.multiplier}`);
+  // Progress points: rank 2 paid 25 + 50.
+  assert.equal(Points.prestigePoints(p), 75);
+  // Combat set at rank 3: Ascended unlocked (with Elite's kills), boss tokens and cores.
+  const combat = Object.fromEntries(["Attack", "Strength", "Defence", "Ranged", "Magic", "Hitpoints", "Prayer"].map((name) => [name, 3]));
+  p.setAttribute("prestige:ranks", combat);
+  const set = require("../plugins/prestige/data/prestige.json").sets[0];
+  assert.equal(Perks.setRank(p, set), 3);
+  assert.equal(Kills.combatSetRank(p), 3);
+  p.setAttribute("combat-achievements:kills", { Vorkath: 260 });
+  assert.ok(Kills.unlockedFor(p, "Vorkath").some((variant) => variant.name === "Ascended"));
+  p.setAttribute("prestige:ranks", { ...combat, Prayer: 2 });
+  assert.ok(!Kills.unlockedFor(p, "Vorkath").some((variant) => variant.name === "Ascended"), "one skill short: no Ascended");
+  p.setAttribute("prestige:ranks", { ...combat, Attack: 5, Strength: 5, Defence: 5, Ranged: 5, Magic: 5, Hitpoints: 5, Prayer: 5 });
+  const tokens = { player: p, kind: "boss", multiplier: 1 };
+  Perks._test.tokenMultiplier(tokens);
+  assert.ok(Math.abs(tokens.multiplier - 1.1) < 1e-9, "boss hunter +10% boss tokens");
+  const cores = { player: p, multiplier: 1 };
+  Perks._test.coreChance(cores);
+  assert.equal(cores.multiplier, 2, "core seeker");
+  // The sets window: the overview and a row per tier, the reached ones done.
+  const rows = Sets.rows(p, 0);
+  assert.equal(rows.length, 5);
+  assert.match(rows[0].name, /Combat set: rank 5/);
+  assert.equal(rows.filter((row) => row.done).length, 3, "ranks 1, 3, 5 reached");
 });

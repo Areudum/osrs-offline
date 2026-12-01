@@ -15,6 +15,7 @@ const levelsPerPoint = (tree) => (tree === "pvm" ? DATA.pvmLevelsPerTalentPoint 
 const { celebrate } = require("../interface/celebrate");
 const Window = require("./Window.Prestige");
 const Perks = require("./Perks.Prestige");
+const Sets = require("./Sets.Prestige");
 
 const RANKS_ATTRIBUTE = "prestige:ranks"; // { skillName: prestige count }
 const PEAKS_ATTRIBUTE = "prestige:peaks"; // { skillName: highest level reached before a reset }
@@ -246,7 +247,8 @@ module.exports = {
     pluginApi.onCustomEvent("equipment:requirement-reduction", requirementLevels);
     pluginApi.registerCommand("prestige", overview, undefined, "Prestige a skill");
     Perks.attach(pluginApi);
-    window = Window.create({ api, skills, rankOf, next, ready, preview, earned: earnedPoints, confirm, perk: Perks.describe, box: Perks.boxFor });
+    Sets.attach(pluginApi);
+    window = Window.create({ api, skills, rankOf, next, ready, preview, earned: earnedPoints, confirm, perks: Perks, data: DATA, isCombat });
     window.attach(pluginApi);
   },
 };
