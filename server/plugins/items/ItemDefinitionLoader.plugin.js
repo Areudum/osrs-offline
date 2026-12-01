@@ -413,7 +413,8 @@ function buildItemDefinitions(policy) {
   // tiers), read here once the base items' gameplay values above are loaded. A source must be
   // registered before this plugin registers (plugins load in path order).
   customRows = customRows.concat(getDefinitionLoader().loadSourceRows("custom-items"));
-  const modelRoot = path.resolve(process.cwd(), getGameConstants().DEFINITIONS_DIRECTORY, "../models");
+  // Real path, as for each model below: data/ can be a link (the iPhone app links it into the app).
+  const modelRoot = fs.realpathSync(path.resolve(process.cwd(), getGameConstants().DEFINITIONS_DIRECTORY, "../models"));
   const customModels = [];
   const modelIds = new Set();
   for (const row of customRows) {

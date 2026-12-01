@@ -437,9 +437,9 @@ export class NetworkBuilder {
     server?.on("listening", () => console.info(`[network] client websocket listening on ${port}`));
     server?.on("error", (error) => console.error("[network] websocket error", error));
     http.listen(port);
-    if (!browserHost) {
-      // node-datachannel is a native addon; only require it outside the
-      // WebContainer sandbox, which cannot load native modules.
+    if (!browserHost && (process.env.WEBRTC_WORLD_ID?.trim() || process.env.WEBRTC_WORLD_TOKEN?.trim())) {
+      // node-datachannel is a native addon: only require it when a WebRTC world is set up, so
+      // runtimes without it (the WebContainer sandbox, the iPhone app) never load it.
       const { WebRtcGameConnector } = require("./webrtc/WebRtcGameConnector") as typeof import("./webrtc/WebRtcGameConnector");
       WebRtcGameConnector.startFromEnv(
         (channel) => new ClientConnection(channel),

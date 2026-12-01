@@ -1,0 +1,5 @@
+# Made by the scripts and xcodegen (ios/README.md)
+/build/
+/Frameworks/
+/OSRSOffline.xcodeproj/
+/App/Info.plist
