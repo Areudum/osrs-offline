@@ -7,7 +7,7 @@ needed to play. It is not on the App Store; install it with [SideStore](https://
 
 ## Install (once)
 
-1. Install SideStore on the iPhone (sidestore.io, "Get started"), with your Apple ID.
+1. Install SideStore on the iPhone with iloader, from the Steam Deck: `deck/iphone-setup.sh` (see deck/README.md), or any computer via sidestore.io.
 2. In SideStore: **Sources > +**, add
    `https://github.com/Areudum/osrs-offline/releases/download/ios-source/apps.json`
 3. Open the source, install **OSRS Offline**. The first launch takes about a minute (the

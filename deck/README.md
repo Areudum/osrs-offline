@@ -8,6 +8,9 @@ settings in `server/data/definitions/world.local.json`.
   `curl -fsSL https://raw.githubusercontent.com/Areudum/osrs-offline/main/deck/install.sh | bash`
 - `play.sh` - what Steam launches. Pulls updates from this repo when online, rebuilds only when
   engine code changed, starts the server and opens the game full-screen.
+- `iphone-setup.sh` - one-time setup for the iPhone app (`ios/README.md`): installs the iPhone
+  connection service if needed and opens iloader to put SideStore on the phone. In Desktop Mode, Konsole:
+  `curl -fsSL https://raw.githubusercontent.com/Areudum/osrs-offline/main/deck/iphone-setup.sh | bash`
 
 Character saves live in `server/data/saves/` on the Deck. They are git-ignored, so updates never touch them;
 the installer also keeps a backup in `~/osrs-offline/save-backups/`.
