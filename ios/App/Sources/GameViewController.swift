@@ -3,8 +3,10 @@ import WebKit
 
 /// Full-screen web view: first the boot page (port 3001, retried until Node is listening), which
 /// moves on to the client (port 3000) once the game is up.
-final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
+final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     private var webView: WKWebView!
+    private let lightTap = UIImpactFeedbackGenerator(style: .light)
+    private let mediumTap = UIImpactFeedbackGenerator(style: .medium)
 
     override func loadView() {
         let config = WKWebViewConfiguration()
@@ -16,6 +18,9 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         // "Mobile/15E148" is the part this replaces, kept so the client still sees a phone.
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1"
         config.applicationNameForUserAgent = "Mobile/15E148 OSRSOfflineApp/\(version)"
+        // The client asks for a vibration with webkit.messageHandlers.haptic.postMessage("tap" | "menu")
+        // (client/game/input/haptics.ts). Held weakly: WKUserContentController retains its handlers.
+        config.userContentController.add(WeakScriptHandler(self), name: "haptic")
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
         webView.uiDelegate = self
@@ -64,5 +69,22 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(false) })
         alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler(true) })
         present(alert, animated: true)
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "haptic" else { return }
+        switch message.body as? String {
+        case "menu": mediumTap.impactOccurred()
+        default: lightTap.impactOccurred(intensity: 0.6)
+        }
+    }
+}
+
+/// Forwards script messages without the content controller keeping the view controller alive.
+private final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
+    weak var target: WKScriptMessageHandler?
+    init(_ target: WKScriptMessageHandler) { self.target = target }
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        target?.userContentController(controller, didReceive: message)
     }
 }
