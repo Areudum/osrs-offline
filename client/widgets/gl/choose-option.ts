@@ -9,6 +9,7 @@ import { drawTextGL as UI_drawTextGL } from "../../widgets/components/TextRender
 import { GLRenderer } from "./renderer";
 import { openPluginMenu } from "../../ui/menu/menuEvents";
 import { menuOptionDisplayText } from "../../ui/menu/menuOptionDisplayText";
+import { isHandheldDevice } from "../../common/utils/DeviceUtil";
 
 /** The menu's "Choose Option" title, as shown. */
 const CHOOSE_OPTION_HEADER = (): string => menuOptionDisplayText("Choose Option");
@@ -114,6 +115,8 @@ const GAME_OPTION_MINIMENU_START_ENTRY = 13;
 const GAME_OPTION_MINIMENU_SPACING = 14;
 const MAX_MENU_SPACING_PX = 100;
 const DEFAULT_MENU_LAYOUT: ChooseOptionMenuLayout = { startEntry: 0, spacing: 0, scrollbar: false };
+/** Least extra row spacing on phones and tablets: 15 px rows become 27 px, a finger's width. */
+const TOUCH_MIN_MENU_SPACING_PX = 12;
 let menuLayout: ChooseOptionMenuLayout = DEFAULT_MENU_LAYOUT;
 
 /** The minimenu layout the client's settings ask for. Ours: the spacing is in pixels. */
@@ -124,7 +127,10 @@ export function readChooseOptionMenuLayout(client: any): ChooseOptionMenuLayout 
     };
     return {
         startEntry: Math.max(0, option(GAME_OPTION_MINIMENU_START_ENTRY)),
-        spacing: Math.max(0, Math.min(MAX_MENU_SPACING_PX, option(GAME_OPTION_MINIMENU_SPACING))),
+        spacing: Math.max(
+            isHandheldDevice ? TOUCH_MIN_MENU_SPACING_PX : 0,
+            Math.min(MAX_MENU_SPACING_PX, option(GAME_OPTION_MINIMENU_SPACING)),
+        ),
         scrollbar: client?.minimenuScrollEnabled === true,
     };
 }

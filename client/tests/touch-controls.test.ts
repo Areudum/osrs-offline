@@ -15,6 +15,17 @@ import { applyMenuSwaps } from "../game/plugins/menuswapper/menuSwaps";
 import { npcOpsVisibility } from "../game/NpcOpsVisibility";
 import { groundObjOpsVisibility } from "../game/GroundObjOpsVisibility";
 
+import { ConfigManager } from "../runelite/client/config/ConfigManager";
+import { inject } from "../runelite/client/plugins/PluginInjector";
+import { PadMode, TouchControlsConfig } from "../game/plugins/touchcontrols/TouchControlsConfig";
+
+// The joystick is off by default (tap-to-move); these tests are about the joystick, so turn it on.
+try {
+    inject(ConfigManager).setConfigValue(TouchControlsConfig, "padMode", PadMode.ON);
+} catch {
+    // No shared ConfigManager: the plugin then follows device detection.
+}
+
 type Move = { dx: number; dy: number; running: boolean; rotation: number };
 
 function makeClient(overrides: Partial<TouchControlsClient> = {}): {

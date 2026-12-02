@@ -2619,6 +2619,8 @@ export class OsrsClient {
             return false;
         };
         this.inputManager.onCanvasTouchCancel = () => this.widgetInteraction.clearWidgetInteractionState();
+        this.inputManager.isTouchMenuOpen = () => !!(this.menuOpen || (this.renderer.canvas as any)?.__ui?.menu?.open);
+        this.inputManager.resolveTouchTapPoint = (x, y) => this.snapTouchTapToButton(x, y);
         this.inputManager.onCanvasTouchTap = (x, y) => {
             const widgetManager = this.widgetManager;
             if (!this.isLoggedIn() || !widgetManager) return;
@@ -6408,6 +6410,47 @@ export class OsrsClient {
      * Check if we're logged in and playing.
      * LOADING_GAME (25) counts as logged in - the game world renders with loading message overlay.
      */
+
+    /**
+     * Touch "hit slop" for our own windows (custom interface groups, 30000 and up), whose buttons
+     * are small on a phone: a tap that lands on the window but on none of its buttons goes to the
+     * nearest button within about 14 points. Gameframe and OSRS interfaces are left alone, so a tap
+     * on an empty inventory slot never jumps to the item beside it.
+     */
+    private snapTouchTapToButton(x: number, y: number): [number, number] | undefined {
+        const widgetManager = this.widgetManager;
+        if (!this.isLoggedIn() || !widgetManager || this.menuOpen) return undefined;
+        const visibleAt = (px: number, py: number) =>
+            collectInputWidgetsAtPoint(widgetManager, px, py).filter(
+                (w: any) => !widgetManager.isEffectivelyHidden((w?.uid ?? 0) | 0),
+            );
+        const groupOf = (w: any) => ((w?.uid ?? 0) >>> 16) | 0;
+        const tappable = (w: any) =>
+            (Array.isArray(w?.actions) && w.actions.some((a: unknown) => typeof a === "string" && a.trim() !== "")) ||
+            !!(w?.eventHandlers?.onOp || w?.onOp || w?.jsListeners?.onOp || w?.eventHandlers?.onClick) ||
+            ((w?.buttonType ?? 0) | 0) > 0;
+        const hits = visibleAt(x, y);
+        // The custom window under the finger (the last one listed if several overlap).
+        const ours = hits.filter((w: any) => groupOf(w) >= 30000);
+        if (ours.length === 0) return undefined;
+        const group = groupOf(ours[ours.length - 1]);
+        if (hits.some((w: any) => groupOf(w) === group && tappable(w))) return undefined;
+        const canvas = this.renderer.canvas as HTMLCanvasElement | undefined;
+        const cssWidth = canvas?.getBoundingClientRect?.().width || 0;
+        const scale = canvas && cssWidth > 0 ? canvas.width / cssWidth : 1;
+        const reach = 14 * scale;
+        // Rings of sample points, nearest first: the first one on a button of the same window wins.
+        for (let r = reach / 3; r <= reach + 0.5; r += reach / 3) {
+            for (let k = 0; k < 12; k++) {
+                const a = (k / 12) * Math.PI * 2;
+                const px = Math.round(x + Math.cos(a) * r);
+                const py = Math.round(y + Math.sin(a) * r);
+                if (visibleAt(px, py).some((w: any) => groupOf(w) === group && tappable(w))) return [px, py];
+            }
+        }
+        return undefined;
+    }
+
     isLoggedIn(): boolean {
         return (
             this.gameState === GameState.LOADING_GAME ||

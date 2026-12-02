@@ -22,7 +22,8 @@ export const TouchControlsConfig = ConfigGroup(
                 On: PadMode.ON,
                 Off: PadMode.OFF,
             },
-            default: PadMode.DEFAULT,
+            // Off: walking is tap-to-move, as on OSRS Mobile. On brings the joystick back.
+            default: PadMode.OFF,
         }),
     },
 );

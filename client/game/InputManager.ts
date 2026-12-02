@@ -361,6 +361,10 @@ export class InputManager {
     onCanvasTouchStart?: (x: number, y: number) => TouchItemDrag;
     /** A stationary tap inside the real touchend event, where iOS permits keyboard focus. */
     onCanvasTouchTap?: (x: number, y: number) => void;
+    /** Moves a tap that just missed a small button onto it (OsrsClient: our windows only). */
+    resolveTouchTapPoint?: (x: number, y: number) => [number, number] | undefined;
+    /** Whether an options menu is open (single-tap mode leaves taps on it as picks). */
+    isTouchMenuOpen?: () => boolean;
     onCanvasTouchCancel?: () => void;
 
     // === Delta tracking for camera ===
@@ -479,6 +483,8 @@ export class InputManager {
     }
 
     applyTouchTap(x: number, y: number): void {
+        const snapped = this.resolveTouchTapPoint?.(x, y);
+        if (snapped) [x, y] = snapped;
         this.onCanvasTouchTap?.(x, y);
         this.clickX = x;
         this.clickY = y;

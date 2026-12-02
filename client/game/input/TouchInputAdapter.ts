@@ -5,6 +5,8 @@ import {
     type TouchGestureIntent,
     type TouchItemDrag,
 } from "./TouchGestureRecognizer";
+import { haptic } from "./haptics";
+import { getTouchModes } from "./touchModes";
 
 /**
  * Maps {@link TouchGestureRecognizer} intents onto InputManager's existing
@@ -83,7 +85,14 @@ export class TouchInputAdapter {
                     this.input.applyTouchPointerMove(intent.x, intent.y);
                     break;
                 case "tap":
-                    this.input.applyTouchTap(intent.x, intent.y);
+                    // Single-tap mode: a tap opens the options menu, except on an open menu (picks a row).
+                    if (getTouchModes().singleTap && !this.input.isTouchMenuOpen?.()) {
+                        this.input.applyTouchLongPress(intent.x, intent.y);
+                        haptic("menu");
+                    } else {
+                        this.input.applyTouchTap(intent.x, intent.y);
+                        haptic("tap");
+                    }
                     break;
                 case "widgetPress":
                     this.input.beginTouchWidgetDrag(intent.x, intent.y);
@@ -93,6 +102,7 @@ export class TouchInputAdapter {
                     break;
                 case "longPress":
                     this.input.applyTouchLongPress(intent.x, intent.y);
+                    haptic("menu");
                     this.clearLongPressTimer();
                     break;
                 case "orbitStart":

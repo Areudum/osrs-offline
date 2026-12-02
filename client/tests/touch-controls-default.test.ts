@@ -33,7 +33,8 @@ try {
             } as unknown as TouchControlsClient;
             const plugin = injector.runWith(() => new TouchControlsPlugin(client));
             plugin.onClientTick();
-            assert.equal(plugin.getUiState().visible, search === "?touch=1" || (search !== "?touch=0" && scenario.visible), `${scenario.name}/${search}: Default`);
+            // Off out of the box (walking is tap-to-move); Default below still follows the device.
+            assert.equal(plugin.getUiState().visible, false, `${scenario.name}/${search}: off by default`);
             for (const mode of [PadMode.ON, PadMode.OFF, PadMode.DEFAULT]) {
                 manager.setConfigValue(TouchControlsConfig, "padMode", mode);
                 plugin.onConfigChanged(new ConfigChanged(TouchControlsConfig.group, "padMode", undefined, mode));
@@ -52,4 +53,4 @@ try {
     if (windowDescriptor) Object.defineProperty(globalThis, "window", windowDescriptor);
     else delete (globalThis as any).window;
 }
-console.log("Touch controls default: 21 device/query scenarios, live On/Off/Default and plugin disable passed");
+console.log("Touch controls default: off out of the box; 21 device/query scenarios, live On/Off/Default and plugin disable passed");

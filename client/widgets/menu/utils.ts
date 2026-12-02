@@ -3,6 +3,7 @@ import { MenuTargetType } from "../../rs/MenuEntry";
 import { SHOPSIDE } from "../../runelite/api/gameval/InterfaceID";
 import { asLeftClickEntry, getShiftClickActionIndex } from "../../ui/menu/MenuEngine";
 import { applyMenuTransform } from "../../ui/menu/menuTransforms";
+import { getTouchModes } from "../../game/input/touchModes";
 import { isDropTarget, isPauseButton, shouldShowMenuOption } from "../WidgetFlags";
 
 export type SimpleMenuEntry = {
@@ -281,10 +282,13 @@ export function setMenuObjTypeLookup(next: ((itemId: number) => any) | undefined
  * OSRS shift-click drop: with the setting on and Shift held, an inventory item's shift-click
  * op (ObjType.getShiftClickIndex, Drop unless the item names another or none) is its top entry,
  * so the mouseover text, the right-click menu and the left click all give it. Not while an item
- * or spell is selected.
+ * or spell is selected. Tap-to-drop (the touch hotkey bar) does the same for taps, but leaves
+ * the long-press menu (`menu`) in its usual order.
  */
-function applyShiftClickDrop<T extends { option: string; opIndex?: number }>(itemId: number, entries: T[]): T[] {
-    if (!ClientState.shiftClickDrop || !ClientState.isShiftPressed()) return entries;
+function applyShiftClickDrop<T extends { option: string; opIndex?: number }>(itemId: number, entries: T[], menu = false): T[] {
+    const shiftDrop = ClientState.shiftClickDrop && ClientState.isShiftPressed();
+    const tapDrop = getTouchModes().tapToDrop && !menu;
+    if (!shiftDrop && !tapDrop) return entries;
     if (ClientState.isSpellSelected || ClientState.isItemSelected === 1) return entries;
     let obj: any;
     try {
@@ -321,7 +325,7 @@ export function transformWidgetMenuEntries<T extends { option: string; opIndex?:
         return applyMenuTransform(entries as any, { surface: "widget", menu, widgetId: uid,
             childIndex: w?.childIndex ?? -1, itemId }) as unknown as T[];
     }
-    if (inventoryItem) entries = applyShiftClickDrop(itemId, entries);
+    if (inventoryItem) entries = applyShiftClickDrop(itemId, entries, menu);
     return applyMenuTransform(entries as any, {
         surface: "inventory",
         menu,

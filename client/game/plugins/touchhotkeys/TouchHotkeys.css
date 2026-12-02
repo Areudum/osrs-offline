@@ -1,0 +1,108 @@
+/* Touch hotkey bar. The wrapper is inert; only the buttons take touches. */
+.touch-hotkeys {
+    --hk-size: calc(38px * var(--touch-ui-scale, 1));
+    --hk-gap: calc(5px * var(--touch-ui-scale, 1));
+    --hk-edge: calc(6px * var(--touch-ui-scale, 1));
+    position: absolute;
+    inset: 0;
+    z-index: 12;
+    pointer-events: none;
+    font-family: system-ui, -apple-system, sans-serif;
+}
+
+/* Landscape: a column on the left edge under the chat buttons, where OSRS Mobile keeps its hotkeys. */
+.touch-hotkeys-bar {
+    position: absolute;
+    left: calc(var(--hk-edge) + env(safe-area-inset-left, 0px));
+    bottom: calc(var(--hk-edge) + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: var(--hk-gap);
+}
+
+/* Portrait: the banner sits under the chat, centred. */
+.touch-hotkeys.portrait .touch-hotkeys-banner {
+    left: 50%;
+    top: 34%;
+}
+
+/* Portrait: a row on the right just above the inventory, clear of windows in the middle. The
+   bottom HUD scales with the screen width (about 53% of it on an iPhone), hence vw. */
+.touch-hotkeys.portrait .touch-hotkeys-bar {
+    left: auto;
+    right: calc(var(--hk-edge) + env(safe-area-inset-right, 0px));
+    bottom: calc(54vw + var(--hk-edge) + env(safe-area-inset-bottom, 0px));
+    flex-direction: row;
+}
+
+.touch-hotkey {
+    width: var(--hk-size);
+    height: var(--hk-size);
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(1px * var(--touch-ui-scale, 1));
+    border-radius: calc(7px * var(--touch-ui-scale, 1));
+    border: calc(1.5px * var(--touch-ui-scale, 1)) solid #1e1a14;
+    background: linear-gradient(#5b4e3b, #3e3529);
+    box-shadow: inset 0 1px 0 rgba(255, 233, 190, 0.25), 0 1px 3px rgba(0, 0, 0, 0.5);
+    color: #e9dcc0;
+    fill: #e9dcc0;
+    stroke: #e9dcc0;
+    pointer-events: auto;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    opacity: 0.9;
+}
+
+.touch-hotkey svg {
+    width: 50%;
+    height: 50%;
+}
+
+.touch-hotkey span {
+    font-size: calc(8.5px * var(--touch-ui-scale, 1));
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.01em;
+}
+
+.touch-hotkey:active {
+    transform: translateY(1px);
+    opacity: 1;
+}
+
+/* A toggle that is on: gold; tap-to-drop is red, as OSRS Mobile reddens the inventory for it. */
+.touch-hotkey.is-on {
+    background: linear-gradient(#ffb04d, #e07f0e);
+    color: #24190a;
+    fill: #24190a;
+    stroke: #24190a;
+    opacity: 1;
+}
+
+.touch-hotkey-drop.is-on {
+    background: linear-gradient(#e2574a, #a82418);
+    color: #fff4ef;
+    fill: #fff4ef;
+    stroke: #fff4ef;
+}
+
+.touch-hotkeys-banner {
+    position: absolute;
+    /* Right of the chat filter buttons, left of the minimap. */
+    left: 62%;
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    transform: translateX(-50%);
+    padding: calc(4px * var(--touch-ui-scale, 1)) calc(10px * var(--touch-ui-scale, 1));
+    border-radius: 999px;
+    background: rgba(168, 36, 24, 0.9);
+    color: #fff4ef;
+    font-size: calc(11px * var(--touch-ui-scale, 1));
+    font-weight: 600;
+    white-space: nowrap;
+}

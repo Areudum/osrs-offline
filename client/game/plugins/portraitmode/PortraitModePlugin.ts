@@ -3,6 +3,7 @@ import { ConfigGroup, ConfigItem } from "@runelite/client/config/ConfigItem";
 import { ConfigManager } from "@runelite/client/config/ConfigManager";
 import { inject } from "@runelite/client/plugins/PluginInjector";
 import { Plugin, type PluginDescriptor } from "@runelite/client/plugins/Plugin";
+import { isNativeApp } from "../../../common/utils/DeviceUtil";
 import {
     PORTRAIT_MODE_CONFIG_KEY,
     setPortraitModeEnabled,
@@ -30,7 +31,8 @@ export class PortraitModePlugin extends Plugin {
         description:
             "Play upright on a phone: chat on top, minimap, tabs and inventory along the bottom.",
         tags: ["mobile", "phone", "portrait", "orientation", "layout", "rotate"],
-        enabledByDefault: false,
+        // On in the iPhone app (ios/), which rotates upright; opt-in in a browser.
+        enabledByDefault: isNativeApp,
         configKey: PORTRAIT_MODE_CONFIG_KEY,
     };
 
