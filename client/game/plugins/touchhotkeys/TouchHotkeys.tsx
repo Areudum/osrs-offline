@@ -41,7 +41,7 @@ const BUTTONS: Array<{ id: HotkeyId; label: string }> = [
     { id: "hub", label: "Menu" },
     { id: "drop", label: "Drop" },
     { id: "singleTap", label: "1-Tap" },
-    { id: "plugins", label: "Plugins" },
+    { id: "plugins", label: "Settings" },
 ];
 
 export default function TouchHotkeys({ plugin }: { plugin: TouchHotkeysPlugin }): JSX.Element | null {
@@ -58,7 +58,7 @@ export default function TouchHotkeys({ plugin }: { plugin: TouchHotkeysPlugin })
     return (
         <div
             className={`touch-hotkeys${state.portrait ? " portrait" : ""}`}
-            style={{ "--touch-ui-scale": String(state.scale || 1) } as React.CSSProperties}
+            style={{ "--touch-ui-scale": String((state.scale || 1) * (state.buttonScale || 1)) } as React.CSSProperties}
         >
             {state.tapToDrop && <div className="touch-hotkeys-banner">Tap to drop is on</div>}
             <div className="touch-hotkeys-bar" role="toolbar" aria-label="Hotkeys">

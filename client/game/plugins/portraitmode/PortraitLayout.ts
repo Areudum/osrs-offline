@@ -112,6 +112,19 @@ export function isPortraitViewport(fallbackWidth: number, fallbackHeight: number
     return fallbackHeight >= fallbackWidth;
 }
 
+/**
+ * Height for the main modal while one of our windows that can grow (portraitFill) is open
+ * upright, in layout px; 0 keeps the cache's 334. Set by the Phone layout plugin
+ * (game/plugins/touchhotkeys), which relayouts the modal after a change.
+ */
+let modalHeight = 0;
+export function setPortraitModalHeight(height: number): boolean {
+    const value = Math.max(0, Math.round(height) || 0);
+    if (value === modalHeight) return false;
+    modalHeight = value;
+    return true;
+}
+
 let active = false;
 /** The tab group containers and their child containers, whose children are transposed into rows. */
 const transposedParents = new Set<number>();
@@ -209,7 +222,10 @@ export function adjustMobilePortraitWidget(node: WidgetLike, parentW: number, pa
         case PORTRAIT_COMPONENTS.mainModal:
         case PORTRAIT_COMPONENTS.mainCrm: {
             // Landscape hangs it 64px below centre (raw y); portrait centres it in the space
-            // the host leaves between chat and HUD.
+            // the host leaves between chat and HUD. One of our windows may be taller there.
+            if (modalHeight > MAIN_MODAL_HEIGHT && uid === PORTRAIT_COMPONENTS.mainModal) {
+                w.height = Math.min(modalHeight, Math.max(MAIN_MODAL_HEIGHT, parentH - EDGE * 2));
+            }
             w.y = Math.max(0, (parentH - (w.height ?? 0)) >> 1);
             break;
         }

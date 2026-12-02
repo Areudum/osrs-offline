@@ -5,7 +5,19 @@ import { CLIENT_TOKEN, inject } from "@runelite/client/plugins/PluginInjector";
 import type { OsrsClient } from "../../OsrsClient";
 import type { ClientPlugin } from "../ClientPluginManager";
 import { mobileHudScale } from "../../widgets/MobileHudLayout";
-import { isMobilePortraitLayoutActive } from "../portraitmode/PortraitLayout";
+import {
+    PORTRAIT_COMPONENTS,
+    isMobilePortraitLayoutActive,
+    setPortraitModalHeight,
+} from "../portraitmode/PortraitLayout";
+import { ConfigChanged } from "@runelite/api/events";
+import { ConfigManager } from "@runelite/client/config/ConfigManager";
+import { getCustomInterface } from "../../../common/gamemode/GamemodeContentStore";
+import { send } from "../../../network/ServerConnection";
+import { setMobileInterfaceScalingPercent } from "../../../ui/UiScale";
+import { setTouchMenuSpacing } from "../../../widgets/gl/choose-option";
+import { openConfiguration } from "@runelite/client/plugins/config/configurationRequests";
+import { HOTKEY_SCALE, PhoneLayoutConfig, WindowSize, type HotkeySizeValue, type WindowSizeValue } from "./PhoneLayoutConfig";
 import { getTouchModes, setTouchMode, subscribeTouchModes } from "../../input/touchModes";
 import { haptic } from "../../input/haptics";
 import { sendChat } from "../../../network/ServerConnection";
@@ -13,12 +25,19 @@ import { SETTINGS_MOBILE_TAPTODROP_ENABLED } from "@runelite/api/gameval/VarbitI
 
 const TouchHotkeys = lazy(() => import("./TouchHotkeys"));
 
+/** The cache's main modal height; our windows are drawn for it. */
+const NORMAL_MODAL_HEIGHT = 334;
+/** Layout px kept free under a full-height window upright, for the hotkey row above the inventory. */
+const HOTKEY_ROW_RESERVE = 92;
+
 export type HotkeyId = "hub" | "drop" | "singleTap" | "plugins";
 
 export type TouchHotkeysUiState = {
     visible: boolean;
     portrait: boolean;
     scale: number;
+    /** The Hotkey bar size setting's factor, on top of the HUD scale. */
+    buttonScale: number;
     tapToDrop: boolean;
     singleTap: boolean;
     pluginsOpen: boolean;
@@ -36,26 +55,38 @@ function detectTouchDevice(): boolean {
 }
 
 /**
- * The touch hotkey bar (OSRS Mobile has one too): a column of buttons on the left edge.
+ * Phone layout: the touch hotkey bar (OSRS Mobile has one too) and the phone settings
+ * (PhoneLayoutConfig: interface size, window size upright, hotkey bar size, menu spacing).
+ * The bar is a column of buttons on the left edge (a row above the inventory upright):
  *   Menu     the hub menu (as Tab on the Deck, or ::menu)
  *   Drop     tap-to-drop: a tap on an inventory item drops it (game/input/touchModes.ts)
  *   1-Tap    single-tap mode: a tap opens the options menu
- *   Plugins  shows or hides the plugin toolbar, which starts hidden on touch screens so the
- *            game gets the width back (its panels still open from "Configure" entries)
+ *   Settings opens the plugin toolbar on these Phone layout settings, or hides it again; the
+ *            toolbar starts hidden on touch screens so the game gets the width back
  */
 export class TouchHotkeysPlugin extends Plugin implements ClientPlugin {
     static descriptor: PluginDescriptor = {
-        name: "Touch Hotkeys",
-        description: "Hotkey bar for touch screens: hub menu, tap-to-drop, single-tap mode and the plugin toolbar.",
-        tags: ["input", "mobile", "hotkeys"],
+        name: "Phone layout",
+        description:
+            "Hotkey bar for touch screens (hub menu, tap-to-drop, single-tap mode, plugin toolbar) and phone sizes: interface, windows upright, hotkey bar, options menu.",
+        tags: ["input", "mobile", "hotkeys", "phone", "size", "scale", "portrait"],
         configKey: "touchhotkeysplugin",
     };
 
+    static config = PhoneLayoutConfig;
+
     private readonly client: OsrsClient;
+    private readonly configManager?: ConfigManager;
+    private settings = {
+        interfaceSize: 400, windowSize: WindowSize.FULL as WindowSizeValue,
+        hotkeySize: "medium" as HotkeySizeValue, menuSpacing: 12,
+    };
+    /** The window height last sent to the server (phone-layout), and the one applied to the layout. */
+    private sentModalHeight = -1;
     private readonly touchDevice = detectTouchDevice();
     private readonly listeners = new Set<() => void>();
     private uiState: TouchHotkeysUiState = {
-        visible: false, portrait: false, scale: 1, tapToDrop: false, singleTap: false, pluginsOpen: false,
+        visible: false, portrait: false, scale: 1, buttonScale: 1, tapToDrop: false, singleTap: false, pluginsOpen: false,
     };
     private uiKey = "";
     private toolbarTucked = false;
@@ -64,6 +95,34 @@ export class TouchHotkeysPlugin extends Plugin implements ClientPlugin {
     constructor(client?: OsrsClient) {
         super();
         this.client = client ?? inject<OsrsClient>(CLIENT_TOKEN);
+        try {
+            this.configManager = inject(ConfigManager);
+        } catch {
+            // Built standalone (tests): the defaults apply.
+        }
+        this.readConfig();
+    }
+
+    onConfigChanged(event: ConfigChanged): void {
+        if (event.getGroup() !== PhoneLayoutConfig.group) return;
+        this.readConfig();
+        this.publish();
+    }
+
+    private readConfig(): void {
+        const config = this.configManager?.getConfig(PhoneLayoutConfig);
+        if (config) {
+            this.settings = {
+                interfaceSize: Number(config.interfaceSize()) || 400,
+                windowSize: config.windowSize(),
+                hotkeySize: config.hotkeySize(),
+                menuSpacing: Number(config.menuSpacing()),
+            };
+        }
+        setTouchMenuSpacing(this.settings.menuSpacing);
+        // Phones only: a desktop's interface size is the in-game Interface scaling setting.
+        if (this.touchDevice) setMobileInterfaceScalingPercent(this.settings.interfaceSize);
+        this.sentModalHeight = -1; // re-send and re-apply the window height
     }
 
     async startUp(): Promise<void> {
@@ -94,7 +153,41 @@ export class TouchHotkeysPlugin extends Plugin implements ClientPlugin {
                 this.client.sidebar?.setCollapsed(true);
             } catch {}
         }
+        this.updateModalHeight();
         this.publish();
+    }
+
+    /**
+     * Upright, our windows (portraitFill: progress and card windows) may use the free height
+     * between the chat and the bottom HUD, as the Window size upright setting asks. The height is
+     * sent to the server (progress windows show more rows for it) and applied to the main modal
+     * while such a window is open.
+     */
+    private updateModalHeight(): void {
+        const manager = this.client.widgetManager;
+        if (!this.client.isLoggedIn() || !manager) {
+            this.sentModalHeight = -1; // the server forgets it at logout: send again next login
+            return;
+        }
+        let height = NORMAL_MODAL_HEIGHT;
+        if (isMobilePortraitLayoutActive() && this.settings.windowSize !== WindowSize.COMPACT) {
+            const host = manager.getWidgetByUid?.(PORTRAIT_COMPONENTS.hudContainerFront);
+            const free = Math.max(NORMAL_MODAL_HEIGHT, ((host?.height ?? 0) | 0) - 4 - (this.touchDevice ? Math.round(HOTKEY_ROW_RESERVE * (HOTKEY_SCALE[this.settings.hotkeySize] ?? 1)) : 0));
+            height = this.settings.windowSize === WindowSize.FULL ? free : Math.round((NORMAL_MODAL_HEIGHT + free) / 2);
+        }
+        if (height !== this.sentModalHeight) {
+            this.sentModalHeight = height;
+            try {
+                send({ type: "plugin_message", payload: { channel: "phone-layout", data: { modalHeight: height } } } as any);
+            } catch {}
+        }
+        // Only while one of our windows that can grow is the open modal.
+        const group = manager.interfaceParents?.get(PORTRAIT_COMPONENTS.mainModal)?.group;
+        const grows = typeof group === "number" && getCustomInterface(group)?.portraitFill === true;
+        if (setPortraitModalHeight(grows && height > NORMAL_MODAL_HEIGHT ? height : 0)) {
+            const modal = manager.getWidgetByUid?.(PORTRAIT_COMPONENTS.mainModal);
+            if (modal) manager.invalidateWidget?.(modal, "phone layout window size");
+        }
     }
 
     subscribe(listener: () => void): () => void {
@@ -113,8 +206,11 @@ export class TouchHotkeysPlugin extends Plugin implements ClientPlugin {
         else if (id === "drop") setTouchMode("tapToDrop", !modes.tapToDrop);
         else if (id === "singleTap") setTouchMode("singleTap", !modes.singleTap);
         else if (id === "plugins") {
+            // Settings: opens the toolbar on these Phone layout settings (Back lists every
+            // plugin); pressed again, tucks the toolbar away.
             try {
-                this.client.sidebar?.toggleCollapsed();
+                if (this.pluginsOpen()) this.client.sidebar?.setCollapsed(true);
+                else openConfiguration(TouchHotkeysPlugin);
             } catch {}
         }
         this.publish();
@@ -151,10 +247,11 @@ export class TouchHotkeysPlugin extends Plugin implements ClientPlugin {
         const scale = mobileHudScale(this.client.widgetManager?.rootInterface,
             this.client.renderer?.canvas?.clientWidth ?? 0, this.client.widgetManager?.canvasWidth);
         const pluginsOpen = this.pluginsOpen();
-        const key = JSON.stringify([visible, portrait, scale, modes.tapToDrop, modes.singleTap, pluginsOpen]);
+        const buttonScale = HOTKEY_SCALE[this.settings.hotkeySize] ?? 1;
+        const key = JSON.stringify([visible, portrait, scale, buttonScale, modes.tapToDrop, modes.singleTap, pluginsOpen]);
         if (key === this.uiKey) return;
         this.uiKey = key;
-        this.uiState = { visible, portrait, scale, tapToDrop: modes.tapToDrop, singleTap: modes.singleTap, pluginsOpen };
+        this.uiState = { visible, portrait, scale, buttonScale, tapToDrop: modes.tapToDrop, singleTap: modes.singleTap, pluginsOpen };
         for (const listener of [...this.listeners]) {
             try {
                 listener();

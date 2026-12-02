@@ -68,13 +68,16 @@ function addGrid(add, root) {
   add(COMPONENT.SEARCH_INPUT, root, text(0, 0, 1, 1, { hidden: true, isHidden: true }));
   for (const component of DATA_PART_COMPONENTS) add(component, root, { type: TYPE_TEXT, hidden: true, isHidden: true });
   add(COMPONENT.LAYOUT, root, { type: TYPE_TEXT, hidden: true, isHidden: true });
-  add(COMPONENT.GRID_BACK, root, box(GRID.x - 2, GRID.y - 2, DETAILS.width, GRID.height + 4, { color: 0x24211e }));
+  // The grid takes whatever height the window has (height mode 1: parent minus raw height), so
+  // a taller window (a phone held upright) shows more cards; 184 at the normal 334.
+  const stretch = (height) => ({ heightMode: 1, rawHeight: HEIGHT - height });
+  add(COMPONENT.GRID_BACK, root, box(GRID.x - 2, GRID.y - 2, DETAILS.width, GRID.height + 4, { color: 0x24211e, ...stretch(GRID.height + 4) }));
   const list = add(COMPONENT.LIST_VIEW, root, {
-    rawX: GRID.x, rawY: GRID.y, rawWidth: GRID.width, rawHeight: GRID.height,
+    rawX: GRID.x, rawY: GRID.y, rawWidth: GRID.width, ...stretch(GRID.height),
     width: GRID.width, height: GRID.height, scrollWidth: GRID.width, scrollHeight: GRID.height,
   });
   add(COMPONENT.LIST_SCROLLBAR, root, {
-    rawX: GRID.x + GRID.width + 4, rawY: GRID.y, rawWidth: 16, rawHeight: GRID.height,
+    rawX: GRID.x + GRID.width + 4, rawY: GRID.y, rawWidth: 16, ...stretch(GRID.height),
     width: 16, height: GRID.height, noClickThrough: true,
   });
   for (let slot = 0; slot < SLOTS; slot++) {
@@ -97,20 +100,26 @@ function addGrid(add, root) {
   }
 }
 
+/**
+ * The details bar hangs from the window's bottom (y mode 2: parent height - height - raw y), so it
+ * stays there in a taller window. `top` is its place in the normal 334-high window.
+ */
+const fromBottom = (top, height) => ({ rawY: HEIGHT - top - height, yPositionMode: 2 });
+
 function addButton(add, root, border, button, label, x, y, width, height, caption) {
-  add(border, root, box(x, y, width, height, { color: COLOR.buttonEdge }));
+  add(border, root, box(x, y, width, height, { color: COLOR.buttonEdge, ...fromBottom(y, height) }));
   add(button, root, box(x + 1, y + 1, width - 2, height - 2, {
-    color: COLOR.button, mouseOverColor: COLOR.buttonHover, actions: [caption], flags: FLAG_OP1,
+    color: COLOR.button, mouseOverColor: COLOR.buttonHover, actions: [caption], flags: FLAG_OP1, ...fromBottom(y + 1, height - 2),
   }));
-  add(label, root, text(x, y, width, height, { text: caption, textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1 }));
+  add(label, root, text(x, y, width, height, { text: caption, textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1, ...fromBottom(y, height) }));
 }
 
 function addDetails(add, root, captions) {
   const { x, y, width, height } = DETAILS;
-  add(COMPONENT.DETAILS, root, box(x, y, width, height, { color: COLOR.bar }));
-  add(COMPONENT.PANEL_TITLE, root, text(x + 6, y + 2, 260, 16, { fontId: 496, textColor: COLOR.orange, yTextAlignment: 1 }));
-  add(COMPONENT.PANEL_RANK, root, text(x + 6, y + 2, width - 130, 16, { textColor: COLOR.gold, xTextAlignment: 2, yTextAlignment: 1 }));
-  add(COMPONENT.PANEL_DESCRIPTION, root, text(x + 6, y + 18, width - 130, height - 20));
+  add(COMPONENT.DETAILS, root, box(x, y, width, height, { color: COLOR.bar, ...fromBottom(y, height) }));
+  add(COMPONENT.PANEL_TITLE, root, text(x + 6, y + 2, 260, 16, { fontId: 496, textColor: COLOR.orange, yTextAlignment: 1, ...fromBottom(y + 2, 16) }));
+  add(COMPONENT.PANEL_RANK, root, text(x + 6, y + 2, width - 130, 16, { textColor: COLOR.gold, xTextAlignment: 2, yTextAlignment: 1, ...fromBottom(y + 2, 16) }));
+  add(COMPONENT.PANEL_DESCRIPTION, root, text(x + 6, y + 18, width - 130, height - 20, { ...fromBottom(y + 18, height - 20) }));
   const buttonX = x + width - 112;
   addButton(add, root, COMPONENT.ADD_BORDER, COMPONENT.ADD_BUTTON, COMPONENT.ADD_LABEL, buttonX, y + 3, 106, 24, captions[0]);
   addButton(add, root, COMPONENT.RESET_BORDER, COMPONENT.RESET_BUTTON, COMPONENT.RESET_LABEL, buttonX, y + 30, 106, 21, captions[1]);
@@ -129,6 +138,8 @@ function buildInterface(GROUP_ID, tabLabels, captions) {
   addDetails(add, root, captions);
   return {
     groupId: GROUP_ID, widgets,
+    // The client may make this window taller on a phone held upright (the grid stretches).
+    portraitFill: true,
     search: {
       inputComponent: COMPONENT.SEARCH_INPUT, dataComponent: COMPONENT.DATA,
       extraDataComponents: DATA_PART_COMPONENTS.slice(1), maxLength: 1,

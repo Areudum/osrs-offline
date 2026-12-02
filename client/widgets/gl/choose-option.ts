@@ -115,8 +115,15 @@ const GAME_OPTION_MINIMENU_START_ENTRY = 13;
 const GAME_OPTION_MINIMENU_SPACING = 14;
 const MAX_MENU_SPACING_PX = 100;
 const DEFAULT_MENU_LAYOUT: ChooseOptionMenuLayout = { startEntry: 0, spacing: 0, scrollbar: false };
-/** Least extra row spacing on phones and tablets: 15 px rows become 27 px, a finger's width. */
-const TOUCH_MIN_MENU_SPACING_PX = 12;
+/**
+ * Least extra row spacing on phones and tablets: 15 px rows become 27 px, a finger's width.
+ * Phone layout's "Options menu spacing" setting changes it (setTouchMenuSpacing).
+ */
+export const DEFAULT_TOUCH_MENU_SPACING_PX = 12;
+let touchMenuSpacingPx = DEFAULT_TOUCH_MENU_SPACING_PX;
+export function setTouchMenuSpacing(px: number): void {
+    touchMenuSpacingPx = Math.max(0, Math.min(MAX_MENU_SPACING_PX, Math.round(Number(px) || 0)));
+}
 let menuLayout: ChooseOptionMenuLayout = DEFAULT_MENU_LAYOUT;
 
 /** The minimenu layout the client's settings ask for. Ours: the spacing is in pixels. */
@@ -128,7 +135,7 @@ export function readChooseOptionMenuLayout(client: any): ChooseOptionMenuLayout 
     return {
         startEntry: Math.max(0, option(GAME_OPTION_MINIMENU_START_ENTRY)),
         spacing: Math.max(
-            isHandheldDevice ? TOUCH_MIN_MENU_SPACING_PX : 0,
+            isHandheldDevice ? touchMenuSpacingPx : 0,
             Math.min(MAX_MENU_SPACING_PX, option(GAME_OPTION_MINIMENU_SPACING)),
         ),
         scrollbar: client?.minimenuScrollEnabled === true,
