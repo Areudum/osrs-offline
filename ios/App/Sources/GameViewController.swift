@@ -12,6 +12,10 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         config.mediaTypesRequiringUserActionForPlayback = []
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         config.websiteDataStore = .default() // keeps the client's settings between launches
+        // Tells the client it runs in this app (client/common/utils/DeviceUtil.ts isNativeApp).
+        // "Mobile/15E148" is the part this replaces, kept so the client still sees a phone.
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1"
+        config.applicationNameForUserAgent = "Mobile/15E148 OSRSOfflineApp/\(version)"
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
         webView.uiDelegate = self

@@ -42,8 +42,13 @@ export const isIosSafari = isIos && isSafari;
 
 type NavigatorWithStandalone = Navigator & { standalone?: boolean };
 
+/** The iPhone app (ios/): its web view adds "OSRSOfflineApp/<version>" to the user agent. */
+export const isNativeApp = /OSRSOfflineApp\//.test(userAgent);
+
 export function isStandaloneDisplayMode(): boolean {
     if (typeof window === "undefined") return false;
+    // The app is already full screen on the home screen: never suggest "Add to Home Screen".
+    if (isNativeApp) return true;
     const nav = window.navigator as NavigatorWithStandalone;
     const isStandaloneMedia =
         typeof window.matchMedia === "function" &&
