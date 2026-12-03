@@ -1,6 +1,5 @@
 {
-  "$comment": "Idle mode (custom, not OSRS): what you were training when you logged out keeps going while you're away. Rates are measured from your own play, then scaled by `rate`. Tools and other unstackable gear, and item changes smaller than `minimumItemChange`, are one-offs and never count as made or used up. `safeDamagePerMinute`: below this much damage taken per minute (about what hitpoints regenerate), food and potions aren't needed and aren't used up offline. `skillingTokensPerMinute`: the idle bonus a minute (times `rate`), paid in PvM tokens instead for a combat run; a combat run also keeps earning the PvM and boss tokens its kills paid, at the measured rate.",
-  "rate": 0.5,
+  "$comment": "Idle mode (custom, not OSRS): what you were training when you logged out keeps going while you're away. Rates are measured from your own play; each offline minute pays the `falloff` share of them (the first `hours` at `rate`, and so on), so 12 hours away is worth about 2.6 hours of playing. Tools and other unstackable gear, and item changes smaller than `minimumItemChange`, are one-offs and never count as made or used up; custom items (boxes, keys, cores) are never replayed. `safeDamagePerMinute`: below this much damage taken per minute (about what hitpoints regenerate), food and potions aren't needed and aren't used up offline. `skillingTokensPerMinute`: the idle bonus per minute of play the payout is worth, for skilling runs only. A combat run keeps earning `combatTokenRate` of the PvM and boss tokens its kills paid. A Slayer task finished offline pays `idleSlayerPoints` of its points. `rested`: time away builds `minutesPerHourAway` minutes of rested time (up to `maxMinutes`), which gives `bonus` more XP and tokens while you play, used up only while you gain XP.",
   "capHours": 12,
   "minimumSessionMinutes": 2,
   "sessionGapMinutes": 5,
@@ -8,5 +7,28 @@
   "dummyNamePattern": "dummy",
   "skillingTokensPerMinute": 50,
   "minimumItemChange": 3,
-  "safeDamagePerMinute": 2
+  "safeDamagePerMinute": 2,
+  "falloff": [
+    {
+      "hours": 2,
+      "rate": 0.5
+    },
+    {
+      "hours": 6,
+      "rate": 0.25
+    },
+    {
+      "hours": 12,
+      "rate": 0.1
+    }
+  ],
+  "combatTokenRate": 0.25,
+  "idleSlayerPoints": 0.5,
+  "rested": {
+    "minutesPerHourAway": 10,
+    "maxMinutes": 120,
+    "bonus": 0.5,
+    "minimumAwayMinutes": 30,
+    "activeGapSeconds": 60
+  }
 }

@@ -8,21 +8,25 @@
  * - Logging out after at least `minimumSessionMinutes` of a run saves it as your idle task.
  *   Combat XP counts while you're fighting monsters (or a dummy); nothing is saved in the
  *   Wilderness. A combat run also measures your kills, your Slayer task kills and the damage you take.
- * - Logging in pays out the time away (up to `capHours`) at `rate` of the measured run: XP, the
- *   items it made (to the bank), the materials it used (from inventory then bank, stopping when
- *   they run out or the bank is full), and bonus skilling tokens. A scroll shows what happened.
+ * - Logging in pays out the time away (up to `capHours`) at the `falloff` share of the measured
+ *   run (50% for the first 2 hours, then less): XP, the items it made (to the bank, never custom
+ *   items such as boxes or keys), the materials it used (from inventory then bank, stopping when
+ *   they run out or the bank is full), and bonus skilling tokens (skilling runs only). A combat
+ *   run keeps a quarter (`combatTokenRate`) of its kill tokens. A scroll shows what happened.
+ * - Time away also leaves you rested (Rested.Idle.js): bonus XP and tokens while you play.
  * - Currencies (coins, tokens, loot keys) are never materials: spending them in a shop mid-run
  *   isn't part of the activity.
  * - Food and potions only count when you were really losing hitpoints (more than
  *   `safeDamagePerMinute`): against a monster that can't hurt you they're never used up. When
  *   you were, running out stops the run where you'd have died (nothing is lost).
  * - A Slayer run counts down your task offline ("slayer:idle-kills") and stops when it's done,
- *   completing it as usual.
+ *   completing it for half (`idleSlayerPoints`) the usual Slayer points.
  */
 const DATA = require("./data/idle.json");
 const SKILLING_TOKEN = 50016;
 const TOKEN_ITEMS = { pvm: 50015, boss: 50014 }; // kill tokens a combat run keeps earning offline
 const { openLongScroll } = require("../quests/QuestRuntime");
+const Rested = require("./Rested.Idle");
 
 const TASK_ATTRIBUTE = "idle:task";
 const REPORT_ATTRIBUTE = "idle:last-report"; // { at, lines }: the last Welcome back scroll, for ::inbox
@@ -35,6 +39,7 @@ let api;
 let core;
 const sessions = new WeakMap(); // player -> the current training run
 const lastFight = new WeakMap(); // player -> Date.now() of the last hit on an NPC
+const paying = new WeakSet(); // players whose idle payout is being added (no rested bonus on it)
 const CURRENCIES = new Set([995, 50014, 50015, 50016, 50027, 50028, 50029]);
 
 const isCombat = (skill) => COMBAT_SKILLS.some((name) => core.Skill[name] === skill);
@@ -220,28 +225,43 @@ function bankRoom(player, id) {
   return bank.contains(id) || bank.getFreeSlots() > 0 ? bank : null;
 }
 
-/** Pays out an idle task: one simulated minute at a time until the time, the materials or the bank runs out. */
+/**
+ * The share of the measured rate an offline minute pays, `elapsed` ms after logging out: the
+ * `falloff` steps (the first hours at the most, then less), so a long night is worth a few hours.
+ */
+function rateAt(elapsed) {
+  const hoursIn = elapsed / (60 * MINUTE);
+  for (const step of DATA.falloff) if (hoursIn < step.hours) return step.rate;
+  return 0;
+}
+
+/** Custom items (boxes, keys, cores, lamps: ids from 50000) are never replayed offline. */
+const isCustomItem = (id) => Number(id) >= 50000;
+
+/**
+ * Pays out an idle task: one simulated minute at a time, each at the falloff's rate, until the
+ * time, the materials, the bank or the Slayer task runs out. `effective` is the active-play time
+ * the payout is worth (what the measured run's amounts are multiplied by).
+ */
 function payOut(player, task) {
   const away = Math.min(Date.now() - task.logoutAt, DATA.capHours * 60 * MINUTE);
   if (away < DATA.minimumAwayMinutes * MINUTE || !(task.span > 0)) return null;
-  const perMs = DATA.rate / task.span;
+  const perSpan = 1 / task.span;
   // Food only matters when the run really cost hitpoints; otherwise it was eaten to top up.
   const damagePerMinute = (Number(task.damageTaken) || 0) / (task.span / MINUTE);
   const needsFood = damagePerMinute > DATA.safeDamagePerMinute;
+  const limit = away;
   // A Slayer run lasts until the task is done.
-  let limit = Math.min(Date.now() - task.logoutAt, DATA.capHours * 60 * MINUTE);
   const slayer = { left: null, kills: 0, completed: false };
   if (task.taskKills > 0) {
     const current = { player, task: null };
     api.emitCustomEvent("slayer:current-task", current);
-    if (current.task?.count > 0) {
-      slayer.left = current.task.count;
-      limit = Math.min(limit, current.task.count / (task.taskKills * perMs));
-    }
+    if (current.task?.count > 0) slayer.left = current.task.count;
   }
   // Saved tasks from before the one-off filter are cleaned the same way.
   const entries = Object.entries(task.items)
     .filter(([id, delta]) => isActivityItem(id, delta) && !(CURRENCIES.has(Number(id)) && delta < 0))
+    .filter(([id, delta]) => !(delta > 0 && isCustomItem(id)))
     .filter(([id, delta]) => delta > 0 || needsFood || !isConsumable(id));
   const inputs = entries.filter(([, delta]) => delta < 0).map(([id, delta]) => [Number(id), -delta]);
   const outputs = entries.filter(([, delta]) => delta > 0).map(([id, delta]) => [Number(id), delta]);
@@ -251,12 +271,22 @@ function payOut(player, task) {
   const made = new Map();
   const xp = new Map();
   let elapsed = 0;
+  let effective = 0;
   let stopped = null;
   while (elapsed < limit && !stopped) {
-    const step = Math.min(MINUTE, limit - elapsed);
+    const rate = rateAt(elapsed);
+    if (!(rate > 0)) break;
+    let step = Math.min(MINUTE, limit - elapsed);
+    // Stop the minute the Slayer task's last kill lands.
+    if (slayer.left !== null) {
+      const killsLeft = slayer.left - task.taskKills * perSpan * effective;
+      step = Math.min(step, killsLeft / (task.taskKills * perSpan * rate));
+      if (!(step > 0)) break;
+    }
+    const worth = step * rate; // active-play ms this step is worth
     let share = 1;
     for (const [id, amount] of inputs) {
-      const need = (owedIn.get(id) ?? 0) + amount * perMs * step;
+      const need = (owedIn.get(id) ?? 0) + amount * perSpan * worth;
       const have = totals(player).get(id) ?? 0;
       if (Math.floor(need) > have) {
         share = Math.min(share, have / need);
@@ -266,14 +296,14 @@ function payOut(player, task) {
       }
     }
     for (const [id, amount] of inputs) {
-      const need = (owedIn.get(id) ?? 0) + amount * perMs * step * share;
+      const need = (owedIn.get(id) ?? 0) + amount * perSpan * worth * share;
       const whole = Math.floor(need);
       const taken = take(player, id, whole);
       owedIn.set(id, need - whole);
       used.set(id, (used.get(id) ?? 0) + taken);
     }
     for (const [id, amount] of outputs) {
-      const owed = (owedOut.get(id) ?? 0) + amount * perMs * step * share;
+      const owed = (owedOut.get(id) ?? 0) + amount * perSpan * worth * share;
       const whole = Math.floor(owed);
       if (whole > 0) {
         const bank = bankRoom(player, id);
@@ -286,50 +316,58 @@ function payOut(player, task) {
       }
       owedOut.set(id, owed - whole);
     }
-    for (const [name, gained] of Object.entries(task.xp)) xp.set(name, (xp.get(name) ?? 0) + gained * perMs * step * share);
+    for (const [name, gained] of Object.entries(task.xp)) xp.set(name, (xp.get(name) ?? 0) + gained * perSpan * worth * share);
     elapsed += step * share;
+    effective += worth * share;
     if (share < 1) break;
   }
   const skills = player.getSkillManager();
   const levels = [];
-  for (const [name, amount] of xp) {
-    const skill = skillByName(name);
-    if (!skill || amount < 1) continue;
-    const before = skills.getMaxLevel(skill);
-    // Measured XP already has the XP rate and boosts in it.
-    skills.addExperience(skill, Math.floor(amount), false);
-    const after = skills.getMaxLevel(skill);
-    levels.push([name, Math.floor(amount), before, after]);
+  paying.add(player);
+  try {
+    for (const [name, amount] of xp) {
+      const skill = skillByName(name);
+      if (!skill || amount < 1) continue;
+      const before = skills.getMaxLevel(skill);
+      // Measured XP already has the XP rate and boosts in it.
+      skills.addExperience(skill, Math.floor(amount), false);
+      const after = skills.getMaxLevel(skill);
+      levels.push([name, Math.floor(amount), before, after]);
+    }
+  } finally {
+    paying.delete(player);
   }
   if (slayer.left !== null) {
-    slayer.kills = Math.min(slayer.left, Math.floor(task.taskKills * perMs * elapsed + 1e-6));
-    const request = { player, kills: slayer.kills, left: slayer.left, completed: false };
+    slayer.kills = Math.min(slayer.left, Math.floor(task.taskKills * perSpan * effective + 1e-6));
+    // Finishing a task while away pays `idleSlayerPoints` of its Slayer points.
+    const request = { player, kills: slayer.kills, left: slayer.left, completed: false, pointsMultiplier: DATA.idleSlayerPoints };
     if (slayer.kills > 0) api.emitCustomEvent("slayer:idle-kills", request);
     slayer.left = request.left;
     slayer.completed = request.completed === true;
     if (slayer.completed && !stopped) stopped = "Your Slayer task is complete!";
   }
   player.setAttribute(LAST_ATTRIBUTE, { at: Date.now(), xp: Object.fromEntries(levels.map(([name, amount]) => [name, amount])) });
-  // Kills keep paying the PvM and boss tokens the run earned (measured, so slayer and perks are in it).
+  // Kills keep paying a share (`combatTokenRate`) of the PvM and boss tokens the run earned.
   const killTokens = {};
   for (const [kind, gained] of Object.entries(task.tokens ?? {})) {
-    const amount = Math.floor(gained * perMs * elapsed);
+    const amount = Math.floor(gained * perSpan * effective * DATA.combatTokenRate);
     if (amount > 0 && TOKEN_ITEMS[kind]) {
       killTokens[kind] = amount;
       api.emitCustomEvent("rewards:give-token", { player, itemId: TOKEN_ITEMS[kind], amount });
     }
   }
-  // The idle bonus: PvM tokens for a combat run, skilling tokens otherwise.
+  // The idle bonus: skilling tokens for a skilling run (a combat run has none).
   const combat = (Number(task.kills) || 0) > 0;
-  const tokens = Math.floor((elapsed / MINUTE) * DATA.skillingTokensPerMinute * DATA.rate);
-  if (tokens > 0) api.emitCustomEvent("rewards:give-token", { player, itemId: combat ? TOKEN_ITEMS.pvm : SKILLING_TOKEN, amount: tokens });
-  return { away, elapsed, levels, made, used, tokens, bonusKind: combat ? "PvM" : "skilling", killTokens, stopped, activity: task.activity, slayer };
+  const tokens = combat ? 0 : Math.floor((effective / MINUTE) * DATA.skillingTokensPerMinute);
+  if (tokens > 0) api.emitCustomEvent("rewards:give-token", { player, itemId: SKILLING_TOKEN, amount: tokens });
+  return { away, elapsed, effective, levels, made, used, tokens, bonusKind: "skilling", killTokens, stopped, activity: task.activity, slayer };
 }
 
 function report(player, result) {
   const lines = [
     `You were away ${hours(result.away)}.`,
     `Your character kept ${result.activity} for ${hours(result.elapsed)}.`,
+    ...(result.effective ? [`Worth ${hours(result.effective)} of playing (idle slows down the longer you're away).`] : []),
     "",
   ];
   for (const [name, amount, before, after] of result.levels) {
@@ -463,7 +501,7 @@ function idleStatus({ player }) {
 
 module.exports = {
   name: "Idle",
-  description: "Idle mode: what you're training when you log out keeps going while you're away, at half the rate, paid out at login.",
+  description: "Idle mode: what you're training when you log out keeps going while you're away (less the longer you're away), paid out at login; time away also leaves you rested (bonus XP and tokens while you play).",
   register(pluginApi) {
     api = pluginApi;
     core = pluginApi.core;
@@ -479,7 +517,8 @@ module.exports = {
     pluginApi.onPlayerHitModify(damaged);
     pluginApi.onPlayerLogout(loggedOut);
     pluginApi.onPlayerLogin(loggedIn);
+    Rested.attach(pluginApi, (player) => paying.has(player));
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },
-  _test: { payOut, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
+  _test: { payOut, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
 };

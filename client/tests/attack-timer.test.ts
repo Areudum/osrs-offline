@@ -70,4 +70,10 @@ clearAttackTimer();
 assert.equal(timers.attackTimerTicks(), 0);
 assert.equal(timers.visibleInfoboxCount(), 1, "ready attacks leave no empty box");
 
+const shown = timers.visibleInfoboxCount();
+timers.restedMinutes = 45;
+assert.equal(timers.visibleInfoboxCount(), shown + 1, "rested time takes the box after the attack timer");
+assert.equal(timers.visibleInfoboxCount(7), shown, "and never shifts the boxes before it");
+timers.restedMinutes = 0;
+
 console.log("attack timer: ok");

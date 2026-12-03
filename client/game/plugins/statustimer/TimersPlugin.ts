@@ -63,6 +63,8 @@ export class TimersPlugin extends Plugin {
     readonly teleblock = new StatusTimer();
     readonly stamina = new StatusTimer();
     readonly vengeance = new VengeanceTimer();
+    /** Rested minutes left (idle mode's bonus XP and tokens), from the server's varp; shown after the attack box. */
+    restedMinutes = 0;
     private readonly effects = [
         this.poison,
         this.freeze,
@@ -73,7 +75,7 @@ export class TimersPlugin extends Plugin {
     private readonly listeners = new Set<() => void>();
 
     /** Number of visible infoboxes before a slot, used to pack the shared combat row. */
-    visibleInfoboxCount(before = 7, now = Date.now()): number {
+    visibleInfoboxCount(before = 8, now = Date.now()): number {
         if (!this.isEnabled()) return 0;
         if (showAllTimers) return Math.min(before, this.config.showAttackTimer() ? 6 : 7);
         let count = 0;
@@ -85,6 +87,7 @@ export class TimersPlugin extends Plugin {
         }
         if (before > 5 && this.vengeance.getRemainingSeconds(now) > 0) count++;
         if (before > 6 && !this.config.showAttackTimer() && this.attackTimerTicks() > 0) count++;
+        if (before > 7 && this.restedMinutes > 0) count++;
         return count;
     }
 

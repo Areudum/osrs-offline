@@ -14,6 +14,8 @@ import {
     AntifireTimerOverlay,
     FreezeTimerOverlay,
     PoisonTimerOverlay,
+    RestedOverlay,
+    RESTED_MINUTES_VARP,
     StaminaTimerOverlay,
     TeleblockTimerOverlay,
     ANTIFIRE_TIMER_SECONDS_VARP,
@@ -67,6 +69,7 @@ export function TimersOverlay({
                     now,
                 );
             }
+            plugin.restedMinutes = Math.max(0, osrsClient.varManager?.getVarp(RESTED_MINUTES_VARP) ?? 0);
             plugin.vengeance.syncCooldownVarbit(
                 osrsClient.varManager?.getVarbit(VENGEANCE_TIME_LIMIT_VARBIT) ?? 0,
                 now,
@@ -97,6 +100,7 @@ export function TimersOverlay({
                     <span className="status-timer-seconds">{attackTicks}</span>
                 </div>
             )}
+            <RestedOverlay osrsClient={osrsClient} minutes={plugin.restedMinutes} />
         </>
     );
 }

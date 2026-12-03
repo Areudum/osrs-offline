@@ -48,7 +48,9 @@ test("a run that swapped out a steel axe pays out the whole time away", (t) => {
   const result = Idle._test.payOut(p, task);
   assert.ok(result, "paid out");
   const bank = (p.getBanks?.() ?? []).reduce((sum, tab) => sum + (tab?.getAmount?.(YEW_LOGS) ?? 0), 0);
-  assert.ok(bank >= 300 * 12 * 0.5 - 2, `12 hours of logs at half rate, got ${bank}`);
+  // The falloff: 2h at 50%, 4h at 25%, 6h at 10% = 2.6 hours of play.
+  assert.ok(Math.abs(bank - 300 * 2.6) <= 2, `12 hours away is worth 2.6 hours of logs, got ${bank}`);
+  assert.ok(Math.abs(result.effective - 2.6 * hour) < 1000, `${result.effective / hour} hours`);
   assert.ok(!String(result.stopped ?? "").includes("Steel axe"), String(result.stopped));
 });
 
@@ -121,16 +123,90 @@ test("the payout report lists tokens earned while away, and ::inbox reopens it",
   assert.equal(Idle._test.inbox({ player: p }), true);
 });
 
-test("a combat run keeps paying the PvM tokens its kills earned, and its bonus in PvM tokens", (t) => {
+test("a combat run keeps a quarter of the PvM tokens its kills earned, and has no bonus tokens", (t) => {
   const p = player(t);
   const balance = (kind) => { const r = { player: p, kind, balance: 0 }; PM.emitCustomEvent("rewards:token-balance", r); return r.balance; };
   const before = { pvm: balance("pvm"), skilling: balance("skilling") };
-  // A 10-minute run that earned 1,000 PvM tokens, then an hour away (half rate): 3,000 more, and a 3,000 PvM bonus.
+  // A 10-minute run that earned 1,000 PvM tokens, then an hour away (half rate, 30 minutes of play):
+  // 3,000 at the full rate, a quarter of it kept.
   const task = { logoutAt: Date.now() - hour, span: 10 * 60_000, xp: { Strength: 20000 }, items: {},
     activity: "fighting", kills: 20, taskKills: 0, damageTaken: 0, tokens: { pvm: 1000 } };
   const result = Idle._test.payOut(p, task);
-  assert.equal(result.killTokens.pvm, 3000);
-  assert.equal(result.bonusKind, "PvM");
-  assert.equal(balance("pvm") - before.pvm, 3000 + result.tokens);
-  assert.ok(balance("skilling") - before.skilling < result.tokens, "the bonus isn't skilling tokens");
+  assert.equal(result.killTokens.pvm, 750);
+  assert.equal(result.tokens, 0, "no bonus for a combat run");
+  assert.equal(balance("pvm") - before.pvm, 750);
+  assert.equal(balance("skilling"), before.skilling);
+});
+
+test("the falloff: the first 2 hours at half, the next 4 at a quarter, the rest at a tenth", () => {
+  const { rateAt } = Idle._test;
+  assert.equal(rateAt(0), 0.5);
+  assert.equal(rateAt(1.99 * hour), 0.5);
+  assert.equal(rateAt(2 * hour), 0.25);
+  assert.equal(rateAt(5.9 * hour), 0.25);
+  assert.equal(rateAt(6 * hour), 0.1);
+  assert.equal(rateAt(11.9 * hour), 0.1);
+});
+
+test("custom items a run picked up (mystery boxes, loot keys) are never replayed", (t) => {
+  const p = player(t);
+  const bank = (id) => (p.getBanks?.() ?? []).reduce((sum, tab) => sum + (tab?.getAmount?.(id) ?? 0), 0);
+  const task = { logoutAt: Date.now() - hour, span: 10 * 60_000, xp: { Strength: 20000 }, items: { 50040: 6, 50027: 4, 995: 3000 },
+    activity: "fighting", kills: 20, taskKills: 0, damageTaken: 0 };
+  Idle._test.payOut(p, task);
+  assert.equal(bank(50040), 0, "no boxes");
+  assert.equal(bank(50027), 0, "no keys");
+  assert.ok(bank(995) >= 8990, "normal drops still come");
+});
+
+test("a Slayer task finished while away pays half the Slayer points", (t) => {
+  const p = player(t);
+  const State = require("../plugins/skills/slayer/State.Slayer");
+  const points = () => State.varbit(p, "slayer_points");
+  const finish = (multiplier) => {
+    require("../plugins/skills/slayer/Dev.Slayer").setTask({ player: p, parts: ["slayertask", "5", "goblins"] });
+    State.setVarbit(p, "slayer_tasks_completed", 9); // the 10th task: past any free tasks, streak bonus
+    const before = points();
+    PM.emitCustomEvent("slayer:idle-kills", { player: p, kills: 5, ...(multiplier === undefined ? {} : { pointsMultiplier: multiplier }) });
+    return points() - before;
+  };
+  const full = finish(undefined);
+  const half = finish(0.5);
+  assert.ok(full > 0, "a task done by playing pays points");
+  assert.equal(half, Math.floor(full / 2));
+});
+
+test("rested: time away gives bonus XP and tokens while you play, used up only while gaining XP", (t) => {
+  const p = player(t);
+  const { Rested } = Idle._test;
+  p.setAttribute(Rested.RESTED_ATTRIBUTE, 0);
+  assert.equal(Rested.earn(p, 20 * 60_000), 0, "a short break doesn't count");
+  assert.equal(Math.round(Rested.earn(p, 6 * hour) / 60_000), 60, "10 minutes an hour");
+  Rested.earn(p, 24 * hour);
+  assert.equal(Rested.restedMs(p), 120 * 60_000, "capped at 2 hours");
+
+  const paying = new Set();
+  const xpHook = Rested.makeXpHook((player) => paying.has(player));
+  const event = { player: p, skill: core.Skill.WOODCUTTING, experience: 100, allow: null, multiplier: 1 };
+  xpHook(event);
+  assert.equal(event.multiplier, 1.5, "+50% XP while rested");
+  const tokens = { player: p, kind: "skilling", multiplier: 1 };
+  Rested.tokenMultiplier((player) => paying.has(player))(tokens);
+  assert.equal(tokens.multiplier, 1.5, "+50% tokens while rested");
+
+  paying.add(p);
+  const payout = { player: p, skill: core.Skill.WOODCUTTING, experience: 100, allow: null, multiplier: 1 };
+  xpHook(payout);
+  assert.equal(payout.multiplier, 1, "an idle payout never gets the bonus");
+  paying.delete(p);
+
+  p.setAttribute(Rested.RESTED_ATTRIBUTE, 1000);
+  const later = { player: p, skill: core.Skill.WOODCUTTING, experience: 100, allow: null, multiplier: 1 };
+  const realNow = Date.now;
+  Date.now = () => realNow() + 30_000; // 30 seconds of play since the last drop
+  try { xpHook(later); } finally { Date.now = realNow; }
+  assert.equal(Rested.restedMs(p), 0, "used up while playing");
+  const after = { player: p, skill: core.Skill.WOODCUTTING, experience: 100, allow: null, multiplier: 1 };
+  xpHook(after);
+  assert.equal(after.multiplier, 1, "no bonus once it's gone");
 });

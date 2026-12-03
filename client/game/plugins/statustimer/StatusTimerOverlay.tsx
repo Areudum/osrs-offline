@@ -31,6 +31,8 @@ export const ANTIFIRE_TIMER_SECONDS_VARP = 7990;
 export const ANTIFIRE_TIMER_TYPE_VARP = 7991;
 export const TELEBLOCK_TIMER_SECONDS_VARP = 7992;
 export const STAMINA_TIMER_SECONDS_VARP = 7993;
+/** Rested minutes left: server/plugins/idle/Rested.Idle.js. */
+export const RESTED_MINUTES_VARP = 7994;
 
 // RuneLite GameTimer icons: antifire (normal and extended) and super antifire (normal and
 // extended) are the 4-dose potions, teleblock is the spell sprite (Magicon2.TELE_BLOCK).
@@ -134,4 +136,32 @@ export function TeleblockTimerOverlay({ osrsClient, plugin, now }: TimerOverlayP
 
 export function StaminaTimerOverlay({ osrsClient, plugin, now }: TimerOverlayProps): JSX.Element | null {
     return <StatusTimerOverlay className="stamina-timer-infobox" fallback="⚡" osrsClient={osrsClient} plugin={plugin} now={now} title="Stamina" sprites={NO_SPRITES} items={STAMINA_ITEMS} />;
+}
+
+const RESTED_ITEMS: Record<number, number> = { 1: 2528 }; // a lamp: bonus XP
+const RESTED_SLOT = 7;
+
+/** "45m", "1h20": rested time only runs down while you gain XP, so it's whole minutes, not a countdown. */
+export function formatRestedMinutes(minutes: number): string {
+    return minutes >= 60 ? `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, "0")}` : `${minutes}m`;
+}
+
+export function RestedOverlay({ osrsClient, minutes }: { osrsClient: OsrsClient; minutes: number }): JSX.Element | null {
+    const [iconUrl, setIconUrl] = useState<string>();
+    useEffect(() => {
+        if (!osrsClient.loadedCache || !osrsClient.cacheSystem) return;
+        try {
+            setIconUrl(renderItemIcon(osrsClient, RESTED_ITEMS[1]));
+        } catch {
+            setIconUrl(undefined);
+        }
+    }, [osrsClient, osrsClient.loadedCache]);
+    if (osrsClient.isOnLoginScreen() || !(minutes > 0)) return null;
+    const mobileStyle = mobileCombatTimerStyle(osrsClient, RESTED_SLOT);
+    return (
+        <div className={`status-timer-infobox rested-timer-infobox${mobileStyle ? " mobile-combat-timer" : ""}`} style={mobileStyle} title="Rested: +50% XP and tokens while you play">
+            {iconUrl ? <img src={iconUrl} alt="" className="status-timer-icon" /> : <span className="status-timer-fallback">☾</span>}
+            <span className="status-timer-seconds">{formatRestedMinutes(minutes)}</span>
+        </div>
+    );
 }

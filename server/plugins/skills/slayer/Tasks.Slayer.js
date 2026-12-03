@@ -588,7 +588,8 @@ function offTaskKill(player, npc, killed = killedAs(npc)) {
   if (xp > 0) player.getSkillManager().addExperiences(core.Skill.SLAYER, xp);
 }
 
-function complete(player, task) {
+/** `pointsMultiplier`: a share of the points (a task finished by idle mode while away pays half). */
+function complete(player, task, pointsMultiplier = 1) {
   const master = Data.get().masters.get(task.masterId);
   const xp = Math.floor(Number(player.getAttribute(TASK_XP_ATTRIBUTE)) || 0);
   player.sendMessage(fill(COMPLETE, { amount: killedAmount(task), name: task.task?.displayName ?? "", xp: xp.toLocaleString("en-US") }));
@@ -616,7 +617,8 @@ function complete(player, task) {
   // Custom content may raise a streak bonus ("slayer:streak-multiplier" { player, streak, multiplier }, a talent).
   const streakBonus = { player, streak, multiplier: multiplier(streak) };
   api?.emitCustomEvent?.("slayer:streak-multiplier", streakBonus);
-  const points = Math.floor(base * (Number(streakBonus.multiplier) || 1) * reward.multiplier);
+  const share = Number.isFinite(pointsMultiplier) && pointsMultiplier >= 0 ? pointsMultiplier : 1;
+  const points = Math.floor(base * (Number(streakBonus.multiplier) || 1) * reward.multiplier * share);
   grantPoints(player, points);
   player.sendMessage(fill(POINTS, { streak, points, total: State.varbit(player, "slayer_points") }));
 }
@@ -740,8 +742,9 @@ function attach(pluginApi) {
   pluginApi.onCustomEvent("slayer:on-task", onTaskEvent);
   pluginApi.onCustomEvent("slayer:grant-points", grantPointsEvent);
   pluginApi.onCustomEvent("slayer:current-task", currentTaskEvent);
-  // "slayer:idle-kills" { player, kills } -> left, completed: kills made while away (idle mode)
-  // count down the task; reaching zero completes it as a kill would (points, streak).
+  // "slayer:idle-kills" { player, kills, pointsMultiplier? } -> left, completed: kills made while away
+  // (idle mode) count down the task; reaching zero completes it as a kill would (streak, and the
+  // points times pointsMultiplier: idle mode pays half).
   pluginApi.onCustomEvent("slayer:idle-kills", (request) => {
     const task = request?.player ? current(request.player) : null;
     if (!task || !(request.kills > 0)) return;
@@ -749,7 +752,7 @@ function attach(pluginApi) {
     State.setVarp(request.player, "slayer_count", left);
     request.left = left;
     if (left === 0) {
-      complete(request.player, task);
+      complete(request.player, task, request.pointsMultiplier ?? 1);
       request.completed = true;
     }
   });
