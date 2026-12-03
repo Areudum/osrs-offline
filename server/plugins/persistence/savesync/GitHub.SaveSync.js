@@ -58,8 +58,9 @@ function explain(status, json) {
 /** The character's file: { sha, doc } or null when there is none yet. */
 async function read(config, key) {
   const { status, json } = await request(config, "GET", contentsPath(config, key) + branchQuery(config));
-  if (status === 404 && json?.message === "Not Found") {
-    // Either no file yet or no repo: tell them apart by asking for the repo.
+  if (status === 404) {
+    // No file yet ("Not Found", or "This repository is empty." for a new repo with no commit) or
+    // no repo: tell them apart by asking for the repo.
     const repo = await request(config, "GET", `/repos/${config.repo}`);
     if (repo.status === 200) return null;
     throw new Error(explain(repo.status, repo.json));

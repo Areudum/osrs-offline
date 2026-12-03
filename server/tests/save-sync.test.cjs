@@ -27,7 +27,9 @@ function fakeGitHub() {
       const file = decodeURIComponent(m[1]);
       if (req.method === "GET") {
         const entry = files.get(file);
-        return entry ? send(200, { sha: entry.sha, content: entry.content }) : send(404, { message: "Not Found" });
+        // A new repo with no commit answers "This repository is empty." (GitHub), not "Not Found".
+        if (!entry) return send(404, { message: files.size === 0 ? "This repository is empty." : "Not Found" });
+        return send(200, { sha: entry.sha, content: entry.content });
       }
       if (req.method === "PUT") {
         const input = JSON.parse(body);
