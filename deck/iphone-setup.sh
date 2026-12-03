@@ -56,4 +56,7 @@ On the iPhone afterwards:
      https://github.com/Areudum/osrs-offline/releases/download/ios-source/apps.json
      then install OSRS Offline.
 EOF
+# iloader's window is a WebKitGTK view, which draws an empty grey box on SteamOS's Wayland desktop
+# with its default GPU path; these turn that path off.
+export WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_COMPOSITING_MODE=1
 "$APP" >/dev/null 2>&1 || "$APP" --appimage-extract-and-run >/dev/null 2>&1 || fail "iloader did not start"
