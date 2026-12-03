@@ -61,6 +61,30 @@ jobs:
                   path: server/caches
                   key: osrs-cache-${{ hashFiles('server/target.txt') }}
 
+            # Kept between builds: the downloaded packages (yarn's global cache) and webpack's own
+            # build cache (client/node_modules/.cache), which turns the ~9-minute client build into
+            # an incremental one. Webpack checks every file itself, so a stale cache only costs time.
+            - uses: actions/cache@v4
+              if: steps.check.outputs.skip != '1'
+              with:
+                  path: ~/.yarn/berry/cache
+                  key: yarn-${{ runner.os }}-${{ hashFiles('server/yarn.lock', 'client/yarn.lock') }}
+                  restore-keys: yarn-${{ runner.os }}-
+
+            - name: Install
+              if: steps.check.outputs.skip != '1'
+              run: |
+                  (cd server && yarn install --immutable)
+                  (cd client && yarn install --immutable)
+
+            - name: Restore the client build cache
+              if: steps.check.outputs.skip != '1'
+              uses: actions/cache/restore@v4
+              with:
+                  path: client/node_modules/.cache
+                  key: webpack-${{ runner.os }}-${{ github.run_id }}
+                  restore-keys: webpack-${{ runner.os }}-
+
             - name: Build
               if: steps.check.outputs.skip != '1'
               run: |
@@ -68,9 +92,6 @@ jobs:
                   mkdir -p ios/build
                   {
                     set -e
-                    echo "== install"
-                    (cd server && yarn install --immutable)
-                    (cd client && yarn install --immutable)
                     echo "== server"
                     (cd server && yarn build && yarn ensure-cache)
                     echo "== client"
@@ -93,6 +114,13 @@ jobs:
                     (cd ios/build && zip -qry -1 OSRSOffline.ipa Payload)
                     ls -lh ios/build/OSRSOffline.ipa
                   } 2>&1 | tee ios/build/build.log
+
+            - name: Save the client build cache
+              if: always() && steps.check.outputs.skip != '1'
+              uses: actions/cache/save@v4
+              with:
+                  path: client/node_modules/.cache
+                  key: webpack-${{ runner.os }}-${{ github.run_id }}
 
             - name: Publish
               if: steps.check.outputs.skip != '1'
