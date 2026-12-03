@@ -3,16 +3,21 @@ name: iPhone app
 # Builds the iPhone app (ios/README.md): the server and client from this commit, packed with
 # nodejs-mobile into an unsigned .ipa, published as a GitHub release, and listed in the SideStore
 # source (release "ios-source", apps.json), which SideStore checks for updates.
-# Runs daily (skipped when main has not changed since the last build), on changes under ios/,
+# Runs on every game change (server, client, ios/), daily as a fallback (skipped when nothing changed),
 # and by hand. Each run also uploads its log to the "ios-build-log" release.
 on:
     workflow_dispatch:
     schedule:
         - cron: '17 4 * * *'
+    # Every change to the game (server or client), so the newest app matches the Deck.
     push:
         branches: [main]
         paths:
             - 'ios/**'
+            - 'server/plugins/**'
+            - 'server/src/**'
+            - 'server/data/**'
+            - 'client/**'
             - '.github/workflows/ios-app.yml'
 
 permissions:
