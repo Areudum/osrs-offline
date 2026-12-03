@@ -30,7 +30,8 @@ else
   sudo pacman -Sy --noconfirm --needed usbmuxd libimobiledevice </dev/tty || { sudo steamos-readonly enable; fail "pacman could not install usbmuxd"; }
   sudo steamos-readonly enable </dev/tty
 fi
-sudo systemctl start usbmuxd 2>/dev/null </dev/tty || true
+# usbmuxd starts by itself when an iPhone is plugged in; only nudge it if sudo needs no password.
+sudo -n systemctl start usbmuxd 2>/dev/null || true
 
 say "2/3  iloader (SideStore installer)"
 mkdir -p "$HOME/Applications"
