@@ -5,7 +5,7 @@
 #
 # 1. usbmuxd (the service that lets Linux talk to an iPhone over USB). If SteamOS does not have it,
 #    it is installed with pacman: that briefly unlocks SteamOS's read-only system and needs your
-#    Deck password (set one with `passwd` first if you never did). A SteamOS update removes it
+#    Deck password (set one with `passwd` first if you never did; this script does not set it). A SteamOS update removes it
 #    again; that is fine, it is only needed for this setup.
 # 2. iloader (github.com/nab138/iloader, the official SideStore installer) as an AppImage in
 #    ~/Applications, then opens it.
@@ -19,10 +19,10 @@ say "1/3  iPhone connection service (usbmuxd)"
 if command -v usbmuxd >/dev/null 2>&1 || [ -x /usr/bin/usbmuxd ] || [ -x /usr/sbin/usbmuxd ]; then
   echo "Already installed."
 else
-  echo "Not installed: installing it (asks for your Deck password)."
-  if ! sudo -n true 2>/dev/null && ! passwd -S "$USER" 2>/dev/null | grep -q " P "; then
-    echo "Your Deck has no password yet. Set one now (you will type it twice; nothing shows while typing):"
-    passwd </dev/tty
+  echo "Not installed: installing it. Type your Deck password when asked (nothing shows while typing)."
+  # Only ask sudo: setting a password here broke when one already existed ("failed preliminary check").
+  if ! sudo -v </dev/tty; then
+    fail "sudo needs your Deck password. If you never set one, run the command  passwd  first (it asks for a new password twice), then run this setup again"
   fi
   sudo steamos-readonly disable </dev/tty
   sudo pacman-key --init </dev/tty
