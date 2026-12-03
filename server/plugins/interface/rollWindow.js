@@ -186,12 +186,33 @@ function showStrip(player, strip) {
   }
 }
 
-/** Rolls the reel and reveals the result when it stops. */
+/**
+ * Pays a roll's rewards once: when the reel stops, or at logout if the player leaves mid-spin
+ * (the logout hook runs before the final save), so the rewards never show before the reveal and
+ * are never lost.
+ */
+function deliverOnce(entry, player) {
+  if (!entry?.deliver || entry.delivered) return;
+  entry.delivered = true;
+  try {
+    entry.deliver(player);
+  } catch (error) {
+    console.error("[roll-window] paying a roll failed", error);
+  }
+}
+
+/**
+ * Rolls the reel and reveals the result when it stops. options.deliver(player), if given, pays the
+ * rewards at the reveal (deliverOnce) rather than before the spin.
+ */
 function roll(player, options) {
   const sender = player.getPacketSender();
   const previous = state.get(player);
-  if (previous?.rolling && isOpen(player)) return false;
-  const entry = { onAgain: options.onAgain, rolling: true, againLabel: options.againLabel ?? "Open another" };
+  if (previous?.rolling && isOpen(player)) {
+    options.deliver?.(player); // no spin to wait for: pay at once
+    return false;
+  }
+  const entry = { onAgain: options.onAgain, rolling: true, againLabel: options.againLabel ?? "Open another", deliver: options.deliver };
   state.set(player, entry);
   if (!isOpen(player)) {
     player.setInterfaceId(GROUP_ID);
@@ -205,6 +226,7 @@ function roll(player, options) {
   const offset = Math.round((Math.random() - 0.5) * REEL.cell * 0.6);
   sender.sendString(JSON.stringify({ seq: ++sequence, items: reel, stop: options.stop, duration: SPIN_MS, offset }), uid(C.REEL_DATA));
   api.getTaskManager().submit(new core.CountdownTask(player, SPIN_TICKS, () => {
+    deliverOnce(entry, player);
     entry.rolling = false;
     if (player.isRegistered?.() === false) return;
     if (isOpen(player) && state.get(player) === entry) {
@@ -243,6 +265,11 @@ function attach(pluginApi) {
   pluginApi.registerCustomInterface(definition());
   pluginApi.onInterfaceActionButton([uid(C.AGAIN)], clickAgain);
   pluginApi.onInterfaceActionButton([uid(C.CLOSE)], clickClose);
+  // Logging out mid-spin: pay before the logout's save (its tasks, the reveal among them, are cancelled).
+  pluginApi.onPlayerLogout(({ player }) => {
+    const entry = state.get(player);
+    if (entry?.rolling) deliverOnce(entry, player);
+  });
 }
 
 module.exports = { attach, roll, setAgainLabel, worthOf, short, hex, GROUP_ID, SPIN_TICKS, isRolling: (player) => state.get(player)?.rolling === true };

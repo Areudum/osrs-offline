@@ -63,3 +63,21 @@ test("the hub's Slayer master gives a low-level player Turael's tasks and a stro
   assert.equal(Masters._test.masterFor(hubNieve, p).names[0], "Duradel");
   assert.equal(Masters._test.masterFor(core.NpcDefinition.forId(403), p).names[0], "Vannaka", "the real Vannaka stays Vannaka");
 });
+
+test("the teleporter opens a window of places, the recommended one first, each with its facts and a Go button", (t) => {
+  const { p } = player(t);
+  require("../plugins/skills/slayer/Dev.Slayer").setTask({ player: p, parts: ["slayertask", "50", "kalphites"] });
+  const places = Teleporter._test.recommend(p, Teleporter._test.taskPlaces(p));
+  assert.ok(places.length > 1, "several places to choose from");
+  assert.equal(places[0].recommended, true, "the first is the recommended one");
+  assert.ok(places.slice(1).every((place) => !place.recommended), "only one is recommended");
+  assert.ok(places[0].reasons.length > 0, "and it says why: " + places[0].reasons.join(", "));
+  for (let i = 1; i < places.length; i++) assert.ok(places[i - 1].score >= places[i].score, "best first");
+  Teleporter._test.shown.set(p, { places, taskName: "kalphites", count: 50 });
+  const rows = Teleporter._test.rows(p);
+  assert.equal(rows.length, places.length);
+  assert.match(rows[0].name, /Recommended/);
+  assert.ok(rows.every((row) => row.button === "Go"), "every place has a Go button");
+  assert.ok(rows.every((row) => /spawn/.test(row.about)), "every row says how many spawn there: " + rows.map((row) => row.about).join(" | "));
+  assert.ok(rows.some((row) => /HP \d+/.test(row.about)), "the monster's hitpoints are shown");
+});

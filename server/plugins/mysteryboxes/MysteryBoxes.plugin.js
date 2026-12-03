@@ -119,8 +119,12 @@ function give(player, itemId, amount) {
 const itemName = (id) => core.ItemDefinition.forId(id)?.getName?.() ?? `item ${id}`;
 const countName = (reward) => `${reward.amount > 1 ? `${fmt(reward.amount)} x ` : ""}${itemName(reward.itemId)}`;
 
-/** Opens one box from the inventory: rolls and gives the bundle. Returns { main, extras } or null. */
-function openBox(player, box) {
+/**
+ * Opens one box from the inventory: rolls the bundle and gives it. Returns { main, extras } or null.
+ * With { defer: true } nothing is given yet: the result's deliver(player) gives it (the roll window
+ * calls it when the reel stops, so the inventory does not show the prize before the reveal).
+ */
+function openBox(player, box, { defer = false } = {}) {
   const inventory = player.getInventory();
   if (inventory.getAmount(box.itemId) < 1) return null;
   inventory.delete(box.itemId, 1);
@@ -130,9 +134,12 @@ function openBox(player, box) {
   const mains = Array.from({ length: rolls }, () => rollMain(box));
   const supplies = rollSupplies(box);
   const rewards = [...mains, ...supplies].map((reward) => ({ ...reward, value: Values.valueOf(reward.itemId, reward.amount) }));
-  for (const reward of rewards) give(player, reward.itemId, reward.amount);
-  api.emitCustomEvent("mystery-box:opened", { player, box: box.key, rewards });
-  return { main: rewards[0], extras: rewards.slice(1) };
+  const deliver = (who) => {
+    for (const reward of rewards) give(who, reward.itemId, reward.amount);
+    api.emitCustomEvent("mystery-box:opened", { player: who, box: box.key, rewards });
+  };
+  if (!defer) deliver(player);
+  return { main: rewards[0], extras: rewards.slice(1), deliver: defer ? deliver : undefined };
 }
 
 function announce(player, box, opened) {
@@ -152,7 +159,7 @@ function announce(player, box, opened) {
 /** Opens a box and spins it in the roll window. */
 function openAndRoll(player, box) {
   if (RollWindow.isRolling(player)) return;
-  const opened = openBox(player, box);
+  const opened = openBox(player, box, { defer: true });
   if (!opened) {
     player.sendMessage(`You have no ${box.name.toLowerCase()} mystery boxes.`);
     return;
@@ -179,6 +186,7 @@ function openAndRoll(player, box) {
     },
     againLabel: left > 0 ? `Open another (${left})` : "None left",
     onAgain: (who) => openAndRoll(who, box),
+    deliver: opened.deliver,
     onReveal: (who) => announce(who, box, opened),
   });
 }

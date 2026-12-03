@@ -2,11 +2,17 @@
  * The hub's Slayer teleporter (custom): Activate takes you straight to your current Slayer task.
  * It looks through the world's NPC spawns (data/definitions/npc-spawns.json, so areas nobody has
  * visited yet count too) and the NPCs alive now for ones that count for the task ("slayer:on-task"),
- * groups them by map square, and offers the busiest places (named after the nearest teleport
- * destination); one place goes straight there. The object itself is placed by the hub (data/edgeville-hub.json "objects").
+ * groups them by map square, and shows the places in a window (one row a place: the monster, its
+ * level, hitpoints and max hit, how many spawn there, multi-combat / Wilderness / aggressive, a Go
+ * button), the recommended one first: most spawns, outside the Wilderness, a monster you can take
+ * (recommend). The object itself is placed by the hub (data/edgeville-hub.json "objects").
  */
+const { createProgressWindow } = require("../interface/progressWindow");
+const { fit } = require("../interface/textFit");
+
 const TELEPORTER_ID = 48201;
-const MAX_PLACES = 4;
+const MAX_PLACES = 10;
+const GROUP_ID = 30063;
 
 let api;
 let core;
@@ -76,9 +82,9 @@ const combatOf = (npcId) => {
  */
 function taskPlaces(player) {
   const groups = new Map(); // monster@square -> { count, x, y, z, name, level }
-  const add = (x, y, z, name, level) => {
+  const add = (x, y, z, name, level, npcId) => {
     const key = `${name}|${level}@${squareKey(x, y, z)}`;
-    const group = groups.get(key) ?? { count: 0, x, y, z, name, level };
+    const group = groups.get(key) ?? { count: 0, x, y, z, name, level, npcId };
     group.count += 1;
     groups.set(key, group);
   };
@@ -93,7 +99,7 @@ function taskPlaces(player) {
       answers.set(key, request.onTask === true);
     }
     if (!answers.get(key)) continue;
-    add(entry.x, entry.y, entry.z, entry.name ?? core.NpcDefinition.forId(entry.id)?.getName?.() ?? "Monster", combatOf(entry.id));
+    add(entry.x, entry.y, entry.z, entry.name ?? core.NpcDefinition.forId(entry.id)?.getName?.() ?? "Monster", combatOf(entry.id), entry.id);
     seenSquares.add(squareKey(entry.x, entry.y, entry.z));
   }
   // NPCs alive now that the spawn list doesn't have (plugin spawns).
@@ -103,7 +109,7 @@ function taskPlaces(player) {
     if (!location || seenSquares.has(squareKey(location.getX(), location.getY(), location.getZ()))) continue;
     const request = { player, npc, counts: false };
     api.emitCustomEvent("slayer:counts-for-task", request);
-    if (request.counts) add(location.getX(), location.getY(), location.getZ(), npc.getDefinition?.()?.getName?.() ?? "Monster", combatOf(npc.getId()));
+    if (request.counts) add(location.getX(), location.getY(), location.getZ(), npc.getDefinition?.()?.getName?.() ?? "Monster", combatOf(npc.getId()), npc.getId());
   }
   // Rank: each monster's places busiest first; take round by round so every monster shows up.
   const byMonster = new Map();
@@ -123,10 +129,106 @@ function taskPlaces(player) {
     for (const list of monsters) if (list[round] && picked.length < MAX_PLACES) picked.push(list[round]);
   }
   return picked.map((group) => ({
+    ...group,
     spot: new core.Location(group.x, group.y, group.z),
+    place: placeName(group.x, group.y, group.z),
     label: `${group.name}${group.level ? ` (level ${group.level})` : ""} x${group.count} ${placeName(group.x, group.y, group.z)}`,
   }));
 }
+
+/** What a place is like: Wilderness level, multi-combat, and the monster's numbers. */
+function facts(place) {
+  const { x, y, z } = place;
+  const location = new core.Location(x, y, z);
+  const wilderness = core.Wilderness.isInLocation(location) ? core.Wilderness.levelAt(x, y) : 0;
+  let multi = false;
+  try {
+    multi = core.Wilderness.isMulti(x, y, z) || api.getAreaManager?.()?.get?.(location)?.isMulti?.() === true;
+  } catch {}
+  const definition = place.npcId != null ? core.NpcDefinition.forId(place.npcId) : null;
+  return {
+    wilderness, multi,
+    hitpoints: Number(definition?.getHitpoints?.()) || 0,
+    maxHit: Number(definition?.getMaxHit?.()) || 0,
+    aggressive: definition?.isAggressive?.() === true,
+  };
+}
+
+/**
+ * Orders the places best first and says why the first is recommended: many spawns, outside the
+ * Wilderness, a monster not far above the player's combat level; multi-combat helps a little
+ * (more of them to fight at once, for bursting or a cannon).
+ */
+function recommend(player, places) {
+  const combat = Number(player.getSkillManager?.()?.getCombatLevel?.()) || 3;
+  const scored = places.map((place) => {
+    const info = facts(place);
+    let score = place.count;
+    const reasons = [];
+    if (info.wilderness > 0) score *= 0.15;
+    else reasons.push("no Wilderness");
+    if (place.level && place.level > combat * 1.25) score *= 0.4;
+    if (info.multi) score *= 1.15;
+    return { ...place, info, score, reasons };
+  });
+  scored.sort((a, b) => b.score - a.score);
+  if (scored[0]) {
+    const best = scored[0];
+    const most = Math.max(...scored.map((place) => place.count));
+    best.recommended = true;
+    if (best.count === most) best.reasons.unshift("most spawns");
+    if (best.level && best.level <= combat * 0.6) best.reasons.push("quick kills");
+    else if (!best.level || best.level <= combat * 1.25) best.reasons.push("a fair fight");
+    if (best.info.multi) best.reasons.push("multi");
+  }
+  return scored;
+}
+
+// ---------------------------------------------------------------- window
+
+const shown = new WeakMap(); // player -> { places, taskName, count }
+
+function aboutLine(place) {
+  const { info } = place;
+  const parts = [place.place, `${place.count} spawn${place.count === 1 ? "" : "s"}`];
+  if (info.hitpoints) parts.push(`HP ${info.hitpoints}${info.maxHit ? `, max hit ${info.maxHit}` : ""}`);
+  if (info.multi) parts.push("multi-combat");
+  if (info.aggressive) parts.push("aggro");
+  return parts.join("  -  ");
+}
+
+function rows(player) {
+  const view = shown.get(player);
+  if (!view) return [];
+  const most = Math.max(1, ...view.places.map((place) => place.count));
+  return view.places.map((place) => ({
+    name: `${place.recommended ? "<col=5fd391>Recommended:</col> " : ""}${place.name}${place.level ? ` (level ${place.level})` : ""}`,
+    about: aboutLine(place),
+    have: place.count, need: most, done: place.recommended === true,
+    // The bar is 200 px wide: the reasons are cut to fit it.
+    barText: place.info.wilderness > 0 ? `<col=ff5f5f>Wilderness level ${place.info.wilderness}</col>` : place.recommended ? fit(place.reasons.join(", "), 196) : `${place.count} of ${most} spawns`,
+    rewards: [],
+    button: "Go",
+  }));
+}
+
+const WINDOW = createProgressWindow(GROUP_ID, {
+  title: "Slayer teleporter",
+  tabs: ["Where to fight"],
+  footer: null,
+  rows,
+  summary: (player) => {
+    const view = shown.get(player);
+    return view ? `Task: ${view.count} ${view.taskName} left` : "";
+  },
+  onButton(player, _tab, index) {
+    const view = shown.get(player);
+    const place = view?.places[index];
+    if (!place) return;
+    player.getPacketSender().closeInterface?.(GROUP_ID);
+    go(player, place, view.taskName);
+  },
+});
 
 /** A walkable tile next to `spot` (rings out to 4 tiles), so you don't land inside the monster. */
 function landingTile(spot) {
@@ -168,22 +270,19 @@ function activate(event) {
     player.sendMessage(`The teleporter can't find any ${request.task.name} for your task right now.`);
     return true;
   }
-  if (places.length === 1) {
-    go(player, places[0], request.task.name);
-    return true;
-  }
-  const pairs = places.flatMap((place) => [place.label, () => go(player, place, request.task.name)]);
-  api.sendMultiChatboxPrompt(player, `Teleport to your task: ${request.task.name}`, ...pairs, "Cancel", () => {});
+  shown.set(player, { places: recommend(player, places), taskName: request.task.name, count: request.task.count });
+  WINDOW.open(player, 0);
   return true;
 }
 
 module.exports = {
   name: "SlayerTeleporter",
   description: "The hub's Slayer teleporter: Activate teleports you to your current Slayer task, picking among the places its monsters live.",
-  _test: { taskPlaces, landingTile, placeName },
+  _test: { taskPlaces, landingTile, placeName, recommend, rows, shown, GROUP_ID },
   register(pluginApi) {
     api = pluginApi;
     core = pluginApi.core;
+    WINDOW.attach(pluginApi);
     pluginApi.onObjectClick(TELEPORTER_ID, 1, (event) => {
       // The same object is used in Desert Treasure II: only the hub's own one is ours.
       const { x, y } = event.location ?? {};

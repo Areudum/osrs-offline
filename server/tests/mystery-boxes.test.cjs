@@ -94,3 +94,24 @@ test("monsters drop boxes by level and bosses more often; Treasure Hunter shrink
   PM.emitCustomEvent("mystery-box:chance", request);
   assert.equal(Math.round(request.chance), Math.round(110 / 1.3));
 });
+
+test("opening on the reel: the prize lands when the reel stops, not before, and logging out mid-spin still pays", (t) => {
+  const p = player(t);
+  t.after(() => core.TaskManager.cancelTasks(p));
+  const entry = box("common");
+  const inventory = p.getInventory();
+  const held = () => inventory.getItems().filter((item) => item && item.getId() > 0 && item.getId() !== entry.itemId).length;
+  inventory.adds(entry.itemId, 2);
+  PM.emitCustomEvent("mystery-box:open", { player: p, itemId: entry.itemId });
+  assert.equal(inventory.getAmount(entry.itemId), 1, "the box is taken at once");
+  assert.equal(held(), 0, "nothing shows in the inventory while the reel spins");
+  const RollWindow = require("../plugins/interface/rollWindow");
+  for (let tick = 0; tick <= RollWindow.SPIN_TICKS + 1; tick++) core.TaskManager.process();
+  assert.ok(held() > 0, "the bundle is in the inventory once the reel has stopped");
+
+  const before = held();
+  PM.emitCustomEvent("mystery-box:open", { player: p, itemId: entry.itemId });
+  assert.equal(held(), before, "the second box's prize waits for its reel too");
+  PM.emitPlayerLogout({ player: p, username: p.getUsername() });
+  assert.ok(held() > before || inventory.getItems().some((item) => item?.getAmount() > 1), "logging out mid-spin pays before the logout's save");
+});

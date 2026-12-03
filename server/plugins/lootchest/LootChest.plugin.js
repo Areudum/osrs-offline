@@ -57,8 +57,11 @@ function pityOf(player) {
   return Math.max(1, Math.floor(request.pity));
 }
 
-/** Opens with `key`: takes it, rolls (pity included), pays, logs. Returns the result, or null. */
-function openWith(player, key, random = Math.random) {
+/**
+ * Opens with `key`: takes it, rolls (pity included), pays, logs. Returns the result, or null.
+ * With { defer: true } the reward is not paid yet: result.deliver(player) pays it (at the reveal).
+ */
+function openWith(player, key, random = Math.random, { defer = false } = {}) {
   const inventory = player.getInventory();
   if (inventory.getAmount(key.id) < 1) return null;
   inventory.delete(key.id, 1);
@@ -74,9 +77,12 @@ function openWith(player, key, random = Math.random) {
   log.opened += 1;
   log[result.tier] = (Number(log[result.tier]) || 0) + 1;
   player.setAttribute(LOG_ATTRIBUTE, log);
-  give(player, result.reward, result.amount);
-  api?.emitCustomEvent?.("loot-chest:opened", { player, key: key.id, tier: result.tier });
-  return { ...result, pity, value: Values.valueOf(result.reward.id, result.amount) };
+  const deliver = (who) => {
+    give(who, result.reward, result.amount);
+    api?.emitCustomEvent?.("loot-chest:opened", { player: who, key: key.id, tier: result.tier });
+  };
+  if (!defer) deliver(player);
+  return { ...result, pity, value: Values.valueOf(result.reward.id, result.amount), deliver: defer ? deliver : undefined };
 }
 
 /** Into the inventory (noted where the table says), or the bank when it won't fit. */
@@ -134,8 +140,9 @@ function open(player, key = bestKey(player)) {
     player.sendMessage("The chest is locked. Loot keys drop from bosses (bronze from tier I, silver from tier II, gold from tier III); the Boss Token Store sells bronze and silver.");
     return;
   }
-  // Paid at once: closing the window or logging out mid-roll loses nothing.
-  const result = openWith(player, key);
+  // Paid when the reel stops (the roll window's deliver), so the inventory keeps the prize a surprise;
+  // closing the window or logging out mid-roll still pays it.
+  const result = openWith(player, key, Math.random, { defer: true });
   lastKey.set(player, key);
   player.performAnimation?.(new core.Animation(OPEN_ANIMATION));
   const tier = tierOf(result.tier);
@@ -156,6 +163,7 @@ function open(player, key = bestKey(player)) {
       const last = lastKey.get(who);
       open(who, last && who.getInventory().getAmount(last.id) > 0 ? last : bestKey(who));
     },
+    deliver: result.deliver,
     onReveal: (who) => announce(who, result),
   });
 }
