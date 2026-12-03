@@ -27,6 +27,12 @@ export class GameConstants {
     public static readonly CLIENT_UID: number = 8784521;
     public static readonly DEFINITIONS_DIRECTORY: string = "./data/definitions/";
     public static PLAYER_PERSISTENCE: PlayerPersistence = new NullPlayerPersistence();
+    /**
+     * Run (awaited, in order) before a login loads the account's save: a plugin can bring a
+     * newer copy into PLAYER_PERSISTENCE first (save sync, plugins/persistence/SaveSync).
+     * Each hook keeps its own time limit; a throw is logged and the login goes on.
+     */
+    public static readonly BEFORE_CHARACTER_LOAD: Array<(username: string, profile: string) => Promise<void> | void> = [];
     public static readonly CONCURRENCY: boolean = false;
     // Disable regional NPC processing optimization to avoid visibility churn during login/debug.
     public static readonly ENABLE_REGION_BASED_NPC_PROCESSING: boolean = true;

@@ -25,6 +25,12 @@ In the Files app: **On My iPhone > OSRS Offline**.
 Saves are written when you log out, every few minutes while playing, and when the app goes to
 the background. The other files in `server/` are links into the app and are made again each launch.
 
+## Same character as the Steam Deck
+
+Save sync through a private GitHub repo: see "Same character on the Deck and the iPhone" in
+[deck/README.md](../deck/README.md). Set it up in game under Settings → Save sync. It needs internet
+(Wi-Fi or mobile data) only to sync; you can play offline and it catches up next time.
+
 ## How it is built
 
 [`.github/workflows/ios-app.yml`](../.github/workflows/ios-app.yml) on a GitHub macOS runner, daily

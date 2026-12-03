@@ -115,7 +115,7 @@ async function saveAll(reason) {
 }
 
 function startStatusServer() {
-  http.createServer((req, res) => {
+  const server = http.createServer((req, res) => {
     const send = (code, type, body) => {
       res.writeHead(code, { "Content-Type": type, "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" });
       res.end(body);
@@ -132,7 +132,14 @@ function startStatusServer() {
       );
     }
     send(200, "text/html; charset=utf-8", STATUS_PAGE);
-  }).listen(PORTS.status, "127.0.0.1");
+  });
+  // The app keeps retrying this page until it answers: retry a busy port rather than give up.
+  let tries = 0;
+  server.on("error", (error) => {
+    if (error?.code === "EADDRINUSE" && ++tries <= 30) setTimeout(() => server.listen(PORTS.status, "127.0.0.1"), 1000);
+    else console.error("[pocket] status page could not start", error);
+  });
+  server.listen(PORTS.status, "127.0.0.1");
 }
 
 function waitForGamePort() {

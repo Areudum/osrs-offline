@@ -20,3 +20,27 @@ the installer also keeps a backup in `~/osrs-offline/save-backups/`.
 Press **Tab** in game to open the hub menu (teleports, talents, achievements, forge, tasks,
 boss mastery, inbox, shops...) from anywhere. In Steam Input, bind a spare button (a back grip
 or the "..." button) to the keyboard key Tab.
+
+## Same character on the Deck and the iPhone (save sync)
+
+Your save travels through a private GitHub repo of your own (`server/plugins/persistence/SaveSync.plugin.js`).
+Each device uploads your save when you log out (and every few minutes while you play) and brings in the
+newer one when you log in. Every upload is a commit, so the repo's history keeps all older saves.
+
+Once, on github.com (Safari on the iPhone works too):
+1. **New repository** → name it e.g. `osrs-saves` → **Private** → Create.
+2. Your picture → **Settings → Developer settings → Personal access tokens → Fine-grained tokens →
+   Generate new token**: Repository access **Only select repositories** → `osrs-saves`;
+   Permissions → Repository permissions → **Contents: Read and write**; expiry as long as you like.
+   Copy the key.
+
+On each device, logged in: hotkey bar **Settings** (or the toolbar's plugin list) → back → **Save sync** →
+Repo `yourname/osrs-saves`, paste the Access key. The chat says whether it works; `::savesync` shows the
+state, `::savesync off` stops it on that device. The key stays on the device (`server/data/saves/sync.json`,
+git-ignored) and is never uploaded.
+
+Set up the Deck first: your character goes up. Then on the iPhone, log in with the same name and set it up
+there: you are asked which save to keep; pick the Steam Deck one, log in again, and it is your character.
+
+Played on both without internet in between? At login you choose which save to keep (total level and when
+each was saved); the other stays in the repo's history.

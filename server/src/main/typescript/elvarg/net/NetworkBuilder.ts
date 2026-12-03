@@ -1566,6 +1566,17 @@ export class ClientConnection {
     // password of one's own, and a password change (PlayerPersistence.changePassword) reaches
     // every character.
     let credentials: any | null = null;
+    for (const hook of GameConstants.BEFORE_CHARACTER_LOAD) {
+      try {
+        await hook(primaryName, profile);
+      } catch (error) {
+        console.warn(`[login] a before-load hook failed for ${typedName}`, error);
+      }
+    }
+    if (this.closed) {
+      this.releasePendingName();
+      return;
+    }
     try {
       const persistence = GameConstants.PLAYER_PERSISTENCE;
       save = persistence.load(primaryName, profile);

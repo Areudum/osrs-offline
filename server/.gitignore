@@ -55,3 +55,8 @@ data/saves/bank-pin-host.key
 
 # Per-world uploads from the host panels
 data/client-artwork/
+# Save sync (plugins/persistence/SaveSync.plugin.js): the access key and sync state stay on the device
+data/saves/sync.json
+data/saves/sync.json.tmp
+data/saves/sync-state.json
+data/saves/sync-state.json.tmp

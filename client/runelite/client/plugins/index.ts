@@ -27,6 +27,7 @@ import { QuestHelperPlugin } from "../../../game/plugins/questhelper/QuestHelper
 import { FirstPersonPlugin } from "../../../game/plugins/firstperson/FirstPersonPlugin";
 import { TouchControlsPlugin } from "../../../game/plugins/touchcontrols/TouchControlsPlugin";
 import { TouchHotkeysPlugin } from "../../../game/plugins/touchhotkeys/TouchHotkeysPlugin";
+import { SaveSyncPlugin } from "../../../game/plugins/savesync/SaveSyncPlugin";
 import { GameFrame317Plugin } from "../../../game/plugins/gameframe317/GameFrame317Plugin";
 import { PortraitModePlugin } from "../../../game/plugins/portraitmode/PortraitModePlugin";
 import { GpuPlugin } from "../../../game/plugins/gpu/GpuPlugin";
@@ -92,6 +93,7 @@ export const CORE_PLUGINS: ReadonlyArray<PluginClass> = [
     FirstPersonPlugin,
     TouchControlsPlugin,
     TouchHotkeysPlugin,
+    SaveSyncPlugin,
     PortraitModePlugin,
     GameFrame317Plugin,
     GroundItemsPlugin,
