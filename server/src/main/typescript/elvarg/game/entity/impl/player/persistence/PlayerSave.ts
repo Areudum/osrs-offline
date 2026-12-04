@@ -89,6 +89,13 @@ export class PlayerSave {
         return PlayerSave.persistentAttributeKeys.has(kebab) ? kebab : key;
     }
 
+    /**
+     * Attributes a save had that no plugin here persists: a newer version's (a save synced from a
+     * device on a later build) or a plugin that is off here (pocket mode). They aren't loaded, but
+     * are written back unchanged on the next save, so this version never drops another's data.
+     */
+    private static readonly carriedAttributes = new WeakMap<Player, Record<string, unknown>>();
+
     public attributes: Record<string, unknown> = {};
     private static cloneAttribute(key: string, value: unknown): unknown {
         return JSON.parse(JSON.stringify(value, (_name, entry) => {
@@ -696,6 +703,11 @@ export class PlayerSave {
                 player.setAttribute(key, PlayerSave.cloneAttribute(key, this.attributes[key]));
             }
         }
+        const carried = Object.fromEntries(
+            Object.entries(this.attributes ?? {}).filter(([key]) => !PlayerSave.persistentAttributeKeys.has(key))
+        );
+        if (Object.keys(carried).length) PlayerSave.carriedAttributes.set(player, JSON.parse(JSON.stringify(carried)));
+        else PlayerSave.carriedAttributes.delete(player);
         PlayerSave.applyAttributeDefaults(player);
 
         const friendList = player.getRelations().getFriendList();
@@ -824,6 +836,10 @@ export class PlayerSave {
                 .map((key) => [key, PlayerSave.cloneAttribute(key, player.getAttribute(key))])
                 .filter(([key, value]) => JSON.stringify(value) !== PlayerSave.attributeDefaults.get(key as string))
         );
+        // Another version's attributes, as loaded (a key persisted here now is this version's own).
+        for (const [key, value] of Object.entries(PlayerSave.carriedAttributes.get(player) ?? {})) {
+            if (!PlayerSave.persistentAttributeKeys.has(key)) playerSave.attributes[key] = JSON.parse(JSON.stringify(value));
+        }
 
         playerSave.friends = PlayerSave.normalizeRelationListToStrings(
             player.getRelations().getFriendList(),

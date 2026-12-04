@@ -20,6 +20,11 @@
  * it was saved; the other stays in the repo's history. Picking the other device's save logs the
  * player out and loads it (it takes effect at the next login).
  *
+ * Each upload is stamped with the game version that made it (build: { commit, time }: build-info.json,
+ * written into the iPhone app, or the Deck's git checkout). A device that gets a save from a newer
+ * version still loads it (anything it doesn't know is kept and written back, see PlayerSave's
+ * carried attributes) and says so at login, so the player knows to update it.
+ *
  * The device's remembered logins ("login:tokens") stay its own: they are not carried across.
  * Works with either persistence (JSON files on the phone, SQLite on the Deck): it goes through
  * PLAYER_PERSISTENCE load / saveOffline only.
@@ -72,6 +77,30 @@ function setState(key, entry) {
   writeJson(STATE_FILE, all);
 }
 
+let build;
+/** This game version: { commit, time } (commit time in ms), or null when unknown. */
+function buildInfo() {
+  if (build !== undefined) return build;
+  build = null;
+  const info = readJson(path.resolve(__dirname, "../../build-info.json"), null);
+  if (info?.commit && Number(info.time) > 0) return (build = { commit: String(info.commit), time: Number(info.time) });
+  try {
+    const out = require("child_process").execFileSync("git", ["log", "-1", "--format=%H %ct"], {
+      cwd: path.resolve(__dirname, "../.."), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 3000,
+    }).trim().split(" ");
+    if (out[0] && Number(out[1]) > 0) build = { commit: out[0], time: Number(out[1]) * 1000 };
+  } catch {
+    // No git (or not a checkout): the version is unknown.
+  }
+  return build;
+}
+
+/** Whether a synced save was made by a newer version of the game than this one. */
+function isFromNewerVersion(remoteBuild) {
+  const mine = buildInfo();
+  return Boolean(mine && remoteBuild?.commit && remoteBuild.commit !== mine.commit && Number(remoteBuild.time) > mine.time);
+}
+
 function deviceName() {
   return process.env.POCKET_MODE === "1" ? "iPhone" : (os.hostname() || "Steam Deck");
 }
@@ -113,7 +142,7 @@ async function importSave(name, plain) {
 }
 
 function docFor(name, plain) {
-  return { format: FORMAT, username: name, device: deviceName(), savedAt: Date.now(), ...summaryOf(plain), save: plain };
+  return { format: FORMAT, username: name, device: deviceName(), build: buildInfo() ?? undefined, savedAt: Date.now(), ...summaryOf(plain), save: plain };
 }
 
 async function upload(cfg, name, key, plain, sha) {
@@ -139,6 +168,7 @@ async function syncOne(name, { online = false } = {}) {
       const local = localSave(name);
       const remote = await GitHub.read(cfg, key);
       const was = state()[key] ?? {};
+      if (remote) setState(key, { remoteBuild: remote.doc?.build ?? null, remoteDevice: remote.doc?.device ?? null });
       const localHash = local ? hashOf(local) : null;
       const localChanged = !!local && localHash !== was.localHash;
       const remoteChanged = !!remote && remote.sha !== was.remoteSha;
@@ -253,6 +283,11 @@ function onLogout({ player, username }) {
 
 function onLogin({ player }) {
   if (player?.isPlayerBot?.() === true) return;
+  const synced = state()[keyOf(player.getUsername())];
+  if (config() && isFromNewerVersion(synced?.remoteBuild)) {
+    const when = new Date(Number(synced.remoteBuild.time)).toISOString().slice(0, 10);
+    player.sendMessage(`<col=ff981f>Save sync: your save comes from a newer version of the game (${synced.remoteDevice ?? "another device"}, ${when}). Update this device to get everything; nothing is lost meanwhile.</col>`);
+  }
   if (conflicts.has(keyOf(player.getUsername()))) setTimeout(() => askWhichToKeep(player), 4000);
 }
 
@@ -344,5 +379,5 @@ module.exports = {
       for (const key of Object.keys(state())) syncOne(key).catch(() => {});
     }, 5000).unref?.();
   },
-  _test: { syncOne, importSave, localSave, hashOf, keyOf, conflicts, switchOnLogout, CONFIG_FILE, STATE_FILE, useRemote, keepLocal, onLogout },
+  _test: { buildInfo, isFromNewerVersion, setBuild: (value) => { build = value; }, syncOne, importSave, localSave, hashOf, keyOf, conflicts, switchOnLogout, CONFIG_FILE, STATE_FILE, useRemote, keepLocal, onLogout },
 };

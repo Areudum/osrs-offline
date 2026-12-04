@@ -22,6 +22,8 @@ printf '{ "name": "osrs-offline-pocket", "private": true, "main": "main.js" }\n'
 
 S="$GAME/server"
 cp "$ROOT/server/package.json" "$ROOT/server/target.txt" "$S/"
+# The game version (save sync stamps uploads with it): the commit and its time, in ms.
+git -C "$ROOT" log -1 --format='{ "commit": "%H", "time": %ct000 }' > "$S/build-info.json"
 cp -R "$ROOT/server/dist" "$ROOT/server/plugins" "$ROOT/server/caches" "$S/"
 mkdir -p "$S/scripts" && cp -R "$ROOT/server/scripts/model-extractor" "$S/scripts/" # the cache editor plugin loads it
 mkdir -p "$S/data"

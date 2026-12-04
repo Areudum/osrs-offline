@@ -133,3 +133,21 @@ test("a wrong access key is reported, not thrown", async () => {
     server.close();
   }
 });
+
+test("a save from a newer version is flagged; the same or an older one isn't", () => {
+  const { plugin } = device("http://127.0.0.1:9", "version");
+  const { setBuild, isFromNewerVersion } = plugin._test;
+  setBuild({ commit: "aaa", time: 1000 });
+  assert.equal(isFromNewerVersion({ commit: "bbb", time: 2000 }), true, "newer");
+  assert.equal(isFromNewerVersion({ commit: "aaa", time: 1000 }), false, "the same version");
+  assert.equal(isFromNewerVersion({ commit: "ccc", time: 500 }), false, "older");
+  assert.equal(isFromNewerVersion(undefined), false, "an unstamped save (before stamps)");
+  setBuild(null);
+  assert.equal(isFromNewerVersion({ commit: "bbb", time: 2000 }), false, "this version unknown: no guess");
+});
+
+test("this checkout's version is read from git when there is no build-info.json", () => {
+  const { plugin } = device("http://127.0.0.1:9", "gitversion");
+  const info = plugin._test.buildInfo();
+  assert.ok(info === null || (/^[0-9a-f]{40}$/.test(info.commit) && info.time > 1.6e12), JSON.stringify(info));
+});
