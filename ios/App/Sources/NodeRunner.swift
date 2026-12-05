@@ -23,6 +23,9 @@ final class NodeRunner {
             NodeRunner.runNode(["node", "--preserve-symlinks", "--preserve-symlinks-main", main])
         }
         thread.stackSize = 16 * 1024 * 1024
+        // The game's server runs the world on this thread: keep it on the fast cores, so it
+        // answers the client promptly (a default-priority thread can be put on the slow ones).
+        thread.qualityOfService = .userInteractive
         thread.name = "node"
         thread.start()
     }

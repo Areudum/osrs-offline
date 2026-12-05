@@ -648,6 +648,8 @@ export class ClientConnection {
       return;
     }
     this.send(encodeWelcome(GameConstants.GAME_ENGINE_PROCESSING_CYCLE_RATE, Date.now()));
+    // The iPhone app's server.log is the only window on a phone: note each connection greeted.
+    if (process.env.POCKET_MODE === "1") console.info(`[network] ${channel.kind} client connected and greeted`);
   }
 
   private async handle(frame: Buffer): Promise<void> {

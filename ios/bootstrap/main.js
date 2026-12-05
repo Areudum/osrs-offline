@@ -123,6 +123,14 @@ function startStatusServer() {
     if (req.url === "/status") {
       return send(200, "application/json", JSON.stringify({ ...state, seconds: (Date.now() - state.started) / 1000 }));
     }
+    if (req.url === "/log" && req.method === "POST") {
+      // The client's errors and connection steps (client/common/pocketLog.ts), into server.log.
+      let body = "";
+      req.setEncoding("utf8");
+      req.on("data", (chunk) => { if (body.length < 4000) body += chunk; });
+      req.on("end", () => { console.info(`[client] ${body.slice(0, 4000)}`); send(204, "text/plain", ""); });
+      return;
+    }
     if (req.url === "/save" && req.method === "POST") {
       if (!state.ready) return send(409, "application/json", '{"ok":false,"why":"not running yet"}');
       saving ??= saveAll("background").finally(() => { saving = null; });

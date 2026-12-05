@@ -7,6 +7,15 @@ import type { GameSocket } from "./connection/GameSocket";
 export const WIRE_PROTOCOL_VERSION = 1;
 export const WIRE_PROTOCOL_CHANNEL = "protocol:version";
 export const WELCOME_TIMEOUT_MS = 10000;
+/**
+ * A world on this device (the iPhone app, the Deck) runs in the same machine as the client, on a
+ * phone's slower CPU while it is still busy settling in after start-up: give it longer.
+ */
+export const LOCAL_WELCOME_TIMEOUT_MS = 30000;
+function welcomeTimeoutMs(): number {
+    const host = typeof window !== "undefined" ? window.location.hostname : "";
+    return host === "127.0.0.1" || host === "localhost" ? LOCAL_WELCOME_TIMEOUT_MS : WELCOME_TIMEOUT_MS;
+}
 
 function isValidWelcome(msg: any): boolean {
     return msg?.type === "welcome" && Number.isSafeInteger(msg.payload?.tickMs)
@@ -54,6 +63,7 @@ export function resetProtocolCompatibility(): void {
     setNotice(undefined);
 }
 function failGreeting(message: string, code: number): void {
+    console.warn(`[ws] greeting failed (${code}): ${message} socket state ${state.socket?.readyState}, protocol version ${greeting.version ?? "none"}`);
     clearWelcomeTimer();
     clearLoginConnectRetryTimer();
     if (state.reconnectTimer) clearTimeout(state.reconnectTimer);
@@ -77,7 +87,7 @@ export function startWelcomeTimer(socket: GameSocket): void {
         if (state.socket === socket && !greeting.complete) {
             failGreeting("This world did not send its login greeting. Please try again or choose another world.", 4004);
         }
-    }, WELCOME_TIMEOUT_MS);
+    }, welcomeTimeoutMs());
 }
 /** Runs before login extensions and before any queued credential is encoded. */
 export function receiveProtocolGreeting(msg: any): boolean {
