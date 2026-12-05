@@ -80,10 +80,10 @@
       "text": "Everything you have collected."
     },
     {
-      "name": "XP rate",
+      "name": "XP rates",
       "icon": 50009,
       "event": "hub:xp-rate",
-      "text": "Change your XP rate."
+      "text": "Skilling and combat XP rates."
     },
     {
       "name": "Collection log rewards",

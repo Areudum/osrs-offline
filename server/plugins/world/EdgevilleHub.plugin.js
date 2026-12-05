@@ -13,6 +13,10 @@ const HUB = require("./data/edgeville-hub.json");
 
 const MAX_OPTIONS = 5; // the chatbox option menu (script 58) shows at most five
 const XP_RATE_ATTRIBUTE = "hub:xp-rate";
+// Fighting has its own, lower rate: kills give XP far faster than skilling at the same rate, and
+// Slayer rides on them.
+const COMBAT_XP_RATE_ATTRIBUTE = "hub:combat-xp-rate";
+const COMBAT_SKILLS = ["ATTACK", "STRENGTH", "DEFENCE", "RANGED", "MAGIC", "HITPOINTS", "SLAYER"];
 const STARTER_ATTRIBUTE = "hub:starter-box-given";
 const XP_RATE_V2_ATTRIBUTE = "hub:xp-rate-20x-default";
 const QUEST_FILTER_ATTRIBUTE = "hub:quest-list-filter-set";
@@ -359,20 +363,44 @@ function xpRate(player) {
   return Number.isFinite(rate) && rate > 0 ? rate : HUB.xpRates.default;
 }
 
+function combatXpRate(player) {
+  const rate = Number(player.getAttribute(COMBAT_XP_RATE_ATTRIBUTE));
+  return Number.isFinite(rate) && rate > 0 ? rate : HUB.combatXpRates.default;
+}
+
+let combatSkills;
+function isCombatSkill(skill) {
+  combatSkills ??= new Set(COMBAT_SKILLS.map((name) => core.Skill[name]).filter((value) => value !== undefined));
+  return combatSkills.has(skill);
+}
+
+const ratesLabel = (player) => `${xpRate(player)}x skills, ${combatXpRate(player)}x combat`;
+
 function xpRateMenu(player) {
-  const current = xpRate(player);
-  const entries = HUB.xpRates.options.map((rate) => ({ label: rate === current ? `${rate}x (current)` : `${rate}x`, rate }));
-  pagedMenu(player, `XP rate: ${current}x`, entries, ({ rate }) => {
-    player.setAttribute(XP_RATE_ATTRIBUTE, rate);
-    player.sendMessage(`Your XP rate is now ${rate}x.`);
+  api.sendMultiChatboxPrompt(player, `XP rates: ${ratesLabel(player)}`,
+    `Skilling rate (${xpRate(player)}x)`, () => rateMenu(player, "skilling"),
+    `Combat and Slayer rate (${combatXpRate(player)}x)`, () => rateMenu(player, "combat"),
+    "Back", () => guideMenu(player));
+}
+
+function rateMenu(player, kind) {
+  const combat = kind === "combat";
+  const current = combat ? combatXpRate(player) : xpRate(player);
+  const options = combat ? HUB.combatXpRates.options : HUB.xpRates.options;
+  const entries = options.map((rate) => ({ label: rate === current ? `${rate}x (current)` : `${rate}x`, rate }));
+  pagedMenu(player, `${combat ? "Combat" : "Skilling"} XP rate: ${current}x`, entries, ({ rate }) => {
+    player.setAttribute(combat ? COMBAT_XP_RATE_ATTRIBUTE : XP_RATE_ATTRIBUTE, rate);
+    player.sendMessage(combat
+      ? `Your combat and Slayer XP rate is now ${rate}x.`
+      : `Your skilling XP rate is now ${rate}x.`);
     api.emitCustomEvent("xp:rate-changed", { player, rate });
-  }, () => guideMenu(player));
+  }, () => xpRateMenu(player));
 }
 
 /** Your own XP rate, on top of the world's (world.local.json keeps that at 1). */
 function applyXpRate(event) {
   if (!event.player || event.player.isPlayerBot?.() === true) return;
-  event.multiplier *= xpRate(event.player);
+  event.multiplier *= isCombatSkill(event.skill) ? combatXpRate(event.player) : xpRate(event.player);
 }
 
 function shopsMenu(player) {
@@ -386,7 +414,7 @@ function guideMenu(player) {
   api.sendMultiChatboxPrompt(player, "Hub Guide",
     "Teleports", () => teleportMenu(player),
     "Talents, tasks, bosses and perks", () => progressMenu(player),
-    `Change my XP rate (${xpRate(player)}x)`, () => xpRateMenu(player),
+    `Change my XP rates (${ratesLabel(player)})`, () => xpRateMenu(player),
     "Shops", () => shopsMenu(player),
     "Nothing, thanks.", () => {});
 }
@@ -545,9 +573,11 @@ function initialize(pluginApi) {
 module.exports = {
   name: "EdgevilleHub",
   description: "Edgeville home hub: GE, bank, slayer masters, shops, Hub Guide (teleports, personal XP rate), Quest Broker and a starter box.",
+  _test: { applyXpRate, setCore: (value) => { core = value; } },
   register(pluginApi) {
     initialize(pluginApi);
     pluginApi.persistAttribute(XP_RATE_ATTRIBUTE, HUB.xpRates.default);
+    pluginApi.persistAttribute(COMBAT_XP_RATE_ATTRIBUTE, HUB.combatXpRates.default);
     pluginApi.persistAttribute(STARTER_ATTRIBUTE, false);
     pluginApi.persistAttribute(XP_RATE_V2_ATTRIBUTE, false);
     pluginApi.persistAttribute(QUEST_FILTER_ATTRIBUTE, false);

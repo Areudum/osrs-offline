@@ -1097,6 +1097,18 @@
       50
     ]
   },
+  "combatXpRates": {
+    "default": 5,
+    "options": [
+      1,
+      2,
+      3,
+      5,
+      10,
+      15,
+      20
+    ]
+  },
   "starterBox": {
     "itemId": 50001,
     "items": [

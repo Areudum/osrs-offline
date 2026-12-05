@@ -23,7 +23,8 @@ const XP_RATE_ATTRIBUTE = "hub:xp-rate";
 function statusLine(player) {
   const parts = [];
   const rate = Number(player.getAttribute(XP_RATE_ATTRIBUTE));
-  if (rate > 0) parts.push(`${rate}x XP`);
+  const combat = Number(player.getAttribute("hub:combat-xp-rate"));
+  if (rate > 0) parts.push(combat > 0 ? `${rate}x XP (${combat}x combat)` : `${rate}x XP`);
   try {
     parts.push(`${Points().earned(player).toLocaleString("en-US")} progress points earned`);
   } catch {
