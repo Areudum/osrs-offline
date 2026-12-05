@@ -138,7 +138,6 @@ export function StaminaTimerOverlay({ osrsClient, plugin, now }: TimerOverlayPro
     return <StatusTimerOverlay className="stamina-timer-infobox" fallback="⚡" osrsClient={osrsClient} plugin={plugin} now={now} title="Stamina" sprites={NO_SPRITES} items={STAMINA_ITEMS} />;
 }
 
-const RESTED_ITEMS: Record<number, number> = { 1: 2528 }; // a lamp: bonus XP
 const RESTED_SLOT = 7;
 
 /** "45m", "1h20": rested time only runs down while you gain XP, so it's whole minutes, not a countdown. */
@@ -146,21 +145,13 @@ export function formatRestedMinutes(minutes: number): string {
     return minutes >= 60 ? `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, "0")}` : `${minutes}m`;
 }
 
+/** Rested time (server/plugins/idle/Rested.Idle.js): a moon and the minutes left. */
 export function RestedOverlay({ osrsClient, minutes }: { osrsClient: OsrsClient; minutes: number }): JSX.Element | null {
-    const [iconUrl, setIconUrl] = useState<string>();
-    useEffect(() => {
-        if (!osrsClient.loadedCache || !osrsClient.cacheSystem) return;
-        try {
-            setIconUrl(renderItemIcon(osrsClient, RESTED_ITEMS[1]));
-        } catch {
-            setIconUrl(undefined);
-        }
-    }, [osrsClient, osrsClient.loadedCache]);
     if (osrsClient.isOnLoginScreen() || !(minutes > 0)) return null;
     const mobileStyle = mobileCombatTimerStyle(osrsClient, RESTED_SLOT);
     return (
         <div className={`status-timer-infobox rested-timer-infobox${mobileStyle ? " mobile-combat-timer" : ""}`} style={mobileStyle} title="Rested: +50% XP and tokens while you play">
-            {iconUrl ? <img src={iconUrl} alt="" className="status-timer-icon" /> : <span className="status-timer-fallback">☾</span>}
+            <span className="status-timer-fallback">☾</span>
             <span className="status-timer-seconds">{formatRestedMinutes(minutes)}</span>
         </div>
     );

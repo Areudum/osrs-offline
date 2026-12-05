@@ -417,7 +417,9 @@ export function widgetEntriesToSimple(
                 closeMenus();
             };
         }
-        if (lower === "cancel" || (lower === "examine" && !examineOperation) || (lower === "inspect" && !inspectOperation)) {
+        // Cancel only closes the menu (it used to share Examine's branch and show the item's examine text).
+        if (lower === "cancel") return () => closeMenus();
+        if ((lower === "examine" && !examineOperation) || (lower === "inspect" && !inspectOperation)) {
             return () => {
                 const hook = ui?.onWidgetExamine || ui?.setDetails;
                 if (typeof hook === "function") hook(chosenWidget);

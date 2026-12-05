@@ -101,6 +101,15 @@ function status({ player }) {
   return true;
 }
 
+/** ::setrested <minutes> (developer): sets the rested time, to try the bonus and its infobox. */
+function setRested({ player, parts }) {
+  const minutes = Math.max(0, Math.min(CONFIG.maxMinutes, Number(parts?.[1]) || 0));
+  player.setAttribute(RESTED_ATTRIBUTE, minutes * MINUTE);
+  show(player, true);
+  player.sendMessage(`Rested time set to ${minutes} minutes.`);
+  return true;
+}
+
 function attach(pluginApi, isPaying) {
   api = pluginApi;
   pluginApi.persistAttribute(RESTED_ATTRIBUTE);
@@ -110,6 +119,7 @@ function attach(pluginApi, isPaying) {
   pluginApi.onCanGainExperience(makeXpHook(isPaying));
   pluginApi.onCustomEvent("rewards:token-multiplier", tokenMultiplier(isPaying));
   pluginApi.registerCommand("rested", status, undefined, "Your rested time left (bonus XP and tokens)");
+  pluginApi.registerCommand("setrested", setRested, pluginApi.core.PlayerRights.DEVELOPER, "Set your rested time (minutes)");
 }
 
 module.exports = { attach, earn, restedMs, RESTED_ATTRIBUTE, LOGOUT_ATTRIBUTE, RESTED_MINUTES_VARP, makeXpHook, tokenMultiplier };
