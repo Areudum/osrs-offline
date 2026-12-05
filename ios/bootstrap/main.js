@@ -27,7 +27,13 @@ const path = require("path");
 const { pathToFileURL } = require("url");
 
 const GAME = path.join(__dirname, "game");
-const DOCUMENTS = path.resolve(process.env.OSRS_DOCUMENTS || path.join(__dirname, "documents"));
+// Its real path: on iOS /var is a link to /private/var, and Node (run with --preserve-symlinks)
+// loads a module twice when it is reached by both spellings, so plugins got a second, never
+// initialised copy of the server's modules (CachePipeline: "has not been initialized").
+const DOCUMENTS = realPath(path.resolve(process.env.OSRS_DOCUMENTS || path.join(__dirname, "documents")));
+function realPath(folder) {
+  try { fs.mkdirSync(folder, { recursive: true }); return fs.realpathSync(folder); } catch { return folder; }
+}
 const WORK = path.join(DOCUMENTS, "server");
 const LOGS = path.join(DOCUMENTS, "logs");
 const PORTS = { client: 3000, game: 43594, status: 3001 };

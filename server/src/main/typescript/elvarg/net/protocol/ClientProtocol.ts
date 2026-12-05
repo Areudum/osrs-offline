@@ -1054,9 +1054,22 @@ export function decodeClientPacket(frame: Buffer): ClientMessage {
 // Mirrored by client/common/network/PluginMessage.ts.
 const MAX_PLUGIN_MESSAGE_BYTES = 16_384;
 
+/**
+ * Strict UTF-8: invalid bytes throw instead of turning into U+FFFD. Not TextDecoder's `fatal`
+ * option, which Node builds without ICU reject outright (the iPhone app's nodejs-mobile threw
+ * ERR_NO_ICU on every connection, before the login greeting).
+ */
+export function decodeUtf8Strict(bytes: Uint8Array): string {
+  const buffer = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const isUtf8 = (require("buffer") as { isUtf8?: (input: Uint8Array) => boolean }).isUtf8;
+  const valid = isUtf8 ? isUtf8(buffer) : Buffer.from(buffer.toString("utf8"), "utf8").equals(buffer);
+  if (!valid) throw new TypeError("The encoded data was not valid UTF-8");
+  return buffer.toString("utf8");
+}
+
 export function decodePluginMessagePayload(bytes: Buffer): { channel: string; data: Record<string, unknown> } {
   if (bytes.length > MAX_PLUGIN_MESSAGE_BYTES) throw new Error("Plugin message is too large");
-  const value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  const value = JSON.parse(decodeUtf8Strict(bytes));
   if (!value || typeof value.channel !== "string" || !/^[a-z][a-z0-9:-]{0,63}$/.test(value.channel)
     || !value.data || typeof value.data !== "object" || Array.isArray(value.data)) {
     throw new Error("Invalid plugin message");
