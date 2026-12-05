@@ -1,0 +1,162 @@
+/**
+ * The idle recap ("Welcome back"): what your character did while you were away, in the progress
+ * window style the other custom windows share (plugins/interface/progressWindow.js), not a plain
+ * scroll.
+ *
+ * Tabs:
+ * - Summary: time away and what it was worth, the Slayer task, tokens (icons), achievements and
+ *   collection log slots, and whether it kept going the whole time.
+ * - Skills: a row per skill with its cape, the XP gained, and a bar to the next level.
+ * - Items: what was banked and what was used, as item icons with amounts.
+ *
+ * While it is open, clicks on the game world are ignored ("player:world-input"), so it closes only
+ * with Close or its X: the payout is worked out as you log in, taps made meanwhile wait, and they
+ * used to walk the player the moment the recap opened, which closed it straight away.
+ */
+const { createProgressWindow } = require("../interface/progressWindow");
+
+const GROUP_ID = 30074;
+const TOKEN_ICONS = { pvm: 50015, boss: 50014, skilling: 50016 };
+const CAPES = {
+  Attack: 9747, Strength: 9750, Defence: 9753, Ranged: 9756, Prayer: 9759, Magic: 9762, Runecraft: 9765,
+  Hitpoints: 9768, Agility: 9771, Herblore: 9774, Thieving: 9777, Crafting: 9780, Fletching: 9783,
+  Slayer: 9786, Construction: 9789, Mining: 9792, Smithing: 9795, Fishing: 9798, Cooking: 9801,
+  Firemaking: 9804, Woodcutting: 9807, Farming: 9810, Hunter: 9948,
+};
+const ITEMS_PER_ROW = 3;
+
+let deps; // { core, hours, itemName, skillByName }
+const fmt = (value) => Math.floor(Number(value) || 0).toLocaleString("en-US");
+const reports = new WeakMap(); // player -> the recap shown (for the window's rows)
+
+/** The recap as plain data (kept on the player for ::inbox): Maps become arrays. */
+function toData(result) {
+  return {
+    away: result.away, elapsed: result.elapsed, effective: result.effective, activity: result.activity,
+    levels: result.levels, made: [...(result.made ?? [])], used: [...(result.used ?? [])],
+    tokens: result.tokens ?? 0, killTokens: result.killTokens ?? {}, slayer: result.slayer ?? null,
+    stopped: result.stopped ?? null, extras: result.extras ?? [],
+  };
+}
+
+function summaryRows(data) {
+  const rows = [];
+  const worth = data.effective || data.elapsed;
+  rows.push({
+    name: `Away ${deps.hours(data.away)}`,
+    about: `Kept ${data.activity} for ${deps.hours(data.elapsed)}`,
+    have: worth, need: Math.max(worth, data.elapsed), done: false,
+    barText: `Worth ${deps.hours(worth)} of playing`,
+  });
+  if (data.slayer?.kills > 0) {
+    const total = data.slayer.kills + Math.max(0, data.slayer.left ?? 0);
+    rows.push({
+      name: "Slayer task", about: data.slayer.completed ? "Task complete!" : `${fmt(data.slayer.left)} kills to go`,
+      have: data.slayer.kills, need: Math.max(1, total), done: data.slayer.completed === true,
+      barText: `+${fmt(data.slayer.kills)} kills`, rewards: [[CAPES.Slayer, 1]],
+    });
+  }
+  const tokens = [];
+  if (data.killTokens?.boss) tokens.push(["boss", data.killTokens.boss]);
+  if (data.killTokens?.pvm) tokens.push(["pvm", data.killTokens.pvm]);
+  if (data.tokens) tokens.push(["skilling", data.tokens]);
+  if (tokens.length) {
+    rows.push({
+      name: "Tokens", about: tokens.map(([kind, amount]) => `+${fmt(amount)} ${kind === "pvm" ? "PvM" : kind[0].toUpperCase() + kind.slice(1)}`).join(", "),
+      have: 1, need: 1, done: true, barText: "Added to your pouch",
+      rewards: tokens.map(([kind, amount]) => [TOKEN_ICONS[kind], amount]),
+    });
+  }
+  for (const line of data.extras ?? []) {
+    if (line.startsWith("Tokens:")) continue; // already in the Tokens row
+    const [name, ...rest] = line.split(": ");
+    rows.push({ name, about: rest.join(": "), have: 1, need: 1, done: true, barText: "New!" });
+  }
+  const finished = data.slayer?.completed;
+  rows.push(finished
+    ? { name: "Done", about: "Your Slayer task is complete.", have: 1, need: 1, done: true, barText: "Task complete" }
+    : data.stopped
+      ? { name: "Stopped early", about: data.stopped, have: data.elapsed, need: Math.max(data.elapsed, data.away), done: false, barText: "Stopped" }
+      : { name: "Kept going", about: "It kept going the whole time you were away.", have: 1, need: 1, done: true, barText: "The whole time" });
+  return rows;
+}
+
+function skillRows(player, data) {
+  const SkillManager = deps.core.SkillManager;
+  return (data.levels ?? []).map(([name, amount, before, after]) => {
+    const skill = deps.skillByName(name);
+    const xp = skill ? player.getSkillManager().getExperience(skill) : 0;
+    const level = Math.max(1, Math.min(99, SkillManager.getLevelForExperience(xp)));
+    const start = SkillManager.getExperienceForLevel(level);
+    const next = level >= 99 ? start : SkillManager.getExperienceForLevel(level + 1);
+    const span = Math.max(1, next - start);
+    return {
+      name: after > before ? `${name}: level ${before} to ${after}` : `${name}: level ${after}`,
+      about: `+${fmt(amount)} XP`,
+      have: level >= 99 ? 1 : xp - start, need: level >= 99 ? 1 : span, done: level >= 99,
+      barText: level >= 99 ? "Level 99" : `${Math.floor(((xp - start) / span) * 100)}% to level ${level + 1}`,
+      rewards: CAPES[name] ? [[CAPES[name], 1]] : [],
+    };
+  });
+}
+
+function itemRows(data) {
+  const rows = [];
+  const add = (label, list, verb) => {
+    for (let i = 0; i < list.length; i += ITEMS_PER_ROW) {
+      const chunk = list.slice(i, i + ITEMS_PER_ROW);
+      rows.push({
+        name: label, about: chunk.map(([id, amount]) => `${fmt(amount)} x ${deps.itemName(id)}`).join(", "),
+        have: 1, need: 1, done: verb === "banked", barText: verb === "banked" ? "In your bank" : "Used up",
+        rewards: chunk.map(([id, amount]) => [id, amount]),
+      });
+    }
+  };
+  add("Banked", data.made ?? [], "banked");
+  add("Used", data.used ?? [], "used");
+  if (!rows.length) rows.push({ name: "No items", about: "Nothing was banked or used.", have: 0, need: 1, done: false, barText: "-" });
+  return rows;
+}
+
+const WINDOW = createProgressWindow(GROUP_ID, {
+  title: (player) => (reports.get(player)?.inbox ? "Inbox: last idle payout" : "Welcome back"),
+  tabs: ["Summary", "Skills", "Items"],
+  footer: "Close",
+  rows: (player, tab) => {
+    const data = reports.get(player)?.data;
+    if (!data) return [];
+    return tab === 0 ? summaryRows(data) : tab === 1 ? skillRows(player, data) : itemRows(data);
+  },
+  summary: (player, tab) => {
+    const data = reports.get(player)?.data;
+    if (!data) return "";
+    if (tab === 1) return `${(data.levels ?? []).length} skills trained while away.`;
+    if (tab === 2) return "Items from your bank and what it made.";
+    return "Close this to play.";
+  },
+  onFooter: (player) => close(player),
+});
+
+function close(player) {
+  if (!WINDOW.isOpen(player)) return;
+  player.getPacketSender().sendInterfaceRemoval();
+}
+
+/** Opens the recap for a payout result (or saved data, for ::inbox). */
+function show(player, data, { inbox = false } = {}) {
+  reports.set(player, { data, inbox });
+  WINDOW.open(player, 0);
+}
+
+/** "player:world-input": while the recap is open, a click on the world does nothing. */
+function holdWorldInput(input) {
+  if (input?.player && WINDOW.isOpen(input.player)) input.handled = true;
+}
+
+function attach(api, dependencies) {
+  deps = dependencies;
+  WINDOW.attach(api);
+  api.onCustomEvent("player:world-input", holdWorldInput);
+}
+
+module.exports = { attach, show, toData, close, GROUP_ID, WINDOW, summaryRows, skillRows, itemRows, holdWorldInput };

@@ -120,6 +120,10 @@ module.exports = {
     api.onInterfaceActionButton(PLAY_BUTTON_UID, play);
     api.onInterfaceActionButton(BANNER_UID, openBanner);
     api.onCustomEvent("player:widget-action", escape);
+    // Another plugin's window waits for Play (it rebuilds the gameframe, closing what was open).
+    api.onCustomEvent("welcome-screen:query", (query) => {
+      if (query?.player && (visible.has(query.player) || pending.has(query.player))) query.visible = true;
+    });
     api.onPlayerDisconnect(clear);
     api.onPlayerLogout(clear);
     api.log("registered");

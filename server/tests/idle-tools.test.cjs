@@ -210,3 +210,35 @@ test("rested: time away gives bonus XP and tokens while you play, used up only w
   xpHook(after);
   assert.equal(after.multiplier, 1, "no bonus once it's gone");
 });
+
+// Slayer XP only comes from kills on a task (OSRS): a run whose task ended before logging out, or
+// that was swapped for another task while away, keeps its fighting XP but pays no Slayer XP.
+test("idle pays no Slayer XP once the task the kills were for is gone or swapped", (t) => {
+  const p = player(t);
+  const slayerXp = () => p.getSkillManager().getExperience(core.Skill.SLAYER);
+  const attackXp = () => p.getSkillManager().getExperience(core.Skill.ATTACK);
+  const run = (extra = {}) => ({ logoutAt: Date.now() - 2 * hour, span: 10 * 60_000, xp: { Slayer: 1000, Attack: 4000 }, items: {},
+    activity: "doing your Slayer task", kills: 20, taskKills: 20, damageTaken: 0, ...extra });
+
+  // No task at all when logging back in (it was finished): fighting XP only.
+  let slayerBefore = slayerXp();
+  let attackBefore = attackXp();
+  const noTask = Idle._test.payOut(p, run());
+  assert.equal(slayerXp(), slayerBefore, "no Slayer XP without a task");
+  assert.ok(attackXp() > attackBefore, "the fighting XP is still paid");
+  assert.equal(noTask.slayer.kills, 0);
+
+  // A different task than the one the kills were for: same again.
+  require("../plugins/skills/slayer/Dev.Slayer").setTask({ player: p, parts: ["slayertask", "30", "goblins"] });
+  const current = { player: p, task: null };
+  PM.emitCustomEvent("slayer:current-task", current);
+  slayerBefore = slayerXp();
+  const swapped = Idle._test.payOut(p, run({ slayerTask: { master: current.task.master, taskId: current.task.taskId + 999 } }));
+  assert.equal(slayerXp(), slayerBefore, "no Slayer XP for a task that was swapped");
+  assert.equal(swapped.slayer.kills, 0);
+
+  // The same task, still going: Slayer XP and kills count, up to the task's end.
+  const same = Idle._test.payOut(p, run({ slayerTask: { master: current.task.master, taskId: current.task.taskId } }));
+  assert.ok(slayerXp() > slayerBefore, "Slayer XP for the same task");
+  assert.ok(same.slayer.kills > 0);
+});

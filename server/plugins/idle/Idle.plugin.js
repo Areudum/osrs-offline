@@ -26,6 +26,7 @@ const DATA = require("./data/idle.json");
 const SKILLING_TOKEN = 50016;
 const TOKEN_ITEMS = { pvm: 50015, boss: 50014 }; // kill tokens a combat run keeps earning offline
 const { openLongScroll } = require("../quests/QuestRuntime");
+const Recap = require("./Recap.Idle");
 const Rested = require("./Rested.Idle");
 
 const TASK_ATTRIBUTE = "idle:task";
@@ -40,6 +41,7 @@ let core;
 const sessions = new WeakMap(); // player -> the current training run
 const lastFight = new WeakMap(); // player -> Date.now() of the last hit on an NPC
 const paying = new WeakSet(); // players whose idle payout is being added (no rested bonus on it)
+const waiting = new WeakMap(); // player -> a payout recap held until the game is on screen
 const CURRENCIES = new Set([995, 50014, 50015, 50016, 50027, 50028, 50029]);
 
 const isCombat = (skill) => COMBAT_SKILLS.some((name) => core.Skill[name] === skill);
@@ -192,10 +194,24 @@ function taskFrom(player, session) {
     const gained = (tokensAfter[kind] ?? 0) - (session.tokensBefore?.[kind] ?? tokensAfter[kind] ?? 0);
     if (session.kills > 0 && gained > 0) tokens[kind] = gained;
   }
-  const activity = session.taskKills > 0 ? "doing your Slayer task" : session.kills > 0 ? `fighting (${mainSkill(session)})` : activityOf(session);
+  // The Slayer task the kills were for. Finished before logging out, its Slayer XP stops (kills
+  // after a task give none) and the run carries on as plain fighting.
+  const xp = Object.fromEntries(trainedXp(session));
+  let taskKills = session.taskKills;
+  let slayerTask = null;
+  if (taskKills > 0) {
+    const current = { player, task: null };
+    api.emitCustomEvent("slayer:current-task", current);
+    if (current.task?.count > 0) slayerTask = { master: current.task.master, taskId: current.task.taskId };
+    else {
+      taskKills = 0;
+      delete xp.Slayer;
+    }
+  }
+  const activity = taskKills > 0 ? "doing your Slayer task" : session.kills > 0 ? `fighting (${mainSkill(session)})` : activityOf(session);
   return {
-    logoutAt: now, span, xp: Object.fromEntries(trainedXp(session)), items, activity,
-    kills: session.kills, taskKills: session.taskKills, damageTaken: session.damageTaken, tokens,
+    logoutAt: now, span, xp, items, activity,
+    kills: session.kills, taskKills, slayerTask, damageTaken: session.damageTaken, tokens,
   };
 }
 
@@ -235,6 +251,16 @@ function rateAt(elapsed) {
   return 0;
 }
 
+/** How long after `elapsed` the falloff rate next changes (Infinity after the last step). */
+function untilNextRate(elapsed) {
+  const hoursIn = elapsed / (60 * MINUTE);
+  for (const step of DATA.falloff) if (hoursIn < step.hours) return Math.max(1, step.hours * 60 * MINUTE - elapsed);
+  return Infinity;
+}
+
+/** The payout's step: the rate is constant inside it, and running out mid-step pays its share. */
+const STEP = 15 * MINUTE;
+
 /** Custom items (boxes, keys, cores, lamps: ids from 50000) are never replayed offline. */
 const isCustomItem = (id) => Number(id) >= 50000;
 
@@ -253,10 +279,16 @@ function payOut(player, task) {
   const limit = away;
   // A Slayer run lasts until the task is done.
   const slayer = { left: null, kills: 0, completed: false };
+  // Slayer XP and kills count only for the same task, still going (not one finished or swapped
+  // since): without it the run pays its fighting XP and no Slayer XP.
+  let taskXp = task.xp ?? {};
   if (task.taskKills > 0) {
     const current = { player, task: null };
     api.emitCustomEvent("slayer:current-task", current);
-    if (current.task?.count > 0) slayer.left = current.task.count;
+    const same = current.task?.count > 0 && (!task.slayerTask
+      || (current.task.taskId === task.slayerTask.taskId && current.task.master === task.slayerTask.master));
+    if (same) slayer.left = current.task.count;
+    else taskXp = Object.fromEntries(Object.entries(taskXp).filter(([name]) => name !== "Slayer"));
   }
   // Saved tasks from before the one-off filter are cleaned the same way.
   const entries = Object.entries(task.items)
@@ -276,7 +308,9 @@ function payOut(player, task) {
   while (elapsed < limit && !stopped) {
     const rate = rateAt(elapsed);
     if (!(rate > 0)) break;
-    let step = Math.min(MINUTE, limit - elapsed);
+    // Whole chunks up to the next falloff step (the rate is the same until then): a minute at a
+    // time was ~720 bank passes for a 12-hour night, seconds of lag on a phone at login.
+    let step = Math.min(STEP, limit - elapsed, untilNextRate(elapsed));
     // Stop the minute the Slayer task's last kill lands.
     if (slayer.left !== null) {
       const killsLeft = slayer.left - task.taskKills * perSpan * effective;
@@ -316,7 +350,7 @@ function payOut(player, task) {
       }
       owedOut.set(id, owed - whole);
     }
-    for (const [name, gained] of Object.entries(task.xp)) xp.set(name, (xp.get(name) ?? 0) + gained * perSpan * worth * share);
+    for (const [name, gained] of Object.entries(taskXp)) xp.set(name, (xp.get(name) ?? 0) + gained * perSpan * worth * share);
     elapsed += step * share;
     effective += worth * share;
     if (share < 1) break;
@@ -395,8 +429,9 @@ function report(player, result) {
   const finished = result.slayer?.completed;
   lines.push("", finished ? "Done: your Slayer task is complete!" : result.stopped ? `Stopped early: ${result.stopped}` : "It kept going the whole time.");
   player.sendMessage(`<col=8fd1ff>Welcome back! While you were away you kept ${result.activity} (${hours(result.elapsed)}).</col>`);
-  player.setAttribute(REPORT_ATTRIBUTE, { at: Date.now(), lines });
-  openLongScroll(player, "Welcome back", lines);
+  const data = Recap.toData(result);
+  player.setAttribute(REPORT_ATTRIBUTE, { at: Date.now(), lines, data });
+  Recap.show(player, data);
 }
 
 /** Token balances, finished achievements and collection log slots, to report what a payout earned. */
@@ -442,6 +477,10 @@ function inbox({ player }) {
     player.sendMessage("Your inbox is empty: idle payouts are listed here after you log back in.");
     return true;
   }
+  if (report.data) {
+    Recap.show(player, report.data, { inbox: true });
+    return true;
+  }
   const when = new Date(report.at).toISOString().slice(0, 16).replace("T", " ");
   openLongScroll(player, "Inbox", [`Last payout: ${when} UTC`, "", ...report.lines]);
   return true;
@@ -457,13 +496,27 @@ function loggedIn({ player }) {
   if (!result) return;
   result.extras = differences(player, before, snapshot(player));
   api.emitCustomEvent("idle:paid-out", { player, minutes: Math.floor(result.elapsed / MINUTE) });
-  // A tick later, so the scroll opens over the game rather than the login screen.
-  const show = new core.Task(2, player.getIndex(), false);
-  show.execute = () => {
-    show.stop();
-    if (player.isRegistered()) report(player, result);
+  waiting.set(player, result);
+  showSoon(player, 2);
+}
+
+/**
+ * Opens a waiting recap `ticks` from now, over the game: not under the welcome screen, whose Play
+ * button rebuilds the gameframe and closes any window open then ("gameframe:ready" shows it).
+ */
+function showSoon(player, ticks) {
+  const task = new core.Task(ticks, player.getIndex(), false);
+  task.execute = () => {
+    task.stop();
+    const result = waiting.get(player);
+    if (!result || !player.isRegistered()) return;
+    const query = { player, visible: false };
+    api.emitCustomEvent("welcome-screen:query", query);
+    if (query.visible) return;
+    waiting.delete(player);
+    report(player, result);
   };
-  api.getTaskManager().submit(show);
+  api.getTaskManager().submit(task);
 }
 
 /** ::idleundo takes back the XP of the last idle payout (once), for a payout you didn't want. */
@@ -517,7 +570,10 @@ module.exports = {
     pluginApi.onPlayerHitModify(damaged);
     pluginApi.onPlayerLogout(loggedOut);
     pluginApi.onPlayerLogin(loggedIn);
+    pluginApi.onCustomEvent("gameframe:ready", ({ player }) => player && waiting.has(player) && showSoon(player, 2));
+    pluginApi.onPlayerLogout(({ player }) => waiting.delete(player));
     Rested.attach(pluginApi, (player) => paying.has(player));
+    Recap.attach(pluginApi, { core, hours, itemName, skillByName });
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },
   _test: { payOut, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
