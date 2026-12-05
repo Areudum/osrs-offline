@@ -11,6 +11,10 @@ settings in `server/data/definitions/world.local.json`.
 - `iphone-setup.sh` - one-time setup for the iPhone app (`ios/README.md`): installs the iPhone
   connection service if needed and opens iloader to put SideStore on the phone. In Desktop Mode, Konsole:
   `curl -fsSL https://raw.githubusercontent.com/Areudum/osrs-offline/main/deck/iphone-setup.sh | bash`
+- `iphone-refresh.sh` - the weekly refresh (a free Apple ID's apps stop opening after 7 days) and
+  updates: downloads the newest iPhone app to `~/Downloads/OSRSOffline.ipa` and opens iloader; then
+  "Import IPA" that file. Run it once from Konsole to add **Refresh iPhone app** to the menu and desktop:
+  `bash ~/osrs-offline/tsps/deck/iphone-refresh.sh`
 
 Character saves live in `server/data/saves/` on the Deck. They are git-ignored, so updates never touch them;
 the installer also keeps a backup in `~/osrs-offline/save-backups/`.
