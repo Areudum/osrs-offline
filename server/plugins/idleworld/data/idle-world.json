@@ -1,0 +1,46 @@
+{
+  "$comment": "Idle World settings (IdleWorld.js), used only with IDLE_WORLD=1. XP is always 1x. Tokens earn a fifth of the normal rates and never buy tradeable gear: their stores sell what OSRS gates behind minigames, priced at about the hours its OSRS route takes.",
+  "tokenRates": { "boss": 0.1, "pvm": 0.2, "skilling": 0.02 },
+  "hiddenHubPanels": ["talents:open", "sacrifice:open", "prestige:open", "forge:open", "hub:xp-rate"],
+  "hiddenShopRoles": ["store-prestige"],
+  "starterBox": [
+    [995, 25, "Coins"], [1351, 1, "Bronze axe"], [1265, 1, "Bronze pickaxe"], [590, 1, "Tinderbox"],
+    [303, 1, "Small fishing net"], [315, 1, "Shrimps"], [1925, 1, "Bucket"], [1931, 1, "Pot"],
+    [2309, 1, "Bread"], [1205, 1, "Bronze dagger"], [1277, 1, "Bronze sword"], [1171, 1, "Wooden shield"],
+    [841, 1, "Shortbow"], [882, 25, "Bronze arrow"], [556, 25, "Air rune"], [558, 15, "Mind rune"],
+    [555, 6, "Water rune"], [557, 4, "Earth rune"], [559, 2, "Body rune"]
+  ],
+  "shops": {
+    "61003": {
+      "items": ["Bronze loot key", "Silver loot key", "Shiny pet dye"],
+      "prices": { "Bronze loot key": 3000, "Silver loot key": 8000, "Shiny pet dye": 100000 }
+    },
+    "61004": {
+      "items": ["Rune defender", "Dragon defender", "Fighter torso", "Void knight top", "Void knight robe", "Void knight gloves", "Void melee helm", "Void ranger helm", "Void mage helm", "Elite void top", "Elite void robe", "Imbued saradomin cape", "Imbued zamorak cape", "Imbued guthix cape", "Looting bag", "Bonecrusher", "Ash sanctifier"],
+      "prices": {
+        "Rune defender": 8000, "Dragon defender": 20000, "Fighter torso": 30000,
+        "Void knight top": 18000, "Void knight robe": 18000, "Void knight gloves": 12000,
+        "Void melee helm": 12000, "Void ranger helm": 12000, "Void mage helm": 12000,
+        "Elite void top": 30000, "Elite void robe": 30000,
+        "Imbued saradomin cape": 20000, "Imbued zamorak cape": 20000, "Imbued guthix cape": 20000,
+        "Looting bag": 2000, "Bonecrusher": 20000, "Ash sanctifier": 20000
+      }
+    },
+    "61005": {
+      "items": ["Bronze loot key", 50018, 50019, 50020, "Prospector helmet", "Prospector jacket", "Prospector legs", "Prospector boots", "Lumberjack hat", "Lumberjack top", "Lumberjack legs", "Lumberjack boots", "Angler hat", "Angler top", "Angler waders", "Angler boots", "Farmer's strawhat", "Farmer's jacket", "Farmer's boro trousers", "Farmer's boots", "Pyromancer hood", "Pyromancer garb", "Pyromancer robe", "Pyromancer boots", "Smiths tunic", "Smiths trousers", "Smiths boots", "Smiths gloves", "Zealot's helm", "Zealot's robe top", "Zealot's robe bottom", "Zealot's boots", "Rogue mask", "Rogue top", "Rogue trousers", "Rogue gloves", "Rogue boots", "Hat of the eye", "Robe top of the eye", "Robe bottoms of the eye", "Boots of the eye", "Graceful hood", "Graceful top", "Graceful legs", "Graceful gloves", "Graceful boots", "Graceful cape"],
+      "prices": {
+        "Bronze loot key": 6000, "50018": 75000, "50019": 75000, "50020": 75000,
+        "Prospector helmet": 2500, "Prospector jacket": 2500, "Prospector legs": 2500, "Prospector boots": 2500,
+        "Lumberjack hat": 2500, "Lumberjack top": 2500, "Lumberjack legs": 2500, "Lumberjack boots": 2500,
+        "Angler hat": 2500, "Angler top": 2500, "Angler waders": 2500, "Angler boots": 2500,
+        "Farmer's strawhat": 2500, "Farmer's jacket": 2500, "Farmer's boro trousers": 2500, "Farmer's boots": 2500,
+        "Pyromancer hood": 2500, "Pyromancer garb": 2500, "Pyromancer robe": 2500, "Pyromancer boots": 2500,
+        "Smiths tunic": 2500, "Smiths trousers": 2500, "Smiths boots": 2500, "Smiths gloves": 2500,
+        "Zealot's helm": 2500, "Zealot's robe top": 2500, "Zealot's robe bottom": 2500, "Zealot's boots": 2500,
+        "Rogue mask": 2500, "Rogue top": 2500, "Rogue trousers": 2500, "Rogue gloves": 2500, "Rogue boots": 2500,
+        "Hat of the eye": 2500, "Robe top of the eye": 2500, "Robe bottoms of the eye": 2500, "Boots of the eye": 2500,
+        "Graceful hood": 2500, "Graceful top": 2500, "Graceful legs": 2500, "Graceful gloves": 2500, "Graceful boots": 2500, "Graceful cape": 2500
+      }
+    }
+  }
+}

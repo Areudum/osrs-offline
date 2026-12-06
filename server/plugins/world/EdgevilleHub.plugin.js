@@ -10,6 +10,7 @@
  * spawns are claimed, so the same NPCs elsewhere are untouched.
  */
 const HUB = require("./data/edgeville-hub.json");
+const IdleWorld = require("../idleworld/IdleWorld");
 
 const MAX_OPTIONS = 5; // the chatbox option menu (script 58) shows at most five
 const XP_RATE_ATTRIBUTE = "hub:xp-rate";
@@ -235,7 +236,9 @@ function giveStarterBox(player) {
   if (player.getInventory().getFreeSlots() > 0) player.getInventory().add(box);
   else player.getBank(0).add(box);
   player.setAttribute(STARTER_ATTRIBUTE, true);
-  player.sendMessage("<col=0000ff>Welcome! A Starter box has been added to your inventory. Open it for coins and gear.</col>");
+  player.sendMessage(IdleWorld.active()
+    ? "<col=0000ff>Welcome to the Idle World! A Starter box has been added to your inventory: the tools and gear every new adventurer starts with.</col>"
+    : "<col=0000ff>Welcome! A Starter box has been added to your inventory. Open it for coins and gear.</col>");
 }
 
 /**
@@ -290,7 +293,7 @@ function openStarterBox(event) {
   event.handled = true;
   const { player } = event;
   const inventory = player.getInventory();
-  const rows = HUB.starterBox.items.map(([id, amount, , noted]) => {
+  const rows = IdleWorld.setting("starterBox", HUB.starterBox.items).map(([id, amount, , noted]) => {
     const definition = core.ItemDefinition.forId(id);
     const noteId = noted ? definition.getNoteId?.() : -1;
     const itemId = Number.isInteger(noteId) && noteId > 0 ? noteId : id;
@@ -303,7 +306,9 @@ function openStarterBox(event) {
   }
   inventory.delete(HUB.starterBox.itemId, 1);
   for (const row of rows) inventory.add(new core.Item(row.itemId, row.amount));
-  player.sendMessage("You open the Starter box: coins, iron armour, ranged and magic starter gear. Good luck!");
+  player.sendMessage(IdleWorld.active()
+    ? "You open the Starter box: bronze tools and weapons, runes, bread and shrimps. Good luck!"
+    : "You open the Starter box: coins, iron armour, ranged and magic starter gear. Good luck!");
 }
 
 // ---------------------------------------------------------------- shared helpers
@@ -400,17 +405,27 @@ function rateMenu(player, kind) {
 /** Your own XP rate, on top of the world's (world.local.json keeps that at 1). */
 function applyXpRate(event) {
   if (!event.player || event.player.isPlayerBot?.() === true) return;
+  if (IdleWorld.active()) return; // always 1x
   event.multiplier *= isCombatSkill(event.skill) ? combatXpRate(event.player) : xpRate(event.player);
 }
 
 function shopsMenu(player) {
   // The token stores have their own NPCs in the hub; the guide lists the rest.
   const OWN_NPC = new Set(["store-boss", "store-pvm", "store-skilling"]);
-  const entries = HUB.shops.filter((shop) => !OWN_NPC.has(shop.role)).map((shop) => ({ label: shop.name, role: shop.role }));
+  const hidden = new Set(IdleWorld.setting("hiddenShopRoles", []));
+  const entries = HUB.shops.filter((shop) => !OWN_NPC.has(shop.role) && !hidden.has(shop.role)).map((shop) => ({ label: shop.name, role: shop.role }));
   pagedMenu(player, "Hub shops", entries, ({ role }) => openShop(player, role), () => guideMenu(player));
 }
 
 function guideMenu(player) {
+  if (IdleWorld.active()) {
+    api.sendMultiChatboxPrompt(player, "Hub Guide",
+      "Teleports", () => teleportMenu(player),
+      "Tasks, bosses and perks", () => progressMenu(player),
+      "Shops", () => shopsMenu(player),
+      "Nothing, thanks.", () => {});
+    return;
+  }
   api.sendMultiChatboxPrompt(player, "Hub Guide",
     "Teleports", () => teleportMenu(player),
     "Talents, tasks, bosses and perks", () => progressMenu(player),
@@ -522,7 +537,8 @@ function readQuotes() {
 }
 
 function hubShops() {
-  return HUB.shops.map(({ id, name, items, prices, stockAmount, currency, pricing }) => ({
+  const idleShops = IdleWorld.setting("shops", {});
+  return HUB.shops.map((shop) => ({ ...shop, ...(idleShops[shop.id] ?? {}) })).map(({ id, name, items, prices, stockAmount, currency, pricing }) => ({
     id, name, items, stockAmount, currency: currency ?? "COINS",
     prices: pricing === "ge" ? gePrices(items, prices) : prices,
   }));
@@ -561,6 +577,10 @@ function hubCommand({ player }) {
 }
 
 function xpCommand({ player }) {
+  if (IdleWorld.active()) {
+    player.sendMessage("The Idle World is always 1x.");
+    return true;
+  }
   xpRateMenu(player);
   return true;
 }
@@ -585,7 +605,7 @@ module.exports = {
     // "home:destination" { location }: every spellbook's Home Teleport lands in the hub.
     pluginApi.onCustomEvent("home:destination", (request) => { request.location = hubLocation(); });
     pluginApi.onCustomEvent("hub:shops", ({ player }) => shopsMenu(player));
-    pluginApi.onCustomEvent("hub:xp-rate", ({ player }) => xpRateMenu(player));
+    pluginApi.onCustomEvent("hub:xp-rate", ({ player }) => (IdleWorld.active() ? player.sendMessage("The Idle World is always 1x.") : xpRateMenu(player)));
     pluginApi.onCustomEvent("hub:guide-menu", ({ player }) => guideMenu(player));
     pluginApi.registerDefinitionSource("shops", { name: "edgeville-hub", load: hubShops });
     QuestBroker.attach(pluginApi, HUB.quests);

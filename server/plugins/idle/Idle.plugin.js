@@ -28,6 +28,7 @@ const TOKEN_ITEMS = { pvm: 50015, boss: 50014 }; // kill tokens a combat run kee
 const { openLongScroll } = require("../quests/QuestRuntime");
 const Recap = require("./Recap.Idle");
 const Rested = require("./Rested.Idle");
+const IdleWorld = require("../idleworld/IdleWorld");
 
 const TASK_ATTRIBUTE = "idle:task";
 const REPORT_ATTRIBUTE = "idle:last-report"; // { at, lines }: the last Welcome back scroll, for ::inbox
@@ -572,7 +573,7 @@ module.exports = {
     pluginApi.onPlayerLogin(loggedIn);
     pluginApi.onCustomEvent("gameframe:ready", ({ player }) => player && waiting.has(player) && showSoon(player, 2));
     pluginApi.onPlayerLogout(({ player }) => waiting.delete(player));
-    Rested.attach(pluginApi, (player) => paying.has(player));
+    if (!IdleWorld.active()) Rested.attach(pluginApi, (player) => paying.has(player)); // no rested bonus at 1x
     Recap.attach(pluginApi, { core, hours, itemName, skillByName });
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },

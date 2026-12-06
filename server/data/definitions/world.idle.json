@@ -1,0 +1,16 @@
+{
+  "$comment": "Idle World (IDLE_WORLD=1, the browser build in web/idle): laid over world.json, world.local.json and world.pocket.json. Always 1x; the Forge, talents, prestige, item sacrifice and mystery boxes are off. Settings for the other systems are in plugins/idleworld/data/idle-world.json.",
+  "name": "Idle World",
+  "description": "OSRS at 1x, played by planning",
+  "experienceMultiplier": 1,
+  "plugins": {
+    "Forge": false,
+    "Talents": false,
+    "Prestige": false,
+    "Sacrifice": false,
+    "MysteryBoxes": false
+  },
+  "pluginConfig": {
+    "SetSkillLevel:enabled": false
+  }
+}

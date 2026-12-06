@@ -74,7 +74,7 @@ export function readWorldConfig(scopedSettings?: ScopedPluginSettings): JsonObje
     const merged = !Object.keys(local).length
         ? preserveLegacyCrossFloorDefault(normalizeWorldPluginConfig(shipped, scopedSettings))
         : mergeWorldConfig(shipped, local, scopedSettings);
-    return applyPocketMode(merged, scopedSettings);
+    return applyIdleWorld(applyPocketMode(merged, scopedSettings), scopedSettings);
 }
 
 /**
@@ -92,6 +92,22 @@ function applyPocketMode(merged: JsonObject, scopedSettings?: ScopedPluginSettin
     if (!fs.existsSync(file)) return merged;
     const pocket = object(JSON.parse(fs.readFileSync(file, "utf8")), "world.pocket.json");
     return mergeWorldConfig(merged, pocket, scopedSettings);
+}
+
+/**
+ * Idle World (ours, IDLE_WORLD=1): the 1x world of the browser build (web/idle). world.idle.json lays
+ * its name, rate and plugin switches over everything else, pocket mode included.
+ */
+export function isIdleWorld(): boolean {
+    return process.env.IDLE_WORLD === "1";
+}
+
+function applyIdleWorld(merged: JsonObject, scopedSettings?: ScopedPluginSettings): JsonObject {
+    if (!isIdleWorld()) return merged;
+    const file = path.resolve("data/definitions/world.idle.json");
+    if (!fs.existsSync(file)) return merged;
+    const idle = object(JSON.parse(fs.readFileSync(file, "utf8")), "world.idle.json");
+    return mergeWorldConfig(merged, idle, scopedSettings);
 }
 
 /** The layering rule of readWorldConfig, for callers that already hold both layers. */

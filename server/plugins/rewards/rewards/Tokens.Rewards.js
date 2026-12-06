@@ -11,6 +11,9 @@
 const DATA = require("../data/rewards.json");
 const Items = require("./Items.Rewards");
 const Caps = require("../../bonuses/Caps.Bonuses");
+const IdleWorld = require("../../idleworld/IdleWorld");
+/** Per combat level (boss, pvm) or per base XP (skilling): the Idle World pays a fifth. */
+const rate = (kind) => IdleWorld.setting("tokenRates", {})[kind] ?? (kind === "skilling" ? DATA.tokens.skilling.perBaseXp : DATA.tokens[kind].perCombatLevel);
 
 const AFK_ATTRIBUTE = "rewards:afk-points"; // the old AFK point balance, migrated at login
 const AFK_POINTS_PER_TOKEN = 10;
@@ -80,14 +83,15 @@ function npcKilled({ killer, npc }) {
   const level = Math.max(1, npc.getDefinition?.()?.getCombatLevel?.() ?? 1);
   const boss = isBoss(npc);
   const token = boss ? DATA.tokens.boss : DATA.tokens.pvm;
-  let amount = level * token.perCombatLevel;
+  let amount = level * rate(boss ? "boss" : "pvm");
   if (!boss && token.slayerTaskMultiplier && onTask(killer, npc)) amount *= token.slayerTaskMultiplier;
   // "rewards:token-multiplier" { player, npc, kind, multiplier }: content raises a kill's tokens (the slayer streak).
   const request = { player: killer, npc, kind: boss ? "boss" : "pvm", multiplier: 1 };
   api.emitCustomEvent("rewards:token-multiplier", request);
   Caps.capTokens(request);
   if (request.multiplier > 0) amount *= request.multiplier;
-  give(killer, token.itemId, Math.max(1, Math.round(amount)));
+  const whole = IdleWorld.active() ? carry(killer, boss ? "boss" : "pvm", amount) : Math.max(1, Math.round(amount));
+  give(killer, token.itemId, whole);
 }
 
 function skillingXp(event) {
@@ -97,10 +101,21 @@ function skillingXp(event) {
   const request = { player, kind: "skilling", skill: event.skill, multiplier: 1 };
   api.emitCustomEvent("rewards:token-multiplier", request);
   Caps.capTokens(request);
-  const owed = (skillingOwed.get(player) ?? 0) + event.experience * DATA.tokens.skilling.perBaseXp * Math.max(0, request.multiplier);
+  const owed = (skillingOwed.get(player) ?? 0) + event.experience * rate("skilling") * Math.max(0, request.multiplier);
   const whole = Math.floor(owed);
   skillingOwed.set(player, owed - whole);
   give(player, DATA.tokens.skilling.itemId, whole);
+}
+
+/** Fractions carry over between kills (the Idle World's rates pay under 1 token for weak monsters). */
+const killOwed = new WeakMap(); // player -> { boss, pvm }
+function carry(player, kind, amount) {
+  const owed = killOwed.get(player) ?? { boss: 0, pvm: 0 };
+  killOwed.set(player, owed);
+  owed[kind] += amount;
+  const whole = Math.floor(owed[kind]);
+  owed[kind] -= whole;
+  return whole;
 }
 
 /** AFK points (gone: the AFK zone pays skilling tokens now) become skilling tokens, 10 to 1. */

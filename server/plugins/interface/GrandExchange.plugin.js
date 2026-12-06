@@ -7,6 +7,7 @@ const { Item } = require("../../src/main/typescript/elvarg/game/model/Item");
 const { Bank } = require("../../src/main/typescript/elvarg/game/model/container/impl/Bank");
 const { Inventory } = require("../../src/main/typescript/elvarg/game/model/container/impl/Inventory");
 const { ItemIdentifiers } = require("../../src/main/typescript/elvarg/util/ItemIdentifiers");
+const IdleWorld = require("../idleworld/IdleWorld");
 
 // Active cache: ge_offers (465), ge_offers_side (467), scripts 773/779/794.
 const GE = 465;
@@ -303,6 +304,9 @@ function fillDelayMs(offer, random = Math.random) {
   const unitPrice = offerPrice(offer);
   const distance = (unitPrice - guide) / guide;
   const aggressiveness = offer.sell ? -distance : distance;
+  // Idle World: the market is always there at the guide price. Offers at or past it fill at once
+  // (buy limits and the 2% tax still apply); ones short of it never do.
+  if (IdleWorld.active()) return aggressiveness >= 0 ? 0 : null;
   const fillChance = offer.sell ? guide / unitPrice : unitPrice / guide;
   if (aggressiveness < 0 && random() >= fillChance) return null;
 
