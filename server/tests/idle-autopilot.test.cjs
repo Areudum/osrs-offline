@@ -110,3 +110,79 @@ test("the hub menu's Reclaim items opens Death's retrieval window anywhere", (t)
   PM.emitCustomEvent("idleworld:reclaim", { player: p });
   assert.ok(opened.some((args) => args.includes(669)), `opened ${JSON.stringify(opened)}`);
 });
+
+const GRAARDOR = 2215;
+const ATTACK_POTION_4 = 2428;
+function boss() {
+  const npc = core.NPC.create(GRAARDOR, new core.Location(2864, 5354, 2));
+  npc.isRegistered = () => true;
+  return npc;
+}
+
+test("drinkSlot drinks a dose and boosts", (t) => {
+  const p = player(t);
+  p.getInventory().adds(ATTACK_POTION_4, 1);
+  const slot = p.getInventory().getItems().findIndex((item) => item?.getId?.() === ATTACK_POTION_4);
+  assert.equal(require("../plugins/items/Potions.plugin").drinkSlot(p, slot), true);
+  assert.equal(p.getInventory().getAmount(ATTACK_POTION_4), 0, "a dose went");
+  assert.ok(p.getSkillManager().getCurrentLevel(core.Skill.ATTACK) > p.getSkillManager().getMaxLevel(core.Skill.ATTACK));
+});
+
+test("Graardor is a boss for the simulated fight; a chicken is not", () => {
+  const BossFight = require("../plugins/idleworld/BossFight.IdleWorld");
+  assert.equal(BossFight.isBoss(boss()), true);
+  assert.equal(BossFight.isBoss(core.NPC.create(1173, new core.Location(3233, 3295, 0))), false);
+});
+
+test("a simulated boss fight: your hits pay XP, the boss's hits are real damage, prayer blocks them", (t) => {
+  const BossFight = require("../plugins/idleworld/BossFight.IdleWorld");
+  const p = player(t);
+  for (const skill of [core.Skill.ATTACK, core.Skill.STRENGTH, core.Skill.DEFENCE]) {
+    p.getSkillManager().setMaxLevel(skill, 99, true);
+    p.getSkillManager().setCurrentLevel(skill, 99, true);
+  }
+  p.getEquipment().setItem(core.Equipment.WEAPON_SLOT ?? 3, new core.Item(4587, 1)); // dragon scimitar
+  const fight = BossFight.start(p, boss());
+  const queued = [];
+  p.getCombat().getHitQueue().addPendingDamage = (hits) => queued.push(...hits);
+  const xpBefore = p.getSkillManager().getTotalExp?.() ?? 0;
+  for (let now = 0; now < 1000; now++) BossFight.tick(p, fight, now);
+  assert.ok(fight.bossHp < fight.bossMax || fight.kills > 0, "the boss took damage");
+  assert.ok((p.getSkillManager().getTotalExp?.() ?? 1) > xpBefore, "combat XP paid");
+  assert.ok(queued.some((hit) => hit.getDamage() > 0), "the boss hits back for real");
+
+  core.PrayerHandler.isActivated = ((original) => (who, prayer) => prayer === core.PrayerHandler.PROTECT_FROM_MELEE || original(who, prayer))(core.PrayerHandler.isActivated);
+  queued.length = 0;
+  const prayed = BossFight.start(p, boss());
+  for (let now = 0; now < 60; now++) BossFight.tick(p, prayed, now);
+  assert.ok(queued.length > 0 && queued.every((hit) => hit.getDamage() === 0), "protect from melee blocks Graardor's melee");
+});
+
+test("killing a simulated boss counts the kill and brings it back a few ticks later", (t) => {
+  const BossFight = require("../plugins/idleworld/BossFight.IdleWorld");
+  const p = player(t);
+  const fight = BossFight.start(p, boss());
+  BossFight.kill(p, fight, 10);
+  assert.equal(fight.kills, 1);
+  assert.equal(fight.respawnAt, 18);
+  assert.equal(BossFight.tick(p, fight, 12), null, "waits while it respawns");
+  BossFight.tick(p, fight, 18);
+  assert.equal(fight.respawnAt, null);
+  assert.equal(fight.bossHp, fight.bossMax);
+});
+
+test("the sim boss never targets the autopilot player itself", (t) => {
+  const p = player(t);
+  const npc = boss();
+  const event = { attacker: npc, target: p, allow: true };
+  Autopilot._test.attackClicked?.({ player: p, npc, handled: false });
+  Autopilot._test.canAttack(event);
+  assert.equal(event.allow, false);
+});
+
+test("rocks never deplete in the Idle World", (t) => {
+  const p = player(t);
+  const event = { player: p, object: null, rock: "iron", handled: false };
+  PM.emitCustomEvent("mining:deplete-rock", event);
+  assert.equal(event.handled, true);
+});

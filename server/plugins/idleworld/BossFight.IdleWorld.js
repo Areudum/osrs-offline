@@ -1,0 +1,159 @@
+"use strict";
+
+/**
+ * Simulated boss fights (Idle World autopilot, custom). Attacking a boss starts a fight that runs on
+ * the combat formulas instead of the boss's own script, so no mechanic wipes out an unattended
+ * character, but the gear still decides whether it lives:
+ * - your attacks roll your real accuracy and max hit (gear, levels, boosts, prayers) against the
+ *   boss's defence, at your weapon's speed, and pay the usual combat XP;
+ * - the boss attacks at its speed with its accuracy and max hit against your defence; those hits
+ *   are real damage, blocked by the right protection prayer;
+ * - the autopilot eats and drinks from the inventory meanwhile; out of food, it dies like anyone;
+ * - a kill rolls the boss's own drop table onto the floor for the autopilot to pick up, and the boss
+ *   comes back a few ticks later.
+ * The boss stands there with its real model and animations; its script never targets you.
+ */
+let api;
+let core;
+
+const RESPAWN_TICKS = 8;
+const DAMAGE_SPLAT = { mine: 16, others: 17 };
+const BLOCK_SPLAT = { mine: 12, others: 13 };
+const NPC_BOSS_PARAM = 1361;
+
+function bind(pluginApi) {
+  api = pluginApi;
+  core = pluginApi.core;
+}
+
+/** Bosses: the cache's boss param, or a boss with a mastery tier. */
+function isBoss(npc) {
+  try {
+    if (Number.isInteger(core.CacheDefinitions.getNpc(npc.getId())?.params?.get?.(NPC_BOSS_PARAM))) return true;
+  } catch {
+    // no cache entry: ask the mastery tiers
+  }
+  const request = { npc, tier: 0 };
+  api.emitCustomEvent("boss-mastery:npc-tier", request);
+  return Boolean(request.boss);
+}
+
+function start(player, npc) {
+  return {
+    boss: npc,
+    bossId: npc.getId(),
+    bossHp: npc.getMaxHitpoints?.() ?? npc.getDefinition().getHitpoints(),
+    bossMax: npc.getMaxHitpoints?.() ?? npc.getDefinition().getHitpoints(),
+    bossMaxHit: bossMaxHit(npc, player),
+    nextPlayerHit: 0,
+    nextBossHit: 2,
+    respawnAt: null,
+    kills: 0,
+  };
+}
+
+function bossMaxHit(npc, player) {
+  const definition = npc.getCurrentDefinition?.(player) ?? npc.getDefinition();
+  const type = definition.getAttackType?.() ?? core.CombatType.MELEE;
+  return Math.max(0, npc.getCurrentMaxHit?.(type) ?? definition.getMaxHit?.() ?? 0);
+}
+
+const random = (max) => Math.floor(Math.random() * (max + 1));
+
+function playerType(player) {
+  try {
+    return core.CombatFactory.getMethod(player).type();
+  } catch {
+    return core.CombatType.MELEE;
+  }
+}
+
+function hitChance(attacker, defender, type) {
+  const F = core.AccuracyFormulasDpsCalc;
+  const rolls = F.specialRolls(attacker, defender, type, undefined, undefined, undefined, true);
+  return F.hitChance(rolls.attack, rolls.defence);
+}
+
+function playerMaxHit(player, type) {
+  return Math.max(0, Math.floor(core.DamageFormulas.sourceMaxHit(player, type) ?? 0));
+}
+
+function payXp(player, type, damage) {
+  if (damage <= 0) return;
+  const skills = player.getSkillManager();
+  const all = core.Skill.values();
+  const byIndex = (index) => all.find((skill) => skill.getIndex() === index);
+  const styleSkills = player.getFightType().getStyle().skill(type) ?? [];
+  const per = type === core.CombatType.MAGIC ? 2 : 4;
+  for (const index of styleSkills) {
+    const skill = byIndex(index);
+    if (skill) skills.addExperience(skill, (damage * per) / styleSkills.length, true);
+  }
+  skills.addExperience(core.Skill.HITPOINTS, (damage * 4) / 3, true);
+}
+
+const PROTECTS = () => ({
+  [core.CombatType.MELEE]: core.PrayerHandler.PROTECT_FROM_MELEE,
+  [core.CombatType.RANGED]: core.PrayerHandler.PROTECT_FROM_MISSILES,
+  [core.CombatType.MAGIC]: core.PrayerHandler.PROTECT_FROM_MAGIC,
+});
+
+/** One tick of the fight; returns a stop reason, or null while it goes on. */
+function tick(player, fight, now) {
+  const npc = fight.boss;
+  if (!npc?.isRegistered?.()) return "the boss is gone";
+  player.setMobileInteraction?.(npc);
+  if (fight.respawnAt !== null) {
+    if (now < fight.respawnAt) return null;
+    fight.respawnAt = null;
+    fight.bossHp = fight.bossMax;
+    fight.nextBossHit = now + 2;
+    npc.performAnimation(new core.Animation(-1));
+  }
+  // Your attack.
+  if (now >= fight.nextPlayerHit) {
+    const type = playerType(player);
+    player.performAnimation(new core.Animation(player.getAttackAnim(npc)));
+    const hit = Math.random() < hitChance(player, npc, type) ? random(playerMaxHit(player, type)) : 0;
+    const dealt = Math.min(hit, fight.bossHp);
+    fight.bossHp -= dealt;
+    npc.showHitsplat(dealt, dealt > 0 ? DAMAGE_SPLAT : BLOCK_SPLAT, { current: fight.bossHp, max: fight.bossMax });
+    payXp(player, type, dealt);
+    fight.nextPlayerHit = now + Math.max(1, player.getBaseAttackSpeed?.() ?? 4);
+    if (fight.bossHp <= 0) return kill(player, fight, now);
+    npc.performAnimation(new core.Animation(npc.getBlockAnim?.() ?? -1));
+  }
+  // The boss's attack: real damage.
+  if (now >= fight.nextBossHit) {
+    const definition = npc.getCurrentDefinition?.(player) ?? npc.getDefinition();
+    const type = definition.getAttackType?.() ?? core.CombatType.MELEE;
+    npc.setMobileInteraction?.(player);
+    npc.performAnimation(new core.Animation(npc.getAttackAnim?.() ?? -1));
+    const protectedBy = PROTECTS()[type];
+    const prayed = protectedBy !== undefined && core.PrayerHandler.isActivated(player, protectedBy);
+    let damage = 0;
+    if (!prayed && Math.random() < hitChance(npc, player, type)) {
+      damage = random(fight.bossMaxHit);
+    }
+    damage = Math.min(damage, player.getHitpoints());
+    player.getCombat().getHitQueue().addPendingDamage([new core.HitDamage(damage, damage > 0 ? core.HitMask.RED : core.HitMask.BLUE)]);
+    fight.nextBossHit = now + Math.max(1, npc.getBaseAttackSpeed?.() ?? definition.getAttackSpeed?.() ?? 4);
+  }
+  return null;
+}
+
+function kill(player, fight, now) {
+  const npc = fight.boss;
+  const definition = npc.getCurrentDefinition?.(player) ?? npc.getDefinition();
+  npc.performAnimation(new core.Animation(definition.getDeathAnim?.() ?? -1));
+  fight.kills += 1;
+  fight.respawnAt = now + RESPAWN_TICKS;
+  const roll = { player, npc, npcId: fight.bossId, drops: [], boss: true };
+  api.emitCustomEvent("npc-drops:roll-table", roll);
+  if (roll.drops.length) api.emitCustomEvent("npc-drops:place", { player, drops: roll.drops, location: npc.getLocation(), npcId: fight.bossId });
+  api.emitCustomEvent("idleworld:boss-kill", { player, npc, npcId: fight.bossId });
+  player.sendMessage(`<col=2f8f2f>${definition.getName?.() ?? "Boss"} killed (${fight.kills} this run).</col>`);
+  return null;
+}
+
+module.exports = { bind, isBoss, start, tick, kill, _test: { hitChance, playerMaxHit } };

@@ -2627,7 +2627,15 @@ function dosesOf(itemId) {
   return match ? Number(match[1]) : 0;
 }
 
+/** Drinks the potion in inventory `slot` as its Drink option would (the Idle World's autopilot); true when it drank. */
+function drinkSlot(player, slot) {
+  const itemId = player?.getInventory?.().getItems()[slot]?.getId?.() ?? -1;
+  if (!POTION_BY_ITEM_ID.has(itemId)) return false;
+  return handlePotionDrink(player, itemId, slot) !== false;
+}
+
 module.exports = {
+  drinkSlot,
   name: "Potions",
   drinkLine,
   description: "Handles drinking potions: dose items, stat boosts and drains, antidotes, restores, stamina, anti-fire and other effects, and their timers.",

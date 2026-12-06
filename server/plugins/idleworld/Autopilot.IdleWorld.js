@@ -15,6 +15,8 @@
  */
 const IdleWorld = require("./IdleWorld");
 const Food = require("../items/Food.plugin");
+const BossFight = require("./BossFight.IdleWorld");
+const Potions = () => require("../items/Potions.plugin"); // loads with the server's path resolver
 
 const OFF_ATTRIBUTE = "autopilot:off";
 const SETUP_ATTRIBUTE = "autopilot:setup"; // [[itemId, amount], ...]
@@ -58,7 +60,8 @@ function begin(player, run) {
     phase: "run",
     issuing: false,
   });
-  if (!previous || previous.name !== run.name) message(player, `Autopilot: ${run.kind === "combat" ? "fighting" : "gathering"} ${run.name}. Walk or click elsewhere to take over.`);
+  const doing = run.kind === "boss" ? "fighting (simulated)" : run.kind === "combat" ? "fighting" : "gathering";
+  if (!previous || previous.name !== run.name) message(player, `Autopilot: ${doing} ${run.name}. Walk or click elsewhere to take over.`);
 }
 
 function stop(player, why) {
@@ -93,13 +96,44 @@ function defaultSetup(player) {
 
 const isPotion = (id) => /\([1-4]\)$/.test(core.ItemDefinition.forId(id).getName?.() ?? "");
 
-/** "Attack" clicked: fight this kind of monster until told otherwise. */
-function attackClicked({ player, npc }) {
+/** "Attack" clicked: fight this kind of monster until told otherwise; a boss is a simulated fight. */
+function attackClicked(event) {
+  const { player, npc } = event;
   if (!enabled(player) || !npc) return;
   const run = runs.get(player);
   if (run?.issuing) return;
   const location = player.getLocation();
+  if (BossFight.isBoss(npc)) {
+    event.handled = true; // no real fight: the boss's script never runs against you
+    player.getCombat().reset?.();
+    npc.getCombat?.().reset?.();
+    begin(player, { kind: "boss", npcId: npc.getId(), name: npcName(npc, player), anchor: where(location), fight: BossFight.start(player, npc) });
+    return;
+  }
   begin(player, { kind: "combat", npcId: npc.getId(), name: npcName(npc, player), anchor: where(location) });
+}
+
+/** In a simulated boss fight nobody attacks for real: not the boss, its minions, nor you (auto-retaliate). */
+function canAttack(event) {
+  const { attacker, target } = event;
+  const player = attacker?.isPlayer?.() ? attacker : target?.isPlayer?.() ? target : null;
+  if (player && runs.get(player)?.kind === "boss") event.allow = false;
+}
+
+/** In a simulated boss fight only the simulation hurts you: real hits (scripts, minions) do nothing. */
+function simulatedOnly({ player, hit }) {
+  if (runs.get(player)?.kind !== "boss" || !hit?.getAttacker?.()?.isNpc?.()) return;
+  hit.setTotalDamage(0);
+  hit.setHandleAfterHitEffects?.(false);
+}
+
+function bossFight(player, run) {
+  if (run.fight.respawnAt !== null) {
+    if (loot(player, run)) return;
+    if (inventoryFull(player)) return bankTrip(player, run, "the inventory is full");
+  }
+  const stopped = BossFight.tick(player, run.fight, tick);
+  if (stopped) stop(player, stopped);
 }
 
 function objectClicked(event) {
@@ -144,6 +178,8 @@ function process({ player }) {
   if (player.getHitpoints() <= 0 || player.isDyingReturn?.()) return stop(player, null);
   if (player.isTeleportingReturn?.()) return;
   if (eat(player, run)) return;
+  drink(player, run);
+  if (run.kind === "boss") return bossFight(player, run);
   if (run.kind === "combat") return fight(player, run);
   return gather(player, run);
 }
@@ -152,27 +188,60 @@ function process({ player }) {
 function eat(player, run) {
   const hp = player.getHitpoints();
   const max = player.getSkillManager().getMaxLevel(core.Skill.HITPOINTS);
-  if (hp >= max * EAT_BELOW) return false;
-  if (tick - run.lastEat >= EAT_COOLDOWN_TICKS) {
-    const items = player.getInventory().getItems();
-    const slot = items.findIndex((item) => item && Food.isFoodItem(item.getId()));
-    if (slot >= 0) {
+  // At a boss, eat before one max hit could finish you.
+  const below = Math.max(max * EAT_BELOW, run.kind === "boss" ? Math.min(max * 0.8, (run.fight.bossMaxHit ?? 0) * 1.1) : 0);
+  if (hp >= below) return false;
+  const items = player.getInventory().getItems();
+  const slot = items.findIndex((item) => item && Food.isFoodItem(item.getId()));
+  if (slot >= 0) {
+    if (tick - run.lastEat >= EAT_COOLDOWN_TICKS) {
       run.lastEat = tick;
       Food.eatSlot(player, slot);
-      return false; // keep fighting: eating has its own delay
     }
+    return false; // keep fighting: eating has its own delay
   }
   if (foodInBank(player, run)) {
     bankTrip(player, run, "restocking food");
     return true;
   }
-  if (hp < max * FLEE_BELOW && run.kind === "combat") {
+  if (hp < max * FLEE_BELOW && run.kind !== "object" && run.kind !== "spot") {
     runs.delete(player);
     message(player, "Autopilot: out of food, so your character teleported home.");
     teleport(player, core.WorldDefinition.WORLD_SPAWN, null);
     return true;
   }
   return false;
+}
+
+/**
+ * Potions from the inventory: a stat potion once its boost has worn off, a prayer potion (or super
+ * restore) below 30% prayer.
+ */
+const BOOSTS = [
+  [/super combat|combat potion|divine super combat/i, ["ATTACK", "STRENGTH", "DEFENCE"]],
+  [/attack/i, ["ATTACK"]], [/strength/i, ["STRENGTH"]], [/defence/i, ["DEFENCE"]],
+  [/ranging|bastion/i, ["RANGED"]], [/magic|battlemage/i, ["MAGIC"]],
+];
+function drink(player, run) {
+  if (tick - (run.lastDrink ?? 0) < EAT_COOLDOWN_TICKS) return;
+  const skills = player.getSkillManager();
+  const items = player.getInventory().getItems();
+  const prayerLow = skills.getMaxLevel(core.Skill.PRAYER) > 0
+    && skills.getCurrentLevel(core.Skill.PRAYER) < skills.getMaxLevel(core.Skill.PRAYER) * 0.3;
+  for (let slot = 0; slot < items.length; slot += 1) {
+    const id = items[slot]?.getId?.() ?? -1;
+    if (id < 0 || !isPotion(id)) continue;
+    const name = core.ItemDefinition.forId(id).getName?.() ?? "";
+    let wanted = false;
+    if (/prayer|super restore|sanfew/i.test(name)) wanted = prayerLow;
+    else {
+      const boost = BOOSTS.find(([pattern]) => pattern.test(name));
+      wanted = !!boost && boost[1].some((key) => core.Skill[key] && skills.getCurrentLevel(core.Skill[key]) <= skills.getMaxLevel(core.Skill[key]));
+    }
+    if (!wanted) continue;
+    run.lastDrink = tick;
+    if (Potions().drinkSlot(player, slot)) return;
+  }
 }
 
 function fight(player, run) {
@@ -494,7 +563,12 @@ function attach(pluginApi) {
   api.registerCommand("loot", lootCommand, undefined, "What the Idle World autopilot leaves on the ground (::loot clear)");
   api.registerCommand("setup", setupCommand, undefined, "Save your inventory as the autopilot's restock setup (::setup clear)");
   api.onCustomEvent("idleworld:setup", ({ player }) => setupCommand({ player, parts: ["setup"] }));
+  BossFight.bind(pluginApi);
+  // Rocks never run out in the Idle World.
+  api.onCustomEvent("mining:deplete-rock", (event) => { if (!event.water) event.handled = true; });
   api.onNpcAttackOption(attackClicked);
+  api.onCanAttack(canAttack);
+  api.onPlayerHitModify(simulatedOnly);
   api.onBeforeObjectInteraction(objectClicked);
   api.onBeforeNpcInteraction(npcClicked);
   api.onWalkRoute(walked);
@@ -508,4 +582,4 @@ function attach(pluginApi) {
   api.registerCommand("autopilot", toggle, undefined, "Turn the Idle World autopilot on or off");
 }
 
-module.exports = { attach, _test: { runs, bank, defaultSetup, saveSetup, nextNpc, loot, skipped } };
+module.exports = { attach, _test: { runs, bank, defaultSetup, saveSetup, nextNpc, loot, skipped, drink, attackClicked, canAttack, process } };
