@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const out = path.resolve(process.argv[2] ?? path.join(HERE, "../dist"), "server-worker.js");
 await build({
+  absWorkingDir: path.join(HERE, ".."),
   entryPoints: [path.join(HERE, "../runtime/worker.js")],
   bundle: true,
   format: "iife",

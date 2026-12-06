@@ -168,13 +168,13 @@ const WINDOW = createProgressWindow(GROUP_ID, {
   footer: "Close",
   rows: (player, tab) => (tab === 0 ? planRows(player) : activityRows(player)),
   summary: (player, tab) => {
-    if (tab === 1) return "Saved activities replay your own measured rates while you're away.";
+    if (tab === 1) return "Replays your own rates while away.";
     const value = plan(player);
     const total = value.queue.reduce((sum, step) => {
       const activity = value.activities.find((a) => a.id === step.activityId);
       return sum + estimate(player, activity.task, step.stop);
     }, 0);
-    return value.queue.length ? `Runs top to bottom while you're away: about ${deps.hours(total)} in all.` : "Queue activities from the Activities tab.";
+    return value.queue.length ? `Runs in order: about ${deps.hours(total)}.` : "Queue from the Activities tab.";
   },
   onButton: (player, tab, index) => (tab === 0 ? removeStep(player, index) : activityButton(player, index)),
   onFooter: (player) => player.getPacketSender().sendInterfaceRemoval(),

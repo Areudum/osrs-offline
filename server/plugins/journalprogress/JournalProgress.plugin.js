@@ -11,6 +11,7 @@ const { FLAG_OP1, TYPE_TEXT, createWidgetGroup } = require("../interface/widgetG
 const Diaries = require("../achievements/diaries/Data.AchievementDiaries");
 const Progress = require("../achievements/diaries/Progress.AchievementDiaries");
 const Goals = require("./Goals.JournalProgress");
+const IdleWorld = require("../idleworld/IdleWorld");
 
 const DIARY_GROUP_ID = 259;
 const GROUP_ID = 30052;
@@ -23,8 +24,10 @@ let core;
 
 // ---------------------------------------------------------------- diaries done
 
-/** All tasks done, all tiers claimed, the elite item banked. Once per character. */
+/** All tasks done, all tiers claimed, the elite item banked. Once per character (not in the Idle World). */
 function completeDiaries(player) {
+  // The Idle World starts from scratch: diaries are earned there.
+  if (IdleWorld.active()) return;
   if (player.getAttribute(DONE_ATTRIBUTE) === true || player.isPlayerBot?.() === true) return;
   const tasks = { ...(player.getAttribute(Progress.TASKS_ATTRIBUTE) ?? {}) };
   const rewards = { ...(player.getAttribute(Progress.REWARDS_ATTRIBUTE) ?? {}) };

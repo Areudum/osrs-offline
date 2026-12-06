@@ -44,6 +44,9 @@ import { useViewportCssVars } from "./useViewportCssVars";
 import { renderDataLoaderSerializer } from "./worker/RenderDataLoader";
 import { RenderDataWorkerPool } from "./worker/RenderDataWorkerPool";
 
+/** The name in the install hints (the Idle World build sets its own). */
+const APP_NAME = process.env.REACT_APP_APP_NAME || "OSRS Client";
+
 // A tool page, loaded only when the URL asks for it (?cache=1), so the game bundle is untouched.
 const CacheEditor = lazy(() => import("../custom/cache-editor/CacheEditor").then((module) => ({ default: module.CacheEditor })));
 
@@ -528,7 +531,7 @@ function OsrsClientApp() {
                     lineHeight: 1.4,
                 }}
             >
-                <div style={{ fontWeight: 600, marginBottom: 6 }}>Install OSRS Client</div>
+                <div style={{ fontWeight: 600, marginBottom: 6 }}>Install {APP_NAME}</div>
                 <div style={{ marginBottom: 14 }}>
                     Add the app for faster launches and offline-ready assets.
                 </div>
@@ -619,7 +622,7 @@ function OsrsClientApp() {
                 }}
             >
                 <span style={{ paddingRight: 28 }}>
-                    Add OSRS Client to your home screen: tap the share icon, then choose
+                    Add {APP_NAME} to your home screen: tap the share icon, then choose
                     <strong> Add to Home Screen</strong>.
                 </span>
                 <button
