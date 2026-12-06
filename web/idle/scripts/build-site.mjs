@@ -52,6 +52,10 @@ const publicPath = (html.match(/href="([^"]*)\/favicon\//)?.[1] ?? "").replace(/
 const portraitDefault = `try{if(localStorage.getItem("rl.config.runelite.portraitmode")===null)localStorage.setItem("rl.config.runelite.portraitmode","true")}catch(e){}`;
 const inject = `<script>${portraitDefault}window.__IDLE_FILES__=${JSON.stringify(files)};</script><script src="${publicPath}/idle/${files.host}"></script>`;
 html = html.replace(/<head>/i, `<head>${inject}`);
+// The client starts once the world is up (idle-host.js), so its loading and the server's boot,
+// the two memory peaks, never stack: on an iPhone together they crash the page.
+html = html.replace(/<script defer="defer" src="([^"]+)"><\/script>/g, '<script type="text/plain" data-idle-client="$1"></script>');
+if (!html.includes("data-idle-client")) throw new Error("index.html: client script tag not found");
 html = html.replace(/<title>[^<]*<\/title>/i, "<title>Idle World</title>");
 html = html.replace(/(apple-mobile-web-app-title" content=")[^"]*/, "$1Idle World");
 html = html.replace(/<meta name="viewport"[^>]*>/i, '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />');
