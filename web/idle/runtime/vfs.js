@@ -1,0 +1,182 @@
+/**
+ * The server's file system inside the browser worker.
+ *
+ * Read-only files come from the server pack (deflated one by one, unpacked when first read).
+ * Anything the server writes lives in memory and, under the persisted roots (saves, world edits),
+ * is written back to IndexedDB so it survives closing the app. Paths are POSIX, rooted at "/srv"
+ * (the server folder, the process's working directory).
+ */
+const { inflateSync } = require("fflate");
+
+const ROOT = "/srv";
+const PERSISTED = ["/srv/data/saves", "/srv/data/map-edits", "/srv/data/world.local.json", "/srv/logs-persist"];
+
+const files = new Map(); // path -> { data?: Uint8Array, packed?: [offset, length, size], size, mtimeMs, virtual?: object }
+const dirs = new Map(); // path -> Set(child names)
+let packBytes = null;
+const dirty = new Set();
+const deleted = new Set();
+
+function normalize(p) {
+  p = String(p);
+  if (p.startsWith("file://")) p = decodeURIComponent(p.slice(7));
+  if (!p.startsWith("/")) p = `${ROOT}/${p}`;
+  const parts = [];
+  for (const part of p.split("/")) {
+    if (!part || part === ".") continue;
+    if (part === "..") parts.pop();
+    else parts.push(part);
+  }
+  return `/${parts.join("/")}`;
+}
+
+function parent(p) {
+  const i = p.lastIndexOf("/");
+  return i <= 0 ? "/" : p.slice(0, i);
+}
+
+function ensureDir(p) {
+  if (dirs.has(p)) return;
+  if (p !== "/") {
+    ensureDir(parent(p));
+    dirs.get(parent(p)).add(p.slice(p.lastIndexOf("/") + 1));
+  }
+  dirs.set(p, new Set());
+}
+
+function linkFile(p) {
+  ensureDir(parent(p));
+  dirs.get(parent(p)).add(p.slice(p.lastIndexOf("/") + 1));
+}
+
+/** Loads the server pack: [u32 header length][header JSON][deflated file bodies]. */
+function mountPack(buffer) {
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const headerLength = view.getUint32(0, true);
+  const header = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + headerLength)));
+  packBytes = bytes.subarray(4 + headerLength);
+  const now = Date.now();
+  for (const [path, offset, length, size] of header.files) {
+    const p = normalize(path);
+    files.set(p, { packed: [offset, length, size], size, mtimeMs: now });
+    linkFile(p);
+  }
+  for (const dir of header.dirs ?? []) ensureDir(normalize(dir));
+  return header;
+}
+
+function contents(entry) {
+  if (entry.data) return entry.data;
+  if (entry.packed) {
+    const [offset, length, size] = entry.packed;
+    const body = packBytes.subarray(offset, offset + length);
+    const data = length === size ? body.slice() : inflateSync(body);
+    // Large definitions are parsed once at boot: keep them packed, not twice in memory.
+    if (size < 256 * 1024) entry.data = data;
+    return data;
+  }
+  if (entry.virtual) throw Object.assign(new Error(`EVIRTUAL: ${entry.virtual.name} is read through its store`), { code: "EVIRTUAL" });
+  return new Uint8Array(0);
+}
+
+function isPersisted(p) {
+  return PERSISTED.some((root) => p === root || p.startsWith(`${root}/`));
+}
+
+function markDirty(p) {
+  if (!isPersisted(p)) return;
+  deleted.delete(p);
+  dirty.add(p);
+  scheduleFlush();
+}
+
+function markDeleted(p) {
+  if (!isPersisted(p)) return;
+  dirty.delete(p);
+  deleted.add(p);
+  scheduleFlush();
+}
+
+// --- IndexedDB persistence -------------------------------------------------------------------
+const DB_NAME = "osrs-idle-world";
+let dbPromise = null;
+function db() {
+  dbPromise ??= new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("files");
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  return dbPromise;
+}
+
+async function restorePersisted() {
+  const database = await db();
+  const entries = await new Promise((resolve, reject) => {
+    const out = [];
+    const request = database.transaction("files").objectStore("files").openCursor();
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) return resolve(out);
+      out.push([cursor.key, cursor.value]);
+      cursor.continue();
+    };
+    request.onerror = () => reject(request.error);
+  });
+  for (const [p, value] of entries) {
+    if (value?.dir) {
+      ensureDir(p);
+      continue;
+    }
+    const data = new Uint8Array(value.data);
+    files.set(p, { data, size: data.length, mtimeMs: value.mtimeMs ?? Date.now() });
+    linkFile(p);
+  }
+  return entries.length;
+}
+
+let flushTimer = null;
+let flushing = null;
+function scheduleFlush() {
+  if (flushTimer) return;
+  flushTimer = setTimeout(() => {
+    flushTimer = null;
+    flush();
+  }, 1500);
+}
+
+async function flush() {
+  if (flushing) await flushing;
+  if (!dirty.size && !deleted.size) return 0;
+  const writes = [...dirty];
+  const removals = [...deleted];
+  dirty.clear();
+  deleted.clear();
+  flushing = (async () => {
+    const database = await db();
+    await new Promise((resolve, reject) => {
+      const tx = database.transaction("files", "readwrite");
+      const store = tx.objectStore("files");
+      for (const p of writes) {
+        const entry = files.get(p);
+        if (entry) store.put({ data: contents(entry).slice().buffer, mtimeMs: entry.mtimeMs }, p);
+        else if (dirs.has(p)) store.put({ dir: true }, p);
+      }
+      for (const p of removals) store.delete(p);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+  })();
+  try {
+    await flushing;
+  } finally {
+    flushing = null;
+  }
+  return writes.length + removals.length;
+}
+
+module.exports = {
+  ROOT, files, dirs, normalize, parent, ensureDir, linkFile, mountPack, contents,
+  markDirty, markDeleted, restorePersisted, flush, isPersisted,
+};

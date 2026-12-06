@@ -1,0 +1,156 @@
+#!/usr/bin/env node
+/**
+ * Builds the two files the browser world downloads:
+ *   server.pack  the server folder as the worker's file system: dist, plugins, data (no saves),
+ *                production node_modules, cache metadata (idx files, keys) - each file deflated.
+ *   cache.pack   every archive of the cache indexes the server reads, stored as is.
+ * Usage: node scripts/pack.mjs <out dir>   (after `yarn --cwd server build`)
+ */
+import fs from "node:fs";
+import path from "node:path";
+import zlib from "node:zlib";
+import { fileURLToPath } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SERVER = path.resolve(HERE, "../../../server");
+const OUT = path.resolve(process.argv[2] ?? path.join(HERE, "../dist"));
+fs.mkdirSync(OUT, { recursive: true });
+
+const SKIP_MODULES = new Set(["typescript", "@types", "node-datachannel", "node-gyp", "nodemon", "ts-node", "treemap", ".bin", ".cache", "prebuild-install", "@anthropic-ai"]);
+const SKIP_EXT = /\.(map|ts|tsx|md|markdown|png|jpe?g|gif|webp|zip|gz|node|exe|dll|so|dylib|tsbuildinfo|log|sqlite|db)$/i;
+const KEEP_TS = /\.d\.ts$/; // never needed; covered by SKIP_EXT
+const SKIP_DIR = new Set(["test", "tests", "__tests__", "docs", "example", "examples", ".github", "coverage"]);
+const SKIP_PLUGIN_DIRS = ["plugins/tools/cache-editor/web", "plugins/tools/worldadmin/web"];
+
+const files = [];
+const dirs = new Set();
+
+function add(rel, abs) {
+  files.push([rel, abs]);
+}
+
+function walk(relDir, { modules = false } = {}) {
+  const absDir = path.join(SERVER, relDir);
+  if (!fs.existsSync(absDir)) return;
+  dirs.add(relDir);
+  for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+    const rel = `${relDir}/${entry.name}`;
+    if (entry.isDirectory()) {
+      if (modules && relDir === "node_modules" && SKIP_MODULES.has(entry.name)) continue;
+      if (modules && SKIP_DIR.has(entry.name)) continue;
+      if (SKIP_PLUGIN_DIRS.includes(rel)) continue;
+      if (rel === "data/saves" || rel === "data/backups") continue;
+      walk(rel, { modules });
+    } else if (entry.isFile() || entry.isSymbolicLink()) {
+      if (SKIP_EXT.test(entry.name) && !(relDir.startsWith("data") && /\.(png|gif)$/i.test(entry.name))) continue;
+      add(rel, path.join(absDir, entry.name));
+    }
+  }
+}
+
+for (const f of ["package.json", "target.txt"]) add(f, path.join(SERVER, f));
+walk("dist");
+walk("plugins");
+walk("data");
+walk("scripts/model-extractor"); // the cache editor plugin loads it
+walk("node_modules", { modules: true });
+
+// Cache: metadata files are real files; the 250 MB data file is an empty stand-in (the store
+// reads archives from cache.pack and the public copy instead).
+const target = fs.readFileSync(path.join(SERVER, "target.txt"), "utf8").trim();
+const cacheDir = path.join(SERVER, "caches", target);
+add("caches/caches.json", path.join(SERVER, "caches", "caches.json"));
+for (const name of fs.readdirSync(cacheDir)) {
+  if (name === "main_file_cache.dat2") continue;
+  add(`caches/${target}/${name}`, path.join(cacheDir, name));
+}
+const EMPTY = Symbol("empty");
+files.push([`caches/${target}/main_file_cache.dat2`, EMPTY]);
+
+const buildInfo = { time: Date.now() };
+try {
+  const { execFileSync } = await import("node:child_process");
+  buildInfo.commit = execFileSync("git", ["-C", SERVER, "log", "-1", "--format=%H"], { encoding: "utf8" }).trim();
+  buildInfo.time = Number(execFileSync("git", ["-C", SERVER, "log", "-1", "--format=%ct"], { encoding: "utf8" }).trim()) * 1000;
+} catch {}
+const extra = [["build-info.json", Buffer.from(JSON.stringify(buildInfo))]];
+
+// --- server.pack ---------------------------------------------------------------------------
+const bodies = [];
+const header = { files: [], dirs: [...dirs].sort() };
+let offset = 0;
+let raw = 0;
+const put = (rel, data) => {
+  const deflated = data.length > 64 ? zlib.deflateRawSync(data, { level: 9 }) : data;
+  const stored = deflated.length < data.length ? deflated : data;
+  header.files.push([rel, offset, stored.length, data.length]);
+  bodies.push(stored);
+  offset += stored.length;
+  raw += data.length;
+};
+for (const [rel, abs] of files) put(rel, abs === EMPTY ? Buffer.alloc(0) : fs.readFileSync(abs));
+for (const [rel, data] of extra) put(rel, data);
+const headerBytes = Buffer.from(JSON.stringify(header));
+const lengthBytes = Buffer.alloc(4);
+lengthBytes.writeUInt32LE(headerBytes.length);
+fs.writeFileSync(path.join(OUT, "server.pack"), Buffer.concat([lengthBytes, headerBytes, ...bodies]));
+console.log(`server.pack: ${header.files.length} files, ${(raw / 1e6).toFixed(1)} MB -> ${((offset + headerBytes.length) / 1e6).toFixed(1)} MB`);
+
+// --- cache.pack ----------------------------------------------------------------------------
+// Indexes the server reads. Left out (read on demand): 4 music, 6 music, 7 models, 14 sound
+// effects, 18/20 (unused by the server), 22 (textures/worldmap data).
+const PACKED_INDEXES = (process.env.CACHE_PACK_INDEXES ?? "0,1,2,3,5,8,9,10,11,12,13,15,16,17,19,21,24,255").split(",").map(Number);
+const dat2 = fs.openSync(path.join(cacheDir, "main_file_cache.dat2"), "r");
+const readSector = (sector, length) => {
+  const b = Buffer.alloc(length);
+  fs.readSync(dat2, b, 0, length, sector * 520);
+  return b;
+};
+function readArchive(idx, indexId, archiveId) {
+  const p = archiveId * 6;
+  const size = idx.readUIntBE(p, 3);
+  let sector = idx.readUIntBE(p + 3, 3);
+  if (size <= 0 || sector <= 0) return null;
+  const extended = archiveId > 65535;
+  const headerSize = extended ? 10 : 8;
+  const dataSize = extended ? 510 : 512;
+  const out = Buffer.alloc(size);
+  let remaining = size;
+  let chunk = 0;
+  while (remaining > 0) {
+    const n = Math.min(dataSize, remaining);
+    const b = readSector(sector, headerSize + n);
+    const archive = extended ? b.readUInt32BE(0) : b.readUInt16BE(0);
+    const o = extended ? 4 : 2;
+    if (archive !== archiveId || b.readUInt16BE(o) !== chunk || b[o + 5] !== indexId) return null;
+    b.copy(out, size - remaining, headerSize, headerSize + n);
+    remaining -= n;
+    chunk++;
+    sector = b.readUIntBE(o + 2, 3);
+  }
+  return out;
+}
+const cacheHeader = { name: target, idx: {}, archives: {} };
+const cacheBodies = [];
+let cacheOffset = 0;
+const push = (bytes) => { cacheBodies.push(bytes); const at = cacheOffset; cacheOffset += bytes.length; return [at, bytes.length]; };
+for (const name of fs.readdirSync(cacheDir)) {
+  const m = /^main_file_cache\.idx(\d+)$/.exec(name);
+  if (m) cacheHeader.idx[m[1]] = push(fs.readFileSync(path.join(cacheDir, name)));
+}
+for (const indexId of PACKED_INDEXES) {
+  const file = path.join(cacheDir, `main_file_cache.idx${indexId}`);
+  if (!fs.existsSync(file)) continue;
+  const idx = fs.readFileSync(file);
+  const entries = {};
+  for (let archiveId = 0; archiveId < idx.length / 6; archiveId++) {
+    const data = readArchive(idx, indexId, archiveId);
+    if (data) entries[archiveId] = push(data);
+  }
+  cacheHeader.archives[indexId] = entries;
+}
+const cacheHeaderBytes = Buffer.from(JSON.stringify(cacheHeader));
+const cacheLength = Buffer.alloc(4);
+cacheLength.writeUInt32LE(cacheHeaderBytes.length);
+fs.writeFileSync(path.join(OUT, "cache.pack"), Buffer.concat([cacheLength, cacheHeaderBytes, ...cacheBodies]));
+console.log(`cache.pack: indexes ${Object.keys(cacheHeader.archives).join(",")}, ${((cacheOffset + cacheHeaderBytes.length) / 1e6).toFixed(1)} MB`);

@@ -1,0 +1,147 @@
+/**
+ * The game server, running in a Web Worker. Loads the server pack (compiled server, plugins,
+ * data, node_modules) and the cache pack, restores saves from IndexedDB, then starts
+ * dist/Server.js exactly as `node dist/Server.js` would, on a mini Node runtime.
+ */
+const processModule = require("./process");
+processModule.install(self);
+self.Buffer = require("buffer").Buffer;
+
+const vfs = require("./vfs");
+const loader = require("./loader");
+require("./builtins");
+const net = require("./net");
+const cachestore = require("./cachestore");
+
+const queued = [];
+let started = false;
+const post = (message) => self.postMessage(message);
+const status = (stage, extra = {}) => post({ type: "status", stage, ...extra });
+
+// Logs to the page (the boot screen shows the tail) as well as the worker console.
+for (const level of ["log", "info", "warn", "error", "debug"]) {
+  const original = console[level].bind(console);
+  console[level] = (...args) => {
+    original(...args);
+    try {
+      const text = args.map((a) => (a instanceof Error ? a.stack ?? String(a) : typeof a === "string" ? a : safeJson(a))).join(" ");
+      post({ type: "log", level, text: text.slice(0, 2000) });
+    } catch {}
+  };
+}
+function safeJson(v) { try { return JSON.stringify(v)?.slice(0, 500) ?? String(v); } catch { return String(v); } }
+
+self.addEventListener("message", (event) => {
+  const message = event.data;
+  if (message?.type === "boot") { boot(message).catch(fail); return; }
+  if (message?.type === "flush") { saveAll().then(() => post({ type: "flushed", id: message.id })); return; }
+  if (!started) { queued.push(message); return; }
+  net.handleMessage(message);
+});
+
+self.addEventListener("error", (e) => console.error("[worker] error", e.message, e.error?.stack ?? ""));
+self.addEventListener("unhandledrejection", (e) => {
+  console.error("[worker] unhandled rejection", e.reason?.stack ?? e.reason);
+  processModule.processObject.emit("unhandledRejection", e.reason, e.promise);
+  e.preventDefault();
+});
+
+function fail(error) {
+  console.error("[worker] boot failed", error?.stack ?? error);
+  post({ type: "failed", error: String(error?.message ?? error) });
+}
+
+async function download(url, label, base, span) {
+  const response = await fetch(url, { cache: "force-cache" });
+  if (!response.ok) throw new Error(`${label}: HTTP ${response.status}`);
+  const total = Number(response.headers.get("content-length")) || 0;
+  if (!response.body || !total) return response.arrayBuffer();
+  const reader = response.body.getReader();
+  const out = new Uint8Array(total);
+  let received = 0;
+  let lastPost = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (received + value.length > out.length) { // content-length was compressed size
+      const chunks = [out.subarray(0, received), value];
+      received += value.length;
+      for (;;) { const r = await reader.read(); if (r.done) break; chunks.push(r.value); received += r.value.length; }
+      const all = new Uint8Array(received);
+      let o = 0;
+      for (const c of chunks) { all.set(c, o); o += c.length; }
+      return all.buffer;
+    }
+    out.set(value, received);
+    received += value.length;
+    if (performance.now() - lastPost > 150) {
+      lastPost = performance.now();
+      status(`Downloading ${label}`, { progress: base + span * Math.min(1, received / total) });
+    }
+  }
+  return out.buffer.slice(0, received);
+}
+
+async function boot({ base, cacheDat2Url, env }) {
+  status("Downloading the world", { progress: 0 });
+  const [serverPack, cachePack] = await Promise.all([
+    download(`${base}server.pack`, "the world", 0, 0.5),
+    download(`${base}cache.pack`, "the map", 0.5, 0.3),
+  ]);
+  status("Unpacking", { progress: 0.82 });
+  vfs.mountPack(serverPack);
+  cachestore.mountCachePack(cachePack, cacheDat2Url);
+  const restored = await vfs.restorePersisted();
+  console.info(`[worker] mounted ${vfs.files.size} files; restored ${restored} saved files`);
+
+  loader.override("/srv/dist/game/cache/codec/rs/cache/store/FileStore.js", () => ({ FileStore: cachestore.FileStore }));
+
+  Object.assign(processModule.processObject.env, {
+    NODE_ENV: "production",
+    POCKET_MODE: "1",
+    IDLE_WORLD: "1",
+    BROWSER_WORLD: "1",
+    BOT_RUNTIME_EVENT_LOGGING: "0",
+    BOT_RUNTIME_TELEMETRY_ENABLED: "0",
+    BOT_TASK_PROFILER_ENABLED: "0",
+    TASK_SLOW_WARN_ENABLED: "0",
+    PROJECTILE_DEBUG: "0",
+    MAGIC_CAST_DEBUG: "0",
+    WEBSOCKET_PORT: "43594",
+    ...env,
+  });
+
+  status("Loading the world", { progress: 0.85 });
+  const { Server } = loader.Module._load("/srv/dist/Server.js", null, false);
+  // The game port listens before Server.main resolves; queued page messages wait for it.
+  const ready = waitForGameServer();
+  Server.main(["1"]).catch(fail);
+  await ready;
+  started = true;
+  for (const message of queued.splice(0)) net.handleMessage(message);
+  status("Ready", { progress: 1, ready: true });
+  console.info(`[worker] ready; heap ${Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1e6)} MB`);
+}
+
+function waitForGameServer() {
+  return new Promise((resolve) => {
+    const check = () => (net.servers.some((s) => s._wss) ? resolve() : setTimeout(check, 100));
+    check();
+  });
+}
+
+/** Saves every player (the page asks when it goes to the background) and writes IndexedDB. */
+async function saveAll() {
+  try {
+    const load = (p) => loader.Module._load(p, null, false);
+    const { World } = load("/srv/dist/game/World.js");
+    const { Accounts } = load("/srv/dist/game/entity/impl/player/Accounts.js");
+    const { GameConstants } = load("/srv/dist/game/GameConstants.js");
+    World.savePlayers("background");
+    Accounts.flush?.();
+    await GameConstants.PLAYER_PERSISTENCE?.flush?.();
+  } catch (e) {
+    console.warn("[worker] saveAll", e?.message);
+  }
+  await vfs.flush();
+}

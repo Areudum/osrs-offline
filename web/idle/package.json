@@ -1,0 +1,23 @@
+{
+  "name": "osrs-idle-web",
+  "private": true,
+  "description": "The idle world as a home screen web app: the game server runs in a worker of the page, next to the client.",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "assert": "^2.1.0",
+    "browserify-zlib": "0.2.0",
+    "buffer": "6.0.3",
+    "crypto-browserify": "3.12.1",
+    "esbuild": "0.24.2",
+    "events": "3.3.0",
+    "fflate": "0.8.2",
+    "path-browserify": "1.0.1",
+    "process": "0.11.10",
+    "scrypt-js": "3.0.1",
+    "stream-browserify": "3.0.0",
+    "string_decoder": "1.3.0",
+    "util": "0.12.5"
+  }
+}
