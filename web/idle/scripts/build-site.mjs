@@ -42,13 +42,15 @@ const files = {
 };
 fs.rmSync(work, { recursive: true, force: true });
 fs.writeFileSync(path.join(idleDir, "files.json"), JSON.stringify(files, null, 2));
-const version = crypto.createHash("sha256").update(JSON.stringify(files)).digest("hex").slice(0, 12);
+const version = crypto.createHash("sha256").update(JSON.stringify(files) + "page:portrait-default").digest("hex").slice(0, 12);
 
 // index.html: the host script runs before the client bundle (which is deferred).
 const indexPath = path.join(OUT, "index.html");
 let html = fs.readFileSync(indexPath, "utf8");
 const publicPath = (html.match(/href="([^"]*)\/favicon\//)?.[1] ?? "").replace(/\/$/, "");
-const inject = `<script>window.__IDLE_FILES__=${JSON.stringify(files)};</script><script src="${publicPath}/idle/${files.host}"></script>`;
+// Portrait Mode on by default (an idle game is held upright); a choice made in Settings is kept.
+const portraitDefault = `try{if(localStorage.getItem("rl.config.runelite.portraitmode")===null)localStorage.setItem("rl.config.runelite.portraitmode","true")}catch(e){}`;
+const inject = `<script>${portraitDefault}window.__IDLE_FILES__=${JSON.stringify(files)};</script><script src="${publicPath}/idle/${files.host}"></script>`;
 html = html.replace(/<head>/i, `<head>${inject}`);
 html = html.replace(/<title>[^<]*<\/title>/i, "<title>Idle World</title>");
 html = html.replace(/(apple-mobile-web-app-title" content=")[^"]*/, "$1Idle World");
@@ -69,7 +71,7 @@ Object.assign(manifest, {
   start_url: `${publicPath}/`,
   scope: `${publicPath}/`,
   display: "standalone",
-  orientation: "landscape",
+  orientation: "any",
   background_color: "#000000",
   theme_color: "#000000",
 });
