@@ -43,7 +43,7 @@ test("a bank trip banks the loot, keeps tools and refills the food it started wi
   const inv = p.getInventory();
   inv.adds(BRONZE_PICKAXE, 1); inv.adds(SHRIMPS, 2); inv.adds(BONES, 5); inv.adds(FEATHER, 40);
   p.getBank(core.Bank.getTabForItem(p, SHRIMPS)).add(new core.Item(SHRIMPS, 10), true);
-  const run = { food: new Map([[SHRIMPS, 5]]) };
+  const run = { setup: new Map([[SHRIMPS, 5], [BRONZE_PICKAXE, 1]]) };
   Autopilot._test.bank(p, run);
   assert.equal(inv.getAmount(BONES), 0); assert.equal(inBank(p, BONES), 5);
   assert.equal(inv.getAmount(FEATHER), 0); assert.equal(inBank(p, FEATHER), 40);

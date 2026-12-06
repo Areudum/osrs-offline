@@ -17,6 +17,8 @@ const IdleWorld = require("./IdleWorld");
 const Food = require("../items/Food.plugin");
 
 const OFF_ATTRIBUTE = "autopilot:off";
+const SETUP_ATTRIBUTE = "autopilot:setup"; // [[itemId, amount], ...]
+const SKIP_ATTRIBUTE = "autopilot:skip"; // item ids it leaves on the ground
 const RADIUS = 12; // tiles from where the run started
 const EAT_BELOW = 0.5; // of max hitpoints
 const FLEE_BELOW = 0.3;
@@ -49,7 +51,7 @@ function begin(player, run) {
   runs.set(player, {
     ...run,
     area: player.getPrivateArea?.() ?? null,
-    food: previous && previous.name === run.name ? previous.food : foodIn(player),
+    setup: savedSetup(player) ?? (previous && previous.name === run.name ? previous.setup : defaultSetup(player)),
     lastXpTick: tick,
     lastClick: tick,
     lastEat: 0,
@@ -66,14 +68,30 @@ function stop(player, why) {
   if (why) message(player, `Autopilot stopped: ${why}`);
 }
 
-function foodIn(player) {
-  const food = new Map();
+/** What the inventory holds, by item id. */
+function contents(player, wanted = () => true) {
+  const held = new Map();
   for (const item of player.getInventory().getItems()) {
     const id = item?.getId?.() ?? -1;
-    if (id >= 0 && Food.isFoodItem(id)) food.set(id, (food.get(id) ?? 0) + item.getAmount());
+    if (id >= 0 && wanted(id)) held.set(id, (held.get(id) ?? 0) + item.getAmount());
   }
-  return food;
+  return held;
 }
+
+/**
+ * The inventory setup bank trips restock: the one saved with ::setup (or the hub menu), else the
+ * food, potions, runes, ammunition and tools the run started with.
+ */
+function savedSetup(player) {
+  const saved = player.getAttribute(SETUP_ATTRIBUTE);
+  return Array.isArray(saved) && saved.length ? new Map(saved) : null;
+}
+
+function defaultSetup(player) {
+  return contents(player, (id) => Food.isFoodItem(id) || isPotion(id) || isSupply(id) || isTool(id));
+}
+
+const isPotion = (id) => /\([1-4]\)$/.test(core.ItemDefinition.forId(id).getName?.() ?? "");
 
 /** "Attack" clicked: fight this kind of monster until told otherwise. */
 function attackClicked({ player, npc }) {
@@ -193,6 +211,7 @@ function loot(player, run) {
   const location = player.getLocation();
   const piles = manager.ownedBy(player.getUsername())
     .filter((item) => item.getPrivateArea?.() === run.area && near(item.getPosition(), run.anchor, RADIUS + 2))
+    .filter((item) => !skipped(player).has(item.getItem().getId()))
     .filter((item) => manager.inventoryCapacity(player, item.getItem()) > 0)
     .sort((a, b) => location.getDistance(a.getPosition()) - location.getDistance(b.getPosition()));
   if (piles.length === 0) return false;
@@ -200,8 +219,13 @@ function loot(player, run) {
   const at = pile.getPosition();
   if (at.getX() === location.getX() && at.getY() === location.getY()) {
     // Everything on this tile in one go.
-    for (const item of piles.filter((other) => other.getPosition().getX() === at.getX() && other.getPosition().getY() === at.getY())) {
-      manager.pickup(player, item);
+    picking.add(player);
+    try {
+      for (const item of piles.filter((other) => other.getPosition().getX() === at.getX() && other.getPosition().getY() === at.getY())) {
+        manager.pickup(player, item);
+      }
+    } finally {
+      picking.delete(player);
     }
     return true;
   }
@@ -300,7 +324,7 @@ function bankTotal(player, id) {
 }
 
 function foodInBank(player, run) {
-  for (const id of run.food.keys()) if (bankTotal(player, id) > 0) return true;
+  for (const id of run.setup.keys()) if (Food.isFoodItem(id) && bankTotal(player, id) > 0) return true;
   return false;
 }
 
@@ -311,22 +335,21 @@ function teleport(player, location, onArrival) {
 }
 
 /**
- * Banks everything but the run's supplies (tools, runes, ammunition and food stay) and takes food
- * back up to what the run started with.
+ * Banks everything that isn't part of the inventory setup (and anything over its amounts), then
+ * takes from the bank what the setup is missing: the inventory leaves with exactly the setup and
+ * the rest free for loot.
  */
 function bank(player, run) {
   const inventory = player.getInventory();
-  const keep = (id) => run.food.has(id) || isSupply(id) || isTool(id);
-  for (const item of [...inventory.getItems()]) {
-    const id = item?.getId?.() ?? -1;
-    if (id < 0 || keep(id)) continue;
-    const amount = inventory.getAmount(id);
+  for (const [id, held] of contents(player)) {
+    const extra = held - (run.setup.get(id) ?? 0);
+    if (extra <= 0) continue;
     const tab = player.getBank(core.Bank.getTabForItem(player, id));
     if (!tab.contains(id) && tab.getFreeSlots() === 0) continue;
-    inventory.delete(id, amount);
-    tab.add(new core.Item(id, amount), true);
+    inventory.delete(id, extra);
+    tab.add(new core.Item(id, extra), true);
   }
-  for (const [id, wanted] of run.food) {
+  for (const [id, wanted] of run.setup) {
     const missing = wanted - inventory.getAmount(id);
     let taken = 0;
     for (const tab of player.getBanks?.() ?? []) {
@@ -377,6 +400,78 @@ function bankTrip(player, run, why) {
   });
 }
 
+// ---------------------------------------------------------------- choosing loot and the setup
+
+const picking = new Set(); // players the autopilot is picking up for right now
+const nameOf = (id) => core.ItemDefinition.forId(id).getName?.() ?? `item ${id}`;
+
+function skipped(player) {
+  const held = player.getAttribute(SKIP_ATTRIBUTE);
+  return new Set(Array.isArray(held) ? held : []);
+}
+
+function setSkipped(player, ids) {
+  player.setAttribute(SKIP_ATTRIBUTE, [...ids]);
+}
+
+/** Dropping an item during a run: the autopilot leaves that item on the ground from now on. */
+function dropped(event) {
+  const { player, itemId } = event;
+  if (!runs.has(player) || !event.dropToGround || itemId < 0) return;
+  const run = runs.get(player);
+  if (run.setup.has(itemId)) return; // part of the setup: an accident, not a choice
+  const ids = skipped(player);
+  if (ids.has(itemId)) return;
+  ids.add(itemId);
+  setSkipped(player, ids);
+  message(player, `Autopilot will leave ${nameOf(itemId)} on the ground. Pick one up yourself to take it again.`);
+}
+
+/** Picking a skipped item up yourself: the autopilot takes it again. */
+function pickedUp(event) {
+  const { player, groundItemId } = event;
+  if (picking.has(player) || !IdleWorld.active() || !isReal(player)) return;
+  const ids = skipped(player);
+  if (!ids.delete(groundItemId)) return;
+  setSkipped(player, ids);
+  message(player, `Autopilot will pick up ${nameOf(groundItemId)} again.`);
+}
+
+function lootCommand({ player, parts }) {
+  const ids = skipped(player);
+  if (String(parts?.[1] ?? "").toLowerCase() === "clear") {
+    setSkipped(player, []);
+    message(player, "Autopilot picks up everything again.");
+    return true;
+  }
+  message(player, ids.size
+    ? `Autopilot leaves on the ground: ${[...ids].map(nameOf).join(", ")}. (::loot clear to take everything)`
+    : "Autopilot picks up everything. Drop an item during a run to leave it on the ground from then on.");
+  return true;
+}
+
+/** Saves the inventory as it is now as the setup bank trips restock (::setup, or the hub menu). */
+function saveSetup(player) {
+  const held = contents(player);
+  player.setAttribute(SETUP_ATTRIBUTE, [...held]);
+  const run = runs.get(player);
+  if (run) run.setup = held;
+  return held;
+}
+
+function setupCommand({ player, parts }) {
+  if (String(parts?.[1] ?? "").toLowerCase() === "clear") {
+    player.setAttribute(SETUP_ATTRIBUTE, []);
+    message(player, "Inventory setup cleared: bank trips restock what each run starts with.");
+    return true;
+  }
+  const held = saveSetup(player);
+  message(player, held.size
+    ? `Inventory setup saved: ${[...held].map(([id, n]) => `${n > 1 ? `${n} x ` : ""}${nameOf(id)}`).join(", ")}. Bank trips restock exactly this.`
+    : "Inventory setup saved as empty: bank trips bank everything.");
+  return true;
+}
+
 // ---------------------------------------------------------------- wiring
 
 function toggle({ player }) {
@@ -392,6 +487,13 @@ function attach(pluginApi) {
   api = pluginApi;
   core = pluginApi.core;
   api.persistAttribute(OFF_ATTRIBUTE, false);
+  api.persistAttribute(SETUP_ATTRIBUTE, []);
+  api.persistAttribute(SKIP_ATTRIBUTE, []);
+  api.onItemDropPolicy(dropped);
+  api.onGroundItemPickup(pickedUp);
+  api.registerCommand("loot", lootCommand, undefined, "What the Idle World autopilot leaves on the ground (::loot clear)");
+  api.registerCommand("setup", setupCommand, undefined, "Save your inventory as the autopilot's restock setup (::setup clear)");
+  api.onCustomEvent("idleworld:setup", ({ player }) => setupCommand({ player, parts: ["setup"] }));
   api.onNpcAttackOption(attackClicked);
   api.onBeforeObjectInteraction(objectClicked);
   api.onBeforeNpcInteraction(npcClicked);
@@ -406,4 +508,4 @@ function attach(pluginApi) {
   api.registerCommand("autopilot", toggle, undefined, "Turn the Idle World autopilot on or off");
 }
 
-module.exports = { attach, _test: { runs, bank, foodIn, nextNpc, loot } };
+module.exports = { attach, _test: { runs, bank, defaultSetup, saveSetup, nextNpc, loot, skipped } };

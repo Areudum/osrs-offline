@@ -63,6 +63,13 @@
       "idleWorldOnly": true
     },
     {
+      "name": "Save inventory setup",
+      "icon": 385,
+      "event": "idleworld:setup",
+      "text": "Bank trips restock exactly what you carry now.",
+      "idleWorldOnly": true
+    },
+    {
       "name": "Inbox",
       "icon": 50005,
       "event": "idle:inbox",
