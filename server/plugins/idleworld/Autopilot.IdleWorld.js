@@ -68,6 +68,7 @@ function stop(player, why) {
   const run = runs.get(player);
   if (!run) return;
   runs.delete(player);
+  if (run.kind === "boss") BossFight.stopPraying(player, run.fight);
   if (why) message(player, `Autopilot stopped: ${why}`);
 }
 
@@ -178,7 +179,7 @@ function process({ player }) {
   if (player.getHitpoints() <= 0 || player.isDyingReturn?.()) return stop(player, null);
   if (player.isTeleportingReturn?.()) return;
   if (eat(player, run)) return;
-  drink(player, run);
+  if (drink(player, run)) return;
   if (run.kind === "boss") return bossFight(player, run);
   if (run.kind === "combat") return fight(player, run);
   return gather(player, run);
@@ -205,7 +206,7 @@ function eat(player, run) {
     return true;
   }
   if (hp < max * FLEE_BELOW && run.kind !== "object" && run.kind !== "spot") {
-    runs.delete(player);
+    stop(player, null);
     message(player, "Autopilot: out of food, so your character teleported home.");
     teleport(player, core.WorldDefinition.WORLD_SPAWN, null);
     return true;
@@ -222,8 +223,25 @@ const BOOSTS = [
   [/attack/i, ["ATTACK"]], [/strength/i, ["STRENGTH"]], [/defence/i, ["DEFENCE"]],
   [/ranging|bastion/i, ["RANGED"]], [/magic|battlemage/i, ["MAGIC"]],
 ];
+const RESTORES = /prayer|super restore|sanfew/i;
+const restoreId = (id) => isPotion(id) && RESTORES.test(core.ItemDefinition.forId(id).getName?.() ?? "");
+
+/** At a boss, out of prayer with no restore potion left: fetch the setup's from the bank. */
+function prayerRestock(player, run) {
+  if (run.kind !== "boss" || player.getSkillManager().getCurrentLevel(core.Skill.PRAYER) > 0) return false;
+  if (player.getInventory().getItems().some((item) => item && restoreId(item.getId()))) return false;
+  for (const id of run.setup.keys()) {
+    if (restoreId(id) && bankTotal(player, id) > 0) {
+      bankTrip(player, run, "restocking prayer potions");
+      return true;
+    }
+  }
+  return false;
+}
+
 function drink(player, run) {
-  if (tick - (run.lastDrink ?? 0) < EAT_COOLDOWN_TICKS) return;
+  if (prayerRestock(player, run)) return true;
+  if (tick - (run.lastDrink ?? 0) < EAT_COOLDOWN_TICKS) return false;
   const skills = player.getSkillManager();
   const items = player.getInventory().getItems();
   const prayerLow = skills.getMaxLevel(core.Skill.PRAYER) > 0
@@ -233,15 +251,16 @@ function drink(player, run) {
     if (id < 0 || !isPotion(id)) continue;
     const name = core.ItemDefinition.forId(id).getName?.() ?? "";
     let wanted = false;
-    if (/prayer|super restore|sanfew/i.test(name)) wanted = prayerLow;
+    if (RESTORES.test(name)) wanted = prayerLow;
     else {
       const boost = BOOSTS.find(([pattern]) => pattern.test(name));
       wanted = !!boost && boost[1].some((key) => core.Skill[key] && skills.getCurrentLevel(core.Skill[key]) <= skills.getMaxLevel(core.Skill[key]));
     }
     if (!wanted) continue;
     run.lastDrink = tick;
-    if (Potions().drinkSlot(player, slot)) return;
+    if (Potions().drinkSlot(player, slot)) return false;
   }
+  return false;
 }
 
 function fight(player, run) {
@@ -546,7 +565,7 @@ function setupCommand({ player, parts }) {
 function toggle({ player }) {
   const off = player.getAttribute(OFF_ATTRIBUTE) !== true;
   player.setAttribute(OFF_ATTRIBUTE, off);
-  if (off) runs.delete(player);
+  if (off) stop(player, null);
   message(player, off ? "Autopilot is off: every action is one click." : "Autopilot is on: one click keeps it going.");
   return true;
 }

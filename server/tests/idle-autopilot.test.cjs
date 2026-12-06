@@ -149,12 +149,15 @@ test("a simulated boss fight: your hits pay XP, the boss's hits are real damage,
   for (let now = 0; now < 1000; now++) BossFight.tick(p, fight, now);
   assert.ok(fight.bossHp < fight.bossMax || fight.kills > 0, "the boss took damage");
   assert.ok((p.getSkillManager().getTotalExp?.() ?? 1) > xpBefore, "combat XP paid");
-  assert.ok(queued.some((hit) => hit.getDamage() > 0), "the boss hits back for real");
+  assert.ok(queued.some((hit) => hit.getDamage() > 0), "the boss hits back for real (1 Prayer: no protection)");
 
-  core.PrayerHandler.isActivated = ((original) => (who, prayer) => prayer === core.PrayerHandler.PROTECT_FROM_MELEE || original(who, prayer))(core.PrayerHandler.isActivated);
+  // With 99 Prayer the fight puts Protect from Melee up by itself.
+  p.getSkillManager().setMaxLevel(core.Skill.PRAYER, 99, true);
+  p.getSkillManager().setCurrentLevel(core.Skill.PRAYER, 99, true);
   queued.length = 0;
   const prayed = BossFight.start(p, boss());
   for (let now = 0; now < 60; now++) BossFight.tick(p, prayed, now);
+  assert.equal(core.PrayerHandler.isActivated(p, core.PrayerHandler.PROTECT_FROM_MELEE), true, "auto protect from melee");
   assert.ok(queued.length > 0 && queued.every((hit) => hit.getDamage() === 0), "protect from melee blocks Graardor's melee");
 });
 
@@ -185,4 +188,20 @@ test("rocks never deplete in the Idle World", (t) => {
   const event = { player: p, object: null, rock: "iron", handled: false };
   PM.emitCustomEvent("mining:deplete-rock", event);
   assert.equal(event.handled, true);
+});
+
+test("between kills the protection prayer goes off, and comes back when the boss does", (t) => {
+  const BossFight = require("../plugins/idleworld/BossFight.IdleWorld");
+  const p = player(t);
+  p.getSkillManager().setMaxLevel(core.Skill.PRAYER, 99, true);
+  p.getSkillManager().setCurrentLevel(core.Skill.PRAYER, 99, true);
+  const fight = BossFight.start(p, boss());
+  fight.nextPlayerHit = 99; // only the boss acts
+  BossFight.tick(p, fight, 0);
+  assert.equal(core.PrayerHandler.isActivated(p, core.PrayerHandler.PROTECT_FROM_MELEE), true);
+  BossFight.kill(p, fight, 1);
+  BossFight.tick(p, fight, 2);
+  assert.equal(core.PrayerHandler.isActivated(p, core.PrayerHandler.PROTECT_FROM_MELEE), false, "off while it respawns");
+  BossFight.tick(p, fight, 9);
+  assert.equal(core.PrayerHandler.isActivated(p, core.PrayerHandler.PROTECT_FROM_MELEE), true, "back on");
 });

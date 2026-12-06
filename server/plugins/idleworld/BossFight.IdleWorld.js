@@ -98,18 +98,59 @@ const PROTECTS = () => ({
   [core.CombatType.MAGIC]: core.PrayerHandler.PROTECT_FROM_MAGIC,
 });
 
+/** The boss's attack style this hit (a boss with several styles is read from its current form). */
+function bossType(npc, player) {
+  const definition = npc.getCurrentDefinition?.(player) ?? npc.getDefinition();
+  return definition.getAttackType?.() ?? core.CombatType.MELEE;
+}
+
+/**
+ * Prays against what the boss is about to hit with, as a player would: the matching protection prayer
+ * goes on (if your Prayer level and points allow it), the others off. Between kills it is switched off
+ * to save points. Returns whether the right prayer is up.
+ */
+function autoPray(player, fight, type) {
+  const protects = PROTECTS();
+  const wanted = type === null ? undefined : protects[type];
+  for (const prayer of Object.values(protects)) {
+    if (prayer !== wanted && fight.prayed?.has(prayer) && core.PrayerHandler.isActivated(player, prayer)) {
+      core.PrayerHandler.deactivatePrayer(player, prayer, false);
+      fight.prayed.delete(prayer);
+    }
+  }
+  if (wanted === undefined) return false;
+  if (!core.PrayerHandler.isActivated(player, wanted) && player.getSkillManager().getCurrentLevel(core.Skill.PRAYER) > 0) {
+    core.PrayerHandler.activatePrayerPrayerId(player, wanted);
+    if (core.PrayerHandler.isActivated(player, wanted)) (fight.prayed ??= new Set()).add(wanted);
+    else if (!fight.prayerWarned) {
+      fight.prayerWarned = true;
+      player.sendMessage("<col=ef1020>You can't use the protection prayer this boss needs, so its hits land in full.</col>");
+    }
+  }
+  return core.PrayerHandler.isActivated(player, wanted);
+}
+
+/** Turns off the prayers the fight turned on. */
+function stopPraying(player, fight) {
+  autoPray(player, fight, null);
+}
+
 /** One tick of the fight; returns a stop reason, or null while it goes on. */
 function tick(player, fight, now) {
   const npc = fight.boss;
   if (!npc?.isRegistered?.()) return "the boss is gone";
   player.setMobileInteraction?.(npc);
   if (fight.respawnAt !== null) {
-    if (now < fight.respawnAt) return null;
+    if (now < fight.respawnAt) {
+      stopPraying(player, fight);
+      return null;
+    }
     fight.respawnAt = null;
     fight.bossHp = fight.bossMax;
     fight.nextBossHit = now + 2;
     npc.performAnimation(new core.Animation(-1));
   }
+  autoPray(player, fight, bossType(npc, player));
   // Your attack.
   if (now >= fight.nextPlayerHit) {
     const type = playerType(player);
@@ -156,4 +197,4 @@ function kill(player, fight, now) {
   return null;
 }
 
-module.exports = { bind, isBoss, start, tick, kill, _test: { hitChance, playerMaxHit } };
+module.exports = { bind, isBoss, start, tick, kill, stopPraying, _test: { hitChance, playerMaxHit } };
