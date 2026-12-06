@@ -17,6 +17,7 @@ const IdleWorld = require("./IdleWorld");
 const Food = require("../items/Food.plugin");
 const BossFight = require("./BossFight.IdleWorld");
 const Potions = () => require("../items/Potions.plugin"); // loads with the server's path resolver
+const Production = require("./Production.IdleWorld");
 
 const OFF_ATTRIBUTE = "autopilot:off";
 const SETUP_ATTRIBUTE = "autopilot:setup"; // [[itemId, amount], ...]
@@ -53,14 +54,14 @@ function begin(player, run) {
   runs.set(player, {
     ...run,
     area: player.getPrivateArea?.() ?? null,
-    setup: savedSetup(player) ?? (previous && previous.name === run.name ? previous.setup : defaultSetup(player)),
+    setup: run.setup ?? savedSetup(player) ?? (previous && previous.name === run.name ? previous.setup : defaultSetup(player)),
     lastXpTick: tick,
     lastClick: tick,
     lastEat: 0,
     phase: "run",
     issuing: false,
   });
-  const doing = run.kind === "boss" ? "fighting (simulated)" : run.kind === "combat" ? "fighting" : "gathering";
+  const doing = run.kind === "boss" ? "fighting (simulated)" : run.kind === "combat" ? "fighting" : run.kind === "craft" ? "training" : "gathering";
   if (!previous || previous.name !== run.name) message(player, `Autopilot: ${doing} ${run.name}. Walk or click elsewhere to take over.`);
 }
 
@@ -141,6 +142,7 @@ function objectClicked(event) {
   const { player, object } = event;
   const run = runs.get(player);
   if (run?.issuing || !isReal(player)) return;
+  if (run?.kind === "craft") return; // its own clicks (an anvil, an altar); yours stop it in Production
   const definition = event.definition ?? object?.getDefinition?.();
   const option = String(event.option ?? definition?.getActions?.()?.[event.clickType - 1] ?? "").toLowerCase();
   if (!enabled(player) || !GATHER_OBJECT.has(option)) {
@@ -166,7 +168,7 @@ function npcClicked(event) {
 
 function walked({ player }) {
   const run = runs.get(player);
-  if (run && !run.issuing && run.phase === "run") stop(player, null);
+  if (run && run.kind !== "craft" && !run.issuing && run.phase === "run") stop(player, null);
 }
 
 // ---------------------------------------------------------------- each tick
@@ -178,6 +180,8 @@ function process({ player }) {
   if (!run || run.phase !== "run") return;
   if (player.getHitpoints() <= 0 || player.isDyingReturn?.()) return stop(player, null);
   if (player.isTeleportingReturn?.()) return;
+  // Production makes food and potions: never eat or drink the products.
+  if (run.kind === "craft") return Production.craft(player, run);
   if (eat(player, run)) return;
   if (drink(player, run)) return;
   if (run.kind === "boss") return bossFight(player, run);
@@ -480,9 +484,10 @@ function bankTrip(player, run, why) {
     task.stop();
     if (runs.get(player) !== run || !player.isRegistered()) return;
     bank(player, run);
+    api.emitCustomEvent("idle:bank-trip", { player });
     player.performAnimation(new core.Animation(-1));
     player.performGraphic?.(new core.Graphic(TELEPORT_GRAPHIC, 92));
-    message(player, `Autopilot banked your loot (${why}).`);
+    message(player, run.kind === "craft" ? `Autopilot banked your products and restocked (${why}).` : `Autopilot banked your loot (${why}).`);
     run.phase = "run";
     run.lastXpTick = tick;
   };
@@ -600,6 +605,9 @@ function attach(pluginApi) {
   ticker.execute = () => { tick += 1; };
   api.getTaskManager().submit(ticker);
   api.registerCommand("autopilot", toggle, undefined, "Turn the Idle World autopilot on or off");
+  Production.attach(pluginApi, {
+    runs, begin, stop, bankTrip, message, contents, where, enabled, tick: () => tick,
+  });
 }
 
 module.exports = { attach, _test: { runs, bank, defaultSetup, saveSetup, nextNpc, loot, skipped, drink, attackClicked, canAttack, process } };

@@ -743,7 +743,12 @@ export class ClientConnection {
         continue;
       }
       if (this.player) LunarSpells.expireSpellbookSwap(this.player);
-      if (this.player && !NON_INPUT_PACKETS.has(packet.type)) this.player.lastInputCycle = World.getProcessCycle();
+      if (this.player && !NON_INPUT_PACKETS.has(packet.type)) {
+        this.player.lastInputCycle = World.getProcessCycle();
+        // "player:client-input" { player, packet }: every input as the player's turn acts on it, so
+        // content can learn and repeat an action (the Idle World's autopilot for production skills).
+        PluginManager.emitCustomEvent("player:client-input", { player: this.player, packet });
+      }
       if (this.player && worldInteraction) {
         if (inventoryTarget && !this.heldInventoryTargetIsCurrent(this.player, packet)) continue;
         if (this.player.getCombat().isAnimationStalled()) {

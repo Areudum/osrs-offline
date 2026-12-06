@@ -149,3 +149,41 @@ test("mystery boxes are back in the Idle World: boss boxes at 1 in 30, and kills
     assert.ok(request.drops[0].itemId >= 51001 && request.drops[0].itemId <= 51005);
   } finally { Math.random = realRandom; }
 });
+
+test("away maths for production: bank trips are counted into a short measurement, once", () => {
+  const Idle = require("../plugins/idle/Idle.plugin")._test;
+  // 56 unfinished potions and 56 eyes of newt used: four inventories, three trips not yet seen.
+  const items = { 91: -56, 221: -56, 121: 56 };
+  assert.equal(Idle.bankTime({ kills: 0, bankTrips: 0 }, items), 4 * 6000);
+  assert.equal(Idle.bankTime({ kills: 0, bankTrips: 3 }, items), 1 * 6000, "trips made live aren't added twice");
+  assert.equal(Idle.bankTime({ kills: 0, bankTrips: 0 }, { 561: -500 }), 0, "runes stack: no trips");
+  assert.equal(Idle.bankTime({ kills: 5, bankTrips: 0 }, items), 0, "combat measures its own trips");
+});
+
+test("away maths for production: Magic on items is measured out of combat, Farming never", (t) => {
+  const Idle = require("../plugins/idle/Idle.plugin")._test;
+  const p = player(t);
+  p.setRegistered(true);
+  Idle.sessions.delete(p);
+  Idle.experienceGained({ player: p, skill: core.Skill.FARMING, experience: 100 });
+  assert.equal(Idle.sessions.has(p), false, "farming starts nothing");
+  Idle.experienceGained({ player: p, skill: core.Skill.MAGIC, experience: 65 });
+  Idle.experienceGained({ player: p, skill: core.Skill.MAGIC, experience: 65 });
+  assert.equal(Idle.sessions.get(p)?.xp.get("Magic"), 65, "alching outside a fight is a run");
+  Idle.sessions.delete(p);
+});
+
+test("the production autopilot points a learned click at the slots that hold its items now", (t) => {
+  const Production = require("../plugins/idleworld/Production.IdleWorld");
+  const p = player(t);
+  const inv = p.getInventory();
+  inv.adds(1511, 1); // slot 0 logs
+  inv.adds(946, 1); // slot 1 knife
+  inv.adds(1511, 1); // slot 2 logs
+  const learned = { type: "inventory_use_on", slot: 5, itemId: 946, target: { kind: "inventory", slot: 9, itemId: 1511 } };
+  const next = Production._test.retarget(p, learned);
+  assert.equal(next.slot, 1);
+  assert.equal(next.target.slot, 0);
+  inv.delete(1511, 2);
+  assert.equal(Production._test.retarget(p, learned), null, "no logs left: nothing to click");
+});

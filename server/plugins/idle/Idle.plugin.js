@@ -86,12 +86,15 @@ function experienceGained({ player, skill, experience }) {
   const lamp = { player, lamp: false };
   api.emitCustomEvent("rewards:lamp-xp", lamp);
   if (lamp.lamp) return;
-  if (isCombat(skill) && Date.now() - (lastFight.get(player) ?? 0) > 10_000) return;
+  // Combat XP needs a fight; Magic also trains on items (alching, enchanting) and counts either way.
+  if (isCombat(skill) && skill !== core.Skill.MAGIC && Date.now() - (lastFight.get(player) ?? 0) > 10_000) return;
+  // Farming isn't replayed: patches grow in real time while you're away anyway.
+  if (skill === core.Skill.FARMING) return;
   const now = Date.now();
   let session = sessions.get(player);
   if (!session || now - session.last > DATA.sessionGapMinutes * MINUTE) {
     // The run is measured from this first drop: its XP and items are already in `before`.
-    session = { start: now, last: now, xp: new Map(), drops: new Map(), before: totals(player), tokensBefore: tokenBalances(player), announced: false, kills: 0, taskKills: 0, damageTaken: 0, killed: new Map() };
+    session = { start: now, last: now, xp: new Map(), drops: new Map(), before: totals(player), tokensBefore: tokenBalances(player), announced: false, kills: 0, taskKills: 0, damageTaken: 0, killed: new Map(), bankTrips: 0 };
     sessions.set(player, session);
     return;
   }
@@ -217,12 +220,38 @@ function taskFrom(player, session) {
       delete xp.Slayer;
     }
   }
+  const measured = span + bankTime(session, items);
   const activity = taskKills > 0 ? "doing your Slayer task" : session.kills > 0 ? `fighting (${mainSkill(session)})` : activityOf(session);
   return {
-    logoutAt: now, span, xp, items, activity,
+    logoutAt: now, span: measured, xp, items, activity,
     kills: session.kills, taskKills, slayerTask, damageTaken: session.damageTaken, tokens,
     killed: Object.fromEntries(session.killed ?? []),
   };
+}
+
+/**
+ * Banking time the measured run didn't include: production (inputs used up) needs a bank trip
+ * per inventory, about 28 unstackable inputs (14 unfinished potions and 14 herbs, 27 bars, 28
+ * bones). A run measured inside one or two inventories, without the trips, would otherwise pay
+ * as if the character never banked. Trips it did make (the autopilot's, or opening a bank) count.
+ */
+const BANK_TRIP_MS = 6_000;
+const INVENTORY_INPUTS = 28;
+function bankTime(session, items) {
+  if (session.kills > 0) return 0;
+  let units = 0;
+  for (const [id, delta] of Object.entries(items)) {
+    if (delta >= 0) continue;
+    const definition = core.ItemDefinition.forId(Number(id));
+    if (definition?.isStackable?.() !== true) units += -delta;
+  }
+  const missing = Math.max(0, Math.floor(units / INVENTORY_INPUTS) - (session.bankTrips ?? 0));
+  return missing * BANK_TRIP_MS;
+}
+
+function bankTrip({ player }) {
+  const session = isTrackable(player) ? sessions.get(player) : null;
+  if (session) session.bankTrips = (session.bankTrips ?? 0) + 1;
 }
 
 function loggedOut({ player }) {
@@ -714,6 +743,8 @@ module.exports = {
     pluginApi.onPlayerHitModify(damaged);
     pluginApi.onPlayerLogout(loggedOut);
     pluginApi.onPlayerLogin(loggedIn);
+    pluginApi.onCustomEvent("idle:bank-trip", bankTrip);
+    pluginApi.onCanBank((event) => { if (event?.source === "open") bankTrip(event); });
     pluginApi.onCustomEvent("gameframe:ready", ({ player }) => player && waiting.has(player) && showSoon(player, 2));
     pluginApi.onPlayerLogout(({ player }) => waiting.delete(player));
     if (!IdleWorld.active()) Rested.attach(pluginApi, (player) => paying.has(player)); // no rested bonus at 1x
@@ -725,5 +756,5 @@ module.exports = {
     }
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },
-  _test: { payOut, leavingTask, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
+  _test: { payOut, leavingTask, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
 };
