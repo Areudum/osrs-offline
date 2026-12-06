@@ -4,7 +4,7 @@
   "start_url": "/osrs-offline/",
   "scope": "/osrs-offline/",
   "display": "standalone",
-  "orientation": "landscape",
+  "orientation": "any",
   "description": "RuneScape typescript client rebuilt for the web.",
   "icons": [
     {
