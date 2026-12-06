@@ -8,6 +8,8 @@
  */
 const { createCardWindow } = require("../../interface/cardWindow");
 const { fitLines } = require("../../interface/textFit");
+const IdleWorld = require("../../idleworld/IdleWorld");
+const Catalog = require("./QuestCatalog.Hub");
 
 const GROUP_ID = 30057;
 const TABS = ["Available", "Locked", "Completed", "All"];
@@ -26,12 +28,14 @@ const SHORT = {
   Attack: "Att", Strength: "Str", Defence: "Def", Ranged: "Rng", Prayer: "Pray", Magic: "Mag", Runecraft: "RC",
   Construction: "Con", Hitpoints: "HP", Agility: "Agi", Herblore: "Herb", Thieving: "Thv", Crafting: "Cra",
   Fletching: "Flet", Slayer: "Slay", Hunter: "Hunt", Mining: "Min", Smithing: "Smi", Fishing: "Fish",
-  Cooking: "Cook", Firemaking: "FM", Woodcutting: "WC", Farming: "Farm",
+  Cooking: "Cook", Firemaking: "FM", Woodcutting: "WC", Farming: "Farm", Sailing: "Sail",
 };
 
 let api;
 let core;
 let quests = [];
+let keyQuests = [];
+let catalogued = false;
 const selected = new WeakMap(); // player -> card id
 const isOpen = (player) => player.getInterfaceId?.() === GROUP_ID;
 const fmt = (value) => value.toLocaleString("en-US");
@@ -42,9 +46,23 @@ const byKey = (key) => quests[Number(key) - 1];
 
 /** Registered quests by display name, from the quest plugin: { key, name, complete }. */
 function questStates(player) {
+  loadCatalog(player);
   const request = { player };
   api.emitCustomEvent("quests:admin", request);
   return new Map((request.quests ?? []).map((quest) => [quest.name, quest]));
+}
+
+/**
+ * The Idle World sells every registered quest (QuestCatalog.Hub.js), built once the quest plugin
+ * and the cache are up; elsewhere the broker sells the hub's key quests.
+ */
+function loadCatalog(player) {
+  if (catalogued || !IdleWorld.active()) return;
+  const request = { player };
+  api.emitCustomEvent("quests:admin", request);
+  if (!request.quests?.length) return;
+  catalogued = true;
+  quests = Catalog.build(core.CacheDefinitions, request.quests, keyQuests);
 }
 
 /** A level reached once counts: a prestiged skill as 99, or its peak before a reset (plugins/prestige). */
@@ -71,9 +89,16 @@ function questChecks(quest, states) {
 }
 
 /** Why the quest can't be bought yet (levels or quests), or null. Coins are checked on buying. */
+function questPointsOf(player) {
+  return Math.max(0, Number(player.getAttribute("quest.points")) || 0);
+}
+
 function lockReason(player, quest, states) {
   const quests = questChecks(quest, states).filter((check) => !check.met);
   if (quests.length) return `Complete ${quests.map((check) => check.name).join(", ")} first.`;
+  if (quest.questPoints && questPointsOf(player) < quest.questPoints) return `Needs ${quest.questPoints} quest points (you have ${questPointsOf(player)}).`;
+  const combat = player.getSkillManager().getCombatLevel?.() ?? 0;
+  if (quest.combat && combat < quest.combat) return `Needs combat level ${quest.combat} (you have ${combat}).`;
   const skills = skillChecks(player, quest).filter((check) => !check.met);
   if (skills.length) return `Needs ${skills.map((check) => `${check.name} ${check.need} (you have ${check.have})`).join(", ")}.`;
   return null;
@@ -91,7 +116,10 @@ function panelOf(player, quest, states) {
   const needs = questChecks(quest, states).map((check) => `<col=${check.met ? GREEN : RED}>${check.name}</col>`);
   const lines = [`<col=${MUTED}>Unlocks</col> ${quest.unlocks}`];
   lines.push(skills.length ? `<col=${MUTED}>Skills</col> ${skills.join("  ")}` : `<col=${MUTED}>Skills</col> none`);
-  if (needs.length) lines.push(`<col=${MUTED}>Quests</col> ${needs.join(", ")}`);
+  const extra = [];
+  if (quest.questPoints) extra.push(`<col=${questPointsOf(player) >= quest.questPoints ? GREEN : RED}>${quest.questPoints} QP</col>`);
+  if (quest.combat) extra.push(`<col=${(player.getSkillManager().getCombatLevel?.() ?? 0) >= quest.combat ? GREEN : RED}>Combat ${quest.combat}</col>`);
+  if (needs.length || extra.length) lines.push(`<col=${MUTED}>Quests</col> ${[...extra, ...needs].join(", ")}`);
   return {
     title: quest.name,
     info: state === "done" ? "Completed" : `${fmt(quest.price)} coins`,
@@ -154,8 +182,11 @@ function showIntro(player) {
   player.getPacketSender()
     .sendString("Quest Broker", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString(fitLines("Buy the key quests that unlock areas, skills and gear. You need the quest's own skill levels "
-      + "(a prestiged skill counts as 99) and the quests before it, as if you were doing it yourself; carry the coins.", 358, 3), uid(COMPONENT.PANEL_DESCRIPTION))
+    .sendString(fitLines(IdleWorld.active()
+      ? "Buy any quest instead of playing it: you get its rewards and unlocks. You need its own skill levels, quest points "
+        + "and the quests before it, as if you were doing it yourself; carry the coins."
+      : "Buy the key quests that unlock areas, skills and gear. You need the quest's own skill levels "
+        + "(a prestiged skill counts as 99) and the quests before it, as if you were doing it yourself; carry the coins.", 358, 3), uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Buy", uid(COMPONENT.ADD_LABEL))
     .sendString("Close", uid(COMPONENT.RESET_LABEL));
 }
@@ -231,6 +262,7 @@ function attach(pluginApi, questList) {
   api = pluginApi;
   core = pluginApi.core;
   quests = questList;
+  keyQuests = questList;
   pluginApi.registerCustomInterface(WINDOW.definition);
   pluginApi.persistAttribute(TAB_ATTRIBUTE, 0);
   pluginApi.registerCommand("questbroker", ({ player }) => { open(player); return true; }, undefined, "Open the Quest Broker");
@@ -241,4 +273,4 @@ function attach(pluginApi, questList) {
   pluginApi.onInterfaceActionButton([uid(COMPONENT.RESET_BUTTON)], clickClose);
 }
 
-module.exports = { attach, open, buy, lockReason, skillChecks, rows, GROUP_ID };
+module.exports = { attach, open, buy, lockReason, skillChecks, rows, GROUP_ID, catalogue: () => quests };

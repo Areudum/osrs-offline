@@ -3,6 +3,7 @@
  * Ranks are saved per character as { talentKey: rank } in RANKS_ATTRIBUTE.
  */
 const DATA = require("../data/talents.json");
+const IdleWorld = require("../../idleworld/IdleWorld");
 
 const RANKS_ATTRIBUTE = "talents:ranks";
 const BONUS_ATTRIBUTE = "talents:bonus-points"; // { pvm, skilling, utility } from talent point orbs and rewards
@@ -79,8 +80,44 @@ function chance(percent) {
   return percent > 0 && Math.random() * 100 < percent;
 }
 
-/** Points earned in a tree, from levels gained (LEVELS_PER_POINT). */
+/**
+ * Idle World (no prestige): a level is worth its own number (level 50 weighs 50, level 99 weighs
+ * 99), so points keep coming at the same pace through the slow high levels instead of front-loading
+ * the first 70s. The levels pay out a whole tree at IDLE_FULL_AT of the tree's skills' total weight
+ * (about level 96 in every skill), so every talent is owned before maxing; boss mastery milestones,
+ * orbs and quest points (Utility) come on top and get there sooner.
+ */
+const IDLE_FULL_AT = 0.93;
+const IDLE_QUEST_POINTS_PER_UTILITY = 2;
+const weightTo = (level) => (level * (level + 1)) / 2;
+
+function idleLevelPoints(player, tree) {
+  const skills = player.getSkillManager();
+  const combat = new Set(COMBAT_SKILLS.map((name) => core.Skill[name]));
+  let have = 0;
+  let most = 0;
+  for (const skill of core.Skill.values()) {
+    const isCombat = combat.has(skill);
+    if (tree === "pvm" && !isCombat) continue;
+    if (tree === "skilling" && isCombat) continue;
+    const start = weightTo(skill === core.Skill.HITPOINTS ? 10 : 1);
+    have += Math.max(0, weightTo(Math.min(99, skills.getMaxLevel(skill))) - start);
+    most += weightTo(99) - start;
+  }
+  if (most <= 0) return 0;
+  return Math.floor(fullCost(tree) * Math.min(1, have / (most * IDLE_FULL_AT)));
+}
+
+function questPoints(player) {
+  return Math.max(0, Number(player.getAttribute("quest.points")) || 0);
+}
+
+/** Points earned in a tree, from levels gained (LEVELS_PER_POINT; the Idle World: idleLevelPoints). */
 function earned(player, tree) {
+  if (IdleWorld.active()) {
+    const quests = tree === "utility" ? Math.floor(questPoints(player) / IDLE_QUEST_POINTS_PER_UTILITY) : 0;
+    return idleLevelPoints(player, tree) + bonus(player, tree) + quests + (tree === "pvm" ? milestonePoints(player) : 0);
+  }
   const skills = player.getSkillManager();
   const combat = new Set(COMBAT_SKILLS.map((name) => core.Skill[name]));
   let levels = 0;
@@ -238,7 +275,7 @@ function describe(talent, atRank) {
 }
 
 module.exports = {
-  DATA, TALENTS, TIERS, PVM_POINTS_PER_MILESTONE, milestonePoints, RANKS_ATTRIBUTE, BONUS_ATTRIBUTE, ORB_ATTRIBUTE, ORB_CAP, orbPoints, LEVELS_PER_POINT, addPoints, answerSpent, setExtra, init, ranks, rank, value, chance, earned, spent, available, blocker,
+  DATA, TALENTS, TIERS, idleLevelPoints, fullCost, PVM_POINTS_PER_MILESTONE, milestonePoints, RANKS_ATTRIBUTE, BONUS_ATTRIBUTE, ORB_ATTRIBUTE, ORB_CAP, orbPoints, LEVELS_PER_POINT, addPoints, answerSpent, setExtra, init, ranks, rank, value, chance, earned, spent, available, blocker,
   buy, resetTree, describe, costOf, tierOf, tidy, fullCost, spare, answerSpare,
   byKey: (key) => BY_KEY.get(key),
   byId: (id) => BY_ID.get(id),

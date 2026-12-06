@@ -112,7 +112,9 @@ function showIntro(player) {
   player.getPacketSender()
     .sendString("Talents", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString(fitLines("Click a card to see it. PvM: a point every 20 combat levels and every boss mastery milestone. Skilling and Utility: every 40 levels. Prestige and orbs add more. Resetting a tree is free.", 358, 3),
+    .sendString(fitLines(require("../../idleworld/IdleWorld").active()
+      ? "Click a card to see it. Every level pays points, higher levels more: PvM from combat skills, Skilling from the rest, Utility from all. Each tree is full by about 96 in its skills; boss milestones (PvM) and quest points (Utility) add more. Resetting is free."
+      : "Click a card to see it. PvM: a point every 20 combat levels and every boss mastery milestone. Skilling and Utility: every 40 levels. Prestige and orbs add more. Resetting a tree is free.", 358, 3),
       uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Add point", uid(COMPONENT.ADD_LABEL));
 }

@@ -246,10 +246,30 @@ function giveStarterBox(player) {
  * with its quest points only (no items, XP or scroll), so its unlocks and requirements are met.
  */
 function completeOtherQuests(player) {
+  if (IdleWorld.active()) {
+    undoSilentQuestsOnce(player);
+    return;
+  }
   const keyQuests = new Set(HUB.quests.map((quest) => quest.name));
   const others = [...questStates(player).values()].filter((quest) => !quest.complete && !keyQuests.has(quest.name));
   if (others.length === 0) return;
   api.emitCustomEvent("quests:admin", { player, action: "complete-silent", keys: others.map((quest) => quest.key) });
+}
+
+/**
+ * The Idle World sells every quest at the Quest Broker instead (hub/QuestCatalog.Hub.js). Older
+ * Idle World saves had every quest outside the key list marked complete on login, with only its
+ * quest points; once per character those go back to not started (their quest points too), so they
+ * can be bought with their rewards. Key quests were only ever bought, so they stay.
+ */
+const IDLE_QUESTS_UNDONE_ATTRIBUTE = "hub:idle-quests-undone";
+function undoSilentQuestsOnce(player) {
+  if (player.getAttribute(IDLE_QUESTS_UNDONE_ATTRIBUTE) === true) return;
+  player.setAttribute(IDLE_QUESTS_UNDONE_ATTRIBUTE, true);
+  const keyQuests = new Set(HUB.quests.map((quest) => quest.name));
+  const done = [...questStates(player).values()].filter((quest) => quest.complete && !keyQuests.has(quest.name));
+  for (const quest of done) api.emitCustomEvent("quests:admin", { player, action: "reset", key: quest.key });
+  if (done.length) player.sendMessage(`<col=0000ff>Quests are bought at the Quest Broker in the Idle World now: ${done.length} quests that were marked done for free are open again.</col>`);
 }
 
 /**
@@ -601,6 +621,7 @@ module.exports = {
     pluginApi.persistAttribute(STARTER_ATTRIBUTE, false);
     pluginApi.persistAttribute(XP_RATE_V2_ATTRIBUTE, false);
     pluginApi.persistAttribute(QUEST_FILTER_ATTRIBUTE, false);
+    pluginApi.persistAttribute(IDLE_QUESTS_UNDONE_ATTRIBUTE, false);
     pluginApi.persistAttribute(MOVED_ATTRIBUTE, false);
     // "home:destination" { location }: every spellbook's Home Teleport lands in the hub.
     pluginApi.onCustomEvent("home:destination", (request) => { request.location = hubLocation(); });

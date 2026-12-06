@@ -1,13 +1,14 @@
 /**
  * Idle World (custom, not OSRS; IDLE_WORLD=1 only): keeps the world's custom extras out.
  * Most systems check IdleWorld.active() themselves (XP rate, stores, tokens, GE, achievements);
- * this catches any reward item of a switched-off system that still reaches a player (talent
- * orbs, XP lamps, mystery boxes, Forge materials) and takes it away, every few ticks.
+ * this catches any reward item of a switched-off system that still reaches a player (custom XP
+ * lamps, mystery boxes) and takes it away, every few ticks. Talent orbs, the imbue scroll and boss
+ * cores stay: talents, the Forge and sacrifice are on.
  */
 const IdleWorld = require("./IdleWorld");
 const Autopilot = require("./Autopilot.IdleWorld");
 
-const SWEPT = (id) => (id >= 50002 && id <= 50009) || (id >= 51000 && id <= 51005) || (id >= 52000 && id <= 52009);
+const SWEPT = (id) => (id >= 50005 && id <= 50009) || (id >= 51001 && id <= 51005);
 const SWEEP_TICKS = 5;
 
 function sweep(player) {
@@ -23,7 +24,7 @@ function sweep(player) {
   }
   if (removed > 0) {
     player.getInventory().refreshItems?.();
-    player.sendMessage("<col=7f7f7f>Talent orbs, XP lamps and mystery boxes have no use in the Idle World and were removed.</col>");
+    player.sendMessage("<col=7f7f7f>Custom XP lamps and mystery boxes have no use in the Idle World and were removed.</col>");
   }
 }
 
