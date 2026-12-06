@@ -29,6 +29,13 @@ const { openLongScroll } = require("../quests/QuestRuntime");
 const Recap = require("./Recap.Idle");
 const Rested = require("./Rested.Idle");
 const IdleWorld = require("../idleworld/IdleWorld");
+const Planner = require("./Planner.Idle");
+// The Idle World pays every minute in full ("watching" and "sending idle" match), for up to a day,
+// keeps all of a fight's kill tokens and adds no idle bonus.
+const IDLE_WORLD_CAP_HOURS = 24;
+const capHours = () => (IdleWorld.active() ? IDLE_WORLD_CAP_HOURS : DATA.capHours);
+const combatTokenRate = () => (IdleWorld.active() ? 1 : DATA.combatTokenRate);
+const skillingTokensPerMinute = () => (IdleWorld.active() ? 0 : DATA.skillingTokensPerMinute);
 
 const TASK_ATTRIBUTE = "idle:task";
 const REPORT_ATTRIBUTE = "idle:last-report"; // { at, lines }: the last Welcome back scroll, for ::inbox
@@ -218,9 +225,75 @@ function taskFrom(player, session) {
 
 function loggedOut({ player }) {
   if (!isTrackable(player)) return;
-  const task = taskFrom(player, sessions.get(player));
-  player.setAttribute(TASK_ATTRIBUTE, task ?? undefined);
+  player.setAttribute(TASK_ATTRIBUTE, leavingTask(player) ?? undefined);
   sessions.delete(player);
+}
+
+/**
+ * What runs while you're away. The Idle World runs the planner's queue (Planner.Idle.js), or the
+ * current activity until its supplies run out; the normal game keeps the current activity.
+ */
+function leavingTask(player) {
+  const task = taskFrom(player, sessions.get(player));
+  if (!IdleWorld.active()) return task;
+  const queued = Planner.steps(player);
+  const steps = queued.length ? queued : task ? [{ ...task, stop: null }] : [];
+  return steps.length ? { logoutAt: Date.now(), steps } : null;
+}
+
+/** The planner's queue paid out step by step over the time away; one recap for all of it. */
+function payOutPlan(player, task) {
+  let remaining = Math.min(Date.now() - task.logoutAt, capHours() * 60 * MINUTE);
+  if (remaining < DATA.minimumAwayMinutes * MINUTE) return null;
+  const away = remaining;
+  const done = [];
+  const leftover = [];
+  for (const step of task.steps) {
+    if (remaining <= 0) { leftover.push(step); continue; }
+    const result = payOut(player, step, remaining);
+    if (!result) continue;
+    done.push(result);
+    remaining -= result.elapsed;
+    if (result.timeUp) leftover.push(Planner.remainderOf(step, result));
+  }
+  // Steps from the queue that are unfinished stay queued; the current-activity fallback never does.
+  Planner.setRemaining(player, leftover.filter((step) => step.activityId));
+  return combine(away, done, leftover.length > 0);
+}
+
+/** One recap for several steps: XP and items added up, a line per step with why it stopped. */
+function combine(away, results, unfinished) {
+  const levels = new Map();
+  const made = new Map();
+  const used = new Map();
+  const killTokens = {};
+  let elapsed = 0;
+  let effective = 0;
+  let tokens = 0;
+  let slayer = null;
+  for (const result of results) {
+    elapsed += result.elapsed;
+    effective += result.effective;
+    tokens += result.tokens ?? 0;
+    for (const [name, amount, before, after] of result.levels) {
+      const entry = levels.get(name);
+      levels.set(name, entry ? [name, entry[1] + amount, entry[2], after] : [name, amount, before, after]);
+    }
+    for (const [id, amount] of result.made) made.set(id, (made.get(id) ?? 0) + amount);
+    for (const [id, amount] of result.used) used.set(id, (used.get(id) ?? 0) + amount);
+    for (const [kind, amount] of Object.entries(result.killTokens ?? {})) killTokens[kind] = (killTokens[kind] ?? 0) + amount;
+    if (result.slayer?.kills > 0) slayer = result.slayer;
+  }
+  const last = results[results.length - 1];
+  const single = results.length === 1;
+  const steps = single ? [] : results.map((result, index) =>
+    `${index + 1}. ${result.activity}: ${hours(result.elapsed)}, ${result.stopped ? result.stopped.replace(/\.$/, "").toLowerCase() : result.timeUp ? "still going when you came back" : "done"}`);
+  return {
+    away, elapsed, effective, levels: [...levels.values()], made, used, tokens, bonusKind: "skilling", killTokens, slayer,
+    activity: single ? last.activity : `your plan (${results.length} steps)`,
+    stopped: last && !last.planDone && !last.timeUp ? last.stopped : null,
+    planSteps: steps, unfinished,
+  };
 }
 
 function take(player, id, amount) {
@@ -247,6 +320,7 @@ function bankRoom(player, id) {
  * `falloff` steps (the first hours at the most, then less), so a long night is worth a few hours.
  */
 function rateAt(elapsed) {
+  if (IdleWorld.active()) return 1;
   const hoursIn = elapsed / (60 * MINUTE);
   for (const step of DATA.falloff) if (hoursIn < step.hours) return step.rate;
   return 0;
@@ -254,6 +328,7 @@ function rateAt(elapsed) {
 
 /** How long after `elapsed` the falloff rate next changes (Infinity after the last step). */
 function untilNextRate(elapsed) {
+  if (IdleWorld.active()) return Infinity;
   const hoursIn = elapsed / (60 * MINUTE);
   for (const step of DATA.falloff) if (hoursIn < step.hours) return Math.max(1, step.hours * 60 * MINUTE - elapsed);
   return Infinity;
@@ -270,14 +345,17 @@ const isCustomItem = (id) => Number(id) >= 50000;
  * time, the materials, the bank or the Slayer task runs out. `effective` is the active-play time
  * the payout is worth (what the measured run's amounts are multiplied by).
  */
-function payOut(player, task) {
-  const away = Math.min(Date.now() - task.logoutAt, DATA.capHours * 60 * MINUTE);
-  if (away < DATA.minimumAwayMinutes * MINUTE || !(task.span > 0)) return null;
+function payOut(player, task, budget = null) {
+  const away = budget ?? Math.min(Date.now() - task.logoutAt, capHours() * 60 * MINUTE);
+  if ((budget === null && away < DATA.minimumAwayMinutes * MINUTE) || !(away > 0) || !(task.span > 0)) return null;
+  // The planner's stop rule (Planner.Idle.js): a time or a number of kills ends the step early.
+  const stop = task.stop ?? null;
+  const killStop = stop?.type === "kills" && task.kills > 0 ? stop.count : null;
   const perSpan = 1 / task.span;
   // Food only matters when the run really cost hitpoints; otherwise it was eaten to top up.
   const damagePerMinute = (Number(task.damageTaken) || 0) / (task.span / MINUTE);
   const needsFood = damagePerMinute > DATA.safeDamagePerMinute;
-  const limit = away;
+  const limit = stop?.type === "time" ? Math.min(away, stop.minutes * MINUTE) : away;
   // A Slayer run lasts until the task is done.
   const slayer = { left: null, kills: 0, completed: false };
   // Slayer XP and kills count only for the same task, still going (not one finished or swapped
@@ -316,6 +394,11 @@ function payOut(player, task) {
     if (slayer.left !== null) {
       const killsLeft = slayer.left - task.taskKills * perSpan * effective;
       step = Math.min(step, killsLeft / (task.taskKills * perSpan * rate));
+      if (!(step > 0)) break;
+    }
+    if (killStop !== null) {
+      const killsLeft = killStop - task.kills * perSpan * effective;
+      step = Math.min(step, killsLeft / (task.kills * perSpan * rate));
       if (!(step > 0)) break;
     }
     const worth = step * rate; // active-play ms this step is worth
@@ -381,11 +464,17 @@ function payOut(player, task) {
     slayer.completed = request.completed === true;
     if (slayer.completed && !stopped) stopped = "Your Slayer task is complete!";
   }
+  const kills = Math.floor((Number(task.kills) || 0) * perSpan * effective + 1e-6);
+  let planDone = false;
+  if (!stopped && killStop !== null && kills >= killStop) { stopped = `Plan finished (${killStop.toLocaleString()} kills).`; planDone = true; }
+  if (!stopped && stop?.type === "time" && limit < away && elapsed >= limit - 1000) { stopped = `Plan finished (${hours(limit)}).`; planDone = true; }
+  if (slayer.completed) planDone = true;
+  const timeUp = !stopped && elapsed >= away - 1000;
   player.setAttribute(LAST_ATTRIBUTE, { at: Date.now(), xp: Object.fromEntries(levels.map(([name, amount]) => [name, amount])) });
   // Kills keep paying a share (`combatTokenRate`) of the PvM and boss tokens the run earned.
   const killTokens = {};
   for (const [kind, gained] of Object.entries(task.tokens ?? {})) {
-    const amount = Math.floor(gained * perSpan * effective * DATA.combatTokenRate);
+    const amount = Math.floor(gained * perSpan * effective * combatTokenRate());
     if (amount > 0 && TOKEN_ITEMS[kind]) {
       killTokens[kind] = amount;
       api.emitCustomEvent("rewards:give-token", { player, itemId: TOKEN_ITEMS[kind], amount });
@@ -393,16 +482,16 @@ function payOut(player, task) {
   }
   // The idle bonus: skilling tokens for a skilling run (a combat run has none).
   const combat = (Number(task.kills) || 0) > 0;
-  const tokens = combat ? 0 : Math.floor((effective / MINUTE) * DATA.skillingTokensPerMinute);
+  const tokens = combat ? 0 : Math.floor((effective / MINUTE) * skillingTokensPerMinute());
   if (tokens > 0) api.emitCustomEvent("rewards:give-token", { player, itemId: SKILLING_TOKEN, amount: tokens });
-  return { away, elapsed, effective, levels, made, used, tokens, bonusKind: "skilling", killTokens, stopped, activity: task.activity, slayer };
+  return { away, elapsed, effective, levels, made, used, tokens, bonusKind: "skilling", killTokens, stopped, activity: task.activity, slayer, kills, planDone, timeUp };
 }
 
 function report(player, result) {
   const lines = [
     `You were away ${hours(result.away)}.`,
     `Your character kept ${result.activity} for ${hours(result.elapsed)}.`,
-    ...(result.effective ? [`Worth ${hours(result.effective)} of playing (idle slows down the longer you're away).`] : []),
+    ...(result.effective && !IdleWorld.active() ? [`Worth ${hours(result.effective)} of playing (idle slows down the longer you're away).`] : []),
     "",
   ];
   for (const [name, amount, before, after] of result.levels) {
@@ -493,9 +582,9 @@ function loggedIn({ player }) {
   if (!task || typeof task !== "object") return;
   player.setAttribute(TASK_ATTRIBUTE, undefined);
   const before = snapshot(player);
-  const result = payOut(player, task);
+  const result = Array.isArray(task.steps) ? (task.steps.length ? payOutPlan(player, task) : null) : payOut(player, task);
   if (!result) return;
-  result.extras = differences(player, before, snapshot(player));
+  result.extras = [...(result.planSteps ?? []), ...differences(player, before, snapshot(player))];
   api.emitCustomEvent("idle:paid-out", { player, minutes: Math.floor(result.elapsed / MINUTE) });
   waiting.set(player, result);
   showSoon(player, 2);
@@ -518,6 +607,29 @@ function showSoon(player, ticks) {
     report(player, result);
   };
   api.getTaskManager().submit(task);
+}
+
+/**
+ * The app went to the background (or is closing): save what would run if the player logged out
+ * now, without logging out. If the app is closed, the next login pays it out as usual.
+ */
+function suspend(player) {
+  if (!isTrackable(player) || player.getAttribute(TASK_ATTRIBUTE)) return;
+  const task = leavingTask(player);
+  if (task) player.setAttribute(TASK_ATTRIBUTE, task);
+}
+
+/** The app is back with the player still logged in: pay out the time away, as a login would. */
+function resume(player) {
+  if (!isTrackable(player)) return;
+  const task = player.getAttribute(TASK_ATTRIBUTE);
+  if (!task || typeof task !== "object") return;
+  if (Date.now() - task.logoutAt < DATA.minimumAwayMinutes * MINUTE) {
+    player.setAttribute(TASK_ATTRIBUTE, undefined); // back within a minute: nothing to pay
+    return;
+  }
+  sessions.delete(player); // the time away is paid; a new run is measured from here
+  loggedIn({ player });
 }
 
 /** ::idleundo takes back the XP of the last idle payout (once), for a payout you didn't want. */
@@ -575,7 +687,16 @@ module.exports = {
     pluginApi.onPlayerLogout(({ player }) => waiting.delete(player));
     if (!IdleWorld.active()) Rested.attach(pluginApi, (player) => paying.has(player)); // no rested bonus at 1x
     Recap.attach(pluginApi, { core, hours, itemName, skillByName });
+    if (IdleWorld.active()) {
+      Planner.attach(pluginApi, {
+        core, hours, itemName, totals, capHours,
+        currentTask: (player) => taskFrom(player, sessions.get(player)),
+      });
+      // The browser build (web/idle) has no logout when the app is closed or put away: the page
+      // tells the server, which saves what runs while you're away and pays it when you're back.
+      globalThis.__idleWorldHooks = { suspend, resume };
+    }
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },
-  _test: { payOut, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
+  _test: { payOut, payOutPlan, leavingTask, suspend, resume, Planner, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
 };

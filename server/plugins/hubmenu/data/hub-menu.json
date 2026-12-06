@@ -1,5 +1,5 @@
 {
-  "$comment": "The hub menu (custom): the Hub Guide's window, one panel per system. Clicking a panel emits its `event` with { player } (each system opens its own window on it). `icon` is the item shown on the panel.",
+  "$comment": "The hub menu (custom): the Hub Guide's window, one panel per system. Clicking a panel emits its `event` with { player } (each system opens its own window on it). `icon` is the item shown on the panel. `idleWorldOnly` panels show only in the Idle World (IDLE_WORLD=1).",
   "panels": [
     {
       "name": "Teleports",
@@ -54,6 +54,13 @@
       "icon": 21992,
       "event": "pet-perks:open",
       "text": "Every pet you own gives a permanent bonus."
+    },
+    {
+      "name": "Idle planner",
+      "icon": 1351,
+      "event": "idle:planner",
+      "text": "Queue what your character does while you're away.",
+      "idleWorldOnly": true
     },
     {
       "name": "Inbox",

@@ -14,7 +14,7 @@ const ROW_UIDS = [COMPONENT.CARD_HIT_START, COMPONENT.CARD_NAME_START, COMPONENT
   .flatMap((start) => Array.from({ length: WINDOW.SLOTS }, (_, slot) => uid(start + slot)));
 const IdleWorld = require("../idleworld/IdleWorld");
 const HIDDEN = new Set(IdleWorld.setting("hiddenHubPanels", []));
-const ITEMS = PANELS.filter((panel) => !HIDDEN.has(panel.event)).map((panel, index) => ({ ...panel, key: index + 1 }));
+const ITEMS = PANELS.filter((panel) => !HIDDEN.has(panel.event) && (!panel.idleWorldOnly || IdleWorld.active())).map((panel, index) => ({ ...panel, key: index + 1 }));
 
 let api;
 // Read on open for the status line (their own plugins keep them).

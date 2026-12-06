@@ -34,7 +34,8 @@ function safeJson(v) { try { return JSON.stringify(v)?.slice(0, 500) ?? String(v
 self.addEventListener("message", (event) => {
   const message = event.data;
   if (message?.type === "boot") { boot(message).catch(fail); return; }
-  if (message?.type === "flush") { saveAll().then(() => post({ type: "flushed", id: message.id })); return; }
+  if (message?.type === "flush") { saveAll(message.suspend === true).then(() => post({ type: "flushed", id: message.id })); return; }
+  if (message?.type === "resume") { resumeAll(); return; }
   if (!started) { queued.push(message); return; }
   net.handleMessage(message);
 });
@@ -131,7 +132,29 @@ function waitForGameServer() {
 }
 
 /** Saves every player (the page asks when it goes to the background) and writes IndexedDB. */
-async function saveAll() {
+function players() {
+  try {
+    const { World } = loader.Module._load("/srv/dist/game/World.js", null, false);
+    return [...World.getPlayers()].filter((p) => p && p.isPlayerBot?.() !== true);
+  } catch { return []; }
+}
+
+/** Back from the background: the idle plugin pays out the time away to players still logged in. */
+function resumeAll() {
+  if (!started) return;
+  for (const player of players()) {
+    try { globalThis.__idleWorldHooks?.resume?.(player); } catch (e) { console.warn("[worker] resume", e?.message); }
+  }
+}
+
+async function saveAll(suspending = false) {
+  if (!started) return;
+  // Going to the background: record what keeps running while the app is away (Idle.plugin.js).
+  if (suspending) {
+    for (const player of players()) {
+      try { globalThis.__idleWorldHooks?.suspend?.(player); } catch (e) { console.warn("[worker] suspend", e?.message); }
+    }
+  }
   try {
     const load = (p) => loader.Module._load(p, null, false);
     const { World } = load("/srv/dist/game/World.js");

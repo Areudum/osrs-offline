@@ -163,10 +163,13 @@
 
   // ---- Save when the app goes to the background ------------------------------------------
   let flushId = 0;
-  const flush = () => worker.postMessage({ type: "flush", id: ++flushId });
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
-  window.addEventListener("pagehide", flush);
-  setInterval(flush, 60_000);
+  const flush = (suspend = false) => worker.postMessage({ type: "flush", id: ++flushId, suspend });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flush(true);
+    else worker.postMessage({ type: "resume" });
+  });
+  window.addEventListener("pagehide", () => flush(true));
+  setInterval(() => flush(false), 60_000);
 
-  window.__idleWorld = { worker, flush };
+  window.__idleWorld = { worker, flush, resume: () => worker.postMessage({ type: "resume" }) };
 })();
