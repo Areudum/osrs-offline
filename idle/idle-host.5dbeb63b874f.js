@@ -48,6 +48,18 @@
     tail.textContent = lines.join("\n");
   };
 
+  // ---- Game client: started once the world is up -----------------------------------------
+  let clientStarted = false;
+  const startClient = () => {
+    if (clientStarted) return;
+    clientStarted = true;
+    for (const held of document.querySelectorAll("script[data-idle-client]")) {
+      const script = document.createElement("script");
+      script.src = held.dataset.idleClient;
+      document.body.appendChild(script);
+    }
+  };
+
   // ---- Server worker --------------------------------------------------------------------
   let ready = false;
   const files = window.__IDLE_FILES__ ?? { worker: "server-worker.js", server: "server.pack", cache: "cache.pack" };
@@ -62,6 +74,7 @@
         if (!ready) setProgress(m.progress ?? 0, m.stage);
         if (m.ready) {
           ready = true;
+          startClient();
           setTimeout(() => Backup.remind(), 20_000);
           setInterval(() => Backup.remind(), 30 * 60_000);
           overlay.style.opacity = "0";
