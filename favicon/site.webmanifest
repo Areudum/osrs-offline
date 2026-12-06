@@ -1,0 +1,25 @@
+{
+  "name": "Idle World",
+  "short_name": "Idle World",
+  "start_url": "/osrs-offline/",
+  "scope": "/osrs-offline/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "description": "RuneScape typescript client rebuilt for the web.",
+  "icons": [
+    {
+      "src": "/osrs-offline/favicon/web-app-manifest-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/osrs-offline/favicon/web-app-manifest-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "theme_color": "#000000",
+  "background_color": "#000000"
+}
