@@ -440,6 +440,20 @@ function eat(event) {
   pluginApi.emitCustomEvent("food:eaten", foodEvent);
 }
 
+/** Eats the food in inventory `slot` as its Eat option would (the Idle World's autopilot); true when it ate. */
+function eatSlot(player, slot) {
+  const item = player.getInventory().getItems()[slot];
+  const itemId = item?.getId?.() ?? -1;
+  const found = foodBite(itemId);
+  if (!found) return false;
+  const option = found.food.option ?? EAT_OPTION;
+  const clickType = core.CacheDefinitions.getItem(itemId).inventoryActions.indexOf(option) + 1;
+  if (clickType <= 0) return false;
+  const before = player.getInventory().getAmount(itemId);
+  eat({ player, itemId, slot, clickType, handled: false });
+  return player.getInventory().getAmount(itemId) < before;
+}
+
 module.exports = {
   name: "Food",
   description: "Eating: heals, boosts, drains and cures from data/food.json, with eat delays, multi-bite foods, combo foods and the food-eaten counter.",
@@ -451,6 +465,7 @@ module.exports = {
   foodBite,
   eatDelay,
   foodItemIds,
+  eatSlot,
   _test: {
     getAnglerfishHeal, canOverheal, overhealAllowance, healAmount, rollOutcome, foodBite, leftover, vesselSlot, eatDelay, applyFood,
     FOOD_EATEN_ATTRIBUTE,

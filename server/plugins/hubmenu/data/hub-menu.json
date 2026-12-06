@@ -56,10 +56,10 @@
       "text": "Every pet you own gives a permanent bonus."
     },
     {
-      "name": "Idle planner",
-      "icon": 1351,
-      "event": "idle:planner",
-      "text": "Queue what your character does while you're away.",
+      "name": "Reclaim items",
+      "icon": 526,
+      "event": "idleworld:reclaim",
+      "text": "Pay Death to get back what you lost when you died.",
       "idleWorldOnly": true
     },
     {

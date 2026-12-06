@@ -1,0 +1,112 @@
+// Run after `yarn build`: node --test tests/idle-autopilot.test.cjs
+// The Idle World's autopilot banking, eating and deaths (plugins/idleworld/Autopilot.IdleWorld.js,
+// plugins/world/gravestones/Death.Gravestones.js, plugins/idle/Idle.plugin.js offlineDeath).
+process.env.IDLE_WORLD = "1";
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { before, after, test } = require("node:test");
+require("../dist/Server").Server.installProductionPathResolver();
+const { CachePipeline } = require("../dist/game/cache/CachePipeline");
+const { PluginManager: PM } = require("../dist/plugins/PluginManager");
+const { Player } = require("../dist/game/entity/impl/player/Player");
+const { PlayerSession } = require("../dist/net/PlayerSession");
+const Idle = require("../plugins/idle/Idle.plugin");
+const Autopilot = require("../plugins/idleworld/Autopilot.IdleWorld");
+const Food = require("../plugins/items/Food.plugin");
+
+const [SHRIMPS, BONES, FEATHER, BRONZE_PICKAXE, BRONZE_SWORD, LOGS] = [315, 526, 314, 1265, 1277, 1511];
+const HOUR = 3_600_000;
+let core;
+before(async () => {
+  await CachePipeline.initialize(path.resolve(__dirname, ".."));
+  PM.loadFromDirectory(path.resolve(__dirname, "../plugins"));
+  core = PM.getCoreApi();
+  PM.emitServerStartup({});
+});
+after(() => PM.emitServerShutdown({}));
+
+let next = 9850;
+function player(t) {
+  const ch = { kind: "test", remoteAddress: "127.0.0.1", isOpen: () => true, send: () => true, close() {}, onData() {}, onError() {}, onClose() {} };
+  const p = new Player(new PlayerSession(ch));
+  p.setIndex(next++); p.setUsername(`autopilot${next}`); p.setRegistered(true); p.setAttribute("bot-skip-persistence", true);
+  p.setLocation(new core.Location(3233, 3295, 0));
+  p.sendMessage = () => {};
+  t.after(() => p.setRegistered(false));
+  return p;
+}
+const inBank = (p, id) => (p.getBanks?.() ?? []).reduce((sum, tab) => sum + (tab?.getAmount?.(id) ?? 0), 0);
+const office = (p) => (p.getAttribute("gravestones:office") ?? []).filter(Boolean);
+
+test("a bank trip banks the loot, keeps tools and refills the food it started with", (t) => {
+  const p = player(t);
+  const inv = p.getInventory();
+  inv.adds(BRONZE_PICKAXE, 1); inv.adds(SHRIMPS, 2); inv.adds(BONES, 5); inv.adds(FEATHER, 40);
+  p.getBank(core.Bank.getTabForItem(p, SHRIMPS)).add(new core.Item(SHRIMPS, 10), true);
+  const run = { food: new Map([[SHRIMPS, 5]]) };
+  Autopilot._test.bank(p, run);
+  assert.equal(inv.getAmount(BONES), 0); assert.equal(inBank(p, BONES), 5);
+  assert.equal(inv.getAmount(FEATHER), 0); assert.equal(inBank(p, FEATHER), 40);
+  assert.equal(inv.getAmount(BRONZE_PICKAXE), 1, "tools stay");
+  assert.equal(inv.getAmount(SHRIMPS), 5, "food back up to 5");
+  assert.equal(inBank(p, SHRIMPS), 7);
+});
+
+test("eatSlot eats food and heals", (t) => {
+  const p = player(t);
+  p.getInventory().adds(SHRIMPS, 1);
+  p.getSkillManager().setCurrentLevel(core.Skill.HITPOINTS, 4, true);
+  const slot = p.getInventory().getItems().findIndex((item) => item?.getId?.() === SHRIMPS);
+  assert.equal(Food.eatSlot(p, slot), true);
+  assert.equal(p.getInventory().getAmount(SHRIMPS), 0);
+  assert.ok(p.getSkillManager().getCurrentLevel(core.Skill.HITPOINTS) > 4);
+});
+
+test("dying in the Idle World sends what was lost straight to Death's Office", (t) => {
+  const p = player(t);
+  const items = [new core.Item(BRONZE_SWORD, 1), new core.Item(LOGS, 1)];
+  PM.emitPlayerDeathDrops({ player: p, killer: null, location: p.getLocation(), items, untradeables: [], layout: { inventory: [], equipment: [] } });
+  assert.equal(items.length, 0, "nothing falls to the floor");
+  assert.deepEqual(office(p).map((entry) => entry.id).sort(), [BRONZE_SWORD, LOGS].sort());
+  assert.equal(p.getAttribute("gravestones:grave") ?? null, null, "no gravestone");
+});
+
+test("running out of food in a fight while away is a death: Death keeps the gear", (t) => {
+  const p = player(t);
+  p.getEquipment().setItem(core.Equipment.WEAPON_SLOT ?? 3, new core.Item(BRONZE_SWORD, 1));
+  p.getInventory().adds(LOGS, 1);
+  p.getBank(core.Bank.getTabForItem(p, SHRIMPS)).add(new core.Item(SHRIMPS, 30), true);
+  const fight = { logoutAt: Date.now() - 4 * HOUR, span: HOUR, xp: { Strength: 3000 }, items: { [SHRIMPS]: -60 }, activity: "fighting", kills: 100, taskKills: 0, damageTaken: 3000 };
+  const result = Idle._test.payOut(p, fight);
+  assert.match(result.stopped, /and died/);
+  assert.ok(Math.abs(result.elapsed - 0.5 * HOUR) < 60_000, "half an hour of sharks... of shrimps");
+  // Three items are kept on death: with only two, nothing is lost.
+  assert.equal(office(p).length, 0);
+  assert.equal(p.getEquipment().getItems()[core.Equipment.WEAPON_SLOT ?? 3]?.getId(), BRONZE_SWORD);
+});
+
+test("with more than three items, the rest go to Death", (t) => {
+  const p = player(t);
+  for (const id of [1277, 1291, 1307, 1321, 1337]) p.getInventory().adds(id, 1); // five bronze weapons
+  p.getBank(core.Bank.getTabForItem(p, SHRIMPS)).add(new core.Item(SHRIMPS, 30), true);
+  const fight = { logoutAt: Date.now() - 4 * HOUR, span: HOUR, xp: { Strength: 3000 }, items: { [SHRIMPS]: -60 }, activity: "fighting", kills: 100, taskKills: 0, damageTaken: 3000 };
+  const result = Idle._test.payOut(p, fight);
+  assert.match(result.stopped, /Death has your gear/);
+  assert.equal(office(p).length, 2);
+  assert.equal(p.getInventory().getItems().filter((item) => item && item.getId() > 0).length, 3);
+});
+
+test("the hub menu's Reclaim items opens Death's retrieval window anywhere", (t) => {
+  const p = player(t);
+  const said = [];
+  p.sendMessage = (text) => said.push(text);
+  PM.emitCustomEvent("idleworld:reclaim", { player: p });
+  assert.ok(said.some((line) => /nothing of yours/.test(line)), "nothing held: says so");
+  PM.emitPlayerDeathDrops({ player: p, killer: null, location: p.getLocation(), items: [new core.Item(LOGS, 1)], untradeables: [], layout: { inventory: [], equipment: [] } });
+  const opened = [];
+  const sender = p.getPacketSender();
+  const original = sender.sendSubInterface.bind(sender);
+  sender.sendSubInterface = (...args) => { opened.push(args); return original(...args); };
+  PM.emitCustomEvent("idleworld:reclaim", { player: p });
+  assert.ok(opened.some((args) => args.includes(669)), `opened ${JSON.stringify(opened)}`);
+});

@@ -12,12 +12,16 @@
  *   anglerfish, makes no pile and no message);
  * - in the Wilderness "food, potions, and phoenix necklaces cannot be sent to a grave or dropped,
  *   and are instead deleted", and an existing grave moves to the new death.
+ * In the Idle World (custom) there is no grave to run back to: everything lost goes straight to
+ * Death's Office, reclaimed for its fee from the hub menu's "Reclaim items".
  * World config `Gravestones:enabled` (default true) turns graves off: lost items fall to the
  * floor as they did before.
  */
 const Common = require("./Common.Gravestones");
 const Grave = require("./Grave.Gravestones");
 const Timer = require("./Timer.Gravestones");
+const Storage = require("./Storage.Gravestones");
+const IdleWorld = require("../../idleworld/IdleWorld");
 
 const ENABLED_CONFIG = "Gravestones:enabled";
 const PHOENIX_NECKLACE = "Phoenix necklace";
@@ -89,6 +93,14 @@ function takeDeathDrops(event) {
     return;
   }
   const wilderness = Common.core().Wilderness.isIn(player);
+  if (IdleWorld.active() && !wilderness) {
+    const lost = [...event.items, ...event.untradeables];
+    event.items.length = 0;
+    event.untradeables.length = 0;
+    Storage.sendToOffice(player, lost.map(Common.record));
+    if (lost.length > 0) player.sendMessage("<col=ef1020>Death has your items: get them back from the hub menu's Reclaim items, for his fee.</col>");
+    return;
+  }
   const piles = !wilderness && !player.getPrivateArea?.() && Common.getVarbit(player, "supplyPilesDisabled") !== 1;
   const lost = [...event.items, ...event.untradeables];
   const toGrave = [];

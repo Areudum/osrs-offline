@@ -5,6 +5,7 @@
  * orbs, XP lamps, mystery boxes, Forge materials) and takes it away, every few ticks.
  */
 const IdleWorld = require("./IdleWorld");
+const Autopilot = require("./Autopilot.IdleWorld");
 
 const SWEPT = (id) => (id >= 50002 && id <= 50009) || (id >= 51000 && id <= 51005) || (id >= 52000 && id <= 52009);
 const SWEEP_TICKS = 5;
@@ -28,7 +29,7 @@ function sweep(player) {
 
 module.exports = {
   name: "IdleWorld",
-  description: "Idle World (IDLE_WORLD=1): removes reward items of the systems the 1x world leaves out.",
+  description: "Idle World (IDLE_WORLD=1): the autopilot, reclaiming from Death through the hub menu, and removing reward items of the systems the 1x world leaves out.",
   register(api) {
     if (!IdleWorld.active()) return;
     const core = api.core;
@@ -42,5 +43,15 @@ module.exports = {
       }
     })();
     core.TaskManager.submit(task);
+    Autopilot.attach(api);
+    // The hub menu's "Reclaim items": Death's Office retrieval, wherever you are.
+    api.onCustomEvent("idleworld:reclaim", ({ player }) => {
+      const held = (player.getAttribute("gravestones:office") ?? []).filter(Boolean);
+      if (held.length === 0) {
+        player.sendMessage("Death has nothing of yours.");
+        return;
+      }
+      require("../areas/deathsoffice/Retrieval.DeathsOffice").open(player);
+    });
   },
 };
