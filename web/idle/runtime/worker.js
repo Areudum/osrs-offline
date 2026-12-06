@@ -5,7 +5,7 @@
  */
 const processModule = require("./process");
 processModule.install(self);
-self.Buffer = require("buffer").Buffer;
+self.Buffer = require("./buffer-fixes");
 
 const vfs = require("./vfs");
 const loader = require("./loader");
@@ -82,11 +82,11 @@ async function download(url, label, base, span) {
   return out.buffer.slice(0, received);
 }
 
-async function boot({ base, cacheDat2Url, env }) {
+async function boot({ serverUrl, cacheUrl, cacheDat2Url, env }) {
   status("Downloading the world", { progress: 0 });
   const [serverPack, cachePack] = await Promise.all([
-    download(`${base}server.pack`, "the world", 0, 0.5),
-    download(`${base}cache.pack`, "the map", 0.5, 0.3),
+    download(serverUrl, "the world", 0, 0.5),
+    download(cacheUrl, "the map", 0.5, 0.3),
   ]);
   status("Unpacking", { progress: 0.82 });
   vfs.mountPack(serverPack);
