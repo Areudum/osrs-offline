@@ -45,6 +45,17 @@ module.exports = {
     core.TaskManager.submit(task);
     Autopilot.attach(api);
     // The hub menu's "Reclaim items": Death's Office retrieval, wherever you are.
+    // The browser page holds the save; it shows the backup window (web/idle/host/idle-host.js).
+    const backup = ({ player }) => {
+      if (typeof globalThis.__idleWorldHost !== "function") {
+        player.sendMessage("Backups are made from the browser version of the Idle World.");
+        return;
+      }
+      player.sendMessage("<col=2f8f2f>Saving your progress, then the backup window opens.</col>");
+      globalThis.__idleWorldHost("backup");
+    };
+    api.onCustomEvent("idleworld:backup", backup);
+    api.registerCommand("backup", backup, undefined, "Back up or restore your Idle World save (browser version)");
     api.onCustomEvent("idleworld:reclaim", ({ player }) => {
       const held = (player.getAttribute("gravestones:office") ?? []).filter(Boolean);
       if (held.length === 0) {

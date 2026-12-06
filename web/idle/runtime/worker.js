@@ -17,6 +17,8 @@ const queued = [];
 let started = false;
 const post = (message) => self.postMessage(message);
 const status = (stage, extra = {}) => post({ type: "status", stage, ...extra });
+// The game asks the page for things only it can do (the backup window): IdleWorld.plugin.js.
+self.__idleWorldHost = (action) => saveAll(false).then(() => post({ type: "host", action }));
 
 // Logs to the page (the boot screen shows the tail) as well as the worker console.
 for (const level of ["log", "info", "warn", "error", "debug"]) {

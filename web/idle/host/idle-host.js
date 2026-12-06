@@ -62,6 +62,8 @@
         if (!ready) setProgress(m.progress ?? 0, m.stage);
         if (m.ready) {
           ready = true;
+          setTimeout(() => Backup.remind(), 20_000);
+          setInterval(() => Backup.remind(), 30 * 60_000);
           overlay.style.opacity = "0";
           setTimeout(() => overlay.remove(), 450);
         }
@@ -80,6 +82,8 @@
       case "ws-open": sockets.get(m.id)?._open(); break;
       case "ws-data": sockets.get(m.id)?._data(m.data, m.text); break;
       case "ws-close": sockets.get(m.id)?._closed(m.code, m.reason); break;
+      case "flushed": flushed.get(m.id)?.(); flushed.delete(m.id); break;
+      case "host": if (m.action === "backup") Backup.open(); break;
       case "http-response": {
         const pending = requests.get(m.id);
         requests.delete(m.id);
@@ -163,7 +167,12 @@
 
   // ---- Save when the app goes to the background ------------------------------------------
   let flushId = 0;
-  const flush = (suspend = false) => worker.postMessage({ type: "flush", id: ++flushId, suspend });
+  const flushed = new Map();
+  const flush = (suspend = false) => {
+    const id = ++flushId;
+    worker.postMessage({ type: "flush", id, suspend });
+    return new Promise((resolve) => { flushed.set(id, resolve); setTimeout(resolve, 5000); });
+  };
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") flush(true);
     else worker.postMessage({ type: "resume" });
@@ -171,5 +180,168 @@
   window.addEventListener("pagehide", () => flush(true));
   setInterval(() => flush(false), 60_000);
 
-  window.__idleWorld = { worker, flush, resume: () => worker.postMessage({ type: "resume" }) };
+  // ---- Keeping the save ------------------------------------------------------------------
+  // Ask the browser not to clear this site's storage when space runs low.
+  navigator.storage?.persist?.().then((granted) => console.log(`[idle] persistent storage: ${granted}`)).catch(() => {});
+
+  /**
+   * Backup files: every saved file (all characters, world edits) from IndexedDB in one JSON file the
+   * player keeps in Files / iCloud Drive, and restored from it. Opened from the hub menu's
+   * "Back up save" (or ::backup), and offered when the last backup is a few days old.
+   */
+  const Backup = (() => {
+    const DB = "osrs-idle-world";
+    const LAST = "idle-world:last-backup";
+    const SNOOZE = "idle-world:backup-snoozed";
+    const FORMAT = "idle-world-save";
+    const REMIND_DAYS = 3;
+    const idb = () => new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("files");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const done = (tx) => new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error); });
+    const toBase64 = (buffer) => {
+      const bytes = new Uint8Array(buffer);
+      let out = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(out);
+    };
+    const fromBase64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer;
+    const readAll = async () => {
+      const db = await idb();
+      const entries = [];
+      await new Promise((resolve, reject) => {
+        const request = db.transaction("files").objectStore("files").openCursor();
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor) return resolve();
+          const v = cursor.value;
+          entries.push(v?.dir ? { path: cursor.key, dir: true } : { path: cursor.key, mtimeMs: v?.mtimeMs, data: toBase64(v.data) });
+          cursor.continue();
+        };
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      return entries;
+    };
+    const days = (ms) => Math.floor((Date.now() - ms) / 86_400_000);
+    const lastBackup = () => { try { return Number(localStorage.getItem(LAST)) || 0; } catch { return 0; } };
+    const characters = (entries) => entries.filter((e) => !e.dir && /\/saves\//.test(e.path)).length;
+
+    const box = document.createElement("div");
+    box.id = "idle-backup";
+    box.innerHTML = `
+      <style>
+        #idle-backup{position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px}
+        #idle-backup .panel{background:#3e3529;border:2px solid #000;box-shadow:inset 0 0 0 1px #5a5245;color:#ff981f;max-width:360px;width:100%;padding:14px;font:13px/1.4 "RuneScape Small",Verdana,sans-serif}
+        #idle-backup h2{margin:0 0 6px;font-size:16px;text-align:center}
+        #idle-backup p{margin:6px 0;color:#fff}
+        #idle-backup .muted{color:#c8c0a8;font-size:12px}
+        #idle-backup button{display:block;width:100%;margin-top:8px;background:#5a5245;color:#ff981f;border:1px solid #000;padding:10px;font:inherit;border-radius:3px}
+        #idle-backup button.primary{background:#2f6b2f;color:#fff}
+        #idle-backup .msg{color:#7fff7f;min-height:1em}
+        #idle-backup .msg.bad{color:#ff6060}
+      </style>
+      <div class="panel">
+        <h2>Back up save</h2>
+        <p class="status"></p>
+        <p class="muted">Your progress is stored in this browser on this phone. A backup file keeps it safe if Safari clears its data: save it to Files or iCloud Drive.</p>
+        <button type="button" class="primary save">Save backup file</button>
+        <button type="button" class="restore">Restore from a backup file</button>
+        <button type="button" class="close">Close</button>
+        <p class="msg"></p>
+        <input type="file" accept=".json,application/json" style="display:none">
+      </div>`;
+    const mountBox = () => document.body ? document.body.appendChild(box) : requestAnimationFrame(mountBox);
+    mountBox();
+    const $ = (sel) => box.querySelector(sel);
+    const say = (text, bad = false) => { $(".msg").textContent = text; $(".msg").className = bad ? "msg bad" : "msg"; };
+    const refresh = () => {
+      const last = lastBackup();
+      $(".status").textContent = last ? `Last backup: ${days(last) === 0 ? "today" : `${days(last)} day${days(last) === 1 ? "" : "s"} ago`}.` : "You have not made a backup yet.";
+    };
+    const open = () => { refresh(); say(""); box.style.display = "flex"; };
+    const close = () => { box.style.display = "none"; };
+    $(".close").onclick = close;
+    box.addEventListener("click", (e) => { if (e.target === box) close(); });
+
+    $(".save").onclick = async () => {
+      try {
+        say("Saving...");
+        await flush(false);
+        const entries = await readAll();
+        if (!characters(entries)) { say("There is nothing saved yet to back up.", true); return; }
+        const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+        const json = JSON.stringify({ format: FORMAT, version: 1, savedAt: new Date().toISOString(), files: entries });
+        const file = new File([json], `idle-world-backup-${stamp}.json`, { type: "application/json" });
+        let saved = false;
+        if (navigator.canShare?.({ files: [file] })) {
+          try { await navigator.share({ files: [file], title: "Idle World backup" }); saved = true; }
+          catch (e) { if (e?.name === "AbortError") { say("Backup not saved.", true); return; } }
+        }
+        if (!saved) {
+          const url = URL.createObjectURL(file);
+          const a = Object.assign(document.createElement("a"), { href: url, download: file.name });
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        }
+        try { localStorage.setItem(LAST, String(Date.now())); localStorage.removeItem(SNOOZE); } catch {}
+        refresh();
+        say(`Backup made (${(json.length / 1024).toFixed(0)} KB). Keep the file somewhere safe.`);
+      } catch (e) {
+        say(`Backup failed: ${e?.message ?? e}`, true);
+      }
+    };
+
+    $(".restore").onclick = () => $("input").click();
+    $("input").onchange = async () => {
+      const chosen = $("input").files?.[0];
+      $("input").value = "";
+      if (!chosen) return;
+      try {
+        const backup = JSON.parse(await chosen.text());
+        if (backup?.format !== FORMAT || !Array.isArray(backup.files)) throw new Error("this is not an Idle World backup file");
+        const when = backup.savedAt ? new Date(backup.savedAt).toLocaleString() : "an unknown date";
+        if (!confirm(`Restore the backup from ${when}? Your current progress in this browser is replaced by it.`)) return;
+        say("Restoring...");
+        worker.terminate(); // nothing may save over the restored files
+        const db = await idb();
+        const tx = db.transaction("files", "readwrite");
+        const store = tx.objectStore("files");
+        store.clear();
+        for (const e of backup.files) store.put(e.dir ? { dir: true } : { data: fromBase64(e.data), mtimeMs: e.mtimeMs ?? Date.now() }, e.path);
+        await done(tx);
+        db.close();
+        try { localStorage.setItem(LAST, String(Date.parse(backup.savedAt) || Date.now())); } catch {}
+        say("Restored. Restarting...");
+        setTimeout(() => location.reload(), 600);
+      } catch (e) {
+        say(`Restore failed: ${e?.message ?? e}`, true);
+      }
+    };
+
+    /** A few days without a backup (and something to lose): offer one, at most once a day. */
+    const remind = async () => {
+      try {
+        const last = lastBackup();
+        const snoozed = Number(localStorage.getItem(SNOOZE)) || 0;
+        if ((last && days(last) < REMIND_DAYS) || days(snoozed) < 1) return;
+        const entries = await readAll();
+        if (!characters(entries)) return;
+        if (!last) {
+          // First backup: only once there has been a while of play to protect.
+          const first = Number(localStorage.getItem("idle-world:first-seen")) || Date.now();
+          localStorage.setItem("idle-world:first-seen", String(first));
+          if (Date.now() - first < 30 * 60_000) return;
+        }
+        localStorage.setItem(SNOOZE, String(Date.now()));
+        open();
+      } catch {}
+    };
+    return { open, remind };
+  })();
+
+  window.__idleWorld = { worker, flush, backup: () => Backup.open(), resume: () => worker.postMessage({ type: "resume" }) };
 })();

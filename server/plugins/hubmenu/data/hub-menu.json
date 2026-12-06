@@ -56,6 +56,13 @@
       "text": "Every pet you own gives a permanent bonus."
     },
     {
+      "name": "Back up save",
+      "icon": 405,
+      "event": "idleworld:backup",
+      "text": "Save a backup file of your progress, or restore one.",
+      "idleWorldOnly": true
+    },
+    {
       "name": "Reclaim items",
       "icon": 526,
       "event": "idleworld:reclaim",
