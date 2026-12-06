@@ -1,11 +1,10 @@
 {
-  "$comment": "Idle World (IDLE_WORLD=1, the browser build in web/idle): laid over world.json, world.local.json and world.pocket.json. Always 1x; prestige and mystery boxes are off (talents earn points from levels instead, plugins/talents). Settings for the other systems are in plugins/idleworld/data/idle-world.json.",
+  "$comment": "Idle World (IDLE_WORLD=1, the browser build in web/idle): laid over world.json, world.local.json and world.pocket.json. Always 1x; prestige is off (talents earn points from levels instead, plugins/talents). Settings for the other systems are in plugins/idleworld/data/idle-world.json.",
   "name": "Idle World",
   "description": "OSRS at 1x, played by planning",
   "experienceMultiplier": 1,
   "plugins": {
-    "Prestige": false,
-    "MysteryBoxes": false
+    "Prestige": false
   },
   "pluginConfig": {
     "SetSkillLevel:enabled": false

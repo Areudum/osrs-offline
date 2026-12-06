@@ -3,6 +3,7 @@
   "tokenRates": { "boss": 0.1, "pvm": 0.2, "skilling": 0.02 },
   "hiddenHubPanels": ["prestige:open", "hub:xp-rate"],
   "hiddenShopRoles": ["store-prestige"],
+  "mysteryBoxes": { "bossChance": 30 },
   "starterBox": [
     [995, 25, "Coins"], [1351, 1, "Bronze axe"], [1265, 1, "Bronze pickaxe"], [590, 1, "Tinderbox"],
     [303, 1, "Small fishing net"], [315, 1, "Shrimps"], [1925, 1, "Bucket"], [1931, 1, "Pot"],
@@ -13,7 +14,7 @@
   "shops": {
     "61003": {
       "items": ["Bronze loot key", "Silver loot key", "Shiny pet dye"],
-      "prices": { "Bronze loot key": 3000, "Silver loot key": 8000, "Shiny pet dye": 100000 }
+      "prices": { "Bronze loot key": 6000, "Silver loot key": 12000, "Shiny pet dye": 100000 }
     },
     "61004": {
       "items": ["Rune defender", "Dragon defender", "Fighter torso", "Void knight top", "Void knight robe", "Void knight gloves", "Void melee helm", "Void ranger helm", "Void mage helm", "Elite void top", "Elite void robe", "Imbued saradomin cape", "Imbued zamorak cape", "Imbued guthix cape", "Looting bag", "Bonecrusher", "Ash sanctifier"],

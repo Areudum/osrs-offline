@@ -123,7 +123,7 @@ test("the Idle World no longer marks quests done on login, and undoes the old fr
   assert.equal(after.quests.filter((quest) => quest.complete).length, 1, "nothing else was completed");
 });
 
-test("talent orbs and Forge materials aren't swept in the Idle World; lamps and boxes still are", (t) => {
+test("talent orbs, mystery boxes and Forge materials aren't swept in the Idle World; custom lamps still are", (t) => {
   const p = player(t);
   const inv = p.getInventory();
   inv.adds(50002, 1); inv.adds(52000, 2); inv.adds(51000, 1); inv.adds(50005, 1); inv.adds(51001, 1);
@@ -132,5 +132,20 @@ test("talent orbs and Forge materials aren't swept in the Idle World; lamps and 
   assert.equal(inv.getAmount(52000), 2);
   assert.equal(inv.getAmount(51000), 1);
   assert.equal(inv.getAmount(50005), 0);
-  assert.equal(inv.getAmount(51001), 0);
+  assert.ok(inv.getAmount(51001) >= 1, "mystery boxes stay");
+});
+
+test("mystery boxes are back in the Idle World: boss boxes at 1 in 30, and kills made away roll them too", (t) => {
+  const Boxes = require("../plugins/mysteryboxes/MysteryBoxes.plugin");
+  const graardor = { getId: () => 2215, getDefinition: () => core.NpcDefinition.forId(2215), getMaxHitpoints: () => 255 };
+  assert.equal(Boxes._test.bandOf(graardor).chance, 30);
+  const p = player(t);
+  const realRandom = Math.random;
+  Math.random = () => 0; // every roll drops
+  try {
+    const request = { player: p, npcId: 2215, drops: [] };
+    Boxes._test.offlineRoll(request);
+    assert.equal(request.drops.length, 1);
+    assert.ok(request.drops[0].itemId >= 51001 && request.drops[0].itemId <= 51005);
+  } finally { Math.random = realRandom; }
 });

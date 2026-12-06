@@ -95,9 +95,9 @@ function payTierBonus(player, finished, tier) {
   celebrate(api, player, { title: `${DATA.tiers[tier]} tier complete!`, text: `+${DATA.tierDropRate?.[tier] ?? 0}% drop rate for good`, big: true });
 }
 
-// Idle World: no custom XP lamps or mystery boxes, and tokens at its fifth rate (talent orbs stay).
+// Idle World: no custom XP lamps, and tokens at its fifth rate (orbs and mystery boxes stay).
 const IdleWorld = require("../../idleworld/IdleWorld");
-const IDLE_SKIPPED = (id) => (id >= 50005 && id <= 50009) || (id >= 51001 && id <= 51005);
+const IDLE_SKIPPED = (id) => id >= 50005 && id <= 50009;
 function give(player, itemId, amount) {
   if (IdleWorld.active()) {
     if (IDLE_SKIPPED(itemId)) return;

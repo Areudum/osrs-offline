@@ -17,6 +17,12 @@ const Values = require("../economy/Values");
 const REWARDS = require("../rewards/data/rewards.json");
 const RollWindow = require("../interface/rollWindow");
 const Caps = require("../bonuses/Caps.Bonuses");
+const IdleWorld = require("../idleworld/IdleWorld");
+/** The Idle World (1x) drops boss boxes less often: its `mysteryBoxes.bossChance` (plugins/idleworld). */
+function BOSS_BAND() {
+  const chance = Number(IdleWorld.setting("mysteryBoxes", {}).bossChance);
+  return chance > 0 ? { ...DATA.drops.boss, chance } : DATA.drops.boss;
+}
 
 const REEL_LENGTH = 48;
 const REEL_STOP = 41;
@@ -211,7 +217,7 @@ function isBoss(npc) {
 function bandOf(npc) {
   const level = npc?.getDefinition?.()?.getCombatLevel?.() ?? 0;
   if (level < DATA.drops.minimumLevel) return null;
-  if (isBoss(npc)) return DATA.drops.boss;
+  if (isBoss(npc)) return BOSS_BAND();
   return [...DATA.drops.bands].reverse().find((band) => level >= band.minLevel) ?? null;
 }
 
@@ -223,30 +229,50 @@ function pickBox(weights, random = Math.random) {
 
 /** "npc-drops:add": sometimes a mystery box joins the kill's loot. */
 function addDrop(event) {
+  const box = rollBox(event);
+  if (box) {
+    event.drops.push({ itemId: box.itemId, amount: 1 });
+    event.player.sendMessage(`<col=${box.color}>A ${box.name.toLowerCase()} mystery box drops!</col>`);
+  }
+}
+
+/**
+ * "mystery-box:offline-roll" { player, npcId, drops }: one kill made while away (plugins/idle),
+ * rolled at the same odds as a live kill; a box joins `drops` quietly.
+ */
+function offlineRoll(event) {
+  const definition = core.NpcDefinition.forId?.(Number(event.npcId));
+  if (!definition) return;
+  const npc = { getId: () => Number(event.npcId), getDefinition: () => definition, getMaxHitpoints: () => definition.getHitpoints?.() ?? 0 };
+  const box = rollBox({ ...event, npc });
+  if (box) event.drops.push({ itemId: box.itemId, amount: 1 });
+}
+
+/** The box a kill drops, or null. */
+function rollBox(event) {
   const { player, npc, drops } = event;
-  if (!player?.isPlayer?.() || player.isPlayerBot?.() === true || !Array.isArray(drops)) return;
+  if (!player?.isPlayer?.() || player.isPlayerBot?.() === true || !Array.isArray(drops)) return null;
   const band = bandOf(npc);
-  if (!band) return;
+  if (!band) return null;
   const request = { player, npc, chance: band.chance };
   api.emitCustomEvent("mystery-box:chance", request);
   request.chance = Caps.capChance(band.chance, request.chance, Caps.CAPS.boxChance);
-  if (Math.random() * Math.max(1, request.chance) >= 1) return;
-  const box = pickBox(band.weights);
-  drops.push({ itemId: box.itemId, amount: 1 });
-  player.sendMessage(`<col=${box.color}>A ${box.name.toLowerCase()} mystery box drops!</col>`);
+  if (Math.random() * Math.max(1, request.chance) >= 1) return null;
+  return pickBox(band.weights);
 }
 
 module.exports = {
   name: "MysteryBoxes",
   description: "Mystery boxes in five rarities: a supply bundle and a main reward, spun on a reel; dropped by monsters and paid by achievements.",
   DATA,
-  _test: { pick, pickBand, rollMain, rollSupplies, expectedValue, mainOdds, topRewards, buildReel, openBox, bandOf, pickBox, addDrop, REEL_STOP },
+  _test: { pick, pickBand, rollMain, rollSupplies, expectedValue, mainOdds, topRewards, buildReel, openBox, bandOf, pickBox, addDrop, offlineRoll, REEL_STOP },
   register(pluginApi) {
     api = pluginApi;
     core = pluginApi.core;
     RollWindow.attach(pluginApi);
     pluginApi.onItemAction(itemAction);
     pluginApi.onCustomEvent("npc-drops:add", addDrop);
+    pluginApi.onCustomEvent("mystery-box:offline-roll", offlineRoll);
     // "mystery-box:open" { player, itemId }: opens one of the player's boxes on the reel (a prestige's box).
     pluginApi.onCustomEvent("mystery-box:open", ({ player, itemId }) => {
       const box = BOX_BY_ITEM.get(itemId);

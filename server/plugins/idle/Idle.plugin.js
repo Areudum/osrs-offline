@@ -467,6 +467,7 @@ function rolledLoot(player, killed, kills, made) {
     for (let i = 0; i < share; i += 1) {
       const request = { player, npcId: Number(id), drops: [] };
       api.emitCustomEvent("npc-drops:roll-table", request);
+      api.emitCustomEvent("mystery-box:offline-roll", request);
       for (const drop of request.drops) {
         if (!(drop?.itemId >= 0) || skip.has(drop.itemId)) continue;
         loot.set(drop.itemId, (loot.get(drop.itemId) ?? 0) + (Number(drop.amount) || 1));

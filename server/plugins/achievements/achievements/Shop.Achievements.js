@@ -94,11 +94,9 @@ const describe = (perk, level) => perk.describe.replace("{total}", String(perk.p
 // ---------------------------------------------------------------- the window
 
 /** Every card: perks (id 1..), then items (ITEM_ID_BASE..). */
-// The Idle World has no mystery boxes: their perks and the boxes are left out (Forge items stay).
-const IDLE = require("../../idleworld/IdleWorld").active();
 const CARDS = [
-  ...SHOP.perks.map((perk, index) => ({ id: index + 1, tab: "Perks", perk })).filter(({ perk }) => !IDLE || !perk.effect.startsWith("box")),
-  ...SHOP.items.map((item, index) => ({ id: ITEM_ID_BASE + index, tab: item.tab, item })).filter(({ item }) => !IDLE || item.tab !== "Boxes"),
+  ...SHOP.perks.map((perk, index) => ({ id: index + 1, tab: "Perks", perk })),
+  ...SHOP.items.map((item, index) => ({ id: ITEM_ID_BASE + index, tab: item.tab, item })),
 ];
 const cardOf = (id) => CARDS.find((card) => card.id === Number(id)) ?? null;
 
