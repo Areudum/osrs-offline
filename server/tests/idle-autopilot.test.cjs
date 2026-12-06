@@ -205,3 +205,15 @@ test("between kills the protection prayer goes off, and comes back when the boss
   BossFight.tick(p, fight, 9);
   assert.equal(core.PrayerHandler.isActivated(p, core.PrayerHandler.PROTECT_FROM_MELEE), true, "back on");
 });
+
+test("offline kills roll their own drop table into the bank (not what was carried at logout)", (t) => {
+  const p = player(t);
+  const CHICKEN = 1173;
+  p.setAttribute("autopilot:skip", [FEATHER]);
+  const fight = { logoutAt: Date.now() - HOUR, span: 10 * 60_000, xp: { Strength: 500 }, items: {}, activity: "fighting", kills: 60, taskKills: 0, damageTaken: 0, killed: { [CHICKEN]: 60 } };
+  const result = Idle._test.payOut(p, fight);
+  assert.ok(result.kills >= 300, `kills ${result.kills}`);
+  assert.equal(inBank(p, BONES), result.kills, "every chicken drops bones");
+  assert.equal(inBank(p, FEATHER), 0, "skipped on the ::loot list");
+  assert.equal(result.made.get(BONES), result.kills);
+});

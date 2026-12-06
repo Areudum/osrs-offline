@@ -26,7 +26,7 @@ const EAT_BELOW = 0.5; // of max hitpoints
 const FLEE_BELOW = 0.3;
 const EAT_COOLDOWN_TICKS = 3;
 const STUCK_TICKS = 8; // gathering with no XP for this long: click again
-const BANK_WAIT_TICKS = 2;
+const BANK_WAIT_TICKS = 3;
 const GATHER_OBJECT = new Set(["mine", "chop down", "chop", "cut"]);
 const GATHER_NPC = new Set(["net", "small net", "big net", "bait", "lure", "harpoon", "cage", "fish", "use-rod"]);
 
@@ -462,30 +462,31 @@ function isTool(id) {
   return TOOL_WORDS.test(core.ItemDefinition.forId(id).getName?.() ?? "");
 }
 
+/**
+ * A bank trip: the teleport's look (cast animation and sparkles, a few ticks gone), banked on the
+ * spot. Really teleporting to the hub and back loads two new map areas in seconds, and on an
+ * iPhone that memory spike crashed the page.
+ */
+const TELEPORT_ANIMATION = 714;
+const TELEPORT_GRAPHIC = 111;
 function bankTrip(player, run, why) {
-  if (run.area) {
-    // A boss instance: leaving would end it, so bank on the spot.
-    player.performGraphic?.(new core.Graphic(111));
-    bank(player, run);
-    message(player, `Autopilot banked your loot (${why}).`);
-    return;
-  }
   run.phase = "bank";
-  const back = new core.Location(run.anchor.x, run.anchor.y, run.anchor.z);
-  teleport(player, core.WorldDefinition.WORLD_SPAWN, () => {
-    const task = new core.Task(BANK_WAIT_TICKS, player.getIndex(), false);
-    task.execute = () => {
-      task.stop();
-      if (runs.get(player) !== run || !player.isRegistered()) return;
-      bank(player, run);
-      teleport(player, back, () => {
-        if (runs.get(player) !== run) return;
-        run.phase = "run";
-        run.lastXpTick = tick;
-      });
-    };
-    api.getTaskManager().submit(task);
-  });
+  player.getCombat().reset?.();
+  player.getMovementQueue?.().reset?.();
+  player.performAnimation(new core.Animation(TELEPORT_ANIMATION));
+  player.performGraphic?.(new core.Graphic(TELEPORT_GRAPHIC, 92));
+  const task = new core.Task(BANK_WAIT_TICKS, `autopilot-bank-${player.getIndex()}`, false);
+  task.execute = () => {
+    task.stop();
+    if (runs.get(player) !== run || !player.isRegistered()) return;
+    bank(player, run);
+    player.performAnimation(new core.Animation(-1));
+    player.performGraphic?.(new core.Graphic(TELEPORT_GRAPHIC, 92));
+    message(player, `Autopilot banked your loot (${why}).`);
+    run.phase = "run";
+    run.lastXpTick = tick;
+  };
+  api.getTaskManager().submit(task);
 }
 
 // ---------------------------------------------------------------- choosing loot and the setup

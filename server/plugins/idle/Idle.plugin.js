@@ -91,7 +91,7 @@ function experienceGained({ player, skill, experience }) {
   let session = sessions.get(player);
   if (!session || now - session.last > DATA.sessionGapMinutes * MINUTE) {
     // The run is measured from this first drop: its XP and items are already in `before`.
-    session = { start: now, last: now, xp: new Map(), drops: new Map(), before: totals(player), tokensBefore: tokenBalances(player), announced: false, kills: 0, taskKills: 0, damageTaken: 0 };
+    session = { start: now, last: now, xp: new Map(), drops: new Map(), before: totals(player), tokensBefore: tokenBalances(player), announced: false, kills: 0, taskKills: 0, damageTaken: 0, killed: new Map() };
     sessions.set(player, session);
     return;
   }
@@ -122,6 +122,8 @@ function npcDied({ killer, npc }) {
   const session = isTrackable(killer) ? sessions.get(killer) : null;
   if (!session || !npc || DUMMY.test(npc.getDefinition?.()?.getName?.() ?? "")) return;
   session.kills += 1;
+  const npcId = npc.getId?.();
+  if (Number.isInteger(npcId)) (session.killed ??= new Map()).set(npcId, (session.killed.get(npcId) ?? 0) + 1);
   const request = { player: killer, npc, onTask: false };
   api.emitCustomEvent("slayer:on-task", request);
   if (request.onTask) session.taskKills += 1;
@@ -219,6 +221,7 @@ function taskFrom(player, session) {
   return {
     logoutAt: now, span, xp, items, activity,
     kills: session.kills, taskKills, slayerTask, damageTaken: session.damageTaken, tokens,
+    killed: Object.fromEntries(session.killed ?? []),
   };
 }
 
@@ -317,7 +320,10 @@ function payOut(player, task, budget = null) {
     .filter(([id, delta]) => !(delta > 0 && isCustomItem(id)))
     .filter(([id, delta]) => delta > 0 || needsFood || !isConsumable(id));
   const inputs = entries.filter(([, delta]) => delta < 0).map(([id, delta]) => [Number(id), -delta]);
-  const outputs = entries.filter(([, delta]) => delta > 0).map(([id, delta]) => [Number(id), delta]);
+  // The Idle World rolls each offline kill's own drop table (rolledLoot) instead of scaling the loot
+  // that happened to be carried or banked when the game closed.
+  const rollsLoot = IdleWorld.active() && Object.keys(task.killed ?? {}).length > 0;
+  const outputs = rollsLoot ? [] : entries.filter(([, delta]) => delta > 0).map(([id, delta]) => [Number(id), delta]);
   const owedIn = new Map();
   const owedOut = new Map();
   const used = new Map();
@@ -409,6 +415,10 @@ function payOut(player, task, budget = null) {
     if (slayer.completed && !stopped) stopped = "Your Slayer task is complete!";
   }
   const kills = Math.floor((Number(task.kills) || 0) * perSpan * effective + 1e-6);
+  if (rollsLoot && kills > 0 && !stopped?.startsWith("You ran out")) {
+    const why = rolledLoot(player, task.killed, kills, made);
+    if (why && !stopped) stopped = why;
+  }
   let planDone = false;
   if (!stopped && killStop !== null && kills >= killStop) { stopped = `Plan finished (${killStop.toLocaleString()} kills).`; planDone = true; }
   if (!stopped && stop?.type === "time" && limit < away && elapsed >= limit - 1000) { stopped = `Plan finished (${hours(limit)}).`; planDone = true; }
@@ -434,6 +444,45 @@ function payOut(player, task, budget = null) {
     stopped = `You ran out of ${itemName(starvedOn)} and died. ${lost > 0 ? "Death has your gear: get it back from the hub menu's Reclaim items." : ""}`.trim();
   }
   return { away, elapsed, effective, levels, made, used, tokens, bonusKind: "skilling", killTokens, stopped, activity: task.activity, slayer, kills, planDone, timeUp };
+}
+
+const MAX_ROLLS = 20_000;
+/**
+ * Offline kills' loot: each kill rolls its NPC's real drop table (split over the NPCs the run killed,
+ * in the measured proportions) and lands in the bank, less what the autopilot's ::loot list skips.
+ * Very long runs roll MAX_ROLLS kills and scale. Returns a stop reason when the bank fills.
+ */
+function rolledLoot(player, killed, kills, made) {
+  const total = Object.values(killed).reduce((sum, n) => sum + n, 0);
+  if (!(total > 0)) return null;
+  const rolls = Math.min(kills, MAX_ROLLS);
+  const scale = kills / rolls;
+  const skip = new Set((player.getAttribute("autopilot:skip") ?? []).map(Number));
+  const loot = new Map();
+  let left = rolls;
+  const ids = Object.keys(killed);
+  ids.forEach((id, index) => {
+    const share = index === ids.length - 1 ? left : Math.round((rolls * killed[id]) / total);
+    left -= share;
+    for (let i = 0; i < share; i += 1) {
+      const request = { player, npcId: Number(id), drops: [] };
+      api.emitCustomEvent("npc-drops:roll-table", request);
+      for (const drop of request.drops) {
+        if (!(drop?.itemId >= 0) || skip.has(drop.itemId)) continue;
+        loot.set(drop.itemId, (loot.get(drop.itemId) ?? 0) + (Number(drop.amount) || 1));
+      }
+    }
+  });
+  let full = null;
+  for (const [id, amount] of loot) {
+    const whole = Math.floor(amount * scale);
+    if (whole <= 0) continue;
+    const bank = bankRoom(player, id);
+    if (!bank) { full ??= `Your bank had no room for ${itemName(id)}.`; continue; }
+    bank.add(new core.Item(id, whole), true);
+    made.set(id, (made.get(id) ?? 0) + whole);
+  }
+  return full;
 }
 
 /** A death while away: the items a death keeps stay, the rest of the gear and inventory go to Death's Office. */
