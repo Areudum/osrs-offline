@@ -109,6 +109,18 @@ function stateOf(player, quest, states) {
   return lockReason(player, quest, states) ? "locked" : "open";
 }
 
+/** Coins the broker can take: the inventory's, then the bank's. */
+const coinContainers = (player) => [player.getInventory(), ...(player.getBanks?.() ?? [])].filter(Boolean);
+const coinsOf = (player) => coinContainers(player).reduce((sum, container) => sum + (container.getAmount?.(core.ItemIdentifiers.COINS) ?? 0), 0);
+function takeCoins(player, amount) {
+  let left = amount;
+  for (const container of coinContainers(player)) {
+    const used = Math.min(left, container.getAmount?.(core.ItemIdentifiers.COINS) ?? 0);
+    if (used > 0) { container.delete(core.ItemIdentifiers.COINS, used); left -= used; }
+    if (left <= 0) break;
+  }
+}
+
 function panelOf(player, quest, states) {
   const state = stateOf(player, quest, states);
   const skills = skillChecks(player, quest)
@@ -124,7 +136,9 @@ function panelOf(player, quest, states) {
     title: quest.name,
     info: state === "done" ? "Completed" : `${fmt(quest.price)} coins`,
     description: lines.join("<br>"),
-    favourite: state === "done" ? "Completed" : state === "locked" ? "Locked" : `Buy ${short(quest.price)}`,
+    // The button: green when it would buy, red while the coins aren't in the inventory.
+    favourite: state === "done" ? "Completed" : state === "locked" ? "Locked"
+      : `<col=${coinsOf(player) >= quest.price ? GREEN : RED}>Buy ${short(quest.price)}</col>`,
     rank: state === "done" ? "Done" : short(quest.price),
     hit: "",
   };
@@ -158,7 +172,7 @@ function titleLine(player) {
   const states = questStates(player);
   const known = quests.filter((quest) => states.has(quest.name));
   const done = known.filter((quest) => states.get(quest.name).complete).length;
-  return `Quest Broker  -  ${done}/${known.length} bought  -  Coins: ${fmt(player.getInventory().getAmount(core.ItemIdentifiers.COINS))}`;
+  return `Quest Broker  -  ${done}/${known.length} bought  -  Coins: ${fmt(coinsOf(player))}`;
 }
 
 function send(player, activeTab = undefined) {
@@ -183,8 +197,8 @@ function showIntro(player) {
     .sendString("Quest Broker", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
     .sendString(fitLines(IdleWorld.active()
-      ? "Buy any quest instead of playing it: you get its rewards and unlocks. You need its own skill levels, quest points "
-        + "and the quests before it, as if you were doing it yourself; carry the coins."
+      ? "Tap a quest, then Buy (or hold a quest and choose Buy). You get its rewards and unlocks. You need its own skill "
+        + "levels, quest points and the quests before it, as if you were doing it yourself. Coins come from your inventory, then your bank."
       : "Buy the key quests that unlock areas, skills and gear. You need the quest's own skill levels "
         + "(a prestiged skill counts as 99) and the quests before it, as if you were doing it yourself; carry the coins.", 358, 3), uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Buy", uid(COMPONENT.ADD_LABEL))
@@ -211,8 +225,8 @@ function buy(player, quest) {
   if (reason) return `${quest.name}: ${reason}`;
   const inventory = player.getInventory();
   const COINS = core.ItemIdentifiers.COINS;
-  if (inventory.getAmount(COINS) < quest.price) return `You need ${fmt(quest.price)} coins in your inventory for ${quest.name}.`;
-  inventory.delete(COINS, quest.price);
+  if (coinsOf(player) < quest.price) return `You need ${fmt(quest.price)} coins (inventory or bank) for ${quest.name}.`;
+  takeCoins(player, quest.price);
   const request = { player, key: state.key, action: "complete" };
   api.emitCustomEvent("quests:admin", request);
   if (request.error || !questStates(player).get(quest.name)?.complete) {
@@ -223,10 +237,15 @@ function buy(player, quest) {
 }
 
 function buySelected(player, quest) {
-  player.sendMessage(buy(player, quest));
+  const result = buy(player, quest);
+  player.sendMessage(result);
   if (!isOpen(player)) return;
   send(player);
   showPanel(player, quest);
+  // Why it didn't buy, where you're looking (the chat can be out of view on a phone).
+  if (!/You bought/.test(result)) {
+    player.getPacketSender().sendString(`<col=${RED}>${fitLines(result.replace(/<[^>]+>/g, ""), 358, 3)}</col>`, uid(COMPONENT.PANEL_DESCRIPTION));
+  }
 }
 
 function clickRow({ player, slot, opId }) {

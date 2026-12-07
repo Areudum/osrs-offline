@@ -87,7 +87,7 @@ test("buying a quest takes the coins and completes it with its rewards", (t) => 
   const p = player(t);
   Broker.rows(p);
   const cook = Broker.catalogue().find((quest) => quest.name === "Cook's Assistant");
-  assert.match(Broker.buy(p, cook), /coins in your inventory/);
+  assert.match(Broker.buy(p, cook), /coins \(inventory or bank\)/);
   p.getInventory().adds(COINS, cook.price + 100);
   const xp = p.getSkillManager().getExperience(core.Skill.COOKING);
   assert.match(Broker.buy(p, cook), /You bought Cook's Assistant/);
@@ -95,6 +95,12 @@ test("buying a quest takes the coins and completes it with its rewards", (t) => 
   assert.ok(p.getSkillManager().getExperience(core.Skill.COOKING) > xp, "the quest's Cooking XP is paid");
   assert.ok((Number(p.getAttribute("quest.points")) || 0) >= 1);
   assert.match(Broker.buy(p, cook), /already completed/);
+  // Coins in the bank pay too.
+  const witch = Broker.catalogue().find((quest) => quest.name === "Witch's House");
+  p.getBank(core.Bank.getTabForItem(p, COINS)).add(new core.Item(COINS, witch.price), true);
+  assert.match(Broker.buy(p, witch), /You bought Witch's House/);
+  assert.equal(p.getInventory().getAmount(COINS), 0, "the inventory's coins first");
+  assert.equal(p.getBank(core.Bank.getTabForItem(p, COINS)).getAmount(COINS), 100, "then the bank's");
 });
 
 test("a quest with a missing prerequisite can't be bought", (t) => {

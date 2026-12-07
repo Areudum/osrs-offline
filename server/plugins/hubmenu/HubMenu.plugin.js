@@ -8,7 +8,7 @@ const { createCardWindow } = require("../interface/cardWindow");
 const { panels: PANELS } = require("./data/hub-menu.json");
 
 const GROUP_ID = 30047;
-const WINDOW = createCardWindow(GROUP_ID, ["Hub"], ["Text menu", "Close"]);
+const WINDOW = createCardWindow(GROUP_ID, ["Hub"], ["Text menu", "Close"], null);
 const { COMPONENT, COLOR, uid } = WINDOW;
 const ROW_UIDS = [COMPONENT.CARD_HIT_START, COMPONENT.CARD_NAME_START, COMPONENT.CARD_BORDER_START]
   .flatMap((start) => Array.from({ length: WINDOW.SLOTS }, (_, slot) => uid(start + slot)));

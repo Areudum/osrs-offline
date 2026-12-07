@@ -12,7 +12,7 @@ const Kills = require("./Kills.BossMastery");
 
 const GROUP_ID = 30045;
 const TABS = Data.TIERS.map((tier) => `Tier ${tier.numeral}`);
-const WINDOW = createCardWindow(GROUP_ID, TABS, ["Teleport", "Variant"]);
+const WINDOW = createCardWindow(GROUP_ID, TABS, ["Teleport", "Variant"], null);
 const { COMPONENT, COLOR, uid } = WINDOW;
 const TAB_ATTRIBUTE = "boss-mastery:tab";
 const TAB_UIDS = TABS.map((_, index) => uid(COMPONENT.TAB_START + index));

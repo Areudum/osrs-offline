@@ -541,6 +541,22 @@ export class CustomInterfaceRuntime {
         return this.focused;
     }
 
+    /** The typed search text, so a phone keyboard opened on the box starts from it. */
+    getSearchQuery(): string {
+        return this.query;
+    }
+
+    /** Whether a press on this component focuses the open window's search box. */
+    isSearchBox(groupId: number, childId: number): boolean {
+        const search = this.declaration?.search;
+        if (!search || !this.isAttached()) return false;
+        const focusComponents = search.focusComponents ?? [
+            search.inputComponent,
+            search.backgroundComponent ?? search.inputComponent,
+        ];
+        return (groupId | 0) === (this.declaration!.groupId | 0) && focusComponents.includes(childId | 0);
+    }
+
     /**
      * True when this group is server-declared, i.e. the runtime owns its behaviour. `remount`
      * is the same open mounted again by the client; a new open from the server starts afresh.
@@ -1030,17 +1046,10 @@ export class CustomInterfaceRuntime {
 
     /** Update focus for any press without executing a row's action a second time. */
     handleWidgetFocus(groupId: number, childId: number): boolean {
-        const search = this.declaration?.search;
-        if (!search) {
+        if (!this.declaration?.search) {
             return false;
         }
-        const focusComponents = search.focusComponents ?? [
-            search.inputComponent,
-            search.backgroundComponent ?? search.inputComponent,
-        ];
-        const isFocusClick =
-            (groupId | 0) === (this.declaration!.groupId | 0) &&
-            focusComponents.includes(childId | 0);
+        const isFocusClick = this.isSearchBox(groupId, childId);
 
         if (this.focused && !isFocusClick) {
             this.setFocus(false);

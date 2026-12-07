@@ -64,7 +64,8 @@ function addTabs(add, root, count) {
   add(COMPONENT.POINTS, root, text(GRID.x, 56, DETAILS.width, 20, { textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1 }));
 }
 
-function addGrid(add, root) {
+/** `cardAction`: the cards' second option (long-press / right-click), the window's main button's action; null for none. */
+function addGrid(add, root, cardAction) {
   add(COMPONENT.SEARCH_INPUT, root, text(0, 0, 1, 1, { hidden: true, isHidden: true }));
   for (const component of DATA_PART_COMPONENTS) add(component, root, { type: TYPE_TEXT, hidden: true, isHidden: true });
   add(COMPONENT.LAYOUT, root, { type: TYPE_TEXT, hidden: true, isHidden: true });
@@ -95,7 +96,7 @@ function addGrid(add, root) {
       textColor: COLOR.gold, xTextAlignment: 1, yTextAlignment: 1,
     }));
     add(COMPONENT.CARD_HIT_START + slot, list, text(x, 0, CARD.width, CARD.height, {
-      actions: ["Select", "Add point"], flags: FLAG_OP1 | FLAG_OP2,
+      ...(cardAction ? { actions: ["Select", cardAction], flags: FLAG_OP1 | FLAG_OP2 } : { actions: ["Select"], flags: FLAG_OP1 }),
     }));
   }
 }
@@ -125,7 +126,7 @@ function addDetails(add, root, captions) {
   addButton(add, root, COMPONENT.RESET_BORDER, COMPONENT.RESET_BUTTON, COMPONENT.RESET_LABEL, buttonX, y + 30, 106, 21, captions[1]);
 }
 
-function buildInterface(GROUP_ID, tabLabels, captions) {
+function buildInterface(GROUP_ID, tabLabels, captions, cardAction) {
   const { widgets, add } = createWidgetGroup(GROUP_ID);
   const root = add(COMPONENT.ROOT, -1, {
     // Size mode 1 is "parent minus raw": 0 fills the 512x334 modal the layout is drawn for.
@@ -134,7 +135,7 @@ function buildInterface(GROUP_ID, tabLabels, captions) {
   });
   add(COMPONENT.FRAME, root, { widthMode: 1, heightMode: 1, width: WIDTH, height: HEIGHT });
   addTabs(add, root, tabLabels.length);
-  addGrid(add, root);
+  addGrid(add, root, cardAction);
   addDetails(add, root, captions);
   return {
     groupId: GROUP_ID, widgets,
@@ -202,13 +203,13 @@ function sendRows(groupId, player, rows) {
 }
 
 /** One card window: its components, uid helper, row sender and interface definition. */
-function createCardWindow(groupId, tabLabels, captions = ["Select", "Close"]) {
+function createCardWindow(groupId, tabLabels, captions = ["Select", "Close"], cardAction = captions[0]) {
   if (tabLabels.length > 8) throw new Error("A card window has at most 8 tabs");
   return {
     GROUP_ID: groupId, MAIN_MODAL_UID, COMPONENT, SLOTS, COLOR,
     uid: (component) => (groupId << 16) | component,
     sendRows: (player, rows) => sendRows(groupId, player, rows),
-    definition: buildInterface(groupId, tabLabels, captions),
+    definition: buildInterface(groupId, tabLabels, captions, cardAction),
   };
 }
 

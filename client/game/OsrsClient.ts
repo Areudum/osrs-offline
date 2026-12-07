@@ -1587,6 +1587,12 @@ export class OsrsClient {
         this.mobileChatKeyboard = new MobileChatKeyboard({
             inputManager: this.inputManager,
             varManager: this.varManager,
+            // A chatbox prompt shows in the chatbox's message layer (162:39) while it waits for text.
+            isPromptOpen: () => {
+                const widgets = this.widgetManager;
+                const uid = (162 << 16) | 39;
+                return !!widgets?.getWidgetByUid?.(uid) && !widgets.isEffectivelyHidden(uid);
+            },
         });
     }
 
@@ -2628,8 +2634,15 @@ export class OsrsClient {
             for (let i = hits.length - 1; i >= 0; i--) {
                 const widget = hits[i];
                 if (widgetManager.isEffectivelyHidden((widget?.uid ?? 0) | 0)) continue;
+                const uid = (widget?.uid ?? 0) | 0;
+                const custom = this.customInterfaces;
+                // A window's search box (teleports, bestiary, commands): the tap opens the keyboard.
+                if (custom?.isSearchBox(uid >>> 16, uid & 0xffff)) {
+                    this.mobileChatKeyboard.showForSearch(custom.getSearchQuery(), () => custom.isSearchFocused());
+                    return;
+                }
                 if (keyboardButtons.widgetShowsKeyboard(widget)) {
-                    this.mobileChatKeyboard.show();
+                    this.mobileChatKeyboard.show("", 0, true);
                     return;
                 }
                 if (CHATBOX_INPUT_UIDS.has((widget?.uid ?? 0) | 0)) {
@@ -3653,6 +3666,8 @@ export class OsrsClient {
             };
             // Expose chat history for debugging
             (window as any).__chatHistory = chatHistory;
+            // Sends a line as if typed in the chatbox (a ::command included): for browser tests.
+            (window as any).__sendChat = (text: string) => sendChat(String(text ?? ""), "public", 0);
             // Expose test function for debugging chat
             (window as any).__testChat = (text: string = "Hello world!") => {
                 console.log("[Chat Test] Adding public chat message...");
