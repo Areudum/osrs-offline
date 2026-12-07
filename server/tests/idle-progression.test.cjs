@@ -285,3 +285,12 @@ test("a run whose save never reached storage is paid from the task the page kept
   assert.equal(xp(), paid);
   globalThis.__idleWorldPending = null;
 });
+
+test("the Idle World lets a player log out mid-fight (no 10-second combat timer)", () => {
+  const fighting = { getCombat: () => ({ ticksSinceAttacked: () => 0 }) };
+  assert.equal(Player.prototype.inLogoutCombat.call(fighting), false);
+  assert.equal(Player.prototype.logoutRefusal.call({ inLogoutCombat: Player.prototype.inLogoutCombat.bind(fighting) }), null);
+  process.env.IDLE_WORLD = "0";
+  try { assert.equal(Player.prototype.inLogoutCombat.call(fighting), true); }
+  finally { process.env.IDLE_WORLD = "1"; }
+});

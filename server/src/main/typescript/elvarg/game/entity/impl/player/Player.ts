@@ -1,5 +1,5 @@
 import { GameConstants } from "../../../GameConstants";
-import { getNpcViewDistance, MAX_NPC_VIEW_DISTANCE } from "../../../definition/WorldDefinition";
+import { getNpcViewDistance, isIdleWorld, MAX_NPC_VIEW_DISTANCE } from "../../../definition/WorldDefinition";
 import { MAIN_PROFILE, type PlayerProfile } from "./persistence/PlayerProfile";
 import { Sound } from "../../../Sound";
 import { PrayerData, PrayerHandler } from "../../../content/PrayerHandler";
@@ -743,8 +743,13 @@ export class Player extends Mobile {
     /** Ticks a player removed in combat stays in the world before being forced out: 60 seconds (OSRS Wiki). */
     public static readonly LOGOUT_HOLD_TICKS = 100;
 
-    /** Whether the player was hit in combat too recently to log out. */
+    /**
+     * Whether the player was hit in combat too recently to log out. Never in the Idle World
+     * (ours): it is single player with no one to escape from, and a fight left by logging out
+     * goes on as the away task, so the button works and the player leaves at once.
+     */
     inLogoutCombat(): boolean {
+        if (isIdleWorld()) return false;
         return this.getCombat().ticksSinceAttacked() < Player.LOGOUT_COMBAT_TICKS;
     }
 
