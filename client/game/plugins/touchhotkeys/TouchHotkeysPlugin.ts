@@ -30,7 +30,17 @@ const NORMAL_MODAL_HEIGHT = 334;
 /** Layout px kept free under a full-height window upright, for the hotkey row above the inventory. */
 const HOTKEY_ROW_RESERVE = 92;
 
-export type HotkeyId = "hub" | "drop" | "singleTap" | "plugins";
+export type HotkeyId = "hub" | "drop" | "singleTap" | "plugins" | "home";
+
+/** Taps in a row on Hub (each within HOME_TAP_GAP_MS of the last) that take you to the hub at once. */
+export const HOME_TAPS = 3;
+export const HOME_TAP_GAP_MS = 700;
+
+/** The Idle World's page (web/idle/host/idle-host.js) offers the instant hub teleport. */
+function idleWorldHub(): (() => void) | null {
+    const hub = typeof window !== "undefined" ? (window as any).__idleWorld?.hubNow : null;
+    return typeof hub === "function" ? hub : null;
+}
 
 export type TouchHotkeysUiState = {
     visible: boolean;
@@ -41,6 +51,9 @@ export type TouchHotkeysUiState = {
     tapToDrop: boolean;
     singleTap: boolean;
     pluginsOpen: boolean;
+    /** The Hub button: shown in the Idle World; taps still needed while a triple tap is under way (0: none). */
+    home: boolean;
+    homeLeft: number;
 };
 
 /** Phones and tablets: a coarse pointer without hover. ?touch=1 / ?touch=0 override, as for the joystick. */
@@ -86,8 +99,11 @@ export class TouchHotkeysPlugin extends Plugin implements ClientPlugin {
     private readonly touchDevice = detectTouchDevice();
     private readonly listeners = new Set<() => void>();
     private uiState: TouchHotkeysUiState = {
-        visible: false, portrait: false, scale: 1, buttonScale: 1, tapToDrop: false, singleTap: false, pluginsOpen: false,
+        visible: false, portrait: false, scale: 1, buttonScale: 1, tapToDrop: false, singleTap: false, pluginsOpen: false, home: false, homeLeft: 0,
     };
+    private homeTaps = 0;
+    private homeLastTap = 0;
+    private homeReset: ReturnType<typeof setTimeout> | null = null;
     private uiKey = "";
     private toolbarTucked = false;
     private unsubscribeModes?: () => void;
@@ -202,6 +218,7 @@ export class TouchHotkeysPlugin extends Plugin implements ClientPlugin {
     press(id: HotkeyId): void {
         haptic("tap");
         const modes = getTouchModes();
+        if (id === "home") return this.pressHome();
         if (id === "hub") sendChat("::menu", "public", 0);
         else if (id === "drop") setTouchMode("tapToDrop", !modes.tapToDrop);
         else if (id === "singleTap") setTouchMode("singleTap", !modes.singleTap);
@@ -212,6 +229,31 @@ export class TouchHotkeysPlugin extends Plugin implements ClientPlugin {
                 if (this.pluginsOpen()) this.client.sidebar?.setCollapsed(true);
                 else openConfiguration(TouchHotkeysPlugin);
             } catch {}
+        }
+        this.publish();
+    }
+
+    /**
+     * Hub: three taps in a row go to the hub at once, mid-fight or not (HubEscape.IdleWorld.js);
+     * one or two only count down, so a stray tap does nothing.
+     */
+    pressHome(now = Date.now()): void {
+        if (this.homeReset) clearTimeout(this.homeReset);
+        this.homeReset = null;
+        this.homeTaps = now - this.homeLastTap <= HOME_TAP_GAP_MS ? this.homeTaps + 1 : 1;
+        this.homeLastTap = now;
+        if (this.homeTaps >= HOME_TAPS) {
+            this.homeTaps = 0;
+            haptic("menu");
+            const hub = idleWorldHub();
+            if (hub) hub();
+            else sendChat("::hubnow", "public", 0);
+        } else {
+            this.homeReset = setTimeout(() => {
+                this.homeTaps = 0;
+                this.homeReset = null;
+                this.publish();
+            }, HOME_TAP_GAP_MS);
         }
         this.publish();
     }
@@ -248,10 +290,12 @@ export class TouchHotkeysPlugin extends Plugin implements ClientPlugin {
             this.client.renderer?.canvas?.clientWidth ?? 0, this.client.widgetManager?.canvasWidth);
         const pluginsOpen = this.pluginsOpen();
         const buttonScale = HOTKEY_SCALE[this.settings.hotkeySize] ?? 1;
-        const key = JSON.stringify([visible, portrait, scale, buttonScale, modes.tapToDrop, modes.singleTap, pluginsOpen]);
+        const home = idleWorldHub() !== null;
+        const homeLeft = this.homeTaps > 0 ? HOME_TAPS - this.homeTaps : 0;
+        const key = JSON.stringify([visible, portrait, scale, buttonScale, modes.tapToDrop, modes.singleTap, pluginsOpen, home, homeLeft]);
         if (key === this.uiKey) return;
         this.uiKey = key;
-        this.uiState = { visible, portrait, scale, buttonScale, tapToDrop: modes.tapToDrop, singleTap: modes.singleTap, pluginsOpen };
+        this.uiState = { visible, portrait, scale, buttonScale, tapToDrop: modes.tapToDrop, singleTap: modes.singleTap, pluginsOpen, home, homeLeft };
         for (const listener of [...this.listeners]) {
             try {
                 listener();

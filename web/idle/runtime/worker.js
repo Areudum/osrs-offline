@@ -42,6 +42,7 @@ self.addEventListener("message", (event) => {
   if (message?.type === "boot") { boot(message).catch(fail); return; }
   if (message?.type === "flush") { saveAll(message.suspend === true).then(() => post({ type: "flushed", id: message.id })); return; }
   if (message?.type === "resume") { resumeAll(); return; }
+  if (message?.type === "hub") { hubAll(); return; }
   if (!started) { queued.push(message); return; }
   net.handleMessage(message);
 });
@@ -153,6 +154,14 @@ function resumeAll() {
   if (!started) return;
   for (const player of players()) {
     try { globalThis.__idleWorldHooks?.resume?.(player); } catch (e) { console.warn("[worker] resume", e?.message); }
+  }
+}
+
+/** The page's hub button (three taps): HubEscape.IdleWorld.js takes the player to the hub at once. */
+function hubAll() {
+  if (!started) return;
+  for (const player of players()) {
+    try { globalThis.__idleWorldHub?.(player); } catch (e) { console.warn("[worker] hub", e?.message); }
   }
 }
 

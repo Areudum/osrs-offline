@@ -32,6 +32,8 @@
       #idle-boot .checkin .row .gain{color:#7fff7f;font-variant-numeric:tabular-nums}
       #idle-boot .checkin .row .level{color:#ff981f;min-width:56px;text-align:right;font-variant-numeric:tabular-nums}
       #idle-boot .checkin .row .used{color:#ff9a8a;font-variant-numeric:tabular-nums}
+      #idle-boot .checkin .rate{margin:0 0 8px;text-align:center;color:#fff;font-size:13px}
+      #idle-boot .checkin .rate b{color:#7fff7f;font-weight:400}
       #idle-boot .checkin .state{margin-top:10px;padding:6px 8px;border-radius:3px;background:rgba(0,0,0,.25);font-size:12px;text-align:center}
       #idle-boot .checkin .state.going{color:#7fff7f}
       #idle-boot .checkin .state.stopped{color:#ffd166}
@@ -130,6 +132,8 @@
           ? `<div class="row"><span class="name">${escape(item.name)}</span><span class="gain">+${number(shownAmount)}</span><span class="level">to bank</span></div>`
           : `<div class="row"><span class="name">${escape(item.name)}</span><span class="used">−${number(shownAmount)}</span><span class="level">used</span></div>`);
       }
+      const xpPerHour = Object.values(checkin.xpPerHour ?? {}).reduce((sum, value) => sum + (Number(value) || 0), 0);
+      const rate = xpPerHour >= 1 ? `<div class="rate">This activity gave <b>${number(xpPerHour)} XP</b> per hour</div>` : "";
       let state;
       if (lasts <= away && lasts <= (checkin.capMs ?? Infinity)) {
         state = `<div class="state stopped">Stopped after ${duration(lasts)}: ${escape(checkin.stopReason ?? "it ran out")}</div>`;
@@ -140,7 +144,7 @@
         state = `<div class="state going">Still going${Number.isFinite(left) ? ` · about ${duration(left)} left` : ""}</div>`;
       }
       const card = overlay.querySelector(".checkin");
-      card.innerHTML = `<h2>Welcome back</h2><div class="away">Away ${duration(away)} · ${escape(checkin.activity ?? "training")}</div>${rows.join("") || '<div class="row"><span class="name">Nothing gained yet</span></div>'}${state}<div class="note">Entering the world…</div>`;
+      card.innerHTML = `<h2>Welcome back</h2><div class="away">Away ${duration(away)} · ${escape(checkin.activity ?? "training")}</div>${rate}${rows.join("") || '<div class="row"><span class="name">Nothing gained yet</span></div>'}${state}<div class="note">Entering the world…</div>`;
       card.classList.add("on");
       return true;
     }
@@ -522,5 +526,8 @@
     return { open, remind };
   })();
 
-  window.__idleWorld = { worker, flush, badge: Badge, checkin: Checkin, backup: () => Backup.open(), resume: () => worker.postMessage({ type: "resume" }) };
+  window.__idleWorld = {
+    worker, flush, badge: Badge,
+    // The phone hotkey bar's Hub button (three taps): HubEscape.IdleWorld.js, through the worker.
+    hubNow: () => worker.postMessage({ type: "hub" }), checkin: Checkin, backup: () => Backup.open(), resume: () => worker.postMessage({ type: "resume" }) };
 })();

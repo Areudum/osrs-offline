@@ -48,6 +48,12 @@ function summaryRows(data) {
     have: worth, need: Math.max(worth, data.elapsed), done: false,
     barText: `Worth ${deps.hours(worth)} of playing`,
   });
+  // One number for the run: all the XP it paid over the time it ran.
+  const xp = (data.levels ?? []).reduce((sum, [, amount]) => sum + (Number(amount) || 0), 0);
+  if (xp > 0 && data.elapsed > 0) {
+    const perHour = xp / (data.elapsed / 3_600_000);
+    rows.push({ name: "XP per hour", about: `This activity gave ${fmt(perHour)} XP per hour`, have: 1, need: 1, done: true, barText: `${fmt(xp)} XP in all` });
+  }
   if (data.slayer?.tasks?.length) {
     for (const entry of data.slayer.tasks) {
       rows.push({

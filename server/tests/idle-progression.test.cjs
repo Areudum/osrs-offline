@@ -439,3 +439,23 @@ test("the recap lists each Slayer task of a chain and why it ended", () => {
   assert.match(rows.at(-1).about, /chain done/);
   assert.equal(rows.at(-1).barText, "2 tasks done");
 });
+
+test("the recap gives one XP-per-hour figure for the run", () => {
+  const Recap = require("../plugins/idle/Recap.Idle");
+  const rows = Recap.summaryRows({ away: 7_200_000, elapsed: 7_200_000, effective: 7_200_000, activity: "cutting yew logs",
+    levels: [["Woodcutting", 60_000, 70, 72], ["Firemaking", 20_000, 60, 61]] });
+  const row = rows.find((entry) => entry.name === "XP per hour");
+  assert.equal(row.about, "This activity gave 40,000 XP per hour");
+});
+
+test("the page's hub button takes you to the hub at once, mid-fight and mid-autopilot", (t) => {
+  const p = player(t);
+  p.setLocation(new core.Location(3200, 3700, 0)); // the Wilderness
+  p.getSkillManager().setLevel(core.Skill.HITPOINTS, 10);
+  const hub = { location: null };
+  PM.emitCustomEvent("home:destination", hub);
+  assert.equal(typeof globalThis.__idleWorldHub, "function", "the worker's hook is there");
+  assert.equal(globalThis.__idleWorldHub(p), true);
+  assert.equal(p.getLocation().getX(), hub.location.getX());
+  assert.equal(p.getLocation().getY(), hub.location.getY());
+});

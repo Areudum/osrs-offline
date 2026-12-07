@@ -10,6 +10,11 @@ const own = (event: React.SyntheticEvent) => {
 };
 
 const ICONS: Record<HotkeyId, JSX.Element> = {
+    home: (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z" />
+        </svg>
+    ),
     hub: (
         <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="3" y="3" width="7.5" height="7.5" rx="1.5" />
@@ -38,6 +43,7 @@ const ICONS: Record<HotkeyId, JSX.Element> = {
 };
 
 const BUTTONS: Array<{ id: HotkeyId; label: string }> = [
+    { id: "home", label: "Hub" },
     { id: "hub", label: "Menu" },
     { id: "drop", label: "Drop" },
     { id: "singleTap", label: "1-Tap" },
@@ -54,6 +60,7 @@ export default function TouchHotkeys({ plugin }: { plugin: TouchHotkeysPlugin })
         drop: state.tapToDrop,
         singleTap: state.singleTap,
         plugins: state.pluginsOpen,
+        home: state.homeLeft > 0,
     };
     return (
         <div
@@ -62,12 +69,13 @@ export default function TouchHotkeys({ plugin }: { plugin: TouchHotkeysPlugin })
         >
             {state.tapToDrop && <div className="touch-hotkeys-banner">Tap to drop is on</div>}
             <div className="touch-hotkeys-bar" role="toolbar" aria-label="Hotkeys">
-                {BUTTONS.map(({ id, label }) => (
+                {BUTTONS.filter(({ id }) => id !== "home" || state.home).map(({ id, label }) => (
                     <button
                         key={id}
                         type="button"
                         className={`touch-hotkey touch-hotkey-${id}${on[id] ? " is-on" : ""}`}
-                        aria-pressed={id === "hub" ? undefined : on[id]}
+                        aria-pressed={id === "hub" || id === "home" ? undefined : on[id]}
+                        aria-label={id === "home" ? "Hub teleport: tap three times" : undefined}
                         onPointerDown={own}
                         onPointerUp={(event) => {
                             own(event);
@@ -77,7 +85,7 @@ export default function TouchHotkeys({ plugin }: { plugin: TouchHotkeysPlugin })
                         onContextMenu={own}
                     >
                         {ICONS[id]}
-                        <span>{label}</span>
+                        <span>{id === "home" && state.homeLeft > 0 ? `${state.homeLeft} more` : label}</span>
                     </button>
                 ))}
             </div>

@@ -600,6 +600,7 @@ function attach(pluginApi) {
   api.onPlayerProcess(process);
   api.onExperienceGained(({ player }) => { const run = runs.get(player); if (run) run.lastXpTick = tick; });
   api.onPlayerDeath(({ player }) => stop(player, null));
+  api.onCustomEvent("autopilot:stop", ({ player, why }) => player && stop(player, why ?? null));
   api.onPlayerLogout(({ player }) => runs.delete(player));
   const ticker = new core.Task(1, "idle-world-autopilot", false);
   ticker.execute = () => { tick += 1; };
