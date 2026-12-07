@@ -70,11 +70,19 @@
    * The card stays up, over the loading, until you're standing in the world.
    */
   const CHECKIN = "idle-world:checkin";
+  const PENDING = "idle-world:pending-task"; // { username, task }: kept until a newer run replaces it
   const Checkin = (() => {
     const read = () => { try { return JSON.parse(localStorage.getItem(CHECKIN) || "null"); } catch { return null; } };
     const save = (checkin) => {
-      try { checkin ? localStorage.setItem(CHECKIN, JSON.stringify(checkin)) : localStorage.removeItem(CHECKIN); } catch {}
+      try {
+        if (checkin?.task) localStorage.setItem(PENDING, JSON.stringify({ username: checkin.username, task: checkin.task }));
+        checkin ? localStorage.setItem(CHECKIN, JSON.stringify({ ...checkin, task: undefined })) : localStorage.removeItem(CHECKIN);
+      } catch {}
     };
+    /** The kept task for the worker's boot (never removed here: the game knows which it paid). */
+    const pending = () => { try { return JSON.parse(localStorage.getItem(PENDING) || "null"); } catch { return null; } };
+    /** In the world: the card has been seen (the next run, put away, writes a new one). */
+    const seen = () => { try { localStorage.removeItem(CHECKIN); } catch {} };
     const xpForLevel = (() => {
       const table = [0, 0];
       let points = 0;
@@ -139,6 +147,8 @@
 
     return {
       save,
+      pending,
+      seen,
       /** Shows the card when there's something to show; true when it's up. */
       open() { shown = render(read()); return shown; },
       get shown() { return shown; },
@@ -170,7 +180,7 @@
     let onLogin = 0;
     const check = () => {
       const state = window.__osrsClient?.gameState;
-      if (state === 30) return hideOverlay();
+      if (state === 30) { Checkin.seen(); return hideOverlay(); }
       // Left on the login screen (no account kept signed in): the card steps aside.
       onLogin = state === 10 ? onLogin || Date.now() : 0;
       if ((onLogin && Date.now() - onLogin > 1500) || Date.now() - started > 90_000) return hideOverlay();
@@ -226,7 +236,7 @@
     }
   };
   worker.onerror = (e) => { err.textContent = `World error: ${e.message}`; err.style.display = retry.style.display = "block"; };
-  worker.postMessage({ type: "boot", serverUrl: `${base}${files.server}`, cacheUrl: `${base}${files.cache}`, cacheDat2Url: DAT2, env: {} });
+  worker.postMessage({ type: "boot", serverUrl: `${base}${files.server}`, cacheUrl: `${base}${files.cache}`, cacheDat2Url: DAT2, env: {}, pending: Checkin.pending() });
 
   // ---- WebSocket for idle.world ---------------------------------------------------------
   const NativeWebSocket = window.WebSocket;
