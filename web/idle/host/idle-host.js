@@ -97,6 +97,7 @@
       case "ws-close": sockets.get(m.id)?._closed(m.code, m.reason); break;
       case "flushed": flushed.get(m.id)?.(); flushed.delete(m.id); break;
       case "host": if (m.action === "backup") Backup.open(); break;
+      case "idle-status": Badge.show(m.safe, m.activity); break;
       case "http-response": {
         const pending = requests.get(m.id);
         requests.delete(m.id);
@@ -192,6 +193,42 @@
   });
   window.addEventListener("pagehide", () => flush(true));
   setInterval(() => flush(false), 60_000);
+
+  // ---- "Safe to leave" badge -------------------------------------------------------------
+  /**
+   * A small pill at the top of the screen while what you're doing keeps going away from the app:
+   * closing it, switching apps or logging out all keep it running (Idle.plugin.js decides).
+   * It never takes clicks; tapping through it reaches the game.
+   */
+  const Badge = (() => {
+    const style = document.createElement("style");
+    style.textContent = `
+      #idle-badge{position:fixed;left:50%;top:calc(env(safe-area-inset-top, 0px) + 6px);transform:translate(-50%,-6px);z-index:9000;
+        display:flex;align-items:center;gap:7px;max-width:min(92vw,360px);padding:5px 11px 5px 8px;border-radius:999px;
+        background:rgba(18,24,18,.82);border:1px solid rgba(120,200,120,.55);color:#e6f5e6;
+        font:600 12px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+        pointer-events:none;opacity:0;transition:opacity .35s,transform .35s;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+      #idle-badge.on{opacity:1;transform:translate(-50%,0)}
+      #idle-badge .dot{flex:none;width:8px;height:8px;border-radius:50%;background:#5fd35f;box-shadow:0 0 0 0 rgba(95,211,95,.7);animation:idle-pulse 2.4s infinite}
+      #idle-badge .what{font-weight:400;color:#bfe0bf;overflow:hidden;text-overflow:ellipsis}
+      @keyframes idle-pulse{0%{box-shadow:0 0 0 0 rgba(95,211,95,.6)}70%{box-shadow:0 0 0 7px rgba(95,211,95,0)}100%{box-shadow:0 0 0 0 rgba(95,211,95,0)}}
+      @media (max-width: 520px){#idle-badge{top:calc(env(safe-area-inset-top, 0px) + 2px);font-size:11px;padding:4px 10px 4px 7px}}
+      @media (prefers-reduced-motion: reduce){#idle-badge,#idle-badge .dot{transition:none;animation:none}}`;
+    document.head.appendChild(style);
+    const el = document.createElement("div");
+    el.id = "idle-badge";
+    el.setAttribute("role", "status");
+    el.innerHTML = '<span class="dot"></span><span>Safe to leave</span><span class="what"></span>';
+    const mountBadge = () => document.body ? document.body.appendChild(el) : requestAnimationFrame(mountBadge);
+    mountBadge();
+    const what = el.querySelector(".what");
+    return {
+      show(safe, activity) {
+        if (safe) what.textContent = activity ? `· keeps ${activity}` : "";
+        el.classList.toggle("on", !!safe);
+      },
+    };
+  })();
 
   // ---- Keeping the save ------------------------------------------------------------------
   // Ask the browser not to clear this site's storage when space runs low.
@@ -356,5 +393,5 @@
     return { open, remind };
   })();
 
-  window.__idleWorld = { worker, flush, backup: () => Backup.open(), resume: () => worker.postMessage({ type: "resume" }) };
+  window.__idleWorld = { worker, flush, badge: Badge, backup: () => Backup.open(), resume: () => worker.postMessage({ type: "resume" }) };
 })();

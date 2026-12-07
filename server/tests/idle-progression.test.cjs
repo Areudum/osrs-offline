@@ -187,3 +187,46 @@ test("the production autopilot points a learned click at the slots that hold its
   inv.delete(1511, 2);
   assert.equal(Production._test.retarget(p, learned), null, "no logs left: nothing to click");
 });
+
+test("the page's safe-to-leave badge follows the measured run", (t) => {
+  const Idle = require("../plugins/idle/Idle.plugin")._test;
+  const p = player(t);
+  Idle.sessions.delete(p);
+  assert.equal(Idle.awayStatus(p), null, "nothing measured: not safe yet");
+  const now = Date.now();
+  Idle.sessions.set(p, { start: now - 60_000, last: now, xp: new Map([["Herblore", 500]]), announced: true });
+  assert.equal(Idle.awayStatus(p), "mixing potions");
+  Idle.sessions.get(p).announced = false;
+  assert.equal(Idle.awayStatus(p), null, "measured too briefly");
+  Idle.sessions.set(p, { start: now - 300_000, last: now - 120_000, xp: new Map([["Attack", 500]]), announced: true });
+  assert.equal(Idle.awayStatus(p), null, "the run stopped two minutes ago");
+  Idle.sessions.get(p).last = now;
+  assert.equal(Idle.awayStatus(p), "fighting");
+  const shown = [];
+  globalThis.__idleWorldStatus = (status) => shown.push(status);
+  try {
+    Idle.updateBadge(p);
+    Idle.updateBadge(p); // unchanged: not sent again
+    Idle.sessions.delete(p);
+    Idle.updateBadge(p);
+  } finally { delete globalThis.__idleWorldStatus; }
+  assert.deepEqual(shown, [{ safe: true, activity: "fighting" }, { safe: false, activity: null }]);
+});
+
+test("back from the background: only the time the world didn't tick is paid", (t) => {
+  const Idle = require("../plugins/idle/Idle.plugin")._test;
+  const p = player(t);
+  levels(p, 50);
+  const cycle = core.World.getProcessCycle();
+  const task = (ticks) => ({ logoutAt: Date.now() - 10 * 60_000, cycleAt: cycle - ticks, span: 60_000, xp: { Woodcutting: 1000 }, items: {}, activity: "chopping" });
+  const xp = () => p.getSkillManager().getExperience(core.Skill.WOODCUTTING);
+  const before = xp();
+  // A computer's background tab: the world ticked the whole 10 minutes, the run went on live.
+  p.setAttribute("idle:task", task(1000));
+  Idle.resume(p);
+  assert.equal(xp(), before, "nothing paid twice");
+  // A phone: the page was frozen, the world didn't tick.
+  p.setAttribute("idle:task", task(0));
+  Idle.resume(p);
+  assert.ok(xp() > before, "the frozen time is paid");
+});

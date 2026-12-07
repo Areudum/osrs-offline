@@ -75,6 +75,8 @@ function totals(player) {
   return counts;
 }
 
+const TICK_MS = 600;
+
 function isTrackable(player) {
   return player?.isPlayer?.() === true && player.isPlayerBot?.() !== true;
 }
@@ -155,6 +157,7 @@ function activityOf(session) {
     Woodcutting: "chopping", Mining: "mining", Fishing: "fishing", Hunter: "hunting", Smithing: "smithing",
     Cooking: "cooking", Fletching: "fletching", Crafting: "crafting", Herblore: "mixing potions", Firemaking: "burning logs",
     Runecrafting: "crafting runes", Thieving: "thieving", Agility: "running laps", Prayer: "training Prayer",
+    Attack: "fighting", Strength: "fighting", Defence: "fighting", Ranged: "fighting", Hitpoints: "fighting", Slayer: "fighting",
   }[skill];
   return verb ?? `training ${skill}`;
 }
@@ -264,6 +267,28 @@ function loggedOut({ player }) {
 /** How long a run must last to keep going while you're away: in the Idle World, the autopilot's first kills are enough. */
 function minimumSession() {
   return IdleWorld.active() ? 15_000 : DATA.minimumSessionMinutes * MINUTE;
+}
+
+/**
+ * What the "safe to leave" badge says (browser build): the activity that keeps going while you're
+ * away, or null. Safe once the run has been measured long enough to be announced, while XP still
+ * comes in (a run that stopped, out of bones or logs, has nothing to keep doing).
+ */
+const BADGE_FRESH_MS = 60_000;
+function awayStatus(player) {
+  const session = sessions.get(player);
+  if (!session?.announced || Date.now() - session.last > BADGE_FRESH_MS) return null;
+  return activityOf(session);
+}
+
+const badges = new WeakMap(); // player -> the badge text the page shows now
+function updateBadge(player, force = false) {
+  const show = globalThis.__idleWorldStatus;
+  if (typeof show !== "function" || !isTrackable(player)) return;
+  const activity = awayStatus(player);
+  if (!force && badges.get(player) === activity) return;
+  badges.set(player, activity);
+  show({ safe: activity !== null, activity });
 }
 
 function leavingTask(player) {
@@ -676,7 +701,11 @@ function showSoon(player, ticks) {
 function suspend(player) {
   if (!isTrackable(player) || player.getAttribute(TASK_ATTRIBUTE)) return;
   const task = leavingTask(player);
-  if (task) player.setAttribute(TASK_ATTRIBUTE, task);
+  if (!task) return;
+  // Where the world's clock was: a tab left in the background on a computer keeps ticking (the run
+  // goes on live), and only the time it didn't tick is paid as time away.
+  task.cycleAt = core.World.getProcessCycle();
+  player.setAttribute(TASK_ATTRIBUTE, task);
 }
 
 /** The app is back with the player still logged in: pay out the time away, as a login would. */
@@ -684,6 +713,11 @@ function resume(player) {
   if (!isTrackable(player)) return;
   const task = player.getAttribute(TASK_ATTRIBUTE);
   if (!task || typeof task !== "object") return;
+  if (Number.isFinite(task.cycleAt)) {
+    const ticked = Math.max(0, core.World.getProcessCycle() - task.cycleAt) * TICK_MS;
+    task.logoutAt = Math.min(Date.now(), task.logoutAt + ticked);
+    delete task.cycleAt;
+  }
   if (Date.now() - task.logoutAt < DATA.minimumAwayMinutes * MINUTE) {
     player.setAttribute(TASK_ATTRIBUTE, undefined); // back within a minute: nothing to pay
     return;
@@ -753,8 +787,12 @@ module.exports = {
       // The browser build (web/idle) has no logout when the app is closed or put away: the page
       // tells the server, which saves what runs while you're away and pays it when you're back.
       globalThis.__idleWorldHooks = { suspend, resume };
+      // The page's "safe to leave" badge: checked every few ticks, sent when it changes.
+      pluginApi.onPlayerProcess(({ player }) => { if (core.World.getProcessCycle() % 3 === 0) updateBadge(player); });
+      pluginApi.onPlayerLogin(({ player }) => updateBadge(player, true));
+      pluginApi.onPlayerLogout(({ player }) => { badges.delete(player); globalThis.__idleWorldStatus?.({ safe: false, activity: null }); });
     }
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },
-  _test: { payOut, leavingTask, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
+  _test: { payOut, leavingTask, awayStatus, updateBadge, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
 };

@@ -6759,7 +6759,10 @@ export class OsrsClient {
             const params = new URLSearchParams(window.location.search);
             const username = params.get("username");
             const password = params.get("password");
-            if (!username || !password) return;
+            if (!username || !password) {
+                this.tryIdleWorldResume();
+                return;
+            }
 
             // Clear URL params to prevent re-login on refresh
             const url = new URL(window.location.href);
@@ -6790,6 +6793,19 @@ export class OsrsClient {
             this.updateGameState(GameState.CONNECTING);
             this.sendLoginRequest();
         } catch {}
+    }
+
+    /**
+     * Idle World (the browser build, web/idle): the app is a single-player world on this device, so
+     * opening it goes straight back into the world as the account kept signed in, as Play would,
+     * instead of stopping on the Play screen. Once per page load: logging out stays logged out.
+     */
+    private idleWorldResumed = false;
+    private tryIdleWorldResume(): void {
+        if (this.idleWorldResumed || !(window as any).__IDLE_FILES__) return;
+        this.idleWorldResumed = true;
+        if (!this.loginState.getRememberedLogin()) return;
+        if (this.processLoginAction(LoginActions.PLAY) === "connect") this.sendLoginRequest();
     }
 
     /**

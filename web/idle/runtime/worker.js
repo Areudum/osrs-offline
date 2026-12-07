@@ -19,6 +19,8 @@ const post = (message) => self.postMessage(message);
 const status = (stage, extra = {}) => post({ type: "status", stage, ...extra });
 // The game asks the page for things only it can do (the backup window): IdleWorld.plugin.js.
 self.__idleWorldHost = (action) => saveAll(false).then(() => post({ type: "host", action }));
+// The "safe to leave" badge on the page: what keeps going while you're away (Idle.plugin.js).
+self.__idleWorldStatus = (status) => post({ type: "idle-status", safe: status?.safe === true, activity: status?.activity ?? null });
 
 // Logs to the page (the boot screen shows the tail) as well as the worker console.
 for (const level of ["log", "info", "warn", "error", "debug"]) {
