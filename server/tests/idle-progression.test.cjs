@@ -459,3 +459,16 @@ test("the page's hub button takes you to the hub at once, mid-fight and mid-auto
   assert.equal(p.getLocation().getX(), hub.location.getX());
   assert.equal(p.getLocation().getY(), hub.location.getY());
 });
+
+test("offline kills drop their loot into the bank even when the food runs out partway", (t) => {
+  const Idle = require("../plugins/idle/Idle.plugin")._test;
+  const p = player(t);
+  realLevels(p, 50);
+  p.getInventory().add(new core.Item(379, 3)); // lobsters: run out within the hour
+  const task = { activity: "fighting", logoutAt: Date.now(), span: 600_000, xp: { Strength: 3000 }, kills: 12, taskKills: 0,
+    killed: { 2098: 12 }, damageTaken: 400, items: { 379: -6, 532: 3 }, tokens: {} };
+  const result = Idle.payOut(p, task, 3_600_000);
+  assert.match(result.stopped, /ran out of Lobster/);
+  assert.ok(result.kills > 0);
+  assert.equal(result.made.get(532), result.kills, "big bones from every kill made");
+});

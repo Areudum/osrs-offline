@@ -559,7 +559,8 @@ function payOut(player, task, budget = null) {
     if (slayer.completed && !stopped) stopped = "Your Slayer task is complete!";
   }
   const kills = Math.floor((Number(task.kills) || 0) * perSpan * effective + 1e-6);
-  if (rollsLoot && kills > 0 && !stopped?.startsWith("You ran out")) {
+  // The kills made before any stop (food running out included) still drop their loot.
+  if (rollsLoot && kills > 0) {
     const why = rolledLoot(player, task.killed, kills, made);
     if (why && !stopped) stopped = why;
   }
@@ -690,7 +691,7 @@ function slayerPayOut(player, task, away, limit, killStop) {
   } finally {
     paying.delete(player);
   }
-  if (totalKills > 0 && !stopped?.startsWith("You ran out")) {
+  if (totalKills > 0) {
     const why = rolledLoot(player, killed, totalKills, made);
     if (why && !stopped) stopped = why;
   }
