@@ -10,6 +10,7 @@ const { createCardWindow } = require("../../interface/cardWindow");
 const { fitLines } = require("../../interface/textFit");
 const IdleWorld = require("../../idleworld/IdleWorld");
 const Catalog = require("./QuestCatalog.Hub");
+const Rewards = require("./QuestRewards.Hub");
 
 const GROUP_ID = 30057;
 const TABS = ["Available", "Locked", "Completed", "All"];
@@ -132,6 +133,9 @@ function panelOf(player, quest, states) {
   if (quest.questPoints) extra.push(`<col=${questPointsOf(player) >= quest.questPoints ? GREEN : RED}>${quest.questPoints} QP</col>`);
   if (quest.combat) extra.push(`<col=${(player.getSkillManager().getCombatLevel?.() ?? 0) >= quest.combat ? GREEN : RED}>Combat ${quest.combat}</col>`);
   if (needs.length || extra.length) lines.push(`<col=${MUTED}>Quests</col> ${[...extra, ...needs].join(", ")}`);
+  // The details bar holds three lines: the extra XP rides on the first.
+  const bonus = Rewards.describe(quest.name, true);
+  if (bonus && state !== "done") lines[0] += `  <col=${GREEN}>+${bonus}</col>`;
   return {
     title: quest.name,
     info: state === "done" ? "Completed" : `${fmt(quest.price)} coins`,
@@ -206,6 +210,8 @@ function showIntro(player) {
 }
 
 function open(player) {
+  // Quest XP still to choose comes first: the broker opens again once it's chosen.
+  if (Rewards.openPick(player)) return;
   player.setInterfaceId(GROUP_ID);
   player.getPacketSender().sendSubInterface(WINDOW.MAIN_MODAL_UID, GROUP_ID, 0, {
     postScripts: [{ scriptId: 227, args: [uid(COMPONENT.FRAME), "Quest Broker"] }],
@@ -233,7 +239,9 @@ function buy(player, quest) {
     inventory.add(new core.Item(COINS, quest.price));
     return `Something went wrong completing ${quest.name}; your coins were returned.`;
   }
-  return `<col=ff981f>You bought ${quest.name}: ${quest.unlocks}.</col>`;
+  const bonus = Rewards.grant(player, quest.name);
+  if (/Monkey Madness I$/.test(quest.name)) player.sendMessage("<col=ff981f>Talk to Daero for your Monkey Madness training experience.</col>");
+  return `<col=ff981f>You bought ${quest.name}: ${quest.unlocks}.${bonus ? ` Also: ${bonus}.` : ""}</col>`;
 }
 
 function buySelected(player, quest) {
@@ -283,6 +291,7 @@ function attach(pluginApi, questList) {
   quests = questList;
   keyQuests = questList;
   pluginApi.registerCustomInterface(WINDOW.definition);
+  Rewards.attach(pluginApi);
   pluginApi.persistAttribute(TAB_ATTRIBUTE, 0);
   pluginApi.registerCommand("questbroker", ({ player }) => { open(player); return true; }, undefined, "Open the Quest Broker");
   pluginApi.onCustomEvent("quest-broker:open", ({ player }) => open(player));

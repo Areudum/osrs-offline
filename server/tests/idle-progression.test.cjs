@@ -294,3 +294,36 @@ test("the Idle World lets a player log out mid-fight (no 10-second combat timer)
   try { assert.equal(Player.prototype.inLogoutCombat.call(fighting), true); }
   finally { process.env.IDLE_WORLD = "1"; }
 });
+
+test("Quest Broker: quests whose XP comes later in play pay it on purchase", (t) => {
+  const Rewards = require("../plugins/world/hub/QuestRewards.Hub");
+  const XpReward = require("../plugins/interface/XpReward.plugin")._test;
+  const p = player(t);
+  levels(p, 99);
+  p.getBank(0).add(new core.Item(COINS, 1_000_000));
+  Broker.rows(p);
+  const slay = Broker.catalogue().find((quest) => quest.name === "Demon Slayer");
+  assert.match(Broker.buy(p, slay), /You bought Demon Slayer.*2 antique lamps/);
+  assert.equal(p.getInventory().getAmount(34749), 2, "Demon Slayer's two lamps");
+
+  const xp = (skill) => p.getSkillManager().getExperience(skill);
+  const cooking = xp(core.Skill.COOKING);
+  Rewards.grant(p, "Tai Bwo Wannai Trio");
+  assert.equal(xp(core.Skill.COOKING) - cooking, 5000);
+
+  Rewards.grant(p, "The Tourist Trap");
+  assert.equal(Rewards.pending(p), 2);
+  const slotOf = (skill) => Array.from({ length: 24 }, (_, slot) => slot).find((slot) => XpReward.skillForSlot(slot) === skill);
+  const agility = xp(core.Skill.AGILITY);
+  assert.equal(Rewards.openPick(p), true);
+  XpReward.confirm({ player: p, buttonId: (240 << 16) | 0, action: slotOf(core.Skill.AGILITY) });
+  assert.equal(xp(core.Skill.AGILITY) - agility, 4650);
+  assert.equal(Rewards.pending(p), 1, "one pick left, offered again");
+  // A skill the quest doesn't offer is refused.
+  p.getDialogueManager().reset?.();
+  assert.equal(Rewards.openPick(p), true);
+  const prayer = xp(core.Skill.PRAYER);
+  XpReward.confirm({ player: p, buttonId: (240 << 16) | 0, action: slotOf(core.Skill.PRAYER) });
+  assert.equal(xp(core.Skill.PRAYER), prayer);
+  assert.equal(Rewards.pending(p), 1);
+});
