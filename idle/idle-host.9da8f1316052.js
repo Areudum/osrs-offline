@@ -23,7 +23,21 @@
       #idle-boot .tail{margin-top:14px;width:min(420px,92vw);max-height:30vh;overflow:hidden;color:#9f9f9f;font:10px/1.35 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;opacity:.75}
       #idle-boot .err{color:#ff4040;margin-top:12px;max-width:92vw;text-align:center;display:none}
       #idle-boot button{margin-top:12px;background:#3e3529;color:#ff981f;border:1px solid #000;padding:6px 14px;font:inherit;display:none}
+      #idle-boot .checkin{display:none;width:min(340px,90vw);max-height:62vh;overflow:auto;margin:0 0 14px;background:#3e3529;border:2px solid #000;box-shadow:inset 0 0 0 1px #5a5245;padding:12px 14px;box-sizing:border-box;font:13px/1.4 "RuneScape Small",Verdana,sans-serif}
+      #idle-boot .checkin.on{display:block}
+      #idle-boot .checkin h2{margin:0;color:#ff981f;font-size:17px;text-align:center;text-shadow:1px 1px #000}
+      #idle-boot .checkin .away{margin:2px 0 10px;text-align:center;color:#c8c0a8;font-size:12px}
+      #idle-boot .checkin .row{display:flex;align-items:baseline;gap:8px;padding:4px 0;border-top:1px solid rgba(0,0,0,.35)}
+      #idle-boot .checkin .row .name{flex:1;color:#fff}
+      #idle-boot .checkin .row .gain{color:#7fff7f;font-variant-numeric:tabular-nums}
+      #idle-boot .checkin .row .level{color:#ff981f;min-width:56px;text-align:right;font-variant-numeric:tabular-nums}
+      #idle-boot .checkin .row .used{color:#ff9a8a;font-variant-numeric:tabular-nums}
+      #idle-boot .checkin .state{margin-top:10px;padding:6px 8px;border-radius:3px;background:rgba(0,0,0,.25);font-size:12px;text-align:center}
+      #idle-boot .checkin .state.going{color:#7fff7f}
+      #idle-boot .checkin .state.stopped{color:#ffd166}
+      #idle-boot .checkin .note{margin-top:6px;color:#9f9a8a;font-size:11px;text-align:center}
     </style>
+    <div class="checkin"></div>
     <div class="title">Idle World</div>
     <div class="bar"><div class="fill"></div><div class="text">Loading - 0%</div></div>
     <div class="err"></div><button type="button">Try again</button>
@@ -48,6 +62,90 @@
     tail.textContent = lines.join("\n");
   };
 
+  // ---- Check-in: what happened while you were away, before the world has loaded -----------
+  /**
+   * The moment the app opens, from the summary the game left when it was put away (Idle.plugin.js
+   * checkinOf): time away, XP and levels, what was made and used, and whether the run is still going
+   * or stopped (out of an input, the cap). An estimate: the world pays the exact amounts as you enter.
+   * The card stays up, over the loading, until you're standing in the world.
+   */
+  const CHECKIN = "idle-world:checkin";
+  const Checkin = (() => {
+    const read = () => { try { return JSON.parse(localStorage.getItem(CHECKIN) || "null"); } catch { return null; } };
+    const save = (checkin) => {
+      try { checkin ? localStorage.setItem(CHECKIN, JSON.stringify(checkin)) : localStorage.removeItem(CHECKIN); } catch {}
+    };
+    const xpForLevel = (() => {
+      const table = [0, 0];
+      let points = 0;
+      for (let level = 1; level < 99; level += 1) {
+        points += Math.floor(level + 300 * 2 ** (level / 7));
+        table[level + 1] = Math.floor(points / 4);
+      }
+      return table;
+    })();
+    const levelOf = (xp) => { let level = 1; while (level < 99 && xp >= xpForLevel[level + 1]) level += 1; return level; };
+    const duration = (ms) => {
+      const minutes = Math.floor(ms / 60_000);
+      if (minutes < 60) return `${minutes}m`;
+      const h = Math.floor(minutes / 60);
+      return h >= 24 && minutes % 60 === 0 ? `${h}h` : `${h}h ${minutes % 60}m`;
+    };
+    const number = (n) => Math.floor(n).toLocaleString("en-US");
+    const escape = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    let shown = false;
+
+    function render(checkin) {
+      if (!checkin || checkin.version !== 1 || !(checkin.logoutAt > 0)) return false;
+      const away = Date.now() - checkin.logoutAt;
+      if (!(away >= (checkin.minimumAwayMs ?? 60_000))) return false;
+      const lasts = checkin.lastsMs ?? Infinity;
+      const ran = Math.max(0, Math.min(away, checkin.capMs ?? Infinity, lasts));
+      const hoursRan = ran / 3_600_000;
+      const rows = [];
+      for (const [skill, perHour] of Object.entries(checkin.xpPerHour ?? {})) {
+        const gained = perHour * hoursRan;
+        if (gained < 1) continue;
+        const now = checkin.xpNow?.[skill] ?? 0;
+        const from = levelOf(now);
+        const to = levelOf(Math.min(200_000_000, now + gained));
+        rows.push(`<div class="row"><span class="name">${escape(skill)}</span><span class="gain">+${number(gained)} xp</span><span class="level">${to > from ? `${from} → ${to}` : `lvl ${from}`}</span></div>`);
+      }
+      if (checkin.killsPerHour > 0) {
+        rows.push(`<div class="row"><span class="name">Kills</span><span class="gain">+${number(checkin.killsPerHour * hoursRan)}</span><span class="level"></span></div>`);
+      }
+      for (const item of checkin.items ?? []) {
+        const amount = Math.abs(item.perHour) * hoursRan;
+        const shownAmount = item.perHour < 0 ? Math.min(amount, item.have ?? amount) : amount;
+        if (shownAmount < 1) continue;
+        rows.push(item.perHour > 0
+          ? `<div class="row"><span class="name">${escape(item.name)}</span><span class="gain">+${number(shownAmount)}</span><span class="level">to bank</span></div>`
+          : `<div class="row"><span class="name">${escape(item.name)}</span><span class="used">−${number(shownAmount)}</span><span class="level">used</span></div>`);
+      }
+      let state;
+      if (lasts <= away && lasts <= (checkin.capMs ?? Infinity)) {
+        state = `<div class="state stopped">Stopped after ${duration(lasts)}: ${escape(checkin.stopReason ?? "it ran out")}</div>`;
+      } else if (away >= (checkin.capMs ?? Infinity)) {
+        state = `<div class="state stopped">Reached the ${duration(checkin.capMs)} limit: start it again to keep going</div>`;
+      } else {
+        const left = Math.min(lasts, checkin.capMs ?? Infinity) - away;
+        state = `<div class="state going">Still going${Number.isFinite(left) ? ` · about ${duration(left)} left` : ""}</div>`;
+      }
+      const card = overlay.querySelector(".checkin");
+      card.innerHTML = `<h2>Welcome back</h2><div class="away">Away ${duration(away)} · ${escape(checkin.activity ?? "training")}</div>${rows.join("") || '<div class="row"><span class="name">Nothing gained yet</span></div>'}${state}<div class="note">Entering the world…</div>`;
+      card.classList.add("on");
+      return true;
+    }
+
+    return {
+      save,
+      /** Shows the card when there's something to show; true when it's up. */
+      open() { shown = render(read()); return shown; },
+      get shown() { return shown; },
+    };
+  })();
+  Checkin.open();
+
   // ---- Game client: started once the world is up -----------------------------------------
   let clientStarted = false;
   const startClient = () => {
@@ -58,6 +156,27 @@
       script.src = held.dataset.idleClient;
       document.body.appendChild(script);
     }
+  };
+
+  const hideOverlay = () => {
+    if (!overlay.isConnected) return;
+    overlay.style.opacity = "0";
+    setTimeout(() => overlay.remove(), 450);
+  };
+  /** With the check-in up: keep it over the client's loading until you're in the world. */
+  const waitForWorld = () => {
+    setProgress(1, "Entering the world");
+    const started = Date.now();
+    let onLogin = 0;
+    const check = () => {
+      const state = window.__osrsClient?.gameState;
+      if (state === 30) return hideOverlay();
+      // Left on the login screen (no account kept signed in): the card steps aside.
+      onLogin = state === 10 ? onLogin || Date.now() : 0;
+      if ((onLogin && Date.now() - onLogin > 1500) || Date.now() - started > 90_000) return hideOverlay();
+      setTimeout(check, 250);
+    };
+    check();
   };
 
   // ---- Server worker --------------------------------------------------------------------
@@ -77,8 +196,7 @@
           startClient();
           setTimeout(() => Backup.remind(), 20_000);
           setInterval(() => Backup.remind(), 30 * 60_000);
-          overlay.style.opacity = "0";
-          setTimeout(() => overlay.remove(), 450);
+          if (Checkin.shown) waitForWorld(); else hideOverlay();
         }
         break;
       case "log":
@@ -97,6 +215,8 @@
       case "ws-close": sockets.get(m.id)?._closed(m.code, m.reason); break;
       case "flushed": flushed.get(m.id)?.(); flushed.delete(m.id); break;
       case "host": if (m.action === "backup") Backup.open(); break;
+      case "idle-status": Badge.show(m.safe, m.activity); break;
+      case "checkin": Checkin.save(m.checkin); break;
       case "http-response": {
         const pending = requests.get(m.id);
         requests.delete(m.id);
@@ -192,6 +312,42 @@
   });
   window.addEventListener("pagehide", () => flush(true));
   setInterval(() => flush(false), 60_000);
+
+  // ---- "Safe to leave" badge -------------------------------------------------------------
+  /**
+   * A small pill at the top of the screen while what you're doing keeps going away from the app:
+   * closing it, switching apps or logging out all keep it running (Idle.plugin.js decides).
+   * It never takes clicks; tapping through it reaches the game.
+   */
+  const Badge = (() => {
+    const style = document.createElement("style");
+    style.textContent = `
+      #idle-badge{position:fixed;left:50%;top:calc(env(safe-area-inset-top, 0px) + 6px);transform:translate(-50%,-6px);z-index:9000;
+        display:flex;align-items:center;gap:7px;max-width:min(92vw,360px);padding:5px 11px 5px 8px;border-radius:999px;
+        background:rgba(18,24,18,.82);border:1px solid rgba(120,200,120,.55);color:#e6f5e6;
+        font:600 12px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+        pointer-events:none;opacity:0;transition:opacity .35s,transform .35s;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+      #idle-badge.on{opacity:1;transform:translate(-50%,0)}
+      #idle-badge .dot{flex:none;width:8px;height:8px;border-radius:50%;background:#5fd35f;box-shadow:0 0 0 0 rgba(95,211,95,.7);animation:idle-pulse 2.4s infinite}
+      #idle-badge .what{font-weight:400;color:#bfe0bf;overflow:hidden;text-overflow:ellipsis}
+      @keyframes idle-pulse{0%{box-shadow:0 0 0 0 rgba(95,211,95,.6)}70%{box-shadow:0 0 0 7px rgba(95,211,95,0)}100%{box-shadow:0 0 0 0 rgba(95,211,95,0)}}
+      @media (max-width: 520px){#idle-badge{top:calc(env(safe-area-inset-top, 0px) + 2px);font-size:11px;padding:4px 10px 4px 7px}}
+      @media (prefers-reduced-motion: reduce){#idle-badge,#idle-badge .dot{transition:none;animation:none}}`;
+    document.head.appendChild(style);
+    const el = document.createElement("div");
+    el.id = "idle-badge";
+    el.setAttribute("role", "status");
+    el.innerHTML = '<span class="dot"></span><span>Safe to leave</span><span class="what"></span>';
+    const mountBadge = () => document.body ? document.body.appendChild(el) : requestAnimationFrame(mountBadge);
+    mountBadge();
+    const what = el.querySelector(".what");
+    return {
+      show(safe, activity) {
+        if (safe) what.textContent = activity ? `· keeps ${activity}` : "";
+        el.classList.toggle("on", !!safe);
+      },
+    };
+  })();
 
   // ---- Keeping the save ------------------------------------------------------------------
   // Ask the browser not to clear this site's storage when space runs low.
@@ -356,5 +512,5 @@
     return { open, remind };
   })();
 
-  window.__idleWorld = { worker, flush, backup: () => Backup.open(), resume: () => worker.postMessage({ type: "resume" }) };
+  window.__idleWorld = { worker, flush, badge: Badge, checkin: Checkin, backup: () => Backup.open(), resume: () => worker.postMessage({ type: "resume" }) };
 })();
