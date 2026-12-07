@@ -230,3 +230,25 @@ test("back from the background: only the time the world didn't tick is paid", (t
   Idle.resume(p);
   assert.ok(xp() > before, "the frozen time is paid");
 });
+
+test("the check-in screen gets rates, how long the bank lasts and the XP now", (t) => {
+  const Idle = require("../plugins/idle/Idle.plugin")._test;
+  const p = player(t);
+  levels(p, 60);
+  for (const [id, amount] of [[91, 100], [221, 50]]) p.getBank(core.Bank.getTabForItem(p, id)).add(new core.Item(id, amount), true);
+  // 14 potions in 1 minute of measured play: 840 an hour.
+  const task = { logoutAt: Date.now(), span: 60_000, xp: { Herblore: 350 }, items: { 91: -14, 221: -14, 121: 14 }, activity: "mixing potions", kills: 0, taskKills: 0 };
+  const checkin = Idle.checkinOf(p, task);
+  assert.equal(checkin.activity, "mixing potions");
+  assert.equal(Math.round(checkin.xpPerHour.Herblore), 21000);
+  assert.equal(checkin.xpNow.Herblore, p.getSkillManager().getExperience(core.Skill.HERBLORE));
+  assert.equal(checkin.stopReason, "out of Eye of newt", "50 eyes of newt run out before 100 unfinished potions");
+  assert.equal(Math.round(checkin.lastsMs / 1000), Math.round((50 / 14) * 60));
+  const made = checkin.items.find((item) => item.perHour > 0);
+  assert.equal(made.name, "Attack potion(3)");
+  assert.equal(Math.round(made.perHour), 840);
+  const sent = [];
+  globalThis.__idleWorldCheckin = (c) => sent.push(c);
+  try { Idle.postCheckin(p, null); } finally { delete globalThis.__idleWorldCheckin; }
+  assert.deepEqual(sent, [null], "nothing keeps going: the card is cleared");
+});

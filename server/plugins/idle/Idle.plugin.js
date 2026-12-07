@@ -259,7 +259,9 @@ function bankTrip({ player }) {
 
 function loggedOut({ player }) {
   if (!isTrackable(player)) return;
-  player.setAttribute(TASK_ATTRIBUTE, leavingTask(player) ?? undefined);
+  const task = leavingTask(player);
+  player.setAttribute(TASK_ATTRIBUTE, task ?? undefined);
+  postCheckin(player, task);
   sessions.delete(player);
 }
 
@@ -333,6 +335,78 @@ function untilNextRate(elapsed) {
   return Infinity;
 }
 
+/**
+ * The task's items as the payout replays them: inputs used up and outputs made, [id, amount per
+ * span]. Saved tasks from before the one-off filter are cleaned the same way.
+ */
+function activityItems(task, needsFood) {
+  const entries = Object.entries(task.items ?? {})
+    .filter(([id, delta]) => isActivityItem(id, delta) && !(CURRENCIES.has(Number(id)) && delta < 0))
+    .filter(([id, delta]) => !(delta > 0 && isCustomItem(id)))
+    .filter(([id, delta]) => delta > 0 || needsFood || !isConsumable(id));
+  const inputs = entries.filter(([, delta]) => delta < 0).map(([id, delta]) => [Number(id), -delta]);
+  // The Idle World rolls each offline kill's own drop table (rolledLoot) instead of scaling the loot
+  // that happened to be carried or banked when the game closed.
+  const rollsLoot = IdleWorld.active() && Object.keys(task.killed ?? {}).length > 0;
+  const outputs = rollsLoot ? [] : entries.filter(([, delta]) => delta > 0).map(([id, delta]) => [Number(id), delta]);
+  return { inputs, outputs, rollsLoot };
+}
+
+const needsFoodFor = (task) => (Number(task.damageTaken) || 0) / (task.span / MINUTE) > DATA.safeDamagePerMinute;
+
+/**
+ * The check-in screen's summary of a task (browser build, web/idle): the page shows it the moment
+ * the app opens, before the world has loaded, and works out the time away from it. Rates per hour,
+ * how long the inputs in the bank last, the cap, and the XP now (for the levels gained).
+ */
+function checkinOf(player, task) {
+  if (!task || !(task.span > 0)) return null;
+  const perHour = (60 * MINUTE) / task.span;
+  const { inputs, outputs } = activityItems(task, needsFoodFor(task));
+  const have = totals(player);
+  let lastsMs = Infinity;
+  let stopReason = null;
+  for (const [id, amount] of inputs) {
+    const ms = (have.get(id) ?? 0) / (amount / task.span);
+    if (ms < lastsMs) { lastsMs = ms; stopReason = `out of ${itemName(id)}`; }
+  }
+  if (task.taskKills > 0) {
+    const current = { player, task: null };
+    api.emitCustomEvent("slayer:current-task", current);
+    const left = current.task?.count ?? 0;
+    const ms = left / (task.taskKills / task.span);
+    if (left > 0 && ms < lastsMs) { lastsMs = ms; stopReason = "Slayer task done"; }
+  }
+  const skills = player.getSkillManager();
+  const xpNow = {};
+  for (const name of Object.keys(task.xp ?? {})) {
+    const skill = skillByName(name);
+    if (skill) xpNow[name] = skills.getExperience(skill);
+  }
+  const item = ([id, amount], sign) => ({ name: itemName(id), perHour: sign * amount * perHour, have: have.get(id) ?? 0 });
+  return {
+    version: 1,
+    username: player.getUsername(),
+    activity: task.activity,
+    logoutAt: task.logoutAt,
+    capMs: capHours() * 60 * MINUTE,
+    minimumAwayMs: DATA.minimumAwayMinutes * MINUTE,
+    lastsMs: Number.isFinite(lastsMs) ? Math.max(0, lastsMs) : null,
+    stopReason,
+    xpPerHour: Object.fromEntries(Object.entries(task.xp ?? {}).map(([name, xp]) => [name, xp * perHour])),
+    xpNow,
+    killsPerHour: (Number(task.kills) || 0) * perHour,
+    items: [...outputs.map((entry) => item(entry, 1)), ...inputs.map((entry) => item(entry, -1))],
+  };
+}
+
+/** Hands the page the check-in for the task left behind (null: nothing keeps going). */
+function postCheckin(player, task) {
+  const post = globalThis.__idleWorldCheckin;
+  if (typeof post !== "function") return;
+  try { post(task ? checkinOf(player, task) : null); } catch (e) { console.warn("[idle] check-in", e?.message); }
+}
+
 /** The payout's step: the rate is constant inside it, and running out mid-step pays its share. */
 const STEP = 15 * MINUTE;
 
@@ -352,8 +426,7 @@ function payOut(player, task, budget = null) {
   const killStop = stop?.type === "kills" && task.kills > 0 ? stop.count : null;
   const perSpan = 1 / task.span;
   // Food only matters when the run really cost hitpoints; otherwise it was eaten to top up.
-  const damagePerMinute = (Number(task.damageTaken) || 0) / (task.span / MINUTE);
-  const needsFood = damagePerMinute > DATA.safeDamagePerMinute;
+  const needsFood = needsFoodFor(task);
   const limit = stop?.type === "time" ? Math.min(away, stop.minutes * MINUTE) : away;
   // A Slayer run lasts until the task is done.
   const slayer = { left: null, kills: 0, completed: false };
@@ -368,16 +441,7 @@ function payOut(player, task, budget = null) {
     if (same) slayer.left = current.task.count;
     else taskXp = Object.fromEntries(Object.entries(taskXp).filter(([name]) => name !== "Slayer"));
   }
-  // Saved tasks from before the one-off filter are cleaned the same way.
-  const entries = Object.entries(task.items)
-    .filter(([id, delta]) => isActivityItem(id, delta) && !(CURRENCIES.has(Number(id)) && delta < 0))
-    .filter(([id, delta]) => !(delta > 0 && isCustomItem(id)))
-    .filter(([id, delta]) => delta > 0 || needsFood || !isConsumable(id));
-  const inputs = entries.filter(([, delta]) => delta < 0).map(([id, delta]) => [Number(id), -delta]);
-  // The Idle World rolls each offline kill's own drop table (rolledLoot) instead of scaling the loot
-  // that happened to be carried or banked when the game closed.
-  const rollsLoot = IdleWorld.active() && Object.keys(task.killed ?? {}).length > 0;
-  const outputs = rollsLoot ? [] : entries.filter(([, delta]) => delta > 0).map(([id, delta]) => [Number(id), delta]);
+  const { inputs, outputs, rollsLoot } = activityItems(task, needsFood);
   const owedIn = new Map();
   const owedOut = new Map();
   const used = new Map();
@@ -701,6 +765,7 @@ function showSoon(player, ticks) {
 function suspend(player) {
   if (!isTrackable(player) || player.getAttribute(TASK_ATTRIBUTE)) return;
   const task = leavingTask(player);
+  postCheckin(player, task);
   if (!task) return;
   // Where the world's clock was: a tab left in the background on a computer keeps ticking (the run
   // goes on live), and only the time it didn't tick is paid as time away.
@@ -794,5 +859,5 @@ module.exports = {
     }
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },
-  _test: { payOut, leavingTask, awayStatus, updateBadge, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
+  _test: { payOut, leavingTask, awayStatus, updateBadge, checkinOf, postCheckin, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
 };
