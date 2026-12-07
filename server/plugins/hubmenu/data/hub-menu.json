@@ -8,6 +8,12 @@
       "text": "Every teleport, by category."
     },
     {
+      "name": "Buy quests",
+      "icon": 9813,
+      "event": "quest-broker:open",
+      "text": "The Quest Broker: buy any quest you have the levels for, with its rewards and XP."
+    },
+    {
       "name": "Talents",
       "icon": 50002,
       "event": "talents:open",
