@@ -37,6 +37,8 @@ const combatTokenRate = () => (IdleWorld.active() ? 1 : DATA.combatTokenRate);
 const skillingTokensPerMinute = () => (IdleWorld.active() ? 0 : DATA.skillingTokensPerMinute);
 
 const TASK_ATTRIBUTE = "idle:task";
+const PAID_ATTRIBUTE = "idle:paid-tasks";
+const PAID_UNTIL_ATTRIBUTE = "idle:paid-until";
 const REPORT_ATTRIBUTE = "idle:last-report"; // { at, lines }: the last Welcome back scroll, for ::inbox
 const LAST_ATTRIBUTE = "idle:last-payout"; // { at, xp: { skill name: amount } }, for ::idleundo
 const MINUTE = 60_000;
@@ -226,6 +228,7 @@ function taskFrom(player, session) {
   const measured = span + bankTime(session, items);
   const activity = taskKills > 0 ? "doing your Slayer task" : session.kills > 0 ? `fighting (${mainSkill(session)})` : activityOf(session);
   return {
+    id: `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
     logoutAt: now, span: measured, xp, items, activity,
     kills: session.kills, taskKills, slayerTask, damageTaken: session.damageTaken, tokens,
     killed: Object.fromEntries(session.killed ?? []),
@@ -397,6 +400,9 @@ function checkinOf(player, task) {
     xpNow,
     killsPerHour: (Number(task.kills) || 0) * perHour,
     items: [...outputs.map((entry) => item(entry, 1)), ...inputs.map((entry) => item(entry, -1))],
+    // The task itself: the page hands it back at the next boot, in case the save written while the
+    // app was being put away never reached storage (iOS freezes the page within a second).
+    task,
   };
 }
 
@@ -724,11 +730,36 @@ function inbox({ player }) {
   return true;
 }
 
+/** Ids of the last tasks paid out (persisted with the save that holds what they paid). */
+function paidIds(player) {
+  const ids = player.getAttribute(PAID_ATTRIBUTE);
+  return Array.isArray(ids) ? ids : [];
+}
+
+/**
+ * The task the page kept from when the app was put away (web/idle hands it to the worker at boot),
+ * for this player: used when the save lacks it, or holds an older one. A task already paid (its id
+ * is in the save) is never paid again; one whose payout wasn't saved either is, as it should be.
+ */
+function pendingTask(player, saved) {
+  const pending = globalThis.__idleWorldPending;
+  if (!pending?.task || pending.username !== player.getUsername()) return null;
+  globalThis.__idleWorldPending = null;
+  const task = pending.task;
+  if (!task?.id || !(task.span > 0) || paidIds(player).includes(task.id)) return null;
+  if ((Number(player.getAttribute(PAID_UNTIL_ATTRIBUTE)) || 0) >= task.logoutAt) return null; // an older run, paid since
+  if (saved && typeof saved === "object" && (saved.id === task.id || (Number(saved.logoutAt) || 0) >= task.logoutAt)) return null;
+  return task;
+}
+
 function loggedIn({ player }) {
   if (!isTrackable(player)) return;
-  const task = player.getAttribute(TASK_ATTRIBUTE);
+  const saved = player.getAttribute(TASK_ATTRIBUTE);
+  const task = pendingTask(player, saved) ?? saved;
   if (!task || typeof task !== "object") return;
   player.setAttribute(TASK_ATTRIBUTE, undefined);
+  if (task.id) player.setAttribute(PAID_ATTRIBUTE, [...paidIds(player).filter((id) => id !== task.id), task.id].slice(-10));
+  player.setAttribute(PAID_UNTIL_ATTRIBUTE, Math.max(Number(player.getAttribute(PAID_UNTIL_ATTRIBUTE)) || 0, Number(task.logoutAt) || 0));
   const before = snapshot(player);
   if (Array.isArray(task.steps)) return; // a queue from the retired planner
   const result = payOut(player, task);
@@ -831,6 +862,8 @@ module.exports = {
     api = pluginApi;
     core = pluginApi.core;
     pluginApi.persistAttribute(TASK_ATTRIBUTE);
+    pluginApi.persistAttribute(PAID_ATTRIBUTE);
+    pluginApi.persistAttribute(PAID_UNTIL_ATTRIBUTE);
     pluginApi.persistAttribute(LAST_ATTRIBUTE);
     pluginApi.persistAttribute(REPORT_ATTRIBUTE);
     pluginApi.registerCommand("inbox", inbox, undefined, "Reopen your last idle payout report");
@@ -859,5 +892,5 @@ module.exports = {
     }
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },
-  _test: { payOut, leavingTask, awayStatus, updateBadge, checkinOf, postCheckin, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
+  _test: { loggedIn, pendingTask, payOut, leavingTask, awayStatus, updateBadge, checkinOf, postCheckin, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
 };

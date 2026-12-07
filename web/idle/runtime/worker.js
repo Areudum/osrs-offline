@@ -89,7 +89,10 @@ async function download(url, label, base, span) {
   return out.buffer.slice(0, received);
 }
 
-async function boot({ serverUrl, cacheUrl, cacheDat2Url, env }) {
+async function boot({ serverUrl, cacheUrl, cacheDat2Url, env, pending }) {
+  // The away task the page kept when the app was last put away: paid at login if the save that was
+  // being written then never reached storage (Idle.plugin.js pendingTask).
+  globalThis.__idleWorldPending = pending?.task ? pending : null;
   status("Downloading the world", { progress: 0 });
   const [serverPack, cachePack] = await Promise.all([
     download(serverUrl, "the world", 0, 0.5),

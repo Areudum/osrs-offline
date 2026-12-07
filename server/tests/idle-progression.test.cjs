@@ -252,3 +252,30 @@ test("the check-in screen gets rates, how long the bank lasts and the XP now", (
   try { Idle.postCheckin(p, null); } finally { delete globalThis.__idleWorldCheckin; }
   assert.deepEqual(sent, [null], "nothing keeps going: the card is cleared");
 });
+
+test("a run whose save never reached storage is paid from the task the page kept, once", (t) => {
+  const Idle = require("../plugins/idle/Idle.plugin")._test;
+  const p = player(t);
+  levels(p, 50);
+  p.getBank(core.Bank.getTabForItem(p, 2132)).add(new core.Item(2132, 2000), true); // raw beef
+  const xp = () => p.getSkillManager().getExperience(core.Skill.COOKING);
+  const task = { id: "run-1", logoutAt: Date.now() - 58 * 60_000, span: 60_000, xp: { Cooking: 1000 }, items: { 2132: -20, 2142: 20 }, activity: "cooking", kills: 0, taskKills: 0 };
+  const keep = () => { globalThis.__idleWorldPending = { username: p.getUsername(), task: JSON.parse(JSON.stringify(task)) }; };
+  const before = xp();
+  // The save has no task (written before the app was put away): the kept one pays.
+  p.setAttribute("idle:task", undefined);
+  keep();
+  Idle.loggedIn({ player: p });
+  const paid = xp();
+  assert.ok(paid > before + 50_000, `about 58 minutes of cooking paid: ${paid - before}`);
+  assert.ok(p.getBank(core.Bank.getTabForItem(p, 2142)).getAmount(2142) > 1000, "cooked beef in the bank");
+  // Opened again: the same kept task (the page never forgets it) isn't paid twice.
+  keep();
+  Idle.loggedIn({ player: p });
+  assert.equal(xp(), paid);
+  // Another player's kept task is left alone.
+  globalThis.__idleWorldPending = { username: "someone else", task: { ...task, id: "run-2" } };
+  Idle.loggedIn({ player: p });
+  assert.equal(xp(), paid);
+  globalThis.__idleWorldPending = null;
+});
