@@ -30,6 +30,7 @@ const Recap = require("./Recap.Idle");
 const Rested = require("./Rested.Idle");
 const IdleWorld = require("../idleworld/IdleWorld");
 const RewardScope = require("./RewardScope.Idle");
+const SlayerAway = require("../idleworld/SlayerAway.IdleWorld");
 // The Idle World pays every minute in full ("watching" and "sending idle" match), for up to a day,
 // keeps all of a fight's kill tokens and adds no idle bonus.
 const IDLE_WORLD_CAP_HOURS = 24;
@@ -448,6 +449,11 @@ function payOut(player, task, budget = null) {
   // Food only matters when the run really cost hitpoints; otherwise it was eaten to top up.
   const needsFood = needsFoodFor(task);
   const limit = stop?.type === "time" ? Math.min(away, stop.minutes * MINUTE) : away;
+  // The Idle World's Slayer runs go by the combat maths and chain tasks (SlayerAway.IdleWorld.js).
+  if (IdleWorld.active() && task.taskKills > 0) {
+    const result = slayerPayOut(player, task, away, limit, killStop);
+    if (result) return result;
+  }
   // A Slayer run lasts until the task is done.
   const slayer = { left: null, kills: 0, completed: false };
   // Slayer XP and kills count only for the same task, still going (not one finished or swapped
@@ -584,6 +590,136 @@ function payOut(player, task, budget = null) {
   return { away, elapsed, effective, levels, made, used, tokens, bonusKind: "skilling", killTokens, stopped, activity: task.activity, slayer, kills, planDone, timeUp };
 }
 
+/**
+ * An Idle World Slayer run while away (SlayerAway.IdleWorld.js): each task as fast as your gear
+ * and stats kill its monster, food from the bank, then the next task from the same master, up to
+ * the trip's chain. Null when the run's task is gone (it falls back to the measured run).
+ */
+function slayerPayOut(player, task, away, limit, killStop) {
+  const S = SlayerAway.settings();
+  let current = SlayerAway.currentTask(player);
+  if (!current?.count || (task.slayerTask && (current.taskId !== task.slayerTask.taskId || current.master !== task.slayerTask.master))) return null;
+  // The monster the run fought for this task, the most killed one.
+  let npcId = Number(Object.entries(task.killed ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0]);
+  if (!Number.isInteger(npcId)) npcId = SlayerAway.monsterFor(player)?.npcId;
+  if (!Number.isInteger(npcId)) return null;
+  const masterId = current.master;
+  const chain = SlayerAway.chainSize(player);
+  const xp = new Map();
+  const used = new Map();
+  const made = new Map();
+  const tasks = [];
+  const killed = {};
+  let elapsed = 0;
+  let totalKills = 0;
+  let stopped = null;
+  let starvedOn = null;
+  let planDone = false;
+  let last = { kills: 0, left: current.count, completed: false };
+  // Food in hand and in the bank, best heal first.
+  const foods = () => [...totals(player).entries()]
+    .map(([id, amount]) => [id, amount, SlayerAway.healOf(id)])
+    .filter(([id, , heal]) => heal > 0 && isConsumable(id))
+    .sort((a, b) => b[2] - a[2]);
+  let owedHp = 0;
+  while (elapsed < limit && !stopped) {
+    const fight = SlayerAway.estimate(player, npcId);
+    const name = current.name;
+    if (!(fight.killsPerHour > 0)) { stopped = `Your character can't hurt ${fight.name} with this gear.`; break; }
+    const msPerKill = (60 * MINUTE) / fight.killsPerHour;
+    let kills = Math.min(current.count, Math.floor((limit - elapsed) / msPerKill + 1e-9));
+    if (killStop !== null) kills = Math.min(kills, Math.max(0, killStop - totalKills));
+    // Food: the damage taken over the kills, less regeneration.
+    const hpPerKill = Math.max(0, fight.damagePerHour - REGEN_PER_HOUR_AWAY) / fight.killsPerHour;
+    if (hpPerKill > 0 && kills > 0) {
+      const need = owedHp + hpPerKill * kills;
+      let healed = 0;
+      for (const [id, amount, heal] of foods()) {
+        if (healed >= need) break;
+        const bites = Math.min(amount, Math.ceil((need - healed) / heal));
+        const taken = take(player, id, bites);
+        used.set(id, (used.get(id) ?? 0) + taken);
+        healed += taken * heal;
+      }
+      if (healed < need) {
+        // Out of food partway: the kills the food covered, then stop.
+        const covered = Math.max(0, Math.floor((healed - owedHp) / hpPerKill));
+        kills = Math.min(kills, covered);
+        stopped = "You ran out of food: your character stopped where they'd have died (nothing was lost).";
+        starvedOn = [...used.keys()][0] ?? null;
+        owedHp = 0;
+      } else owedHp = need - healed; // a surplus (negative) carries into the next kills
+    }
+    if (kills > 0) {
+      for (const [skillName, perKill] of Object.entries(fight.xpPerKill)) xp.set(skillName, (xp.get(skillName) ?? 0) + perKill * kills * S.xpShare);
+      killed[npcId] = (killed[npcId] ?? 0) + kills;
+      totalKills += kills;
+      elapsed += kills * msPerKill;
+      const request = { player, kills, left: current.count, completed: false, pointsMultiplier: S.pointsShare };
+      api.emitCustomEvent("slayer:idle-kills", request);
+      last = { kills, left: request.left ?? Math.max(0, current.count - kills), completed: request.completed === true };
+    } else last = { kills: 0, left: current.count, completed: false };
+    tasks.push({ name, kills, total: kills + last.left, completed: last.completed, monster: fight.name });
+    if (stopped) break;
+    if (!last.completed) {
+      if (killStop !== null && totalKills >= killStop) { stopped = `Plan finished (${killStop.toLocaleString()} kills).`; planDone = true; }
+      break; // time is up
+    }
+    if (tasks.length >= chain) { stopped = `Slayer chain done: ${tasks.length} task${tasks.length > 1 ? "s" : ""} (raise it with Slayer contracts).`; planDone = true; break; }
+    elapsed += S.swapMinutes * MINUTE;
+    if (elapsed >= limit) break;
+    const next = SlayerAway.nextTask(player, masterId);
+    if (next.stop) { stopped = next.stop; break; }
+    current = next.task;
+    const monster = SlayerAway.monsterFor(player);
+    if (!monster) { stopped = `Your next task (${current.name}) is only in the Wilderness: go and do it yourself.`; break; }
+    npcId = monster.npcId;
+  }
+  // XP, as the maths gives it (at the world's rate, with its boosts).
+  const skills = player.getSkillManager();
+  const levels = [];
+  paying.add(player);
+  try {
+    for (const [skillName, amount] of xp) {
+      const skill = skillByName(skillName);
+      if (!skill || amount < 1) continue;
+      const before = skills.getMaxLevel(skill);
+      skills.addExperience(skill, Math.floor(amount), true);
+      levels.push([skillName, Math.floor(amount), before, skills.getMaxLevel(skill)]);
+    }
+  } finally {
+    paying.delete(player);
+  }
+  if (totalKills > 0 && !stopped?.startsWith("You ran out")) {
+    const why = rolledLoot(player, killed, totalKills, made);
+    if (why && !stopped) stopped = why;
+  }
+  // The PvM tokens the run's kills earned, per kill.
+  const killTokens = {};
+  const perKill = (Number(task.kills) || 0) > 0 ? 1 / task.kills : 0;
+  for (const [kind, gained] of Object.entries(task.tokens ?? {})) {
+    const amount = Math.floor(gained * perKill * totalKills * combatTokenRate());
+    if (amount > 0 && TOKEN_ITEMS[kind]) {
+      killTokens[kind] = amount;
+      api.emitCustomEvent("rewards:give-token", { player, itemId: TOKEN_ITEMS[kind], amount });
+    }
+  }
+  if (starvedOn !== null && stopped?.startsWith("You ran out")) {
+    const lost = offlineDeath(player);
+    stopped = `You ran out of food and died. ${lost > 0 ? "Death has your gear: get it back from the hub menu's Reclaim items." : ""}`.trim();
+  }
+  const timeUp = !stopped && elapsed >= away - 1000;
+  player.setAttribute(LAST_ATTRIBUTE, { at: Date.now(), xp: Object.fromEntries(levels.map(([n, amount]) => [n, amount])) });
+  const done = tasks.filter((entry) => entry.completed).length;
+  const slayer = { ...last, kills: tasks.reduce((sum, entry) => sum + entry.kills, 0), tasks, done };
+  if (tasks.length > 1) slayer.left = last.left;
+  return {
+    away, elapsed: Math.min(elapsed, away), effective: Math.min(elapsed, away), levels, made, used, tokens: 0, bonusKind: "skilling", killTokens,
+    stopped, activity: tasks.length > 1 ? `doing ${tasks.length} Slayer tasks` : task.activity, slayer, kills: totalKills, planDone, timeUp,
+  };
+}
+const REGEN_PER_HOUR_AWAY = 60;
+
 const MAX_ROLLS = 20_000;
 /**
  * Offline kills' loot: each kill rolls its NPC's real drop table (split over the NPCs the run killed,
@@ -673,7 +809,12 @@ function report(player, result) {
     lines.push("", "Used:");
     for (const [id, amount] of result.used) lines.push(`  ${amount.toLocaleString()} x ${itemName(id)}`);
   }
-  if (result.slayer?.kills > 0) {
+  if (result.slayer?.tasks?.length) {
+    lines.push("", "Slayer tasks:");
+    for (const entry of result.slayer.tasks) {
+      lines.push(`  ${entry.name} (${entry.monster}): ${entry.kills.toLocaleString()}/${entry.total.toLocaleString()}${entry.completed ? " - complete!" : ""}`);
+    }
+  } else if (result.slayer?.kills > 0) {
     lines.push("", result.slayer.completed
       ? `Slayer task: ${result.slayer.kills} kills - task complete!`
       : `Slayer task: ${result.slayer.kills} kills, ${result.slayer.left} to go.`);
@@ -684,7 +825,8 @@ function report(player, result) {
   if (result.tokens) tokenLines.push(`Bonus ${result.bonusKind ?? "skilling"} tokens: +${result.tokens.toLocaleString()}`);
   if (tokenLines.length) lines.push("", ...tokenLines);
   if (result.extras?.length) lines.push("", ...result.extras);
-  const finished = result.slayer?.completed;
+  // A chain of tasks ends with its own reason (chain done, a boss task next...).
+  const finished = result.slayer?.completed && !(result.slayer.tasks?.length && result.stopped);
   lines.push("", finished ? "Done: your Slayer task is complete!" : result.stopped ? `Stopped early: ${result.stopped}` : "It kept going the whole time.");
   player.sendMessage(`<col=8fd1ff>Welcome back! While you were away you kept ${result.activity} (${hours(result.elapsed)}).</col>`);
   const data = Recap.toData(result);
@@ -884,6 +1026,7 @@ module.exports = {
     pluginApi.onCustomEvent("idle:inbox", inbox);
     pluginApi.registerCommand("idleundo", undoLast, undefined, "Take back the XP of your last idle payout");
     pluginApi.onExperienceGained(experienceGained);
+    SlayerAway.bind(pluginApi);
     // Rested and the task board ask the same question of their XP.
     pluginApi.onCustomEvent("rewards:lamp-xp", (request) => { if (request?.player && RewardScope.active()) request.lamp = true; });
     // Items a reward hands over (quest items, coins, lamps) count as already held when the run measures what it made.

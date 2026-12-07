@@ -1,0 +1,197 @@
+"use strict";
+
+/**
+ * Slayer while away (Idle World, custom). A run on a Slayer task carries on while you're away by
+ * the combat maths instead of the measured rate, so every task, the one you left on and the ones
+ * that follow, takes as long as your gear and stats say:
+ * - your accuracy and max hit against the monster's defence (the formulas the simulated boss
+ *   fights use), at your weapon's speed, plus `killOverheadTicks` a kill to find and loot the next;
+ * - the monster's accuracy and max hit against your defence, less what Hitpoints regenerate, eaten
+ *   from the food in your inventory and bank (best first); out of food, the run stops there;
+ * - XP as a kill pays it (4 or 2 per damage in your style's skills, 4/3 Hitpoints, the monster's
+ *   hitpoints in Slayer), times `xpShare`; drops rolled from the monster's own table.
+ * A finished task is followed by the next from the same master, after `swapMinutes`, up to the
+ * trip's chain (`chain`, raised by contracts: Contracts.SlayerAway). Boss tasks, Wilderness-only
+ * tasks and monsters you can't hurt stop the chain. The monster fought for a task is the Slayer
+ * teleporter's recommended one (SlayerTeleporter.plugin.js), so it's where you'd be sent anyway.
+ * Settings: data/idle-world.json "slayerAway".
+ */
+const IdleWorld = require("./IdleWorld");
+
+const TICKS_PER_HOUR = 6000;
+/** Hitpoints regenerate 1 every 100 ticks (60 an hour) without boosts. */
+const REGEN_PER_HOUR = 60;
+const CONTRACT_ATTRIBUTE = "slayer-away:contract";
+const FOODS = require("../items/data/food.json").foods;
+
+let api;
+let core;
+
+function settings() {
+  return IdleWorld.setting("slayerAway", { chain: 2, xpShare: 0.75, pointsShare: 0.5, swapMinutes: 5, killOverheadTicks: 10, contracts: [] });
+}
+
+/** The tasks one trip away may work through: the base chain or the best contract bought. */
+function chainSize(player) {
+  const bought = Number(player.getAttribute(CONTRACT_ATTRIBUTE)) || 0;
+  return Math.max(settings().chain, bought);
+}
+
+// ---------------------------------------------------------------- the maths
+
+function playerType(player) {
+  try {
+    return core.CombatFactory.getMethod(player).type();
+  } catch {
+    return core.CombatType.MELEE;
+  }
+}
+
+function hitChance(attacker, defender, type) {
+  const F = core.AccuracyFormulasDpsCalc;
+  const rolls = F.specialRolls(attacker, defender, type, undefined, undefined, undefined, true);
+  return F.hitChance(rolls.attack, rolls.defence);
+}
+
+/** A stand-in for the monster, never registered: the formulas read its stats and bonuses. */
+function dummy(npcId, player) {
+  return new core.NPC(npcId, player.getLocation().clone());
+}
+
+/**
+ * How a fight with this monster goes: { killsPerHour, damagePerHour, xpPerKill: { skill: xp },
+ * hitpoints, name }, or { killsPerHour: 0 } when you can't hurt it.
+ */
+function estimate(player, npcId) {
+  const definition = core.NpcDefinition.forId(npcId);
+  const hitpoints = Math.max(1, Number(definition?.getHitpoints?.()) || 1);
+  const name = definition?.getName?.() ?? "monster";
+  const npc = dummy(npcId, player);
+  const type = playerType(player);
+  const maxHit = Math.max(0, Math.floor(core.DamageFormulas.sourceMaxHit(player, type) ?? 0));
+  const chance = hitChance(player, npc, type);
+  const perHit = chance * maxHit / 2;
+  if (!(perHit > 0)) return { killsPerHour: 0, name, hitpoints };
+  const speed = Math.max(1, Number(player.getBaseAttackSpeed?.()) || 4);
+  // Overkill wastes part of the last hit: at least one hit a kill.
+  const fightTicks = Math.max(1, hitpoints / perHit) * speed;
+  const ticksPerKill = fightTicks + settings().killOverheadTicks;
+  const killsPerHour = TICKS_PER_HOUR / ticksPerKill;
+  // Its attacks, only while the fight lasts.
+  const npcType = definition?.getAttackType?.() ?? core.CombatType.MELEE;
+  const npcMax = Math.max(0, Number(npc.getCurrentMaxHit?.(npcType) ?? definition?.getMaxHit?.()) || 0);
+  const npcSpeed = Math.max(1, Number(definition?.getAttackSpeed?.()) || 4);
+  let npcChance = 0;
+  try { npcChance = hitChance(npc, player, npcType); } catch { npcChance = 0.5; }
+  const damagePerHour = (npcChance * npcMax / 2 / npcSpeed) * fightTicks * killsPerHour;
+  // XP a kill pays.
+  const xpPerKill = {};
+  const all = core.Skill.values();
+  const styleSkills = player.getFightType?.()?.getStyle?.()?.skill?.(type) ?? [];
+  const per = type === core.CombatType.MAGIC ? 2 : 4;
+  for (const index of styleSkills) {
+    const skill = all.find((entry) => entry.getIndex() === index);
+    if (skill) xpPerKill[skill.getName()] = (xpPerKill[skill.getName()] ?? 0) + (hitpoints * per) / styleSkills.length;
+  }
+  xpPerKill.Hitpoints = (xpPerKill.Hitpoints ?? 0) + (hitpoints * 4) / 3;
+  xpPerKill.Slayer = hitpoints;
+  return { killsPerHour, damagePerHour, xpPerKill, hitpoints, name };
+}
+
+/** What a bite of food heals, from data/food.json (special foods count as 20). */
+function healOf(itemId) {
+  const name = core.ItemDefinition.forId(Number(itemId))?.getName?.();
+  if (!name) return 0;
+  for (const food of Object.values(FOODS)) {
+    // `bites`: the names an item goes through as it's eaten, or how many bites one item takes.
+    const names = Array.isArray(food.bites) ? food.bites : [];
+    if (food.name !== name && !names.includes(name)) continue;
+    if (food.special) return 20;
+    const heal = typeof food.heal === "number" ? food.heal : Number(food.heal?.max ?? food.heal?.flat ?? 0);
+    const bitesLeft = names.length ? names.length - Math.max(0, names.indexOf(name)) : Math.max(1, Number(food.bites) || 1);
+    return heal * bitesLeft;
+  }
+  return 0;
+}
+
+// ---------------------------------------------------------------- tasks
+
+function slayerModules() {
+  return { Tasks: require("../skills/slayer/Tasks.Slayer"), Data: require("../skills/slayer/Data.Slayer") };
+}
+
+function currentTask(player) {
+  const request = { player, task: null };
+  api.emitCustomEvent("slayer:current-task", request);
+  return request.task;
+}
+
+/** The monster a task is fought on: the Slayer teleporter's recommended place, outside the Wilderness. */
+function monsterFor(player) {
+  const Teleporter = require("../slayerteleporter/SlayerTeleporter.plugin")._test;
+  const places = Teleporter.recommend(player, Teleporter.taskPlaces(player));
+  const place = places.find((entry) => !(entry.info?.wilderness > 0) && entry.npcId != null);
+  return place ? { npcId: place.npcId, where: place.place } : null;
+}
+
+/** The next task from this master, or a reason the chain stops there. */
+function nextTask(player, masterId) {
+  const { Tasks, Data } = slayerModules();
+  const master = Data.get().masters.get(masterId);
+  if (!master) return { stop: "No Slayer master for the next task." };
+  const given = Tasks.assign(player, master);
+  if (given.refused) return { stop: given.refused };
+  const task = currentTask(player);
+  if (!task) return { stop: "No new Slayer task." };
+  const raw = Tasks.current(player);
+  if (raw?.taskId === Data.BOSS_TASK_ID) return { task, stop: `Your next task is a boss (${task.name}): go and fight it yourself.` };
+  return { task };
+}
+
+module.exports = {
+  CONTRACT_ATTRIBUTE,
+  bind(pluginApi) { api = pluginApi; core = pluginApi.core; },
+  settings, chainSize, estimate, healOf, currentTask, monsterFor, nextTask,
+};
+
+// ---------------------------------------------------------------- contracts
+
+/**
+ * Slayer contracts (the hub menu's "Slayer contracts"): each raises how many tasks a trip away
+ * works through, bought in order with Slayer points (settings().contracts).
+ */
+function openContracts(player) {
+  const State = require("../skills/slayer/State.Slayer");
+  const points = State.varbit(player, "slayer_points");
+  const chain = chainSize(player);
+  const next = (settings().contracts ?? []).find((contract) => contract.tasks > chain);
+  const line = `Away Slayer: ${chain} tasks a trip. You have ${points.toLocaleString("en-US")} Slayer points.`;
+  if (!next) {
+    player.sendMessage(`<col=ff981f>${line} You hold the best contract.</col>`);
+    return;
+  }
+  api.sendMultiChatboxPrompt(player, `${next.tasks} tasks a trip for ${next.cost} points?`,
+    `Buy (${next.cost} points)`, () => buyContract(player, next),
+    "Not now", () => {});
+  player.sendMessage(`<col=ff981f>${line}</col>`);
+}
+
+function buyContract(player, contract) {
+  const State = require("../skills/slayer/State.Slayer");
+  const points = State.varbit(player, "slayer_points");
+  if (chainSize(player) >= contract.tasks) return player.sendMessage("You already have that contract.");
+  if (points < contract.cost) return player.sendMessage(`You need ${contract.cost} Slayer points (you have ${points}).`);
+  State.setVarbit(player, "slayer_points", points - contract.cost);
+  player.setAttribute(CONTRACT_ATTRIBUTE, contract.tasks);
+  player.sendMessage(`<col=2f8f2f>Slayer contract: a trip away now works through ${contract.tasks} tasks.</col>`);
+}
+
+function attachContracts(pluginApi) {
+  pluginApi.persistAttribute(CONTRACT_ATTRIBUTE, 0);
+  pluginApi.onCustomEvent("slayer-away:contracts", ({ player }) => player && openContracts(player));
+  pluginApi.registerCommand("contracts", ({ player }) => { openContracts(player); return true; }, undefined, "Slayer contracts: more tasks a trip away");
+}
+
+module.exports.openContracts = openContracts;
+module.exports.buyContract = buyContract;
+module.exports.attachContracts = attachContracts;

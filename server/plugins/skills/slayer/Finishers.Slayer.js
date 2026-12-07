@@ -9,6 +9,7 @@
  */
 const DATA = require("../data/slayer-finishers.json");
 const Tasks = require("./Tasks.Slayer");
+const IdleWorld = require("../../idleworld/IdleWorld");
 
 /** Set on an NPC an item has finished, so its death goes ahead. */
 const FINISHED_ATTRIBUTE = "slayer:finished";
@@ -76,6 +77,8 @@ function beforeDeath(event) {
   const { npc } = event;
   const finisher = finisherFor(npc);
   if (!finisher || npc.getAttribute?.(FINISHED_ATTRIBUTE) === true) return;
+  // The Idle World needs no finishing item: gargoyles, rockslugs, lizards and zygomites die at 0.
+  if (IdleWorld.active()) return;
   const player = npc.getCombat?.()?.getKiller?.(false);
   if (player && wieldsAny(player, finisher.weapons)) return;
   if (player && Tasks.hasUnlockBit(player, finisher.unlockBit)) {

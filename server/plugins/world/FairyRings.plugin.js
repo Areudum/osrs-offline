@@ -20,6 +20,7 @@
 const { Location } = require("../../src/main/typescript/elvarg/game/model/Location");
 const { Direction } = require("../../src/main/typescript/elvarg/game/model/Direction");
 const { CacheDefinitions } = require("../../src/main/typescript/elvarg/game/cache/CacheDefinitions");
+const IdleWorld = require("../idleworld/IdleWorld");
 
 const DIALS_INTERFACE = 398;
 const LOG_INTERFACE = 381;
@@ -597,6 +598,7 @@ function playerDied({ player }) {
 
 /** A light source keeps AJQ's dark-cave warning away. */
 function hasLightSource(player) {
+  if (IdleWorld.active()) return true;
   const lit = (item) => {
     const name = item?.getId?.() > 0 ? core.ItemDefinition.forId(item.getId())?.getName?.() ?? "" : "";
     return /^lit |\(lit\)$|^bullseye lantern|^kandarin headgear [2-4]/i.test(name);

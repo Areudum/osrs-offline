@@ -10,6 +10,7 @@
  * Content may give a Slayer helmet's protection without one ("slayer:helmet", a league relic).
  */
 const GEAR = require("../data/slayer-gear.json");
+const IdleWorld = require("../../idleworld/IdleWorld");
 
 let core = null;
 let api = null;
@@ -44,6 +45,8 @@ function isSlayerHelmet(name) {
 }
 
 function protectedFrom(player, monster) {
+  // The Idle World needs no Slayer gear: every monster treats you as protected.
+  if (IdleWorld.active()) return true;
   const names = equippedNames(player);
   if (monster.protection.some((prefix) => names.some((name) => (prefix === HELMET ? isSlayerHelmet(name) : name.startsWith(prefix))))) return true;
   return monster.protection.includes(HELMET) && helmetGiven(player);
@@ -148,6 +151,7 @@ const needsWornByName = new Map((GEAR.needsWorn ?? []).flatMap((rule) => rule.na
  * is paid on the damage it deals (Wiki: Combat), and again on landing for hits that skip the queue.
  */
 function npcHit({ npc, hit }) {
+  if (IdleWorld.active()) return; // no leaf-bladed weapon or bug lantern needed
   const needs = needsWornByName.get(npcName(npc));
   if (needs) {
     const attacker = hit?.getAttacker?.();

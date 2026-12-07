@@ -48,7 +48,15 @@ function summaryRows(data) {
     have: worth, need: Math.max(worth, data.elapsed), done: false,
     barText: `Worth ${deps.hours(worth)} of playing`,
   });
-  if (data.slayer?.kills > 0) {
+  if (data.slayer?.tasks?.length) {
+    for (const entry of data.slayer.tasks) {
+      rows.push({
+        name: `Slayer: ${entry.name}`, about: `${entry.monster}: ${entry.completed ? "task complete!" : `${fmt(entry.total - entry.kills)} kills to go`}`,
+        have: entry.kills, need: Math.max(1, entry.total), done: entry.completed === true,
+        barText: `+${fmt(entry.kills)} kills`, rewards: [[CAPES.Slayer, 1]],
+      });
+    }
+  } else if (data.slayer?.kills > 0) {
     const total = data.slayer.kills + Math.max(0, data.slayer.left ?? 0);
     rows.push({
       name: "Slayer task", about: data.slayer.completed ? "Task complete!" : `${fmt(data.slayer.left)} kills to go`,
@@ -72,8 +80,11 @@ function summaryRows(data) {
     const [name, ...rest] = line.split(": ");
     rows.push({ name, about: rest.join(": "), have: 1, need: 1, done: true, barText: "New!" });
   }
-  const finished = data.slayer?.completed;
-  rows.push(finished
+  const chain = data.slayer?.tasks?.length > 0;
+  const finished = data.slayer?.completed && !(chain && data.stopped);
+  rows.push(chain && data.stopped && data.slayer.completed
+    ? { name: "Done", about: data.stopped, have: 1, need: 1, done: true, barText: `${data.slayer.done} task${data.slayer.done === 1 ? "" : "s"} done` }
+    : finished
     ? { name: "Done", about: "Your Slayer task is complete.", have: 1, need: 1, done: true, barText: "Task complete" }
     : data.stopped
       ? { name: "Stopped early", about: data.stopped, have: data.elapsed, need: Math.max(data.elapsed, data.away), done: false, barText: "Stopped" }

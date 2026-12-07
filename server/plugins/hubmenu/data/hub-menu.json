@@ -62,6 +62,13 @@
       "text": "Every pet you own gives a permanent bonus."
     },
     {
+      "name": "Slayer contracts",
+      "icon": 4155,
+      "event": "slayer-away:contracts",
+      "text": "More Slayer tasks done in a row while you're away, bought with Slayer points.",
+      "idleWorldOnly": true
+    },
+    {
       "name": "Back up save",
       "icon": 405,
       "event": "idleworld:backup",

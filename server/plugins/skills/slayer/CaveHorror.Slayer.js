@@ -21,6 +21,7 @@ const ICON_ATTACK_SPEED = { kick: 4, scream: 5 };
 const UNPROTECTED_ATTACK_SPEED = 4;
 const SCREAM_CHANCE_WITH_ICON = 0.5;
 const WITCHWOOD_ICON = "Witchwood icon";
+const IdleWorld = require("../../idleworld/IdleWorld");
 
 let core = null;
 /** NPC -> whether its next attack is the scream, decided when its attack speed is asked for (icon only). */
@@ -31,6 +32,7 @@ function init(api) {
 }
 
 function wearsIcon(player) {
+  if (IdleWorld.active()) return true; // no witchwood icon needed in the Idle World
   const amulet = player?.getEquipment?.()?.get?.(core.Equipment.AMULET_SLOT);
   return amulet != null && amulet.getId() > 0 && core.ItemDefinition.forId(amulet.getId())?.getName?.() === WITCHWOOD_ICON;
 }

@@ -2,6 +2,7 @@ const { Boundary } = require("../../src/main/typescript/elvarg/game/model/Bounda
 const { ItemIds } = require("../../src/main/typescript/elvarg/util/IdEnums");
 
 const DARKNESS_TICKS_ATTRIBUTE = "darkness:no-light-ticks";
+const IdleWorld = require("../idleworld/IdleWorld");
 // OSRS Wiki Light sources: warning after 9 seconds (15 ticks), insects after 18 (30 ticks),
 // then 1 damage every tick until the player leaves or lights a source.
 const DARKNESS_WARNING_TICKS = 15;
@@ -98,6 +99,7 @@ function carriesFiremakingCape(player) {
 }
 
 function hasLightSource(player, excludedInventoryItem) {
+  if (IdleWorld.active()) return true; // dark caves need no light source in the Idle World
   if (containerHasLightSource(player?.getInventory?.(), CARRIED_LIGHT_SOURCE_IDS, excludedInventoryItem) || carriesFiremakingCape(player)) {
     return true;
   }

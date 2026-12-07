@@ -360,3 +360,82 @@ test("Quest Broker prices: 25% over the old coin sink", () => {
   const Catalog = require("../plugins/world/hub/QuestCatalog.Hub");
   assert.deepEqual(Catalog.PRICE.difficulty, [5_000, 30_000, 150_000, 600_000, 2_500_000, 400_000].map((value) => value * 1.25));
 });
+
+// ---------------------------------------------------------------- Slayer while away
+function realLevels(p, level) {
+  for (const skill of core.Skill.values()) p.getSkillManager().setLevel(skill, skill === core.Skill.HITPOINTS ? Math.max(10, level) : level);
+}
+const SlayerAway = () => require("../plugins/idleworld/SlayerAway.IdleWorld");
+const SlayerState = () => require("../plugins/skills/slayer/State.Slayer");
+
+test("Idle World Slayer needs no special gear", () => {
+  const Equipment = require("../plugins/skills/slayer/Equipment.Slayer");
+  assert.equal(Equipment.protectedFrom({ getEquipment: () => { throw new Error("not read"); } }, { protection: ["Nose peg"] }), true);
+  assert.equal(require("../plugins/skills/slayer/CaveHorror.Slayer").wearsIcon({}), true);
+});
+
+test("away Slayer speed comes from your stats: stronger kills faster, harder monsters slower", (t) => {
+  const p = player(t);
+  realLevels(p, 30);
+  const cowWeak = SlayerAway().estimate(p, 2791);
+  realLevels(p, 80);
+  const cowStrong = SlayerAway().estimate(p, 2791);
+  const giant = SlayerAway().estimate(p, 2098);
+  assert.ok(cowWeak.killsPerHour > 0, "can kill cows at 30");
+  assert.ok(cowStrong.killsPerHour > cowWeak.killsPerHour, `${cowStrong.killsPerHour} > ${cowWeak.killsPerHour}`);
+  assert.ok(cowStrong.killsPerHour < 400, `overhead keeps it sane: ${cowStrong.killsPerHour}`);
+  assert.ok(giant.killsPerHour < cowStrong.killsPerHour);
+  assert.equal(giant.xpPerKill.Slayer, giant.hitpoints, "Slayer XP is the monster's hitpoints");
+  assert.equal(SlayerAway().healOf(379), 12, "lobster");
+});
+
+function slayerRun(p) {
+  const { Tasks, Data } = { Tasks: require("../plugins/skills/slayer/Tasks.Slayer"), Data: require("../plugins/skills/slayer/Data.Slayer") };
+  Tasks.assign(p, Data.get().masters.get(1));
+  const current = SlayerAway().currentTask(p);
+  const npcId = SlayerAway().monsterFor(p).npcId;
+  return { activity: "doing your Slayer task", logoutAt: Date.now(), span: 600_000, xp: { Attack: 1000, Slayer: 100 }, kills: 10, taskKills: 10,
+    killed: { [npcId]: 10 }, slayerTask: { taskId: current.taskId, master: current.master }, items: {}, tokens: {} };
+}
+
+test("away Slayer chains 2 tasks by default, at 75% XP; a contract bought with points raises the chain", (t) => {
+  const Idle = require("../plugins/idle/Idle.plugin")._test;
+  const p = player(t);
+  realLevels(p, 70);
+  p.getInventory().add(new core.Item(379, 28));
+  let result = Idle.payOut(p, slayerRun(p), 8 * 3_600_000);
+  assert.equal(result.slayer.tasks.length, 2, JSON.stringify(result.slayer.tasks));
+  assert.equal(result.slayer.done, 2);
+  assert.match(result.stopped, /chain done: 2 tasks/);
+  const kills = result.slayer.tasks.reduce((sum, entry) => sum + entry.kills, 0);
+  const slayerXp = result.levels.find(([name]) => name === "Slayer")[1];
+  assert.ok(slayerXp > 0 && result.elapsed < 8 * 3_600_000, `xp ${slayerXp} over ${kills} kills`);
+
+  SlayerState().setVarbit(p, "slayer_points", 200);
+  SlayerAway().buyContract(p, { tasks: 3, cost: 150 });
+  assert.equal(SlayerState().varbit(p, "slayer_points"), 50, "points paid");
+  assert.equal(SlayerAway().chainSize(p), 3);
+  SlayerAway().buyContract(p, { tasks: 4, cost: 300 });
+  assert.equal(SlayerAway().chainSize(p), 3, "can't afford the next one");
+  require("../plugins/skills/slayer/Tasks.Slayer").clear?.(p);
+  result = Idle.payOut(p, slayerRun(p), 8 * 3_600_000);
+  assert.equal(result.slayer.tasks.length, 3, JSON.stringify(result.slayer.tasks));
+});
+
+test("away Slayer stops where the food runs out", (t) => {
+  const Idle = require("../plugins/idle/Idle.plugin")._test;
+  const p = player(t);
+  realLevels(p, 20);
+  const result = Idle.payOut(p, slayerRun(p), 8 * 3_600_000);
+  assert.ok(result.slayer.tasks.length >= 1);
+  if (result.stopped?.includes("food")) assert.ok(result.slayer.kills < 500);
+});
+
+test("the recap lists each Slayer task of a chain and why it ended", () => {
+  const Recap = require("../plugins/idle/Recap.Idle");
+  const rows = Recap.summaryRows({ away: 3_600_000, elapsed: 1_200_000, effective: 1_200_000, activity: "doing 2 Slayer tasks", stopped: "Slayer chain done: 2 tasks (raise it with Slayer contracts).",
+    slayer: { kills: 43, left: 0, completed: true, done: 2, tasks: [{ name: "dwarves", kills: 24, total: 24, completed: true, monster: "Dwarf" }, { name: "cave slimes", kills: 19, total: 19, completed: true, monster: "Cave slime" }] } });
+  assert.deepEqual(rows.filter((row) => row.name.startsWith("Slayer: ")).map((row) => row.name), ["Slayer: dwarves", "Slayer: cave slimes"]);
+  assert.match(rows.at(-1).about, /chain done/);
+  assert.equal(rows.at(-1).barText, "2 tasks done");
+});

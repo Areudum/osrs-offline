@@ -10,6 +10,7 @@
  */
 const KILLERWATT_NAME = "Killerwatt";
 const INSULATED_BOOTS_NAME = "Insulated boots";
+const IdleWorld = require("../idleworld/IdleWorld");
 const INSULATED_MELEE_LABEL = "Melee";
 const UNINSULATED_LABEL_PART = "without insulated boots";
 // The Wiki's values, for data from before npc-max-hits.json.
@@ -19,6 +20,7 @@ const FALLBACK_UNINSULATED_MAX_HIT = 15;
 let core = null;
 
 function wearsInsulatedBoots(player) {
+  if (IdleWorld.active()) return true; // no insulated boots needed in the Idle World
   const boots = player.getEquipment().get(core.Equipment.FEET_SLOT);
   return boots?.getDefinition?.()?.getName?.() === INSULATED_BOOTS_NAME;
 }
