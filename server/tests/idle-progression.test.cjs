@@ -327,3 +327,36 @@ test("Quest Broker: quests whose XP comes later in play pay it on purchase", (t)
   assert.equal(xp(core.Skill.PRAYER), prayer);
   assert.equal(Rewards.pending(p), 1);
 });
+
+test("Idle runs leave out one-off rewards: quest XP, lamps, reward items and outlier drops", (t) => {
+  const Idle = require("../plugins/idle/Idle.plugin")._test;
+  const RewardScope = require("../plugins/idle/RewardScope.Idle");
+  const p = player(t);
+  const mine = (xp) => Idle.experienceGained({ player: p, skill: core.Skill.MINING, experience: xp });
+  for (let i = 0; i < 6; i++) mine(35);
+  const session = Idle.sessions.get(p);
+  const measured = session.xp.get("Mining");
+  // A quest reward lands mid-run: big Mining XP and 5,000 coins.
+  RewardScope.run(p, () => {
+    p.getSkillManager().addExperience(core.Skill.MINING, 30000, true);
+    mine(30000);
+    p.getInventory().adds(COINS, 5000);
+  });
+  assert.equal(session.xp.get("Mining"), measured, "reward XP isn't part of the rate");
+  assert.equal(session.before.get(COINS) ?? 0, 5000, "reward coins count as already held");
+  // A reward paid outside a scope (a quest's closing dialogue) is caught as an outlier.
+  mine(20000);
+  assert.equal(session.xp.get("Mining"), measured);
+  mine(40);
+  assert.equal(session.xp.get("Mining"), measured + 40, "ordinary drops still count");
+  // Lamps and tomes are never replayed or rolled while away.
+  assert.equal(RewardScope.isRewardItemName("Antique lamp"), true);
+  assert.equal(RewardScope.isRewardItemName("Tome of experience"), true);
+  assert.equal(RewardScope.isRewardItemName("Oil lamp"), false);
+  assert.equal(RewardScope.isRewardItemName("Bullseye lantern"), false);
+});
+
+test("Quest Broker prices: 25% over the old coin sink", () => {
+  const Catalog = require("../plugins/world/hub/QuestCatalog.Hub");
+  assert.deepEqual(Catalog.PRICE.difficulty, [5_000, 30_000, 150_000, 600_000, 2_500_000, 400_000].map((value) => value * 1.25));
+});

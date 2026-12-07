@@ -18,6 +18,7 @@
  * one after another; picks left when it's closed are kept and offered again when the broker opens.
  * Monkey Madness I's training stays with Daero, who gives it after any completion.
  */
+const RewardScope = require("../../idle/RewardScope.Idle");
 const PICKS_ATTRIBUTE = "quest-broker:xp-picks";
 const WAIT_TICKS = 100;
 
@@ -75,6 +76,10 @@ function giveItem(player, id, count) {
 function grant(player, name) {
   const reward = REWARDS[name];
   if (!reward) return null;
+  return RewardScope.run(player, () => grantNow(player, name, reward));
+}
+
+function grantNow(player, name, reward) {
   if (reward.fixed) {
     for (const [key, xp] of reward.fixed) player.getSkillManager().addExperience(skillOf(key), xp, true);
   }

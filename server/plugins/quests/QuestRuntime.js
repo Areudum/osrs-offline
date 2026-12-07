@@ -909,6 +909,8 @@ function registerQuest(api, def) {
         const keys = player.getAttribute(EXPERIENCE_WITHHELD_ATTRIBUTE);
         player.setAttribute(EXPERIENCE_WITHHELD_ATTRIBUTE, [...(Array.isArray(keys) ? keys : []), def.key]);
       }
+      // Its rewards are one-offs, never part of an idle run's rate (plugins/idle/RewardScope.Idle.js).
+      return require("../idle/RewardScope.Idle").run(player, () => {
       quest.setStage(player, def.completionValue ?? 2);
 
       const points = (Number(player.getAttribute(QUEST_POINTS_ATTRIBUTE)) || 0) + (def.questPoints || 0);
@@ -922,6 +924,7 @@ function registerQuest(api, def) {
       // `options` as passed in: listeners can tell a played completion from a quest pack's (scroll: false).
       api.emitCustomEvent?.("quest:completed", { player, key: def.key, quest, options });
       return true;
+      });
     },
     /**
      * The completion jingle, chat line and scroll on their own: a quest whose live stage and rewards

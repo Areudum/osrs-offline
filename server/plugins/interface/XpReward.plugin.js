@@ -107,7 +107,8 @@ function confirm(event) {
   }
   pending.delete(player);
   const sender = player.getPacketSender();
-  const text = request.onConfirm(skill, statName(skill));
+  // Lamp XP is a one-off reward, never part of an idle run's rate.
+  const text = require("../idle/RewardScope.Idle").run(player, () => request.onConfirm(skill, statName(skill)));
   sender.sendInterfaceRemoval();
   if (!text) {
     sender.sendVarbit(BUSY_VARBIT, 0);

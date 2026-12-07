@@ -14,10 +14,10 @@ const SKILL_NAMES = [
 ];
 /** Coins by difficulty (Novice, Intermediate, Experienced, Master, Grandmaster, Special) and length (very short .. very long). */
 const PRICE = {
-  difficulty: [5_000, 30_000, 150_000, 600_000, 2_500_000, 400_000],
+  difficulty: [6_250, 37_500, 187_500, 750_000, 3_125_000, 500_000],
   length: [0.6, 1, 1.5, 2.2, 3],
   miniquest: 0.5,
-  fallback: 50_000,
+  fallback: 62_500,
 };
 const DIFFICULTY = ["Novice", "Intermediate", "Experienced", "Master", "Grandmaster", "Special"];
 const QUEST_TABLE = 0;

@@ -29,6 +29,7 @@ const { openLongScroll } = require("../quests/QuestRuntime");
 const Recap = require("./Recap.Idle");
 const Rested = require("./Rested.Idle");
 const IdleWorld = require("../idleworld/IdleWorld");
+const RewardScope = require("./RewardScope.Idle");
 // The Idle World pays every minute in full ("watching" and "sending idle" match), for up to a day,
 // keeps all of a fight's kill tokens and adds no idle bonus.
 const IDLE_WORLD_CAP_HOURS = 24;
@@ -86,7 +87,8 @@ function isTrackable(player) {
 /** XP gained: starts or extends the run; combat XP only counts against a training dummy. */
 function experienceGained({ player, skill, experience }) {
   if (!isTrackable(player) || !(experience > 0)) return;
-  // Lamp XP isn't training: it must never be replayed while you're away.
+  // Lamp, tome and quest XP isn't training: it must never be replayed while you're away.
+  if (RewardScope.active()) return;
   const lamp = { player, lamp: false };
   api.emitCustomEvent("rewards:lamp-xp", lamp);
   if (lamp.lamp) return;
@@ -102,6 +104,9 @@ function experienceGained({ player, skill, experience }) {
     sessions.set(player, session);
     return;
   }
+  // One drop far above the run's usual (a reward paid outside a marked scope: a quest's closing
+  // dialogue, an item's own rub) is a one-off, not the rate.
+  if (isOutlierDrop(session, skill.getName(), experience)) return;
   session.last = now;
   session.xp.set(skill.getName(), (session.xp.get(skill.getName()) ?? 0) + experience);
   session.drops.set(skill.getName(), (session.drops.get(skill.getName()) ?? 0) + 1);
@@ -109,6 +114,13 @@ function experienceGained({ player, skill, experience }) {
     session.announced = true;
     player.sendMessage(`<col=8fd1ff>Idle mode: log out now and you'll keep ${activityOf(session)} while you're away.</col>`);
   }
+}
+
+/** A drop of 2,000+ XP worth more than 20 of the skill's usual drops in this run (3 or more seen). */
+function isOutlierDrop(session, name, experience) {
+  const drops = session.drops.get(name) ?? 0;
+  if (experience < 2000 || drops < 3) return false;
+  return experience > 20 * ((session.xp.get(name) ?? 0) / drops);
 }
 
 /** Kill-token balances (plugins/rewards), so a combat run's token rate can be measured. */
@@ -345,7 +357,7 @@ function untilNextRate(elapsed) {
 function activityItems(task, needsFood) {
   const entries = Object.entries(task.items ?? {})
     .filter(([id, delta]) => isActivityItem(id, delta) && !(CURRENCIES.has(Number(id)) && delta < 0))
-    .filter(([id, delta]) => !(delta > 0 && isCustomItem(id)))
+    .filter(([id, delta]) => !(delta > 0 && (isCustomItem(id) || isRewardItem(id))))
     .filter(([id, delta]) => delta > 0 || needsFood || !isConsumable(id));
   const inputs = entries.filter(([, delta]) => delta < 0).map(([id, delta]) => [Number(id), -delta]);
   // The Idle World rolls each offline kill's own drop table (rolledLoot) instead of scaling the loot
@@ -418,6 +430,8 @@ const STEP = 15 * MINUTE;
 
 /** Custom items (boxes, keys, cores, lamps: ids from 50000) are never replayed offline. */
 const isCustomItem = (id) => Number(id) >= 50000;
+/** XP lamps, tomes and books (RewardScope.Idle.js): one-off rewards, never made or rolled while away. */
+const isRewardItem = (id) => RewardScope.isRewardItemName(core.ItemDefinition.forId(Number(id))?.getName?.());
 
 /**
  * Pays out an idle task: one simulated minute at a time, each at the falloff's rate, until the
@@ -593,7 +607,7 @@ function rolledLoot(player, killed, kills, made) {
       api.emitCustomEvent("npc-drops:roll-table", request);
       api.emitCustomEvent("mystery-box:offline-roll", request);
       for (const drop of request.drops) {
-        if (!(drop?.itemId >= 0) || skip.has(drop.itemId)) continue;
+        if (!(drop?.itemId >= 0) || skip.has(drop.itemId) || isRewardItem(drop.itemId)) continue;
         loot.set(drop.itemId, (loot.get(drop.itemId) ?? 0) + (Number(drop.amount) || 1));
       }
     }
@@ -870,6 +884,23 @@ module.exports = {
     pluginApi.onCustomEvent("idle:inbox", inbox);
     pluginApi.registerCommand("idleundo", undoLast, undefined, "Take back the XP of your last idle payout");
     pluginApi.onExperienceGained(experienceGained);
+    // Rested and the task board ask the same question of their XP.
+    pluginApi.onCustomEvent("rewards:lamp-xp", (request) => { if (request?.player && RewardScope.active()) request.lamp = true; });
+    // Items a reward hands over (quest items, coins, lamps) count as already held when the run measures what it made.
+    RewardScope.listen({
+      begin(player) {
+        const session = sessions.get(player);
+        if (!session) return null;
+        const before = totals(player);
+        return () => {
+          const after = totals(player);
+          for (const id of new Set([...before.keys(), ...after.keys()])) {
+            const delta = (after.get(id) ?? 0) - (before.get(id) ?? 0);
+            if (delta !== 0) session.before.set(id, (session.before.get(id) ?? 0) + delta);
+          }
+        };
+      },
+    });
     pluginApi.onPlayerDealtDamage(hitNpc);
     pluginApi.onNpcDeath(npcDied);
     pluginApi.onPlayerHitModify(damaged);
@@ -892,5 +923,5 @@ module.exports = {
     }
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },
-  _test: { loggedIn, pendingTask, payOut, leavingTask, awayStatus, updateBadge, checkinOf, postCheckin, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
+  _test: { isOutlierDrop, loggedIn, pendingTask, payOut, leavingTask, awayStatus, updateBadge, checkinOf, postCheckin, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
 };
