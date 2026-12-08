@@ -63,13 +63,13 @@ function hit(target, damage, source, reflected = false) {
   target.getCombat().getHitQueue().addPendingDamage([splat]);
 }
 
-/** Attack delay: the tier 1 halving and flurries (no delay). Key Stones are damage now (damageDealt). */
-function attackSpeed(event) {
-  const player = event.attacker;
-  const style = styleOf(event.combatType);
-  if (!style || player?.isPlayer?.() !== true) return;
+/**
+ * The delay before a player's next attack in this style: the tier 1 halving, and flurries (the two
+ * attacks after one comes up have no delay). Live combat and the simulated boss fights share it.
+ */
+function nextAttackSpeed(player, style, speed) {
   const names = STYLE[style];
-  let speed = event.speed;
+  if (!names) return speed;
   if (T.value(player, names.halve) > 0) speed = Math.ceil(speed / 2);
   const state = flurries.get(player) ?? {};
   if ((state[style] ?? 0) > 0) {
@@ -80,7 +80,15 @@ function attackSpeed(event) {
     player.sendMessage?.("<col=ff981f>Flurry!</col>");
   }
   flurries.set(player, state);
-  event.speed = Math.max(1, speed);
+  return Math.max(1, speed);
+}
+
+/** Attack delay: the tier 1 halving and flurries (no delay). Key Stones are damage now (damageDealt). */
+function attackSpeed(event) {
+  const player = event.attacker;
+  const style = styleOf(event.combatType);
+  if (!style || player?.isPlayer?.() !== true) return;
+  event.speed = nextAttackSpeed(player, style, event.speed);
 }
 
 /** Deft Strikes (attack bonuses), Fortification (defence bonuses), Holey Vestments (prayer). */
@@ -98,34 +106,44 @@ function missingHitpointsFraction(player) {
   return max > 0 ? Math.max(0, max - player.getHitpoints()) / max : 0;
 }
 
-/** Damage you deal: Aggression, Unholy, Berserker, Giant Slayer, the style's Key Stone, Headshot, Firebender, Consistency, Executioner. */
+/** The damage % your talents add in this style: Aggression, Unholy, Berserker, Giant Slayer, the style's Key Stone. */
+function damageBonusPercent(player, style, target) {
+  let bonus = T.value(player, "aggression");
+  if (player.getSkillManager().getCurrentLevel(T.core.Skill.PRAYER) <= 0) bonus += T.value(player, "unholy");
+  bonus += T.value(player, "berserker") * Math.floor(missingHitpointsFraction(player) * 10);
+  if (style === "MELEE" && target?.isNpc?.()) bonus += T.value(player, "giant_slayer") * (target.size?.() ?? 1);
+  // Ours: a Key Stone is +15% damage in its own style (all three can be owned).
+  if (style) bonus += T.value(player, STYLE[style].keystone);
+  return bonus;
+}
+
+/**
+ * A hit after the damage talents: the bonus %, Headshot, Firebender, Consistency (on every hit,
+ * misses included: no more zeroes) and Executioner. `hitpoints`/`maxHitpoints`: the target's, for
+ * Executioner. Live combat and the simulated boss fights share it.
+ */
+function talentHit(player, style, target, damage, accurate, hitpoints, maxHitpoints) {
+  damage = Math.floor(damage * (1 + damageBonusPercent(player, style, target) / 100));
+  if (style === "RANGED" && accurate && T.chance(T.value(player, "headshot"))) damage *= 2;
+  if (accurate && T.chance(T.value(player, "firebender")) && ready(player, "firebender")) {
+    const max = Math.max(1, Math.floor(player.getSkillManager().getMaxLevel(T.core.Skill.FIREMAKING) / 10));
+    damage += 1 + Math.floor(Math.random() * max);
+  }
+  damage += T.value(player, "consistency");
+  const execute = T.value(player, "executioner");
+  if (execute > 0 && target?.isNpc?.() && hitpoints > 0 && hitpoints < maxHitpoints * (execute / 100)) damage = Math.max(damage, hitpoints);
+  return Math.max(0, damage);
+}
+
+/** Damage you deal (talentHit); a magic hit may also be Elementalist's. */
 function damageDealt(event) {
   const player = event.attacker;
   if (player?.isPlayer?.() !== true || !event.damage) return;
   const style = styleOf(event.combatType);
   const target = event.target;
-  let damage = event.damage.getDamage();
-  let bonus = T.value(player, "aggression");
-  const skills = player.getSkillManager();
-  if (skills.getCurrentLevel(T.core.Skill.PRAYER) <= 0) bonus += T.value(player, "unholy");
-  bonus += T.value(player, "berserker") * Math.floor(missingHitpointsFraction(player) * 10);
-  if (style === "MELEE" && target?.isNpc?.()) bonus += T.value(player, "giant_slayer") * (target.size?.() ?? 1);
-  // Ours: a Key Stone is +15% damage in its own style (all three can be owned).
-  if (style) bonus += T.value(player, STYLE[style].keystone);
-  damage = Math.floor(damage * (1 + bonus / 100));
-  if (style === "RANGED" && event.accurate && T.chance(T.value(player, "headshot"))) damage *= 2;
-  if (event.accurate && T.chance(T.value(player, "firebender")) && ready(player, "firebender")) {
-    const max = Math.max(1, Math.floor(skills.getMaxLevel(T.core.Skill.FIREMAKING) / 10));
-    damage += 1 + Math.floor(Math.random() * max);
-  }
-  // Consistency lands on every hit, misses included: no more zeroes.
-  damage += T.value(player, "consistency");
-  const execute = T.value(player, "executioner");
-  if (execute > 0 && target?.isNpc?.()) {
-    const hitpoints = target.getHitpointsAfterPendingDamage?.() ?? target.getHitpoints();
-    if (hitpoints > 0 && hitpoints < target.getMaxHitpoints() * (execute / 100)) damage = Math.max(damage, hitpoints);
-  }
-  event.damage.setDamage(Math.max(0, damage));
+  const hitpoints = target?.isNpc?.() ? (target.getHitpointsAfterPendingDamage?.() ?? target.getHitpoints()) : 0;
+  const damage = talentHit(player, style, target, event.damage.getDamage(), event.accurate, hitpoints, target?.getMaxHitpoints?.() ?? 0);
+  event.damage.setDamage(damage);
   if (style === "MAGIC" && event.accurate && target?.isNpc?.()) elementalist(player, target, damage);
 }
 
@@ -177,21 +195,25 @@ function protectedFrom(player, style) {
   return active.includes(prayer);
 }
 
-/** Damage you take: Resilience I/II, Absolute Unit, Aggression, Pious Protection; Porcupine reflects. */
-function damageTaken({ player, hit: incoming }) {
-  if (player?.isPlayer?.() !== true || !incoming) return;
-  const total = incoming.getTotalDamage();
-  if (total <= 0) return;
+/** Damage you take after Resilience I/II, Absolute Unit, Aggression and Pious Protection. */
+function reducedDamage(player, total, style) {
   let reduction = T.value(player, "resilience_1") + T.value(player, "resilience_2") + T.value(player, "absolute_unit");
   let increase = T.value(player, "aggression", "taken");
   const pious = T.value(player, "pious_protection");
-  const style = styleOf(incoming.getCombatType?.());
   if (pious > 0 && style) {
     const right = protectedFrom(player, style);
     if (right === true) reduction += pious;
     else if (right === false) increase += pious;
   }
-  const changed = Math.max(0, Math.round(total * (1 - Math.min(100, reduction) / 100) * (1 + increase / 100)));
+  return Math.max(0, Math.round(total * (1 - Math.min(100, reduction) / 100) * (1 + increase / 100)));
+}
+
+/** Damage you take (reducedDamage); Porcupine reflects. */
+function damageTaken({ player, hit: incoming }) {
+  if (player?.isPlayer?.() !== true || !incoming) return;
+  const total = incoming.getTotalDamage();
+  if (total <= 0) return;
+  const changed = reducedDamage(player, total, styleOf(incoming.getCombatType?.()));
   if (changed !== total) incoming.setTotalDamage(changed);
   porcupine(player, incoming.getAttacker?.(), changed);
 }
@@ -322,6 +344,45 @@ function statusImmunity(status) {
   if (status.kind === "dragonfire" && T.value(player, "antifire") >= 100) status.allow = false;
 }
 
+/**
+ * Averages for fights worked out by formula (Slayer while away): what the talents above do to a
+ * player's attacks in this combat type against this monster, on average.
+ * - ticksPerAttack(base): the weapon's delay after the halving, with flurries (each normal attack
+ *   has the flurry chance of being followed by two with no delay);
+ * - hit(average, chance): the average damage of an attack (`average` when it lands,
+ *   which it does `chance` of the time) with the bonus %, Headshot and Consistency;
+ * - hitpointsToKill(hitpoints): Executioner finishes the target below its share;
+ * - damageTakenFactor: Resilience I/II, Absolute Unit and Aggression (no prayers while away).
+ * Situational effects (Berserker, Unholy, Firebender, procs, healing) are left out.
+ */
+function expectedEffects(player, combatType, target) {
+  const style = styleOf(combatType);
+  const names = STYLE[style];
+  const flurry = names ? Math.min(100, T.value(player, names.flurry)) / 100 : 0;
+  const halved = names ? T.value(player, names.halve) > 0 : false;
+  let bonus = T.value(player, "aggression");
+  if (style === "MELEE" && target?.isNpc?.()) bonus += T.value(player, "giant_slayer") * (target.size?.() ?? 1);
+  if (style) bonus += T.value(player, names.keystone);
+  const headshot = style === "RANGED" ? Math.min(100, T.value(player, "headshot")) / 100 : 0;
+  const minimum = T.value(player, "consistency");
+  const execute = Math.min(100, T.value(player, "executioner")) / 100;
+  const reduction = Math.min(100, T.value(player, "resilience_1") + T.value(player, "resilience_2") + T.value(player, "absolute_unit"));
+  const increase = T.value(player, "aggression", "taken");
+  return {
+    ticksPerAttack(base) {
+      const speed = Math.max(1, halved ? Math.ceil(base / 2) : base);
+      return (speed + 2 * flurry) / (1 + 2 * flurry);
+    },
+    hit(average, chance) {
+      return chance * average * (1 + bonus / 100) * (1 + headshot) + minimum;
+    },
+    hitpointsToKill(hitpoints) {
+      return hitpoints * (1 - execute);
+    },
+    damageTakenFactor: (1 - reduction / 100) * (1 + increase / 100),
+  };
+}
+
 module.exports = function attachCombat(pluginApi) {
   api = pluginApi;
   pluginApi.onAttackSpeed(attackSpeed);
@@ -342,3 +403,5 @@ module.exports = function attachCombat(pluginApi) {
   pluginApi.onCustomEvent("combat:dragonfire-damage", dragonfireDamage);
   pluginApi.onCustomEvent("combat:status-apply", statusImmunity);
 };
+
+Object.assign(module.exports, { nextAttackSpeed, talentHit, reducedDamage, expectedEffects, styleOf });

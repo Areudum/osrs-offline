@@ -5,8 +5,10 @@
  * the combat maths instead of the measured rate, so every task, the one you left on and the ones
  * that follow, takes as long as your gear and stats say:
  * - your accuracy and max hit against the monster's defence (the formulas the simulated boss
- *   fights use), at your weapon's speed, plus `killOverheadTicks` a kill to find and loot the next;
- * - the monster's accuracy and max hit against your defence, less what Hitpoints regenerate, eaten
+ *   fights use), at your weapon's speed, plus `killOverheadTicks` a kill to find and loot the next,
+ *   with your PvM talents' attack speed, flurries, damage, minimum hits and Executioner on average;
+ * - the monster's accuracy and max hit against your defence, less your damage-reduction talents and
+ *   what Hitpoints regenerate, eaten
  *   from the food in your inventory and bank (best first); out of food, the run stops there;
  * - XP as a kill pays it (4 or 2 per damage in your style's skills, 4/3 Hitpoints, the monster's
  *   hitpoints in Slayer), times `xpShare`; drops rolled from the monster's own table.
@@ -23,6 +25,7 @@ const TICKS_PER_HOUR = 6000;
 const REGEN_PER_HOUR = 60;
 const CONTRACT_ATTRIBUTE = "slayer-away:contract";
 const FOODS = require("../items/data/food.json").foods;
+const CombatTalents = () => require("../talents/talents/Combat.Talents");
 
 let api;
 let core;
@@ -70,11 +73,13 @@ function estimate(player, npcId) {
   const type = playerType(player);
   const maxHit = Math.max(0, Math.floor(core.DamageFormulas.sourceMaxHit(player, type) ?? 0));
   const chance = hitChance(player, npc, type);
-  const perHit = chance * maxHit / 2;
+  // Your PvM talents (Combat.Talents.js): attack speed and flurries, damage, minimum hits, Executioner.
+  const talents = CombatTalents().expectedEffects(player, type, npc);
+  const perHit = maxHit > 0 ? talents.hit(maxHit / 2, chance) : 0;
   if (!(perHit > 0)) return { killsPerHour: 0, name, hitpoints };
-  const speed = Math.max(1, Number(player.getBaseAttackSpeed?.()) || 4);
+  const speed = talents.ticksPerAttack(Math.max(1, Number(player.getBaseAttackSpeed?.()) || 4));
   // Overkill wastes part of the last hit: at least one hit a kill.
-  const fightTicks = Math.max(1, hitpoints / perHit) * speed;
+  const fightTicks = Math.max(1, talents.hitpointsToKill(hitpoints) / perHit) * speed;
   const ticksPerKill = fightTicks + settings().killOverheadTicks;
   const killsPerHour = TICKS_PER_HOUR / ticksPerKill;
   // Its attacks, only while the fight lasts.
@@ -83,7 +88,7 @@ function estimate(player, npcId) {
   const npcSpeed = Math.max(1, Number(definition?.getAttackSpeed?.()) || 4);
   let npcChance = 0;
   try { npcChance = hitChance(npc, player, npcType); } catch { npcChance = 0.5; }
-  const damagePerHour = (npcChance * npcMax / 2 / npcSpeed) * fightTicks * killsPerHour;
+  const damagePerHour = (npcChance * npcMax / 2 / npcSpeed) * fightTicks * killsPerHour * talents.damageTakenFactor;
   // XP a kill pays.
   const xpPerKill = {};
   const all = core.Skill.values();

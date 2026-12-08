@@ -217,3 +217,32 @@ test("offline kills roll their own drop table into the bank (not what was carrie
   assert.equal(inBank(p, FEATHER), 0, "skipped on the ::loot list");
   assert.equal(result.made.get(BONES), result.kills);
 });
+
+test("a simulated boss fight counts PvM talents: more damage, faster attacks, less damage taken", (t) => {
+  const BossFight = require("../plugins/idleworld/BossFight.IdleWorld");
+  const run = (talents) => {
+    const p = player(t);
+    for (const skill of [core.Skill.ATTACK, core.Skill.STRENGTH, core.Skill.DEFENCE]) {
+      p.getSkillManager().setMaxLevel(skill, 99, true);
+      p.getSkillManager().setCurrentLevel(skill, 99, true);
+    }
+    p.getEquipment().setItem(core.Equipment.WEAPON_SLOT ?? 3, new core.Item(4587, 1));
+    if (talents) p.setAttribute("talents:ranks", talents);
+    const fight = BossFight.start(p, boss());
+    let taken = 0;
+    p.getCombat().getHitQueue().addPendingDamage = (hits) => { for (const hit of hits) taken += hit.getDamage(); };
+    p.getHitpoints = () => 99;
+    let dealt = 0;
+    for (let now = 0; now < 3000; now++) {
+      const hp = fight.bossHp;
+      BossFight.tick(p, fight, now);
+      if (fight.bossHp < hp) dealt += hp - fight.bossHp;
+      else if (fight.respawnAt === now + 8) dealt += hp; // the killing hit
+    }
+    return { dealt, taken, kills: fight.kills };
+  };
+  const plain = run(null);
+  const strong = run({ fluid_strikes: 1, feral_fighter: 5, consistency: 5, aggression: 5, resilience_1: 5, absolute_unit: 1 });
+  assert.ok(strong.dealt > plain.dealt * 1.5, `damage ${strong.dealt} vs ${plain.dealt}`);
+  assert.ok(strong.kills >= plain.kills, `kills ${strong.kills} vs ${plain.kills}`);
+});

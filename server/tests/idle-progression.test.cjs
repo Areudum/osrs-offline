@@ -545,3 +545,34 @@ test("simulated boss fights count for idle mode: combat XP, damage taken and kil
   assert.equal(session.damageTaken, 25);
   Idle.sessions.delete(p);
 });
+
+const PVM_TALENTS = { fluid_strikes: 1, feral_fighter: 5, consistency: 5, aggression: 5, resilience_1: 5, vanguard: 1, executioner: 1 };
+
+test("talent averages: halving and flurries, damage, minimum hit, Executioner, damage taken", (t) => {
+  const CombatTalents = require("../plugins/talents/talents/Combat.Talents");
+  const p = player(t);
+  realLevels(p, 80);
+  const none = CombatTalents.expectedEffects(p, core.CombatType.MELEE, null);
+  assert.equal(none.ticksPerAttack(4), 4);
+  assert.equal(none.hit(10, 0.5), 5);
+  assert.equal(none.hitpointsToKill(100), 100);
+  assert.equal(none.damageTakenFactor, 1);
+  p.setAttribute("talents:ranks", { ...PVM_TALENTS });
+  const some = CombatTalents.expectedEffects(p, core.CombatType.MELEE, null);
+  // 4 ticks halved to 2; a 15% flurry adds two 1-tick attacks: (2 + 0.3) / (1 + 0.3).
+  assert.ok(Math.abs(some.ticksPerAttack(4) - 2.3 / 1.3) < 1e-9);
+  // 10 average at 50%: 5 * (1 + 20% aggression + 15% Vanguard) + 5 Consistency.
+  assert.ok(Math.abs(some.hit(10, 0.5) - (5 * 1.35 + 5)) < 1e-9);
+  assert.equal(some.hitpointsToKill(100), 80);
+  assert.ok(Math.abs(some.damageTakenFactor - 0.91 * 1.3) < 1e-9, "Resilience I 9% less, Aggression rank 5 30% more");
+});
+
+test("away Slayer counts PvM talents: faster kills, less damage taken a kill", (t) => {
+  const p = player(t);
+  realLevels(p, 80);
+  const before = SlayerAway().estimate(p, 2098);
+  p.setAttribute("talents:ranks", { ...PVM_TALENTS });
+  const after = SlayerAway().estimate(p, 2098);
+  assert.ok(after.killsPerHour > before.killsPerHour * 1.4, `${after.killsPerHour} vs ${before.killsPerHour}`);
+  assert.ok(after.damagePerHour / after.killsPerHour < before.damagePerHour / before.killsPerHour, "less damage a kill");
+});

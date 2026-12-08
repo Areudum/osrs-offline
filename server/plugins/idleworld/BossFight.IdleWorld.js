@@ -5,7 +5,8 @@
  * the combat formulas instead of the boss's own script, so no mechanic wipes out an unattended
  * character, but the gear still decides whether it lives:
  * - your attacks roll your real accuracy and max hit (gear, levels, boosts, prayers) against the
- *   boss's defence, at your weapon's speed, and pay the usual combat XP;
+ *   boss's defence, at your weapon's speed, and pay the usual combat XP; your PvM talents work as
+ *   in live combat (attack speed, flurries, damage, minimum hits, Executioner, damage taken);
  * - the boss attacks at its speed with its accuracy and max hit against your defence; those hits
  *   are real damage, blocked by the right protection prayer;
  * - the autopilot eats and drinks from the inventory meanwhile; out of food, it dies like anyone;
@@ -15,6 +16,7 @@
  */
 let api;
 let core;
+const Talents = () => require("../talents/talents/Combat.Talents");
 
 const RESPAWN_TICKS = 8;
 const DAMAGE_SPLAT = { mine: 16, others: 17 };
@@ -155,13 +157,19 @@ function tick(player, fight, now) {
   if (now >= fight.nextPlayerHit) {
     const type = playerType(player);
     player.performAnimation(new core.Animation(player.getAttackAnim(npc)));
-    const hit = Math.random() < hitChance(player, npc, type) ? random(playerMaxHit(player, type)) : 0;
+    const accurate = Math.random() < hitChance(player, npc, type);
+    const rolled = accurate ? random(playerMaxHit(player, type)) : 0;
+    // Your PvM talents as in live combat: damage %, Headshot, Consistency, Executioner.
+    const style = Talents().styleOf(type);
+    const hit = style ? Talents().talentHit(player, style, npc, rolled, accurate, fight.bossHp, fight.bossMax) : rolled;
     const dealt = Math.min(hit, fight.bossHp);
     fight.bossHp -= dealt;
     npc.showHitsplat(dealt, dealt > 0 ? DAMAGE_SPLAT : BLOCK_SPLAT, { current: fight.bossHp, max: fight.bossMax });
     api.emitCustomEvent("idle:fighting", { player, npc }); // before the XP, so idle mode counts it
     payXp(player, type, dealt);
-    fight.nextPlayerHit = now + Math.max(1, player.getBaseAttackSpeed?.() ?? 4);
+    // Attack speed talents and flurries, as in live combat.
+    const base = Math.max(1, player.getBaseAttackSpeed?.() ?? 4);
+    fight.nextPlayerHit = now + (style ? Talents().nextAttackSpeed(player, style, base) : base);
     if (fight.bossHp <= 0) return kill(player, fight, now);
     npc.performAnimation(new core.Animation(npc.getBlockAnim?.() ?? -1));
   }
@@ -177,6 +185,8 @@ function tick(player, fight, now) {
     if (!prayed && Math.random() < hitChance(npc, player, type)) {
       damage = random(fight.bossMaxHit);
     }
+    // Resilience, Absolute Unit, Aggression, Pious Protection, as in live combat.
+    if (damage > 0) damage = Talents().reducedDamage(player, damage, Talents().styleOf(type));
     damage = Math.min(damage, player.getHitpoints());
     player.getCombat().getHitQueue().addPendingDamage([new core.HitDamage(damage, damage > 0 ? core.HitMask.RED : core.HitMask.BLUE)]);
     if (damage > 0) api.emitCustomEvent("idle:damaged", { player, damage });
