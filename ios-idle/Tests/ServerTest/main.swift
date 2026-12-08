@@ -88,8 +88,8 @@ LocalServer.shared.start {
         check((rh["Content-Range"] as? String) == "bytes 5000000-5000099/\(big2.count)", "Content-Range header")
         let (ts, _, tbody) = await get("/idle/cache.test.pack", range: "bytes=-10")
         check(ts == 206 && tbody == big2.suffix(10), "suffix range")
-        let (os, _, obody) = await get("/idle/server.test.pack", range: "bytes=33000000-")
-        check(os == 206 && obody == big1.subdata(in: 33_000_000..<big1.count), "open range to the end")
+        let (os, _, obody) = await get("/idle/server.test.pack", range: "bytes=30000000-")
+        check(os == 206 && obody == big1.subdata(in: 30_000_000..<big1.count), "open range to the end")
         let (bs, _, _) = await get("/idle/server.test.pack", range: "bytes=999999999-")
         check(bs == 416, "range past the end: 416")
 
