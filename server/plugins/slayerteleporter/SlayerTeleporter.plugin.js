@@ -289,5 +289,7 @@ module.exports = {
       if (!(x >= 4352 && x <= 4415 && y >= 4992 && y <= 5055)) return false;
       return activate(event);
     });
+    // The hub menu's "Slayer task" teleport: the same picker, from anywhere.
+    pluginApi.onCustomEvent("slayer-teleporter:open", ({ player }) => player && activate({ player }));
   },
 };

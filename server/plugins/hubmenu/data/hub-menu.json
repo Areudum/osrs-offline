@@ -8,6 +8,12 @@
       "text": "Every teleport, by category."
     },
     {
+      "name": "Slayer task",
+      "icon": 11864,
+      "event": "slayer-teleporter:open",
+      "text": "Teleport to your current Slayer task's monsters."
+    },
+    {
       "name": "Buy quests",
       "icon": 9813,
       "event": "quest-broker:open",

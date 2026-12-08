@@ -212,6 +212,9 @@ function holdAttacks(event) {
   if (shielded(target)) event.allow = false;
 }
 
+/** The Welcome back recap (not the inbox) is on screen. */
+const isShowing = (player) => WINDOW.isOpen(player) && reports.get(player)?.inbox === false;
+
 /** "player:world-input": while the recap is open, a click on the world does nothing. */
 function holdWorldInput(input) {
   if (input?.player && WINDOW.isOpen(input.player)) input.handled = true;
@@ -225,4 +228,4 @@ function attach(api, dependencies) {
 }
 const core = () => deps.core;
 
-module.exports = { attach, show, toData, close, GROUP_ID, WINDOW, summaryRows, skillRows, itemRows, holdWorldInput, holdAttacks, shielded };
+module.exports = { attach, show, toData, close, GROUP_ID, WINDOW, summaryRows, skillRows, itemRows, holdWorldInput, holdAttacks, shielded, isShowing };

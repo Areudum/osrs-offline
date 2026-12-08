@@ -136,7 +136,7 @@ function monsterFor(player) {
   const Teleporter = require("../slayerteleporter/SlayerTeleporter.plugin")._test;
   const places = Teleporter.recommend(player, Teleporter.taskPlaces(player));
   const place = places.find((entry) => !(entry.info?.wilderness > 0) && entry.npcId != null);
-  return place ? { npcId: place.npcId, where: place.place } : null;
+  return place ? { npcId: place.npcId, where: place.place, spot: place.spot } : null;
 }
 
 /** The next task from this master, or a reason the chain stops there. */

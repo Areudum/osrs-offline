@@ -383,6 +383,7 @@ function checkinOf(player, task) {
   const have = totals(player);
   let lastsMs = Infinity;
   let stopReason = null;
+  let slayer = null;
   for (const [id, amount] of inputs) {
     const ms = (have.get(id) ?? 0) / (amount / task.span);
     if (ms < lastsMs) { lastsMs = ms; stopReason = `out of ${itemName(id)}`; }
@@ -391,8 +392,13 @@ function checkinOf(player, task) {
     const current = { player, task: null };
     api.emitCustomEvent("slayer:current-task", current);
     const left = current.task?.count ?? 0;
-    const ms = left / (task.taskKills / task.span);
-    if (left > 0 && ms < lastsMs) { lastsMs = ms; stopReason = "Slayer task done"; }
+    if (IdleWorld.active()) {
+      // The Idle World chains tasks and then fights on off task: the task ending stops nothing.
+      if (left > 0) slayer = { task: current.task?.name ?? "your task", left, chain: SlayerAway.chainSize(player) };
+    } else {
+      const ms = left / (task.taskKills / task.span);
+      if (left > 0 && ms < lastsMs) { lastsMs = ms; stopReason = "Slayer task done"; }
+    }
   }
   const skills = player.getSkillManager();
   const xpNow = {};
@@ -410,6 +416,7 @@ function checkinOf(player, task) {
     minimumAwayMs: DATA.minimumAwayMinutes * MINUTE,
     lastsMs: Number.isFinite(lastsMs) ? Math.max(0, lastsMs) : null,
     stopReason,
+    slayer,
     xpPerHour: Object.fromEntries(Object.entries(task.xp ?? {}).map(([name, xp]) => [name, xp * perHour])),
     xpNow,
     killsPerHour: (Number(task.kills) || 0) * perHour,
@@ -649,6 +656,7 @@ function slayerPayOut(player, task, away, limit, killStop) {
     return kills;
   };
   let lastFought = null; // the monster of the last task with kills: fought on once the chain ends
+  const spots = {}; // npcId -> where its task sent the character (the first task's: where it already is)
   while (elapsed < limit && !stopped) {
     const fight = SlayerAway.estimate(player, npcId);
     const name = current.name;
@@ -682,6 +690,7 @@ function slayerPayOut(player, task, away, limit, killStop) {
     const monster = SlayerAway.monsterFor(player);
     if (!monster) { stopped = `Your next task (${current.name}) is only in the Wilderness: go and do it yourself.`; break; }
     npcId = monster.npcId;
+    if (monster.spot) spots[npcId] = monster.spot;
   }
   // The chain is over (its tasks done, or the next one can't be done away) with time left: the
   // character keeps fighting the last task's monster, off task, for the rest of the time away
@@ -748,12 +757,20 @@ function slayerPayOut(player, task, away, limit, killStop) {
   }
   const timeUp = !stopped && elapsed >= away - 1000;
   player.setAttribute(LAST_ATTRIBUTE, { at: Date.now(), xp: Object.fromEntries(levels.map(([n, amount]) => [n, amount])) });
+  // Where the character is when you come back: at the monster it was fighting last (off task, or
+  // the task still going), alive and fed. Null after a death.
+  let endAt = null;
+  if (starvedOn === null) {
+    const endNpc = offTask ? lastFought : (tasks.length && tasks[tasks.length - 1].kills > 0 ? npcId : lastFought ?? npcId);
+    const spot = spots[endNpc];
+    if (Number.isInteger(endNpc)) endAt = { npcId: endNpc, spot: spot ? { x: spot.getX(), y: spot.getY(), z: spot.getZ() } : null };
+  }
   const done = tasks.filter((entry) => entry.completed).length;
   const slayer = { ...last, kills: tasks.reduce((sum, entry) => sum + entry.kills, 0), tasks, done, offTask };
   if (tasks.length > 1) slayer.left = last.left;
   return {
     away, elapsed: Math.min(elapsed, away), effective: Math.min(elapsed, away), levels, made, used, tokens: 0, bonusKind: "skilling", killTokens,
-    stopped, activity: tasks.length > 1 ? `doing ${tasks.length} Slayer tasks` : task.activity, slayer, kills: totalKills, planDone, timeUp,
+    stopped, activity: tasks.length > 1 ? `doing ${tasks.length} Slayer tasks` : task.activity, slayer, kills: totalKills, planDone, timeUp, endAt,
   };
 }
 const REGEN_PER_HOUR_AWAY = 60;
@@ -961,10 +978,32 @@ function loggedIn({ player }) {
   if (Array.isArray(task.steps)) return; // a queue from the retired planner
   const result = payOut(player, task);
   if (!result) return;
+  arrive(player, result);
   result.extras = differences(player, before, snapshot(player));
   api.emitCustomEvent("idle:paid-out", { player, minutes: Math.floor(result.elapsed / MINUTE) });
   waiting.set(player, result);
   showSoon(player, 2);
+}
+
+/**
+ * The Idle World: the world opens with the character where the time away left it. A Slayer chain
+ * that moved on to another task's monsters puts it there (moved, not teleported: it's been there
+ * a while), and the autopilot fights on as soon as the Welcome back recap is closed.
+ */
+function arrive(player, result) {
+  if (!IdleWorld.active() || !result.endAt) return;
+  const { npcId, spot } = result.endAt;
+  if (spot) {
+    const Teleporter = require("../slayerteleporter/SlayerTeleporter.plugin")._test;
+    const tile = Teleporter.landingTile(new core.Location(spot.x, spot.y, spot.z));
+    player.moveTo(tile);
+  }
+  const startedAt = Date.now();
+  api.emitCustomEvent("autopilot:fight", {
+    player, npcId,
+    // Waits while the recap is up (a minute at most): fighting would get you hit, which closes it.
+    hold: () => Date.now() - startedAt < 60_000 && (waiting.has(player) || Recap.isShowing(player)),
+  });
 }
 
 /**

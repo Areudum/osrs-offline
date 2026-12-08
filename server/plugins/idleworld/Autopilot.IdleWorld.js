@@ -185,7 +185,10 @@ function process({ player }) {
   if (eat(player, run)) return;
   if (drink(player, run)) return;
   if (run.kind === "boss") return bossFight(player, run);
-  if (run.kind === "combat") return fight(player, run);
+  if (run.kind === "combat") {
+    if (run.hold?.()) return; // set by whoever started it (the Welcome back recap still up)
+    return fight(player, run);
+  }
   return gather(player, run);
 }
 
@@ -601,6 +604,13 @@ function attach(pluginApi) {
   api.onExperienceGained(({ player }) => { const run = runs.get(player); if (run) run.lastXpTick = tick; });
   api.onPlayerDeath(({ player }) => stop(player, null));
   api.onCustomEvent("autopilot:stop", ({ player, why }) => player && stop(player, why ?? null));
+  // "autopilot:fight" { player, npcId, hold? }: fight this monster where the player stands (idle mode's
+  // return from a Slayer run away); `hold()` true keeps it waiting.
+  api.onCustomEvent("autopilot:fight", ({ player, npcId, hold }) => {
+    if (!player || !Number.isInteger(npcId) || !enabled(player)) return;
+    const name = core.NpcDefinition.forId(npcId)?.getName?.() ?? "monster";
+    begin(player, { kind: "combat", npcId, name, anchor: where(player.getLocation()), hold });
+  });
   api.onPlayerLogout(({ player }) => runs.delete(player));
   const ticker = new core.Task(1, "idle-world-autopilot", false);
   ticker.execute = () => { tick += 1; };

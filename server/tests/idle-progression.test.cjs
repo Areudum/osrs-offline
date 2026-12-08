@@ -631,3 +631,50 @@ test("logging in after a Slayer run away counts the saved task down (it's loaded
   assert.ok(q.getSkillManager().getExperience(core.Skill.SLAYER) > slayerXp, "Slayer XP paid");
   assert.ok(!after || after.taskId !== before.taskId || after.count < before.count, `task counted down: ${before.name} ${before.count} -> ${after?.name} ${after?.count}`);
 });
+
+test("back from a Slayer chain, the world opens with the character at the last task's monsters", (t) => {
+  const { Tasks, Data } = { Tasks: require("../plugins/skills/slayer/Tasks.Slayer"), Data: require("../plugins/skills/slayer/Data.Slayer") };
+  const Idle = require("../plugins/idle/Idle.plugin")._test;
+  const p = player(t);
+  realLevels(p, 80);
+  p.getBank(0).add(new core.Item(385, 1000), true);
+  const result = Idle.payOut(p, slayerRun(p), 24 * 3_600_000);
+  assert.ok(result.endAt && Number.isInteger(result.endAt.npcId), JSON.stringify(result.endAt));
+  const last = result.slayer.offTask ? null : result.slayer.tasks[result.slayer.tasks.length - 1];
+  if (last) assert.ok(last.kills > 0);
+
+  const q = player(t);
+  realLevels(q, 80);
+  Tasks.assign(q, Data.get().masters.get(2));
+  const before = SlayerAway().currentTask(q);
+  const mon = SlayerAway().monsterFor(q);
+  q.getBank(0).add(new core.Item(385, 1000), true);
+  q.setAttribute("slayer:varps", JSON.parse(JSON.stringify(q.getAttribute("slayer:varps"))));
+  q.setAttribute("idle:task", { id: "login-chain", activity: "doing your Slayer task", logoutAt: Date.now() - 24 * 3_600_000, span: 600_000,
+    xp: { Attack: 1000, Slayer: 100 }, kills: 10, taskKills: 10, killed: { [mon.npcId]: 10 },
+    slayerTask: { taskId: before.taskId, master: before.master }, items: {}, tokens: {} });
+  const start = q.getLocation().clone();
+  PM.emitPlayerLogin({ player: q, username: q.getUsername(), isNewAccount: false });
+  const fight = require("../plugins/idleworld/Autopilot.IdleWorld")._test.runs.get(q);
+  t.after(() => require("../plugins/idleworld/Autopilot.IdleWorld")._test.runs.delete(q));
+  assert.ok(fight && Number.isInteger(fight.npcId), "the autopilot is told to fight on");
+  assert.equal(typeof fight.hold, "function");
+  assert.equal(fight.kind, "combat");
+  assert.ok(fight.hold(), "it waits while the recap is up");
+  const moved = q.getLocation();
+  assert.ok(moved.getX() !== start.getX() || moved.getY() !== start.getY(), `moved from ${start} to ${moved}`);
+  assert.equal(fight.anchor.x, moved.getX());
+});
+
+test("the check-in screen shows the Slayer chain, not a stop when the task runs out", (t) => {
+  const { Tasks, Data } = { Tasks: require("../plugins/skills/slayer/Tasks.Slayer"), Data: require("../plugins/skills/slayer/Data.Slayer") };
+  const Idle = require("../plugins/idle/Idle.plugin")._test;
+  const p = player(t);
+  realLevels(p, 80);
+  Tasks.assign(p, Data.get().masters.get(2));
+  const task = SlayerAway().currentTask(p);
+  const checkin = Idle.checkinOf(p, { activity: "doing your Slayer task", logoutAt: Date.now(), span: 600_000,
+    xp: { Attack: 1000 }, kills: 10, taskKills: 10, items: {}, tokens: {} });
+  assert.notEqual(checkin.stopReason, "Slayer task done");
+  assert.deepEqual(checkin.slayer, { task: task.name, left: task.count, chain: SlayerAway().chainSize(p) });
+});
