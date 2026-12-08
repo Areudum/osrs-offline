@@ -141,15 +141,34 @@ function registerCurrencies() {
   }
 }
 
+/**
+ * Idle World, once: the 15,000 boss tokens a bronze key paid before chest rewards were scaled to
+ * the Idle World's token rates (IdleWorld.tokenAmount) are taken back, as the player asked. Only
+ * characters that have opened the loot chest; never below 0.
+ */
+const BOSS_TOKEN_CORRECTION = { attribute: "rewards:idle-boss-correction", amount: 15000 };
+function correctBossTokens(player) {
+  if (!IdleWorld.active() || player.getAttribute(BOSS_TOKEN_CORRECTION.attribute)) return;
+  player.setAttribute(BOSS_TOKEN_CORRECTION.attribute, true);
+  if (!((Number(player.getAttribute("loot-chest:log")?.opened) || 0) > 0)) return;
+  const have = balance(player, "boss");
+  const taken = Math.min(have, BOSS_TOKEN_CORRECTION.amount);
+  if (taken <= 0) return;
+  setBalance(player, "boss", have - taken);
+  player.sendMessage(`<col=ff981f>${taken.toLocaleString("en-US")} boss tokens from an unbalanced loot key have been taken back (loot keys now pay at the Idle World's token rates).</col>`);
+}
+
 function attach(pluginApi) {
   api = pluginApi;
   core = pluginApi.core;
   pluginApi.persistAttribute(AFK_ATTRIBUTE, 0);
   for (const kind of Object.keys(DATA.tokens)) pluginApi.persistAttribute(BALANCE_ATTRIBUTE(kind), 0);
+  pluginApi.persistAttribute(BOSS_TOKEN_CORRECTION.attribute, false);
   pluginApi.onPlayerLogin(({ player }) => {
     if (player?.isPlayerBot?.() === true) return;
     convertHeldTokens(player);
     convertAfkPoints(player);
+    correctBossTokens(player);
   });
   pluginApi.onCustomEvent("rewards:give-token", (request) => {
     const kind = KIND_BY_ITEM.get(request?.itemId);
@@ -171,4 +190,4 @@ function attach(pluginApi) {
   pluginApi.onCanGainExperience(skillingXp);
 }
 
-module.exports = { attach, balance, addTokens, convertHeldTokens, convertAfkPoints, KIND_BY_ITEM };
+module.exports = { attach, balance, addTokens, correctBossTokens, convertHeldTokens, convertAfkPoints, KIND_BY_ITEM };

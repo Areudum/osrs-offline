@@ -89,6 +89,22 @@ test("Idle World token rewards are paid at its token rates (a fifth)", () => {
   assert.equal(IdleWorld.tokenAmount(995, 1000000), 1000000, "other items unchanged");
 });
 
+test("Idle World: the unbalanced key's 15,000 boss tokens are taken back once", (t) => {
+  const Tokens = require("../plugins/rewards/rewards/Tokens.Rewards");
+  const p = player(t);
+  p.setAttribute("rewards:boss-tokens", 15400);
+  Tokens.correctBossTokens(p);
+  assert.equal(Tokens.balance(p, "boss"), 15400, "no chest opened: untouched");
+  const q = player(t);
+  q.setAttribute("loot-chest:log", { opened: 3 });
+  q.setAttribute("rewards:boss-tokens", 15400);
+  Tokens.correctBossTokens(q);
+  assert.equal(Tokens.balance(q, "boss"), 400);
+  q.setAttribute("rewards:boss-tokens", 20000);
+  Tokens.correctBossTokens(q);
+  assert.equal(Tokens.balance(q, "boss"), 20000, "only once");
+});
+
 test("the loot chest's token rewards are scaled where they're rolled", () => {
   const Chest = require("../plugins/lootchest/LootChest.plugin.js");
   const roll = Chest._test.rollReward;
