@@ -22,6 +22,8 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         config.applicationNameForUserAgent = "Mobile/15E148 OSRSOfflineApp/\(version) IdleWorldApp/\(version)"
         // Vibration: webkit.messageHandlers.haptic.postMessage("tap" | "menu") (client/game/input/haptics.ts).
         config.userContentController.add(WeakScriptHandler(self), name: "haptic")
+        // The page's world came up or failed, and the update note's "Restart now" (idle-host.js, below).
+        config.userContentController.add(WeakScriptHandler(self), name: "idleApp")
         installSaveScript(config.userContentController)
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
@@ -37,6 +39,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SiteUpdater.shared.onUpdateReady = { [weak self] _, bytes in self?.showUpdateNote(bytes: bytes) }
         LocalServer.shared.start { [weak self] in self?.loadGame() }
     }
 
@@ -77,6 +80,39 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     /// Back in the foreground: the server may have lost its socket while away.
     func resumeFromBackground() {
         LocalServer.shared.start()
+        SiteUpdater.shared.checkIfStale()
+    }
+
+    // MARK: - Game updates (SiteUpdater)
+
+    /// A small note over the game: an update is ready, used from the next start, or now.
+    private func showUpdateNote(bytes: Int64) {
+        let size = bytes > 0 ? " (\(max(1, bytes / 1_000_000)) MB)" : ""
+        let script = """
+        (function(){
+          var old=document.getElementById('idle-app-update'); if(old) old.remove();
+          var d=document.createElement('div'); d.id='idle-app-update';
+          d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);z-index:2147483647;background:#3e3529;border:2px solid #000;box-shadow:inset 0 0 0 1px #5a5245;color:#ff981f;font:13px/1.35 Verdana,sans-serif;padding:8px 10px;border-radius:4px;max-width:92vw;display:flex;gap:8px;align-items:center';
+          var t=document.createElement('span'); t.textContent='Game update downloaded\(size). It is used the next time the app starts.';
+          var b=document.createElement('button'); b.textContent='Restart now';
+          b.style.cssText='background:#2f6b2f;color:#fff;border:1px solid #000;padding:6px 8px;border-radius:3px;font:inherit;white-space:nowrap';
+          b.onclick=function(){ d.remove(); window.webkit.messageHandlers.idleApp.postMessage('apply-update'); };
+          var x=document.createElement('button'); x.textContent='Later';
+          x.style.cssText='background:#5a5245;color:#ff981f;border:1px solid #000;padding:6px 8px;border-radius:3px;font:inherit';
+          x.onclick=function(){ d.remove(); };
+          d.appendChild(t); d.appendChild(b); d.appendChild(x); document.body.appendChild(d);
+          setTimeout(function(){ if(d.isConnected) d.remove(); }, 20000);
+        })();
+        """
+        webView.evaluateJavaScript(script)
+    }
+
+    /// "Restart now": save, switch to the downloaded version and load the page again.
+    private func applyUpdateNow() {
+        saveForBackground { [weak self] in
+            guard let self, SiteUpdater.shared.applyPendingNow() else { return }
+            self.webView.load(URLRequest(url: LocalServer.rootURL))
+        }
     }
 
     // MARK: - Navigation
@@ -128,6 +164,16 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "idleApp" {
+            switch message.body as? String {
+            case "world-ready": SiteUpdater.shared.worldReady()
+            case "world-failed":
+                if SiteUpdater.shared.worldFailed() { webView.load(URLRequest(url: LocalServer.rootURL)) }
+            case "apply-update": applyUpdateNow()
+            default: break
+            }
+            return
+        }
         guard message.name == "haptic" else { return }
         switch message.body as? String {
         case "menu": mediumTap.impactOccurred()

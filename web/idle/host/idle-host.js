@@ -210,6 +210,8 @@
         if (!ready) setProgress(m.progress ?? 0, m.stage);
         if (m.ready) {
           ready = true;
+          // The iPhone app (ios-idle): this version of the game works (SiteUpdater keeps it).
+          try { window.webkit?.messageHandlers?.idleApp?.postMessage("world-ready"); } catch {}
           startClient();
           setTimeout(() => Backup.remind(), 20_000);
           setInterval(() => Backup.remind(), 30 * 60_000);
@@ -221,6 +223,7 @@
         if (m.level === "error") console.error("[world]", m.text); else console.log("[world]", m.text);
         break;
       case "failed":
+        try { window.webkit?.messageHandlers?.idleApp?.postMessage("world-failed"); } catch {}
         err.textContent = `The world failed to start: ${m.error}`;
         err.style.display = retry.style.display = "block";
         break;

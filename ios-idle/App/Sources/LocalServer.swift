@@ -1,7 +1,8 @@
 import Foundation
 import Network
 
-/// Serves the Idle World site shipped in the app (Resources/site) on http://127.0.0.1:<port>.
+/// Serves the Idle World site shipped in the app (Resources/site) on http://127.0.0.1:<port>, with
+/// the files of a downloaded game update (SiteUpdater.overlay) in place of the app's own copies.
 /// A fixed port keeps the page's origin, and so its saved storage, the same on every launch.
 /// GET and HEAD only, with Range support: the game cache (main_file_cache.dat2, ~250 MB) is read
 /// in slices by the world and the client. One request per connection (Connection: close).
@@ -108,7 +109,8 @@ final class LocalServer {
             "Content-Type": Self.contentType(file.pathExtension),
             "Accept-Ranges": "bytes",
             "Access-Control-Allow-Origin": "*",
-            "Cache-Control": file.lastPathComponent == "index.html" ? "no-cache" : "max-age=31536000",
+            // Read from the phone itself anyway; and a game update can change a file under the same name.
+            "Cache-Control": "no-store",
         ]
         if let range = headers["range"], let parsed = Self.parseRange(range, size: size) {
             (start, end) = parsed
@@ -162,15 +164,25 @@ final class LocalServer {
     }
 
     /// The file for a request path, inside the site only; "/" and extensionless paths are the page.
+    /// A downloaded game update's copy first, then the app's own.
     private func resolve(_ target: String) -> URL? {
         var path = target.split(separator: "?", maxSplits: 1).first.map(String.init) ?? "/"
         path = path.removingPercentEncoding ?? path
         if path.contains("..") { return nil }
         if path.hasSuffix("/") { path += "index.html" }
-        let file = siteRoot.appendingPathComponent(String(path.drop(while: { $0 == "/" })))
-        var isDirectory: ObjCBool = false
-        if FileManager.default.fileExists(atPath: file.path, isDirectory: &isDirectory), !isDirectory.boolValue { return file }
-        if file.pathExtension.isEmpty { return siteRoot.appendingPathComponent("index.html") }
+        let relative = String(path.drop(while: { $0 == "/" }))
+        let roots = [SiteUpdater.shared.overlay, siteRoot].compactMap { $0 }
+        for root in roots {
+            let file = root.appendingPathComponent(relative)
+            var isDirectory: ObjCBool = false
+            if FileManager.default.fileExists(atPath: file.path, isDirectory: &isDirectory), !isDirectory.boolValue { return file }
+        }
+        if (relative as NSString).pathExtension.isEmpty {
+            for root in roots {
+                let page = root.appendingPathComponent("index.html")
+                if FileManager.default.fileExists(atPath: page.path) { return page }
+            }
+        }
         return nil
     }
 

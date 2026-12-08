@@ -7,6 +7,9 @@ https://areudum.github.io/osrs-offline/, with these differences:
   in airplane mode from the first launch.
 - **Safari's engine with its full speed**: a WKWebView, not the jitless Node of `ios/`.
 - **The page stays signed in** and comes straight back if iOS closes it for memory.
+- **Game updates without reinstalling** (`App/Sources/SiteUpdater.swift`): with internet, the app
+  checks for a newer game and downloads only the changed files (usually 30–40 MB; the 250 MB cache
+  stays). It's used from the next start, or at once with "Restart now" in the note it shows.
 - **A copy of your save** goes to Documents each time the app goes to the background. It shows in
   Files (On My iPhone > Idle World) and is in your iPhone backups. If the app's storage is ever
   empty, it restores from that copy.
@@ -20,6 +23,14 @@ https://areudum.github.io/osrs-offline/, with these differences:
   iOS ends it, and opens outside links in Safari.
 - The site comes from `node web/idle/scripts/build-site.mjs client/build ios-idle/build/site --app`.
   `--app` adds the cache and points the world at it, and leaves out the service worker.
+- `App/Sources/SiteUpdater.swift` fetches `https://areudum.github.io/osrs-offline/app/app-manifest.json`.
+  Every file but the cache is listed with its sha256. The changed files go to a version folder in
+  Application Support, which LocalServer serves in place of the app's own copies. A version is on
+  trial until its world has started once: after two failed starts, the app goes back to its own copy.
+  A new app build drops downloaded versions, and an update made for another game cache is skipped.
+- Publishing a game update: build the app's client, then
+  `node web/idle/scripts/build-site.mjs client/build <dir> --app --update`, and put `<dir>` on
+  GitHub Pages under `app/`, next to the browser version.
 - `project.yml` is the XcodeGen spec. The workflow
   [`.github/workflows/ios-idle.yml`](../.github/workflows/ios-idle.yml) builds everything.
 

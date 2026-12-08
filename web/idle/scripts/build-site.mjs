@@ -7,6 +7,10 @@
  * and both the world and the client read it from there, so nothing comes from rsps.app; no
  * service worker (the app serves its own files) and no GitHub Pages size check. The client build
  * for it: PUBLIC_URL= REACT_APP_CACHE_BASE_URL=/caches/ (see .github/workflows/ios-idle.yml).
+ * The app's copy also gets app-manifest.json: every file but the cache, with its sha256, so the
+ * app can update itself by downloading only the files that changed (ios-idle/App/Sources/SiteUpdater.swift).
+ * --update (with --app): the same copy without the cache files, published on GitHub Pages under
+ * app/ as the app's update source.
  * The client build: PUBLIC_URL=/osrs-offline REACT_APP_DEFAULT_WS_URL=ws://idle.world:43594 ...
  * (see .github/workflows/idle-world.yml).
  */
@@ -18,8 +22,9 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = process.argv.includes("--app");
+const UPDATE = APP && process.argv.includes("--update");
 const [clientBuild, outArg] = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
-if (!clientBuild || !outArg) throw new Error("usage: build-site.mjs <client build> <out> [--app]");
+if (!clientBuild || !outArg) throw new Error("usage: build-site.mjs <client build> <out> [--app [--update]]");
 const OUT = path.resolve(outArg);
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(path.resolve(clientBuild), OUT, { recursive: true, filter: (src) => !/[\\/]caches([\\/]|$)/.test(src) && !src.endsWith(".map") });
@@ -57,14 +62,18 @@ const publicPath = (html.match(/href="([^"]*)\/favicon\//)?.[1] ?? "").replace(/
 const portraitDefault = `try{if(localStorage.getItem("rl.config.runelite.portraitmode")===null)localStorage.setItem("rl.config.runelite.portraitmode","true")}catch(e){}`;
 // The app: the game cache inside the site, read by the world (idle-host.js __IDLE_DAT2__) and the client.
 let appCache = "";
+let cacheName = null;
 if (APP) {
   const caches = path.resolve(HERE, "../../../server/caches");
   const list = JSON.parse(fs.readFileSync(path.join(caches, "caches.json"), "utf8"));
   const name = list[0]?.name;
   if (!name || !fs.existsSync(path.join(caches, name, "main_file_cache.dat2"))) throw new Error(`no game cache in ${caches} (run yarn ensure-cache in server/)`);
-  fs.mkdirSync(path.join(OUT, "caches", name), { recursive: true });
-  fs.copyFileSync(path.join(caches, "caches.json"), path.join(OUT, "caches", "caches.json"));
-  for (const file of fs.readdirSync(path.join(caches, name))) fs.copyFileSync(path.join(caches, name, file), path.join(OUT, "caches", name, file));
+  cacheName = name;
+  if (!UPDATE) {
+    fs.mkdirSync(path.join(OUT, "caches", name), { recursive: true });
+    fs.copyFileSync(path.join(caches, "caches.json"), path.join(OUT, "caches", "caches.json"));
+    for (const file of fs.readdirSync(path.join(caches, name))) fs.copyFileSync(path.join(caches, name, file), path.join(OUT, "caches", name, file));
+  }
   appCache = `window.__IDLE_DAT2__=${JSON.stringify(`${publicPath}/caches/${name}/main_file_cache.dat2`)};window.__IDLE_APP__=true;`;
 }
 const inject = `<script>${portraitDefault}${appCache}window.__IDLE_FILES__=${JSON.stringify(files)};</script><script src="${publicPath}/idle/${files.host}"></script>`;
@@ -102,6 +111,27 @@ fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 
 if (!APP) fs.writeFileSync(path.join(OUT, "service-worker.js"), fs.readFileSync(path.join(HERE, "../host/service-worker.js"), "utf8").replace("__VERSION__", version));
 fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
+
+// The app's update manifest: the files an update can replace (all but the cache, which only a new
+// app build brings: an update for another cache is skipped). Version: a hash of the whole list.
+if (APP) {
+  const entries = {};
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const full = path.join(dir, e.name);
+      const rel = path.relative(OUT, full).split(path.sep).join("/");
+      if (e.isDirectory()) { if (rel !== "caches") walk(full); continue; }
+      if (rel === "app-manifest.json") continue;
+      const data = fs.readFileSync(full);
+      entries[rel] = { sha256: crypto.createHash("sha256").update(data).digest("hex"), size: data.length };
+    }
+  };
+  walk(OUT);
+  const appVersion = crypto.createHash("sha256").update(JSON.stringify(entries)).digest("hex").slice(0, 12);
+  // minShell: the oldest app build (SiteUpdater.shellVersion) this site works with.
+  fs.writeFileSync(path.join(OUT, "app-manifest.json"), JSON.stringify({ format: 1, version: appVersion, cache: cacheName, minShell: 1, builtAt: new Date().toISOString(), files: entries }));
+  console.log(`app manifest: ${Object.keys(entries).length} files, version ${appVersion}`);
+}
 
 const size = (dir) => fs.readdirSync(dir, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(path.join(dir, e.name)) : fs.statSync(path.join(dir, e.name)).size), 0);
 const big = [];
