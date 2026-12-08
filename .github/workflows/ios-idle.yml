@@ -52,6 +52,7 @@ jobs:
               run: |
                   (cd server && yarn install --immutable)
                   (cd client && yarn install --immutable)
+                  (cd web/idle && npm ci --no-audit --no-fund)
 
             - name: Build the site
               run: |
