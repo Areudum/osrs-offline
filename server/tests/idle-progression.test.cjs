@@ -452,15 +452,16 @@ function slayerRun(p) {
     killed: { [npcId]: 10 }, slayerTask: { taskId: current.taskId, master: current.master }, items: {}, tokens: {} };
 }
 
-test("away Slayer chains 2 tasks by default, at 75% XP; a contract bought with points raises the chain", (t) => {
+test("away Slayer chains 4 tasks by default, at 75% XP; a contract bought with points raises the chain", (t) => {
   const Idle = require("../plugins/idle/Idle.plugin")._test;
   const p = player(t);
   realLevels(p, 70);
   p.getInventory().add(new core.Item(379, 28));
-  let result = Idle.payOut(p, slayerRun(p), 8 * 3_600_000);
-  assert.equal(result.slayer.tasks.length, 2, JSON.stringify(result.slayer.tasks));
-  assert.equal(result.slayer.done, 2);
-  assert.match(result.stopped, /chain done: 2 tasks/);
+  p.getBank(0).add(new core.Item(385, 1000), true); // food for every task: only the chain stops it
+  let result = Idle.payOut(p, slayerRun(p), 24 * 3_600_000);
+  assert.equal(result.slayer.tasks.length, 4, JSON.stringify(result.slayer.tasks));
+  assert.equal(result.slayer.done, 4);
+  assert.match(result.stopped, /chain done: 4 tasks/);
   const kills = result.slayer.tasks.reduce((sum, entry) => sum + entry.kills, 0);
   const slayerXp = result.levels.find(([name]) => name === "Slayer")[1];
   assert.ok(slayerXp > 0, `xp ${slayerXp} over ${kills} kills`);
@@ -468,21 +469,21 @@ test("away Slayer chains 2 tasks by default, at 75% XP; a contract bought with p
   if (result.slayer.offTask) {
     assert.ok(result.slayer.offTask.kills > 0);
     assert.match(result.stopped, /Then kept fighting/);
-    assert.ok(result.elapsed > 7 * 3_600_000, `the whole time away is used: ${result.elapsed}`);
+    assert.ok(result.elapsed > 23 * 3_600_000, `the whole time away is used: ${result.elapsed}`);
     assert.equal(result.kills, kills + result.slayer.offTask.kills);
   } else {
     assert.match(result.stopped, /ran out of food/, "only food stops it short");
   }
 
-  SlayerState().setVarbit(p, "slayer_points", 200);
-  SlayerAway().buyContract(p, { tasks: 3, cost: 150 });
-  assert.equal(SlayerState().varbit(p, "slayer_points"), 50, "points paid");
-  assert.equal(SlayerAway().chainSize(p), 3);
-  SlayerAway().buyContract(p, { tasks: 4, cost: 300 });
-  assert.equal(SlayerAway().chainSize(p), 3, "can't afford the next one");
+  SlayerState().setVarbit(p, "slayer_points", 400);
+  SlayerAway().buyContract(p, { tasks: 6, cost: 300 });
+  assert.equal(SlayerState().varbit(p, "slayer_points"), 100, "points paid");
+  assert.equal(SlayerAway().chainSize(p), 6);
+  SlayerAway().buyContract(p, { tasks: 8, cost: 600 });
+  assert.equal(SlayerAway().chainSize(p), 6, "can't afford the next one");
   require("../plugins/skills/slayer/Tasks.Slayer").clear?.(p);
-  result = Idle.payOut(p, slayerRun(p), 8 * 3_600_000);
-  assert.equal(result.slayer.tasks.length, 3, JSON.stringify(result.slayer.tasks));
+  result = Idle.payOut(p, slayerRun(p), 24 * 3_600_000);
+  assert.equal(result.slayer.tasks.length, 6, JSON.stringify(result.slayer.tasks));
 });
 
 test("away Slayer stops where the food runs out", (t) => {
