@@ -1047,6 +1047,11 @@ module.exports = {
     });
     pluginApi.onPlayerDealtDamage(hitNpc);
     pluginApi.onNpcDeath(npcDied);
+    // The Idle World's simulated boss fights (BossFight.IdleWorld.js) have no real hits or deaths:
+    // they report both, so a boss run is measured as fighting and its kills roll the boss's loot away.
+    pluginApi.onCustomEvent("idle:fighting", ({ player }) => player && hitNpc({ player, target: { isNpc: () => true } }));
+    pluginApi.onCustomEvent("idle:damaged", ({ player, damage }) => player && damaged({ player, hit: { getTotalDamage: () => damage } }));
+    pluginApi.onCustomEvent("idleworld:boss-kill", ({ player, npc }) => player && npc && npcDied({ killer: player, npc }));
     pluginApi.onPlayerHitModify(damaged);
     pluginApi.onPlayerLogout(loggedOut);
     pluginApi.onPlayerLogin(loggedIn);

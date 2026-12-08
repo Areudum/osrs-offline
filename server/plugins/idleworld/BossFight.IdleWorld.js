@@ -159,6 +159,7 @@ function tick(player, fight, now) {
     const dealt = Math.min(hit, fight.bossHp);
     fight.bossHp -= dealt;
     npc.showHitsplat(dealt, dealt > 0 ? DAMAGE_SPLAT : BLOCK_SPLAT, { current: fight.bossHp, max: fight.bossMax });
+    api.emitCustomEvent("idle:fighting", { player, npc }); // before the XP, so idle mode counts it
     payXp(player, type, dealt);
     fight.nextPlayerHit = now + Math.max(1, player.getBaseAttackSpeed?.() ?? 4);
     if (fight.bossHp <= 0) return kill(player, fight, now);
@@ -178,6 +179,7 @@ function tick(player, fight, now) {
     }
     damage = Math.min(damage, player.getHitpoints());
     player.getCombat().getHitQueue().addPendingDamage([new core.HitDamage(damage, damage > 0 ? core.HitMask.RED : core.HitMask.BLUE)]);
+    if (damage > 0) api.emitCustomEvent("idle:damaged", { player, damage });
     fight.nextBossHit = now + Math.max(1, npc.getBaseAttackSpeed?.() ?? definition.getAttackSpeed?.() ?? 4);
   }
   return null;

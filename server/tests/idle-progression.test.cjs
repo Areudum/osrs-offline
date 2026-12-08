@@ -472,3 +472,22 @@ test("offline kills drop their loot into the bank even when the food runs out pa
   assert.ok(result.kills > 0);
   assert.equal(result.made.get(532), result.kills, "big bones from every kill made");
 });
+
+test("simulated boss fights count for idle mode: combat XP, damage taken and kills (loot rolled away)", (t) => {
+  const Idle = require("../plugins/idle/Idle.plugin")._test;
+  const p = player(t);
+  realLevels(p, 80);
+  Idle.sessions.delete(p);
+  const boss = new core.NPC(2215, p.getLocation().clone()); // General Graardor
+  const hit = () => { PM.emitCustomEvent("idle:fighting", { player: p, npc: boss }); Idle.experienceGained({ player: p, skill: core.Skill.STRENGTH, experience: 40 }); };
+  for (let i = 0; i < 5; i++) hit();
+  const session = Idle.sessions.get(p);
+  assert.ok(session, "a boss fight starts a run");
+  assert.ok((session.xp.get("Strength") ?? 0) > 0, "its XP counts as combat");
+  PM.emitCustomEvent("idle:damaged", { player: p, damage: 25 });
+  PM.emitCustomEvent("idleworld:boss-kill", { player: p, npc: boss, npcId: 2215 });
+  assert.equal(session.kills, 1);
+  assert.equal(session.killed.get(2215), 1);
+  assert.equal(session.damageTaken, 25);
+  Idle.sessions.delete(p);
+});
