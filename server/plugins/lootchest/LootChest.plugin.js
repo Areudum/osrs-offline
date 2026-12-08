@@ -10,6 +10,7 @@ const DATA = require("./data/loot-chest.json");
 const Values = require("../economy/Values");
 const RollWindow = require("../interface/rollWindow");
 const Caps = require("../bonuses/Caps.Bonuses");
+const IdleWorld = require("../idleworld/IdleWorld");
 
 const CHEST_ID = 36582; // Elven Crystal Chest's look; Prifddinas keeps its own (outside the hub)
 const HUB_BOX = { minX: 4352, maxX: 4415, minY: 4992, maxY: 5055 };
@@ -47,7 +48,8 @@ function rollReward(tierKey, random = Math.random) {
   const rewards = tierOf(tierKey).rewards;
   const reward = rewards[Math.floor(random() * rewards.length)];
   const [min, max] = reward.amount;
-  return { tier: tierKey, reward, amount: min + Math.floor(random() * (max - min + 1)) };
+  // Token rewards at the Idle World's token rates (the reel shows the same amounts).
+  return { tier: tierKey, reward, amount: IdleWorld.tokenAmount(reward.id, min + Math.floor(random() * (max - min + 1))) };
 }
 
 /** Keys until a guaranteed Rare: DATA.pity, which content may shorten ("loot-chest:pity" { player, pity }). */

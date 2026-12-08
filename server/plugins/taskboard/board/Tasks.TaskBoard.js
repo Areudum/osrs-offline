@@ -72,7 +72,8 @@ function give(player, itemId, amount) {
 /** What finishing a task pays: { tokens: [[itemId, amount]] (its own token, then the loot key) }; progress points come with it (Points.Achievements.js). */
 function rewardOf(period, task) {
   const pay = DATA.periods[period];
-  const tokens = [[DATA.tokens[task.kind], pay.reward]];
+  // The Idle World pays tokens at its own rates (IdleWorld.tokenAmount), shown and paid alike.
+  const tokens = [[DATA.tokens[task.kind], require("../../idleworld/IdleWorld").tokenAmount(DATA.tokens[task.kind], pay.reward)]];
   if (pay.key) tokens.push([pay.key, 1]);
   return { tokens };
 }

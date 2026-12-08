@@ -47,19 +47,57 @@ const states = (p) => {
   return request;
 };
 
-test("Idle World talents: nothing at the start, about half at 70s, every tree full before 99s", (t) => {
+test("Idle World talents: nothing at the start, about half at 70s (PvM less), every tree full before 99s", (t) => {
   const p = player(t);
   levels(p, 1);
   for (const tree of TREES) assert.equal(Talents.idleLevelPoints(p, tree), 0, `${tree} starts empty`);
+  levels(p, 40);
+  const early = Talents.idleLevelPoints(p, "pvm") / Talents.fullCost("pvm");
+  assert.ok(early < 0.1, `PvM at 40s: ${early} (early combat levels give few points)`);
   levels(p, 70);
   for (const tree of TREES) {
     const share = Talents.idleLevelPoints(p, tree) / Talents.fullCost(tree);
-    assert.ok(share > 0.4 && share < 0.6, `${tree} at 70s: ${share}`);
+    const [low, high] = tree === "pvm" ? [0.3, 0.45] : [0.4, 0.6];
+    assert.ok(share > low && share < high, `${tree} at 70s: ${share}`);
   }
   levels(p, 97);
   for (const tree of TREES) assert.equal(Talents.earned(p, tree) >= Talents.fullCost(tree), true, `${tree} full at 97s`);
   levels(p, 90);
   for (const tree of TREES) assert.ok(Talents.earned(p, tree) < Talents.fullCost(tree), `${tree} not full at 90s yet`);
+});
+
+test("Idle World talents: the PvM tree is reset once, the others kept", (t) => {
+  const p = player(t);
+  levels(p, 80);
+  const pvm = Talents.TALENTS.find((talent) => talent.tree === "pvm" && talent.tier === 1);
+  const skilling = Talents.TALENTS.find((talent) => talent.tree === "skilling" && talent.tier === 1);
+  p.setAttribute(Talents.RANKS_ATTRIBUTE, { [pvm.key]: 1, [skilling.key]: 1 });
+  assert.equal(Talents.resetPvmOnce(p), true);
+  assert.equal(Talents.rank(p, pvm.key), 0, "PvM rank refunded");
+  assert.equal(Talents.rank(p, skilling.key), 1, "Skilling kept");
+  p.setAttribute(Talents.RANKS_ATTRIBUTE, { [pvm.key]: 1 });
+  assert.equal(Talents.resetPvmOnce(p), false, "only once");
+  assert.equal(Talents.rank(p, pvm.key), 1);
+});
+
+test("Idle World token rewards are paid at its token rates (a fifth)", () => {
+  const IdleWorld = require("../plugins/idleworld/IdleWorld");
+  assert.equal(IdleWorld.tokenAmount(50014, 15000), 3000, "boss tokens");
+  assert.equal(IdleWorld.tokenAmount(50015, 4000), 800, "PvM tokens");
+  assert.equal(IdleWorld.tokenAmount(50016, 50), 10, "skilling tokens");
+  assert.equal(IdleWorld.tokenAmount(50014, 1), 1, "never below 1");
+  assert.equal(IdleWorld.tokenAmount(995, 1000000), 1000000, "other items unchanged");
+});
+
+test("the loot chest's token rewards are scaled where they're rolled", () => {
+  const Chest = require("../plugins/lootchest/LootChest.plugin.js");
+  const roll = Chest._test.rollReward;
+  let seen = 0;
+  for (let i = 0; i < 200; i++) {
+    const result = roll("uncommon");
+    if (result.reward.id === 50014) { seen += 1; assert.ok(result.amount >= 2400 && result.amount <= 3600, `boss tokens ${result.amount}`); }
+  }
+  assert.ok(seen > 0, "rolled boss tokens at least once");
 });
 
 test("Idle World talents: quest points add Utility points", (t) => {

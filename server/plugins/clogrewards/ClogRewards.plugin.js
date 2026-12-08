@@ -51,7 +51,10 @@ function give(player, itemId, amount) {
 }
 
 const categoryToken = (category) => DATA.categories.tokenByTab[category.tab] ?? DATA.categories.defaultToken;
-const categoryReward = (category) => [categoryToken(category), category.size * DATA.categories.perSlot];
+// Token amounts at the Idle World's rates there (IdleWorld.tokenAmount), shown and paid alike.
+const IdleWorld = require("../idleworld/IdleWorld");
+const scaled = (rewards) => rewards.map(([itemId, amount]) => [itemId, IdleWorld.tokenAmount(itemId, amount)]);
+const categoryReward = (category) => scaled([[categoryToken(category), category.size * DATA.categories.perSlot]])[0];
 
 /** "collection-log:slot-filled": pays any page this item completed, and points out new milestones. */
 function slotFilled({ player, itemId }) {
@@ -84,7 +87,7 @@ function claim(player, index) {
   const claimed = list(player, CLAIMED_ATTRIBUTE);
   if (claimed.includes(milestone.slots)) return "You've claimed that already.";
   if (filled(player) < milestone.slots) return `That needs ${fmt(milestone.slots)} collection log slots.`;
-  for (const [itemId, amount] of milestone.rewards) give(player, itemId, amount);
+  for (const [itemId, amount] of scaled(milestone.rewards)) give(player, itemId, amount);
   player.setAttribute(CLAIMED_ATTRIBUTE, [...claimed, milestone.slots]);
   return `<col=ff981f>Collection log milestone (${fmt(milestone.slots)} slots) claimed!</col>`;
 }
@@ -98,7 +101,7 @@ function milestoneRows(player) {
     return {
       name: `${fmt(milestone.slots)} slots`,
       about: done ? "Claimed" : reached ? "Reached - claim your rewards" : `Fill ${fmt(milestone.slots)} unique collection log slots`,
-      have: total, need: milestone.slots, done, rewards: milestone.rewards, button: reached && !done ? "Claim" : null,
+      have: total, need: milestone.slots, done, rewards: scaled(milestone.rewards), button: reached && !done ? "Claim" : null,
     };
   });
 }

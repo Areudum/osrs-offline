@@ -83,26 +83,33 @@ function chance(percent) {
 /**
  * Idle World (no prestige): a level is worth its own number (level 50 weighs 50, level 99 weighs
  * 99), so points keep coming at the same pace through the slow high levels instead of front-loading
- * the first 70s. The levels pay out a whole tree at IDLE_FULL_AT of the tree's skills' total weight
- * (about level 96 in every skill), so every talent is owned before maxing; boss mastery milestones,
- * orbs and quest points (Utility) come on top and get there sooner.
+ * the first 70s. PvM weighs a level by its square (level 50 weighs 2,500), so the quick early
+ * combat levels give few points (all 40s: 36 of 508, all 70s: 194) and the slow 80s and 90s most.
+ * The levels pay out a whole tree at IDLE_FULL_AT of the tree's skills' total weight (about level
+ * 96 in every skill), so every talent is owned before maxing; boss mastery milestones, orbs and
+ * quest points (Utility) come on top and get there sooner.
  */
 const IDLE_FULL_AT = 0.93;
 const IDLE_QUEST_POINTS_PER_UTILITY = 2;
 const weightTo = (level) => (level * (level + 1)) / 2;
+const squaredWeightTo = (level) => (level * (level + 1) * (2 * level + 1)) / 6;
+/** Raise to reset every character's PvM tree once more at login (a change in how points come). */
+const PVM_RESET_VERSION = 1;
+const PVM_RESET_ATTRIBUTE = "talents:pvm-reset";
 
 function idleLevelPoints(player, tree) {
   const skills = player.getSkillManager();
   const combat = new Set(COMBAT_SKILLS.map((name) => core.Skill[name]));
+  const weight = tree === "pvm" ? squaredWeightTo : weightTo;
   let have = 0;
   let most = 0;
   for (const skill of core.Skill.values()) {
     const isCombat = combat.has(skill);
     if (tree === "pvm" && !isCombat) continue;
     if (tree === "skilling" && isCombat) continue;
-    const start = weightTo(skill === core.Skill.HITPOINTS ? 10 : 1);
-    have += Math.max(0, weightTo(Math.min(99, skills.getMaxLevel(skill))) - start);
-    most += weightTo(99) - start;
+    const start = weight(skill === core.Skill.HITPOINTS ? 10 : 1);
+    have += Math.max(0, weight(Math.min(99, skills.getMaxLevel(skill))) - start);
+    most += weight(99) - start;
   }
   if (most <= 0) return 0;
   return Math.floor(fullCost(tree) * Math.min(1, have / (most * IDLE_FULL_AT)));
@@ -264,6 +271,19 @@ function tidy(player) {
   return dropped;
 }
 
+/**
+ * Idle World, at login: the PvM tree is reset once per PVM_RESET_VERSION (its points now come
+ * slower early on), so the points can be spent again under the new pace. Returns true when reset.
+ */
+function resetPvmOnce(player) {
+  if (!IdleWorld.active() || player?.isPlayer?.() !== true || player.isPlayerBot?.() === true) return false;
+  if ((Number(player.getAttribute(PVM_RESET_ATTRIBUTE)) || 0) >= PVM_RESET_VERSION) return false;
+  player.setAttribute(PVM_RESET_ATTRIBUTE, PVM_RESET_VERSION);
+  const had = spent(player, "pvm");
+  resetTree(player, "pvm");
+  return had > 0;
+}
+
 /** The talent's description with this rank's (or the first rank's) numbers filled in. */
 function describe(talent, atRank) {
   const index = Math.max(0, Math.min(talent.max, Math.max(1, atRank)) - 1);
@@ -276,7 +296,7 @@ function describe(talent, atRank) {
 
 module.exports = {
   DATA, TALENTS, TIERS, idleLevelPoints, fullCost, PVM_POINTS_PER_MILESTONE, milestonePoints, RANKS_ATTRIBUTE, BONUS_ATTRIBUTE, ORB_ATTRIBUTE, ORB_CAP, orbPoints, LEVELS_PER_POINT, addPoints, answerSpent, setExtra, init, ranks, rank, value, chance, earned, spent, available, blocker,
-  buy, resetTree, describe, costOf, tierOf, tidy, fullCost, spare, answerSpare,
+  buy, resetTree, resetPvmOnce, PVM_RESET_ATTRIBUTE, describe, costOf, tierOf, tidy, fullCost, spare, answerSpare,
   byKey: (key) => BY_KEY.get(key),
   byId: (id) => BY_ID.get(id),
   get core() { return core; },

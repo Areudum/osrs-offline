@@ -11,4 +11,21 @@ const active = () => process.env.IDLE_WORLD === "1";
 /** The idle-world setting at `key` when the idle world is on, otherwise `fallback`. */
 const setting = (key, fallback) => (active() && DATA[key] !== undefined ? DATA[key] : fallback);
 
-module.exports = { active, setting, DATA };
+/**
+ * A flat token reward (loot chest, task board, collection log, achievements, AFK zone) at the Idle
+ * World's token rates: they're sized for the normal world, and the Idle World earns tokens at
+ * tokenRates (a fifth), so a reward is worth the same number of kills or XP in both. Other items
+ * and the normal world: unchanged. Used for what's shown and what's paid alike.
+ */
+const TOKENS = require("../rewards/data/rewards.json").tokens;
+const TOKEN_KIND = new Map(Object.entries(TOKENS).map(([kind, token]) => [token.itemId, kind]));
+function tokenAmount(itemId, amount) {
+  const kind = TOKEN_KIND.get(itemId);
+  if (!active() || !kind || !(amount > 0)) return amount;
+  const base = kind === "skilling" ? TOKENS.skilling.perBaseXp : TOKENS[kind].perCombatLevel;
+  const rate = DATA.tokenRates?.[kind];
+  if (!(base > 0) || !(rate > 0)) return amount;
+  return Math.max(1, Math.round((amount * rate) / base));
+}
+
+module.exports = { active, setting, tokenAmount, DATA };

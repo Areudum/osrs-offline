@@ -4,6 +4,7 @@
  * its rewards. Completed keys are saved; finishing one sends a chat line.
  */
 const DATA = require("../data/achievements.json");
+const IdleWorld = require("../../idleworld/IdleWorld");
 const { celebrate } = require("../../interface/celebrate");
 
 const COUNTERS_ATTRIBUTE = "achievements:counters";
@@ -80,7 +81,8 @@ function rewardsOf(entry) {
   const tier = DATA.rewards[entry.tier];
   const keys = tier.items.filter(([id]) => id >= 50027 && id <= 50029);
   const rest = tier.items.filter(([id]) => !(id >= 50027 && id <= 50029));
-  return [[DATA.orbItems[entry.orb], tier.orbs], ...keys, tokensOf(entry), ...rest];
+  // Tokens at the Idle World's rates there (IdleWorld.tokenAmount), shown and paid alike.
+  return [[DATA.orbItems[entry.orb], tier.orbs], ...keys, tokensOf(entry), ...rest].map(([itemId, amount]) => [itemId, IdleWorld.tokenAmount(itemId, amount)]);
 }
 
 const BONUS_ATTRIBUTE = "achievements:tier-bonus"; // [tier index] paid
@@ -89,20 +91,17 @@ const BONUS_ATTRIBUTE = "achievements:tier-bonus"; // [tier index] paid
 function payTierBonus(player, finished, tier) {
   const paid = Array.isArray(player.getAttribute(BONUS_ATTRIBUTE)) ? player.getAttribute(BONUS_ATTRIBUTE) : [];
   if (paid.includes(tier) || !ALL.filter((entry) => entry.tier === tier).every((entry) => finished.has(entry.key))) return;
-  for (const [itemId, amount] of DATA.tierBonus[tier] ?? []) give(player, itemId, amount);
+  for (const [itemId, amount] of DATA.tierBonus[tier] ?? []) give(player, itemId, IdleWorld.tokenAmount(itemId, amount));
   player.setAttribute(BONUS_ATTRIBUTE, [...paid, tier]);
   player.sendMessage(`<col=ef1020>Every ${DATA.tiers[tier]} achievement is done! Tier bonus paid, and +${DATA.tierDropRate?.[tier] ?? 0}% drop rate for good.</col>`);
   celebrate(api, player, { title: `${DATA.tiers[tier]} tier complete!`, text: `+${DATA.tierDropRate?.[tier] ?? 0}% drop rate for good`, big: true });
 }
 
-// Idle World: no custom XP lamps, and tokens at its fifth rate (orbs and mystery boxes stay).
-const IdleWorld = require("../../idleworld/IdleWorld");
+// Idle World: no custom XP lamps (orbs and mystery boxes stay); token amounts are scaled where
+// the rewards are listed (rewardsOf, the tier bonus), so the window shows what's paid.
 const IDLE_SKIPPED = (id) => id >= 50005 && id <= 50009;
 function give(player, itemId, amount) {
-  if (IdleWorld.active()) {
-    if (IDLE_SKIPPED(itemId)) return;
-    if (itemId >= 50014 && itemId <= 50016) amount = Math.max(1, Math.round(amount / 5));
-  }
+  if (IdleWorld.active() && IDLE_SKIPPED(itemId)) return;
   const token = { player, itemId, amount, handled: false };
   api.emitCustomEvent("rewards:give-token", token);
   if (token.handled) return;

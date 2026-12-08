@@ -46,7 +46,7 @@ function tickPlayer(player) {
   }
   ticks.set(player, 0);
   const active = Date.now() - (lastXp.get(player) ?? 0) <= DATA.activeWithinSeconds * 1000;
-  if (active) api.emitCustomEvent("rewards:give-token", { player, itemId: SKILLING_TOKEN, amount: DATA.skillingTokensPerMinute });
+  if (active) api.emitCustomEvent("rewards:give-token", { player, itemId: SKILLING_TOKEN, amount: require("../idleworld/IdleWorld").tokenAmount(SKILLING_TOKEN, DATA.skillingTokensPerMinute) });
 }
 
 function noteXp({ player }) {
