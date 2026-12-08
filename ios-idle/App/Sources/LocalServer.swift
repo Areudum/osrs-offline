@@ -126,6 +126,8 @@ final class LocalServer {
         }
         let length = size == 0 ? 0 : end - start + 1
         extra["Content-Length"] = String(length)
+        // Big files in the log (the world's packs; cache slices are many and small, so only whole files).
+        if length > 4_000_000 { Log.write("serve \(method) \(parts[1]) \(length) bytes\(headers["range"].map { " range \($0)" } ?? "")") }
         let header = Self.headerData(status: status, headers: extra)
         if method == "HEAD" || length == 0 {
             return connection.send(content: header, contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { _ in connection.cancel() })
@@ -135,14 +137,14 @@ final class LocalServer {
         }
         connection.send(content: header, contentContext: .defaultMessage, isComplete: true, completion: .contentProcessed { [weak self] error in
             guard error == nil else { try? handle.close(); return connection.cancel() }
-            self?.stream(connection, handle: handle, offset: start, remaining: length)
+            self?.stream(connection, handle: handle, offset: start, remaining: length,
+                         label: length > 4_000_000 ? "\(parts[1])" : nil)
         })
     }
 
     /// Sends the file in 1 MB pieces, the next once the last is handed over, so a whole cache file
-    /// never sits in memory. Every piece is sent as complete: TCP delivers it at once (a piece marked
-    /// incomplete could wait for the rest, which stalled the world's 31 MB download at 0%).
-    private func stream(_ connection: NWConnection, handle: FileHandle, offset: Int64, remaining: Int64) {
+    /// never sits in memory. Every piece is sent as complete, so TCP delivers it at once.
+    private func stream(_ connection: NWConnection, handle: FileHandle, offset: Int64, remaining: Int64, label: String? = nil) {
         let chunk = Int(min(remaining, 1 << 20))
         do {
             try handle.seek(toOffset: UInt64(offset))
@@ -153,8 +155,9 @@ final class LocalServer {
             connection.send(content: data, contentContext: last ? .finalMessage : .defaultMessage, isComplete: true,
                             completion: .contentProcessed { [weak self] error in
                 if let error { Log.write("send failed: \(error)") }
+                if last, let label { Log.write("sent \(label) whole\(error.map { " (error \($0))" } ?? "")") }
                 if error != nil || last { try? handle.close(); connection.cancel(); return }
-                self?.stream(connection, handle: handle, offset: offset + Int64(data.count), remaining: left)
+                self?.stream(connection, handle: handle, offset: offset + Int64(data.count), remaining: left, label: label)
             })
         } catch {
             Log.write("read failed: \(error)")
