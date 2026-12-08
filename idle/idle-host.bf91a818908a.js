@@ -135,6 +135,15 @@
           ? `<div class="row"><span class="name">${escape(item.name)}</span><span class="gain">+${number(shownAmount)}</span><span class="level">to bank</span></div>`
           : `<div class="row"><span class="name">${escape(item.name)}</span><span class="used">−${number(shownAmount)}</span><span class="level">used</span></div>`);
       }
+      const slayer = checkin.slayer;
+      if (slayer?.left > 0) {
+        // The Idle World chains Slayer tasks: the task running out moves on to the next one.
+        const more = Math.max(0, (slayer.chain ?? 1) - 1);
+        const done = checkin.killsPerHour * hoursRan >= slayer.left;
+        const then = more > 0 ? `then up to ${more} more task${more === 1 ? "" : "s"}, then off task` : "then off task";
+        rows.push(`<div class="row slayer"><span class="name">Slayer</span><span class="gain">${escape(slayer.task)}: ${done ? "done" : `${number(slayer.left)} left`}</span><span class="level"></span></div>`);
+        if (done) rows.push(`<div class="row"><span class="name">Next</span><span class="gain">${escape(then[0].toUpperCase() + then.slice(1))}</span><span class="level">details in game</span></div>`);
+      }
       const xpPerHour = Object.values(checkin.xpPerHour ?? {}).reduce((sum, value) => sum + (Number(value) || 0), 0);
       const rate = xpPerHour >= 1 ? `<div class="rate">This activity gave <b>${number(xpPerHour)} XP</b> per hour</div>` : "";
       let state;
