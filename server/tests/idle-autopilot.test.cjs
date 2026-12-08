@@ -266,6 +266,21 @@ test("the Welcome back recap keeps monsters off you while it's open, and 10 seco
   const closedAt = realNow();
   Date.now = () => closedAt + 11_000;
   assert.equal(attack(p), null, "10 seconds later: attacks go ahead");
+  // A window the game wrongly thinks is still open: never more than a minute.
+  Date.now = realNow;
+  Recap.show(p, Recap.toData({ away: 3_600_000, elapsed: 3_600_000, effective: 3_600_000, activity: "fighting", levels: [] }));
+  const openedAt = realNow();
+  Date.now = () => openedAt + 61_000;
+  assert.equal(attack(p), null, "a minute after opening: attacks go ahead even if it looks open");
+  // Attacking something yourself ends it at once.
+  Date.now = realNow;
+  Recap.show(p, Recap.toData({ away: 3_600_000, elapsed: 3_600_000, effective: 3_600_000, activity: "fighting", levels: [] }));
+  assert.equal(attack(p), false);
+  const realCombat = p.getCombat.bind(p);
+  p.getCombat = () => ({ ...realCombat(), getTarget: () => npc });
+  assert.equal(attack(p), null, "fighting: no shield");
+  p.getCombat = realCombat;
+  p.getPacketSender().sendInterfaceRemoval();
   // The inbox reopened later is not a shield.
   Recap.show(p, Recap.toData({ away: 1, elapsed: 1, effective: 1, activity: "fighting", levels: [] }), { inbox: true });
   assert.equal(attack(p), null, "inbox: no shield");

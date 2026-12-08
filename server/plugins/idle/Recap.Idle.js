@@ -9,7 +9,7 @@
  * - Skills: a row per skill with its cape, the XP gained, and a bar to the next level.
  * - Items: what was banked and what was used, as item icons with amounts.
  *
- * While it is open (and 10 seconds after), monsters can't attack you: being hit closes windows, and
+ * While it is open (and 10 seconds after, a minute at most), monsters can't attack you: being hit closes windows, and
  * logging in next to a monster used to close it at once (holdAttacks).
  *
  * While it is open, clicks on the game world are ignored ("player:world-input"), so it closes only
@@ -173,7 +173,7 @@ function show(player, data, { inbox = false } = {}) {
   reports.set(player, { data, inbox });
   WINDOW.open(player, 0);
   if (!inbox) {
-    shieldUntil.set(player, Date.now() + SHIELD_MS);
+    shields.set(player, { until: Date.now() + SHIELD_MS, cap: Date.now() + SHIELD_MAX_MS });
     // Monsters already on you stop: their attacks are refused from now on (holdAttacks).
     for (const npc of core().World.getNpcs?.() ?? []) {
       if (npc?.getCombat?.()?.getTarget?.() === player) npc.getCombat().reset?.();
@@ -184,16 +184,25 @@ function show(player, data, { inbox = false } = {}) {
 /**
  * Safe while you read: from the moment the Welcome back recap opens until SHIELD_MS after it
  * closes, monsters can't attack you, so one standing next to you on login can't hit you and
- * close it (being hit closes windows). Only the payout recap shields, not the inbox reopened later.
+ * close it (being hit closes windows). Never longer than SHIELD_MAX_MS from the recap opening (a
+ * window the game thinks is still open must not leave you untouchable), and it ends as soon as
+ * you attack something yourself. Only the payout recap shields, not the inbox reopened later.
  */
 const SHIELD_MS = 10_000;
-const shieldUntil = new WeakMap(); // player -> Date.now() the shield ends (while closed)
+const SHIELD_MAX_MS = 60_000;
+const shields = new WeakMap(); // player -> { until, cap }
 function shielded(player) {
-  if (WINDOW.isOpen(player) && reports.get(player)?.inbox === false) {
-    shieldUntil.set(player, Date.now() + SHIELD_MS);
-    return true;
+  const shield = shields.get(player);
+  if (!shield) return false;
+  const now = Date.now();
+  if (now >= shield.cap || player.getCombat?.()?.getTarget?.()?.isNpc?.() === true) {
+    shields.delete(player);
+    return false;
   }
-  return Date.now() < (shieldUntil.get(player) ?? 0);
+  if (WINDOW.isOpen(player) && reports.get(player)?.inbox === false) shield.until = Math.min(shield.cap, now + SHIELD_MS);
+  if (now < shield.until) return true;
+  shields.delete(player);
+  return false;
 }
 
 /** onCanAttack: a monster can't start or keep attacking a shielded player. */

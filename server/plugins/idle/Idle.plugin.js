@@ -954,6 +954,9 @@ function loggedIn({ player }) {
   player.setAttribute(TASK_ATTRIBUTE, undefined);
   if (task.id) player.setAttribute(PAID_ATTRIBUTE, [...paidIds(player).filter((id) => id !== task.id), task.id].slice(-10));
   player.setAttribute(PAID_UNTIL_ATTRIBUTE, Math.max(Number(player.getAttribute(PAID_UNTIL_ATTRIBUTE)) || 0, Number(task.logoutAt) || 0));
+  // The Slayer task is loaded from the save by its own login hook, which runs after this one:
+  // load it now, or the payout sees no task and never counts it down.
+  require("../skills/slayer/State.Slayer").restore({ player });
   const before = snapshot(player);
   if (Array.isArray(task.steps)) return; // a queue from the retired planner
   const result = payOut(player, task);

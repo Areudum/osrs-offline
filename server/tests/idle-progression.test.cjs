@@ -609,3 +609,25 @@ test("away Slayer: once the chain is done, the rest of the time fights on off ta
   }
   assert.ok(long.kills >= short.kills, `${long.kills} >= ${short.kills}`);
 });
+
+test("logging in after a Slayer run away counts the saved task down (it's loaded before the payout)", (t) => {
+  const { Tasks, Data } = { Tasks: require("../plugins/skills/slayer/Tasks.Slayer"), Data: require("../plugins/skills/slayer/Data.Slayer") };
+  const p = player(t);
+  realLevels(p, 80);
+  Tasks.assign(p, Data.get().masters.get(2));
+  const before = SlayerAway().currentTask(p);
+  const mon = SlayerAway().monsterFor(p);
+  // A fresh login: the task is only in the save (slayer:varps), not yet sent to the client.
+  const q = player(t);
+  realLevels(q, 80);
+  q.getBank(0).add(new core.Item(385, 500), true);
+  q.setAttribute("slayer:varps", JSON.parse(JSON.stringify(p.getAttribute("slayer:varps"))));
+  q.setAttribute("idle:task", { id: "login-slayer", activity: "doing your Slayer task", logoutAt: Date.now() - 3 * 3_600_000, span: 600_000,
+    xp: { Attack: 1000, Slayer: 100 }, kills: 10, taskKills: 10, killed: { [mon.npcId]: 10 },
+    slayerTask: { taskId: before.taskId, master: before.master }, items: {}, tokens: {} });
+  const slayerXp = q.getSkillManager().getExperience(core.Skill.SLAYER);
+  PM.emitPlayerLogin({ player: q, username: q.getUsername(), isNewAccount: false });
+  const after = SlayerAway().currentTask(q);
+  assert.ok(q.getSkillManager().getExperience(core.Skill.SLAYER) > slayerXp, "Slayer XP paid");
+  assert.ok(!after || after.taskId !== before.taskId || after.count < before.count, `task counted down: ${before.name} ${before.count} -> ${after?.name} ${after?.count}`);
+});
