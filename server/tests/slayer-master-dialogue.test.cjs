@@ -34,9 +34,7 @@ before(() => {
 });
 
 const ASSIGNMENT = "I need another assignment.";
-// A new monster task can be extended (custom): its option sits before "Okay, great!".
-const EXTEND = "Extend my task (80-90 kills).";
-const MENU = ["Got any tips for me?", "Can I cancel that task? (30 Points)", EXTEND, "Okay, great!"];
+const MENU = ["Got any tips for me?", "Can I cancel that task? (30 Points)", "Okay, great!"];
 const GOOD_LUCK = "Good luck! Don't forget to come back when you need a new assignment.";
 
 /** A logged-in player beside a spawned master, driven through the client's packets. */
@@ -136,8 +134,8 @@ test("below 30 points the menu has no cancel; Okay, great! ends with the master'
   const h = harness(DURADEL, { points: 7 });
   try {
     await h.option("Assignment");
-    assert.deepEqual(await h.toMenu(), [MENU[0], EXTEND, MENU[3]]);
-    await h.choose(MENU[3]);
+    assert.deepEqual(await h.toMenu(), [MENU[0], MENU[2]]);
+    await h.choose(MENU[2]);
     await h.toMenu();
     assert.deepEqual(h.lines.slice(-2), ["Okay, great!", GOOD_LUCK]);
     assert.ok(Tasks.current(h.player), "the task is kept");
@@ -175,7 +173,7 @@ for (const [name, npcId, praise] of [
       assert.match(line, new RegExp(`\\b${task.count}\\b`));
       assert.equal(line.startsWith("Excellent, you're doing great. "), praise, line);
       assert.equal(h.lines.at(-2), ASSIGNMENT);
-      assert.deepEqual(options, praise ? MENU : [MENU[0], MENU[1], EXTEND, "Where is that area?", MENU[3]]);
+      assert.deepEqual(options, praise ? MENU : [MENU[0], MENU[1], "Where is that area?", MENU[2]]);
     } finally { h.close(); }
   });
 }
@@ -221,7 +219,7 @@ test("Aya's replacement of another master's task is followed by the same menu", 
     const task = Tasks.current(h.player);
     assert.notEqual(task.taskId, entry.task.id, "a new task");
     assert.equal(h.lines.at(-1), `Your new task is to kill ${task.count} ${task.task.displayName}.`);
-    assert.deepEqual(options, [MENU[0], EXTEND, MENU[3]]);
+    assert.deepEqual(options, [MENU[0], MENU[2]]);
   } finally { h.close(); }
 });
 
