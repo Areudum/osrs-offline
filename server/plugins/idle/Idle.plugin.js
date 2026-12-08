@@ -199,7 +199,8 @@ function isActivityItem(id, delta) {
 function trainedXp(session) {
   const drops = session.drops ?? new Map();
   const most = Math.max(0, ...drops.values());
-  return [...session.xp.entries()].filter(([name]) => (drops.get(name) ?? 0) >= Math.max(3, most / 5));
+  // Slayer XP comes once a kill, combat XP every hit: next to them it's always a few drops.
+  return [...session.xp.entries()].filter(([name]) => (drops.get(name) ?? 0) >= (name === "Slayer" ? 3 : Math.max(3, most / 5)));
 }
 
 /** The run as an idle task, or null when it doesn't qualify. */
@@ -1051,7 +1052,6 @@ module.exports = {
     // they report both, so a boss run is measured as fighting and its kills roll the boss's loot away.
     pluginApi.onCustomEvent("idle:fighting", ({ player }) => player && hitNpc({ player, target: { isNpc: () => true } }));
     pluginApi.onCustomEvent("idle:damaged", ({ player, damage }) => player && damaged({ player, hit: { getTotalDamage: () => damage } }));
-    pluginApi.onCustomEvent("idleworld:boss-kill", ({ player, npc }) => player && npc && npcDied({ killer: player, npc }));
     pluginApi.onPlayerHitModify(damaged);
     pluginApi.onPlayerLogout(loggedOut);
     pluginApi.onPlayerLogin(loggedIn);

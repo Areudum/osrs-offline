@@ -527,7 +527,7 @@ test("offline kills drop their loot into the bank even when the food runs out pa
   assert.equal(result.made.get(532), result.kills, "big bones from every kill made");
 });
 
-test("simulated boss fights count for idle mode: combat XP, damage taken and kills (loot rolled away)", (t) => {
+test("simulated boss fights count for idle mode: combat XP, damage taken and kills", (t) => {
   const Idle = require("../plugins/idle/Idle.plugin")._test;
   const p = player(t);
   realLevels(p, 80);
@@ -539,7 +539,8 @@ test("simulated boss fights count for idle mode: combat XP, damage taken and kil
   assert.ok(session, "a boss fight starts a run");
   assert.ok((session.xp.get("Strength") ?? 0) > 0, "its XP counts as combat");
   PM.emitCustomEvent("idle:damaged", { player: p, damage: 25 });
-  PM.emitCustomEvent("idleworld:boss-kill", { player: p, npc: boss, npcId: 2215 });
+  // The simulated fight's kill is a real NPC death (BossFight.kill).
+  PM.emitNpcDeath({ killer: p, damagers: new Map([[p, 255]]), lastDamager: p, lastDamagerWeaponId: -1, npc: boss, npcId: 2215, location: { x: 0, y: 0, z: 0 }, remains: null });
   assert.equal(session.kills, 1);
   assert.equal(session.killed.get(2215), 1);
   assert.equal(session.damageTaken, 25);

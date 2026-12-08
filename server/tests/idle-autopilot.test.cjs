@@ -165,8 +165,12 @@ test("killing a simulated boss counts the kill and brings it back a few ticks la
   const BossFight = require("../plugins/idleworld/BossFight.IdleWorld");
   const p = player(t);
   const fight = BossFight.start(p, boss());
+  const Tokens = require("../plugins/rewards/rewards/Tokens.Rewards");
   BossFight.kill(p, fight, 10);
   assert.equal(fight.kills, 1);
+  // A real kill: boss tokens and the boss's kill count (onNpcDeath, as any kill).
+  assert.ok(Tokens.balance(p, "boss") > 0, "boss tokens paid");
+  assert.ok(Object.values(p.getAttribute("combat-achievements:kills") ?? {}).some((n) => Number(n) > 0), "kill count");
   assert.equal(fight.respawnAt, 18);
   assert.equal(BossFight.tick(p, fight, 12), null, "waits while it respawns");
   BossFight.tick(p, fight, 18);
@@ -245,4 +249,30 @@ test("a simulated boss fight counts PvM talents: more damage, faster attacks, le
   const strong = run({ fluid_strikes: 1, feral_fighter: 5, consistency: 5, aggression: 5, resilience_1: 5, absolute_unit: 1 });
   assert.ok(strong.dealt > plain.dealt * 1.5, `damage ${strong.dealt} vs ${plain.dealt}`);
   assert.ok(strong.kills >= plain.kills, `kills ${strong.kills} vs ${plain.kills}`);
+});
+
+test("the Welcome back recap keeps monsters off you while it's open, and 10 seconds after", (t) => {
+  const Recap = require("../plugins/idle/Recap.Idle");
+  const p = player(t);
+  const npc = core.NPC.create(1173, new core.Location(3233, 3296, 0));
+  const attack = (target) => { const event = { attacker: npc, target, allow: null }; Recap.holdAttacks(event); return event.allow; };
+  assert.equal(attack(p), null, "no recap: attacks go ahead");
+  Recap.show(p, Recap.toData({ away: 3_600_000, elapsed: 3_600_000, effective: 3_600_000, activity: "fighting", levels: [] }));
+  assert.equal(attack(p), false, "recap open: refused");
+  const realNow = Date.now;
+  t.after(() => { Date.now = realNow; });
+  p.getPacketSender().sendInterfaceRemoval();
+  assert.equal(attack(p), false, "just closed: still refused");
+  const closedAt = realNow();
+  Date.now = () => closedAt + 11_000;
+  assert.equal(attack(p), null, "10 seconds later: attacks go ahead");
+  // The inbox reopened later is not a shield.
+  Recap.show(p, Recap.toData({ away: 1, elapsed: 1, effective: 1, activity: "fighting", levels: [] }), { inbox: true });
+  assert.equal(attack(p), null, "inbox: no shield");
+});
+
+test("a run keeps its Slayer XP although it drops once a kill, not every hit", () => {
+  const { trainedXp } = Idle._test;
+  const session = { xp: new Map([["Attack", 4000], ["Hitpoints", 1300], ["Slayer", 300]]), drops: new Map([["Attack", 100], ["Hitpoints", 100], ["Slayer", 10]]) };
+  assert.deepEqual(trainedXp(session).map(([name]) => name).sort(), ["Attack", "Hitpoints", "Slayer"]);
 });

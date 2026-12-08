@@ -10,8 +10,9 @@
  * - the boss attacks at its speed with its accuracy and max hit against your defence; those hits
  *   are real damage, blocked by the right protection prayer;
  * - the autopilot eats and drinks from the inventory meanwhile; out of food, it dies like anyone;
- * - a kill rolls the boss's own drop table onto the floor for the autopilot to pick up, and the boss
- *   comes back a few ticks later.
+ * - a kill is a real NPC death (onNpcDeath): the boss's drops land on the floor for the autopilot to
+ *   pick up, and tokens, kill count, the Slayer task, the collection log and the rest count it; the
+ *   boss comes back a few ticks later.
  * The boss stands there with its real model and animations; its script never targets you.
  */
 let api;
@@ -201,9 +202,16 @@ function kill(player, fight, now) {
   npc.performAnimation(new core.Animation(definition.getDeathAnim?.() ?? -1));
   fight.kills += 1;
   fight.respawnAt = now + RESPAWN_TICKS;
-  const roll = { player, npc, npcId: fight.bossId, drops: [], boss: true };
-  api.emitCustomEvent("npc-drops:roll-table", roll);
-  if (roll.drops.length) api.emitCustomEvent("npc-drops:place", { player, drops: roll.drops, location: npc.getLocation(), npcId: fight.bossId });
+  // A real kill for everything that counts one: its drops (onto the floor, for the autopilot),
+  // boss tokens, kill count and boss mastery, the Slayer task and its XP, the collection log,
+  // achievements, pets. The boss itself stays (it comes back at RESPAWN_TICKS).
+  const location = npc.getLocation();
+  core.PluginManager.emitNpcDeath({
+    killer: player, damagers: new Map([[player, fight.bossMax]]), lastDamager: player,
+    lastDamagerWeaponId: player.getEquipment?.()?.getWeapon?.()?.getId?.() ?? -1,
+    npc, npcId: npc.getContentId?.(player) ?? fight.bossId,
+    location: { x: location.getX(), y: location.getY(), z: location.getZ() }, remains: null,
+  });
   api.emitCustomEvent("idleworld:boss-kill", { player, npc, npcId: fight.bossId });
   player.sendMessage(`<col=2f8f2f>${definition.getName?.() ?? "Boss"} killed (${fight.kills} this run).</col>`);
   return null;

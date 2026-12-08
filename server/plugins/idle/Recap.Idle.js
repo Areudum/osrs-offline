@@ -9,6 +9,9 @@
  * - Skills: a row per skill with its cape, the XP gained, and a bar to the next level.
  * - Items: what was banked and what was used, as item icons with amounts.
  *
+ * While it is open (and 10 seconds after), monsters can't attack you: being hit closes windows, and
+ * logging in next to a monster used to close it at once (holdAttacks).
+ *
  * While it is open, clicks on the game world are ignored ("player:world-input"), so it closes only
  * with Close or its X: the payout is worked out as you log in, taps made meanwhile wait, and they
  * used to walk the player the moment the recap opened, which closed it straight away.
@@ -163,6 +166,35 @@ function close(player) {
 function show(player, data, { inbox = false } = {}) {
   reports.set(player, { data, inbox });
   WINDOW.open(player, 0);
+  if (!inbox) {
+    shieldUntil.set(player, Date.now() + SHIELD_MS);
+    // Monsters already on you stop: their attacks are refused from now on (holdAttacks).
+    for (const npc of core().World.getNpcs?.() ?? []) {
+      if (npc?.getCombat?.()?.getTarget?.() === player) npc.getCombat().reset?.();
+    }
+  }
+}
+
+/**
+ * Safe while you read: from the moment the Welcome back recap opens until SHIELD_MS after it
+ * closes, monsters can't attack you, so one standing next to you on login can't hit you and
+ * close it (being hit closes windows). Only the payout recap shields, not the inbox reopened later.
+ */
+const SHIELD_MS = 10_000;
+const shieldUntil = new WeakMap(); // player -> Date.now() the shield ends (while closed)
+function shielded(player) {
+  if (WINDOW.isOpen(player) && reports.get(player)?.inbox === false) {
+    shieldUntil.set(player, Date.now() + SHIELD_MS);
+    return true;
+  }
+  return Date.now() < (shieldUntil.get(player) ?? 0);
+}
+
+/** onCanAttack: a monster can't start or keep attacking a shielded player. */
+function holdAttacks(event) {
+  const target = event?.target;
+  if (event?.attacker?.isNpc?.() !== true || target?.isPlayer?.() !== true) return;
+  if (shielded(target)) event.allow = false;
 }
 
 /** "player:world-input": while the recap is open, a click on the world does nothing. */
@@ -174,6 +206,8 @@ function attach(api, dependencies) {
   deps = dependencies;
   WINDOW.attach(api);
   api.onCustomEvent("player:world-input", holdWorldInput);
+  api.onCanAttack(holdAttacks);
 }
+const core = () => deps.core;
 
-module.exports = { attach, show, toData, close, GROUP_ID, WINDOW, summaryRows, skillRows, itemRows, holdWorldInput };
+module.exports = { attach, show, toData, close, GROUP_ID, WINDOW, summaryRows, skillRows, itemRows, holdWorldInput, holdAttacks, shielded };
