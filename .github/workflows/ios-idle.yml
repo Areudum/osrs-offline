@@ -2,7 +2,8 @@ name: Idle World iPhone app
 
 # Builds the Idle World app (ios-idle/README.md): the browser Idle World (web/idle) with the game
 # cache inside, in a WKWebView. With the App Store Connect secrets set, the build is signed and sent
-# to TestFlight; without them it's an unsigned compile check, kept as a workflow artifact.
+# to TestFlight. Every build is also published unsigned (.ipa) for sideloading, listed in the
+# SideStore source https://github.com/Areudum/osrs-offline/releases/download/idle-source/apps.json
 on:
     workflow_dispatch:
     push:
@@ -12,7 +13,7 @@ on:
             - '.github/workflows/ios-idle.yml'
 
 permissions:
-    contents: read
+    contents: write
 
 concurrency:
     group: ios-idle
@@ -31,6 +32,8 @@ jobs:
             IDLE_BUNDLE_ID: ${{ vars.IDLE_BUNDLE_ID || 'app.osrsoffline.idleworld' }}
             # App Store Connect wants a higher build number each upload.
             BUILD_NUMBER: ${{ github.run_number }}
+            GH_TOKEN: ${{ github.token }}
+            SOURCE_URL: https://github.com/${{ github.repository }}/releases/download/idle-source/apps.json
         steps:
             - uses: actions/checkout@v4
 
@@ -71,14 +74,36 @@ jobs:
                   brew install xcodegen
                   (cd ios-idle && xcodegen generate)
 
-            - name: Compile check (no signing secrets)
-              if: env.ASC_KEY_P8 == ''
+            - name: Unsigned build for sideloading
               run: |
+                  VERSION="1.0.$BUILD_NUMBER"
+                  echo "VERSION=$VERSION" >> "$GITHUB_ENV"
                   xcodebuild -project ios-idle/IdleWorld.xcodeproj -scheme IdleWorld -configuration Release \
                     -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ios-idle/build/dd \
-                    IDLE_BUNDLE_ID="$IDLE_BUNDLE_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+                    IDLE_BUNDLE_ID="$IDLE_BUNDLE_ID" MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
                     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
-                  echo "Built unsigned. Add the App Store Connect secrets (ios-idle/README.md) to send builds to TestFlight." >> "$GITHUB_STEP_SUMMARY"
+                  rm -rf ios-idle/build/Payload && mkdir -p ios-idle/build/Payload
+                  cp -R ios-idle/build/dd/Build/Products/Release-iphoneos/IdleWorld.app ios-idle/build/Payload/
+                  (cd ios-idle/build && zip -qry -1 IdleWorld.ipa Payload)
+                  ls -lh ios-idle/build/IdleWorld.ipa
+
+            - name: Publish for SideStore
+              run: |
+                  TAG="idle-ios-$VERSION"
+                  gh release create "$TAG" ios-idle/build/IdleWorld.ipa --target "$GITHUB_SHA" --prerelease \
+                    --title "Idle World app $VERSION" \
+                    --notes "Install with SideStore: add the source $SOURCE_URL (or open the .ipa in SideStore or iloader)."
+                  URL="https://github.com/${{ github.repository }}/releases/download/$TAG/IdleWorld.ipa"
+                  curl -fsSL "$SOURCE_URL" -o previous.json || echo '{}' > previous.json
+                  node ios-idle/scripts/write-source.mjs apps.json previous.json "$VERSION" "$BUILD_NUMBER" \
+                    ios-idle/build/IdleWorld.ipa "$URL" "$GITHUB_SHA"
+                  gh release view idle-source >/dev/null 2>&1 || gh release create idle-source --prerelease \
+                    --title "Idle World app: SideStore source" --notes "Add this source in SideStore: $SOURCE_URL"
+                  gh release upload idle-source apps.json --clobber
+                  # Keep the three newest builds (the source lists the same three).
+                  gh release list --limit 100 --json tagName --jq '.[].tagName' | grep -E '^idle-ios-1\.' | sort -t. -k3 -n -r | tail -n +4 \
+                    | while read -r old; do gh release delete "$old" --yes --cleanup-tag; done
+                  echo "Published $VERSION for SideStore: $SOURCE_URL" >> "$GITHUB_STEP_SUMMARY"
 
             - name: Archive and send to TestFlight
               if: env.ASC_KEY_P8 != ''
@@ -88,7 +113,7 @@ jobs:
                   AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
                   xcodebuild -project ios-idle/IdleWorld.xcodeproj -scheme IdleWorld -configuration Release \
                     -destination 'generic/platform=iOS' -archivePath ios-idle/build/IdleWorld.xcarchive \
-                    DEVELOPMENT_TEAM="$APPLE_TEAM_ID" IDLE_BUNDLE_ID="$IDLE_BUNDLE_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+                    DEVELOPMENT_TEAM="$APPLE_TEAM_ID" IDLE_BUNDLE_ID="$IDLE_BUNDLE_ID" MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
                     "${AUTH[@]}" archive
                   cat > "$RUNNER_TEMP/export.plist" <<PLIST
                   <?xml version="1.0" encoding="UTF-8"?>

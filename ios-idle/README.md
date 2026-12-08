@@ -23,6 +23,16 @@ https://areudum.github.io/osrs-offline/, with these differences:
 - `project.yml` is the XcodeGen spec. The workflow
   [`.github/workflows/ios-idle.yml`](../.github/workflows/ios-idle.yml) builds everything.
 
+## Sideloading (no developer account)
+
+Every build is also published unsigned for SideStore. Add this source in SideStore (Sources > +)
+and install Idle World:
+
+    https://github.com/Areudum/osrs-offline/releases/download/idle-source/apps.json
+
+Or download `IdleWorld.ipa` from the newest `idle-ios-1.0.N` release and install it with iloader.
+With a free Apple ID the app needs a refresh in SideStore every 7 days; the save is kept.
+
 ## Setting up TestFlight (once)
 
 1. **Apple Developer Program**: enrol and wait for it to be active.
