@@ -35,6 +35,12 @@ module.exports = {
     if (!IdleWorld.active()) return;
     const core = api.core;
     api.onPlayerLogin(({ player }) => player?.isPlayerBot?.() !== true && sweep(player));
+    // The browser build: store the save a moment after logging in, so the remembered-login token
+    // the login swapped survives a crash (web/idle/runtime/worker.js __idleWorldFlush).
+    api.onPlayerLogin(({ player }) => {
+      if (player?.isPlayerBot?.() === true || typeof globalThis.__idleWorldFlush !== "function") return;
+      setTimeout(() => { try { globalThis.__idleWorldFlush(); } catch { /* the minute save still runs */ } }, 3000);
+    });
     let tick = 0;
     const task = new (class extends core.Task {
       constructor() { super(1, "idle-world-sweep", false); }

@@ -6,7 +6,10 @@
 (() => {
   const HOST = "idle.world";
   const base = new URL(".", document.currentScript?.src ?? location.href).href;
-  const DAT2 = "https://rsps.app/play/caches/osrs-242_2026-11-03/main_file_cache.dat2";
+  // The game cache's data file: the app ships its own (build-site.mjs --app); the website reads the public copy.
+  const DAT2 = window.__IDLE_DAT2__
+    ? new URL(window.__IDLE_DAT2__, location.href).href
+    : "https://rsps.app/play/caches/osrs-242_2026-11-03/main_file_cache.dat2";
 
   // ---- Loading bar ----------------------------------------------------------------------
   const overlay = document.createElement("div");
@@ -240,7 +243,14 @@
     }
   };
   worker.onerror = (e) => { err.textContent = `World error: ${e.message}`; err.style.display = retry.style.display = "block"; };
-  worker.postMessage({ type: "boot", serverUrl: `${base}${files.server}`, cacheUrl: `${base}${files.cache}`, cacheDat2Url: DAT2, env: {}, pending: Checkin.pending() });
+  // The iPhone app hands over its copy of the save (window.__IDLE_APP_SAVE__, ios-idle/): it goes in
+  // first when this storage has none. Backup is defined further down; this runs once the script has.
+  const appSave = window.__IDLE_APP_SAVE__;
+  delete window.__IDLE_APP_SAVE__;
+  Promise.resolve()
+    .then(() => (typeof appSave === "string" && appSave ? Backup.restoreIfEmpty(appSave) : false))
+    .catch((e) => console.warn("[idle] app save restore failed", e))
+    .then(() => worker.postMessage({ type: "boot", serverUrl: `${base}${files.server}`, cacheUrl: `${base}${files.cache}`, cacheDat2Url: DAT2, env: {}, pending: Checkin.pending() }));
 
   // ---- WebSocket for idle.world ---------------------------------------------------------
   const NativeWebSocket = window.WebSocket;
@@ -523,11 +533,38 @@
         open();
       } catch {}
     };
-    return { open, remind };
+    /** The whole save as a backup file's text (null with nothing saved): the iPhone app keeps it in Documents. */
+    const exportJson = async () => {
+      const entries = await readAll();
+      if (!characters(entries)) return null;
+      return JSON.stringify({ format: FORMAT, version: 1, savedAt: new Date().toISOString(), files: entries });
+    };
+    /**
+     * Before the world boots: a backup's files go in when this browser storage holds no save (the
+     * app reinstalled, or its web storage cleared), so the app's own copy brings the game back.
+     */
+    const restoreIfEmpty = async (json) => {
+      if (characters(await readAll())) return false;
+      const backup = JSON.parse(json);
+      if (backup?.format !== FORMAT || !Array.isArray(backup.files)) return false;
+      const db = await idb();
+      const tx = db.transaction("files", "readwrite");
+      const store = tx.objectStore("files");
+      for (const e of backup.files) store.put(e.dir ? { dir: true } : { data: fromBase64(e.data), mtimeMs: e.mtimeMs ?? Date.now() }, e.path);
+      await done(tx);
+      db.close();
+      console.log(`[idle] restored ${characters(backup.files)} save file(s) from the app's copy`);
+      return true;
+    };
+    // The app keeps its own copy of the save (Documents), so no reminders there.
+    return { open, remind: window.__IDLE_APP__ ? async () => {} : remind, exportJson, restoreIfEmpty };
   })();
 
   window.__idleWorld = {
     worker, flush, badge: Badge,
     // The phone hotkey bar's Hub button (three taps): HubEscape.IdleWorld.js, through the worker.
-    hubNow: () => worker.postMessage({ type: "hub" }), checkin: Checkin, backup: () => Backup.open(), resume: () => worker.postMessage({ type: "resume" }) };
+    hubNow: () => worker.postMessage({ type: "hub" }),
+    // The iPhone app, going to the background (the page's own visibilitychange suspends the run): save,
+    // then take the whole save as text for its Documents copy.
+    exportSave: async () => { await flush(false); return Backup.exportJson(); }, checkin: Checkin, backup: () => Backup.open(), resume: () => worker.postMessage({ type: "resume" }) };
 })();

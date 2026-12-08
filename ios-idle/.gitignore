@@ -1,0 +1,4 @@
+# Made by the workflow and xcodegen (ios-idle/README.md)
+/build/
+/IdleWorld.xcodeproj/
+/App/Info.plist

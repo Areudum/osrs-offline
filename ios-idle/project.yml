@@ -1,0 +1,56 @@
+# XcodeGen spec for the Idle World iPhone app (ios-idle/README.md). The workflow
+# (.github/workflows/ios-idle.yml) puts the site in build/site first (web/idle/scripts/build-site.mjs --app).
+name: IdleWorld
+options:
+  bundleIdPrefix: app.osrsoffline
+  deploymentTarget:
+    iOS: "16.4"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    # Overridden by the workflow (repository variable IDLE_BUNDLE_ID).
+    IDLE_BUNDLE_ID: app.osrsoffline.idleworld
+targets:
+  IdleWorld:
+    type: application
+    platform: iOS
+    sources:
+      - path: App/Sources
+      - path: App/Assets.xcassets
+      # The whole site, copied as a folder reference: Resources/site in the app.
+      - path: build/site
+        type: folder
+        buildPhase: resources
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Idle World
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # The save's copy shows in the Files app (On My iPhone > Idle World).
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        # The game is served on 127.0.0.1 inside the app, over plain http.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        # No encryption beyond what iOS provides: skips TestFlight's export compliance question.
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(IDLE_BUNDLE_ID)
+        PRODUCT_NAME: IdleWorld
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic

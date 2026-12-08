@@ -1,0 +1,106 @@
+name: Idle World iPhone app
+
+# Builds the Idle World app (ios-idle/README.md): the browser Idle World (web/idle) with the game
+# cache inside, in a WKWebView. With the App Store Connect secrets set, the build is signed and sent
+# to TestFlight; without them it's an unsigned compile check, kept as a workflow artifact.
+on:
+    workflow_dispatch:
+    push:
+        branches: [claude/idle-world]
+        paths:
+            - 'ios-idle/**'
+            - '.github/workflows/ios-idle.yml'
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ios-idle
+    cancel-in-progress: true
+
+jobs:
+    build:
+        if: github.repository == 'Areudum/osrs-offline'
+        runs-on: macos-15
+        timeout-minutes: 90
+        env:
+            ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+            ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+            ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+            APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+            IDLE_BUNDLE_ID: ${{ vars.IDLE_BUNDLE_ID || 'app.osrsoffline.idleworld' }}
+            # App Store Connect wants a higher build number each upload.
+            BUILD_NUMBER: ${{ github.run_number }}
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+            - run: corepack enable
+            - uses: actions/cache@v4
+              with:
+                  path: server/caches
+                  key: osrs-cache-${{ hashFiles('server/target.txt') }}
+            - uses: actions/cache@v4
+              with:
+                  path: ~/.yarn/berry/cache
+                  key: yarn-${{ runner.os }}-${{ hashFiles('server/yarn.lock', 'client/yarn.lock') }}
+                  restore-keys: yarn-${{ runner.os }}-
+
+            - name: Install
+              run: |
+                  (cd server && yarn install --immutable)
+                  (cd client && yarn install --immutable)
+
+            - name: Build the site
+              run: |
+                  (cd server && yarn build && yarn ensure-cache)
+                  # The app's client: served from the root, the cache from the app's own server.
+                  (cd client && CI=false GENERATE_SOURCEMAP=false PUBLIC_URL=/ \
+                    REACT_APP_DEFAULT_WS_URL=ws://idle.world:43594 REACT_APP_DEFAULT_SERVER_ADDRESS=idle.world:43594 \
+                    REACT_APP_DEFAULT_SERVER_NAME="Idle World" REACT_APP_DEFAULT_SERVER_SECURE=false \
+                    REACT_APP_CACHE_BASE_URL=/caches/ REACT_APP_DISABLE_DEBUG_ID=true REACT_APP_APP_NAME="Idle World" \
+                    yarn build)
+                  node web/idle/scripts/build-site.mjs client/build ios-idle/build/site --app
+                  du -sh ios-idle/build/site
+
+            - name: Generate the project
+              run: |
+                  brew install xcodegen
+                  (cd ios-idle && xcodegen generate)
+
+            - name: Compile check (no signing secrets)
+              if: env.ASC_KEY_P8 == ''
+              run: |
+                  xcodebuild -project ios-idle/IdleWorld.xcodeproj -scheme IdleWorld -configuration Release \
+                    -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ios-idle/build/dd \
+                    IDLE_BUNDLE_ID="$IDLE_BUNDLE_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+                    CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+                  echo "Built unsigned. Add the App Store Connect secrets (ios-idle/README.md) to send builds to TestFlight." >> "$GITHUB_STEP_SUMMARY"
+
+            - name: Archive and send to TestFlight
+              if: env.ASC_KEY_P8 != ''
+              run: |
+                  KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+                  printf '%s' "$ASC_KEY_P8" > "$KEY"
+                  AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+                  xcodebuild -project ios-idle/IdleWorld.xcodeproj -scheme IdleWorld -configuration Release \
+                    -destination 'generic/platform=iOS' -archivePath ios-idle/build/IdleWorld.xcarchive \
+                    DEVELOPMENT_TEAM="$APPLE_TEAM_ID" IDLE_BUNDLE_ID="$IDLE_BUNDLE_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+                    "${AUTH[@]}" archive
+                  cat > "$RUNNER_TEMP/export.plist" <<PLIST
+                  <?xml version="1.0" encoding="UTF-8"?>
+                  <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+                  <plist version="1.0"><dict>
+                    <key>method</key><string>app-store-connect</string>
+                    <key>destination</key><string>upload</string>
+                    <key>teamID</key><string>$APPLE_TEAM_ID</string>
+                    <key>signingStyle</key><string>automatic</string>
+                    <key>manageAppVersionAndBuildNumber</key><false/>
+                  </dict></plist>
+                  PLIST
+                  xcodebuild -exportArchive -archivePath ios-idle/build/IdleWorld.xcarchive \
+                    -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath ios-idle/build/export "${AUTH[@]}"
+                  rm -f "$KEY"
+                  echo "Build $BUILD_NUMBER sent to TestFlight. It shows in TestFlight once Apple has processed it (usually 5–30 minutes)." >> "$GITHUB_STEP_SUMMARY"

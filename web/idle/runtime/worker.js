@@ -19,6 +19,10 @@ const post = (message) => self.postMessage(message);
 const status = (stage, extra = {}) => post({ type: "status", stage, ...extra });
 // The game asks the page for things only it can do (the backup window): IdleWorld.plugin.js.
 self.__idleWorldHost = (action) => saveAll(false).then(() => post({ type: "host", action }));
+// Saves now (IdleWorld.plugin.js, right after a login: the remembered-login token it swapped
+// must reach storage, or a crash before the next save leaves the page holding a token the
+// stored save doesn't know, and the next launch stops on the login screen).
+self.__idleWorldFlush = () => saveAll(false);
 // The "safe to leave" badge on the page: what keeps going while you're away (Idle.plugin.js).
 // The check-in screen: what keeps going, saved by the page so it shows the moment the app opens.
 self.__idleWorldCheckin = (checkin) => post({ type: "checkin", checkin: checkin ?? null });

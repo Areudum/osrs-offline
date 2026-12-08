@@ -1,0 +1,49 @@
+# Idle World iPhone app
+
+The browser Idle World (`web/idle`) as an iPhone app, sent to TestFlight. It's the same game as
+https://areudum.github.io/osrs-offline/, with these differences:
+
+- **Everything is inside the app**, the game cache included. Nothing is downloaded, and it works
+  in airplane mode from the first launch.
+- **Safari's engine with its full speed**: a WKWebView, not the jitless Node of `ios/`.
+- **The page stays signed in** and comes straight back if iOS closes it for memory.
+- **A copy of your save** goes to Documents each time the app goes to the background. It shows in
+  Files (On My iPhone > Idle World) and is in your iPhone backups. If the app's storage is ever
+  empty, it restores from that copy.
+
+## How it works
+
+- `App/Sources/LocalServer.swift` serves the site from the app bundle (`Resources/site`) on
+  `http://127.0.0.1:48765`, with byte ranges for the 250 MB cache file. The fixed port keeps the
+  page's storage (the world's save) the same on every launch.
+- `App/Sources/GameViewController.swift` shows the page, saves when you leave the app, reloads it if
+  iOS ends it, and opens outside links in Safari.
+- The site comes from `node web/idle/scripts/build-site.mjs client/build ios-idle/build/site --app`.
+  `--app` adds the cache and points the world at it, and leaves out the service worker.
+- `project.yml` is the XcodeGen spec. The workflow
+  [`.github/workflows/ios-idle.yml`](../.github/workflows/ios-idle.yml) builds everything.
+
+## Setting up TestFlight (once)
+
+1. **Apple Developer Program**: enrol and wait for it to be active.
+2. **App ID**: developer.apple.com > Certificates, IDs & Profiles > Identifiers > + > App IDs > App.
+   Bundle ID (Explicit): `app.osrsoffline.idleworld`. No capabilities needed.
+   (Using another ID? Set it as the repository variable `IDLE_BUNDLE_ID`.)
+3. **The app in App Store Connect**: appstoreconnect.apple.com > Apps > + > New App. Platform iOS,
+   name "Idle World" (any free name works), the bundle ID from step 2, SKU anything.
+4. **API key**: App Store Connect > Users and Access > Integrations > App Store Connect API >
+   Team Keys > +. Access **Admin** (needed so the build can create its signing certificate).
+   Download the `.p8` (only possible once). Note the Key ID and the Issuer ID above the list.
+5. **Team ID**: developer.apple.com > Account > Membership details.
+6. **Repository secrets** (GitHub > Settings > Secrets and variables > Actions > New repository secret):
+   - `ASC_KEY_ID`: the Key ID
+   - `ASC_ISSUER_ID`: the Issuer ID
+   - `ASC_KEY_P8`: the whole contents of the `.p8` file, including the BEGIN/END lines
+   - `APPLE_TEAM_ID`: the Team ID
+7. **Build**: the workflow runs on each push to `claude/idle-world` that changes `ios-idle/`
+   (raising `MARKETING_VERSION` in `project.yml` is enough). Its Run workflow button only appears
+   once the workflow file is also on `main`.
+8. **Testers**: App Store Connect > the app > TestFlight > Internal Testing > + group, add yourself.
+   Install TestFlight on the iPhone; the build appears there once Apple has processed it.
+
+Internal TestFlight builds need no review and last 90 days; run the workflow again for a fresh one.
