@@ -11,9 +11,13 @@ final class LocalServer {
     static let port: UInt16 = 48_765
     static var rootURL: URL { URL(string: "http://127.0.0.1:\(port)/")! }
 
-    private let queue = DispatchQueue(label: "idle.localserver", qos: .userInitiated, attributes: .concurrent)
+    private let queue = DispatchQueue(label: "idle.localserver", qos: .userInitiated)
     private var listener: NWListener?
-    private let siteRoot: URL = Bundle.main.resourceURL!.appendingPathComponent("site", isDirectory: true)
+    /// The site folder; the server test (ios-idle/Tests) points it elsewhere.
+    static var siteRootOverride: URL?
+    private var siteRoot: URL { Self.siteRootOverride ?? Bundle.main.resourceURL!.appendingPathComponent("site", isDirectory: true) }
+    /// Downloaded game update files served first (SiteUpdater); the test leaves it out.
+    static var overlayProvider: () -> URL? = { nil }
     private var readyCallbacks: [() -> Void] = []
     private var isReady = false
     private let lock = NSLock()
@@ -49,7 +53,7 @@ final class LocalServer {
             lock.lock(); self.listener = listener; lock.unlock()
             listener.start(queue: queue)
         } catch {
-            NSLog("[idle] server failed to start: \(error)")
+            Log.write("server failed to start: \(error)")
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.start() }
         }
     }
@@ -65,7 +69,8 @@ final class LocalServer {
     // MARK: - Requests
 
     private func handle(_ connection: NWConnection) {
-        connection.start(queue: queue)
+        // Each connection on its own serial queue: one slow download never holds up the others.
+        connection.start(queue: DispatchQueue(label: "idle.localserver.connection", qos: .userInitiated))
         receiveHeader(connection, buffer: Data())
     }
 
@@ -128,14 +133,15 @@ final class LocalServer {
         guard let handle = try? FileHandle(forReadingFrom: file) else {
             return send(connection, status: "500 Internal Server Error", headers: [:], body: Data())
         }
-        connection.send(content: header, completion: .contentProcessed { [weak self] error in
+        connection.send(content: header, contentContext: .defaultMessage, isComplete: true, completion: .contentProcessed { [weak self] error in
             guard error == nil else { try? handle.close(); return connection.cancel() }
             self?.stream(connection, handle: handle, offset: start, remaining: length)
         })
     }
 
     /// Sends the file in 1 MB pieces, the next once the last is handed over, so a whole cache file
-    /// never sits in memory.
+    /// never sits in memory. Every piece is sent as complete: TCP delivers it at once (a piece marked
+    /// incomplete could wait for the rest, which stalled the world's 31 MB download at 0%).
     private func stream(_ connection: NWConnection, handle: FileHandle, offset: Int64, remaining: Int64) {
         let chunk = Int(min(remaining, 1 << 20))
         do {
@@ -144,12 +150,14 @@ final class LocalServer {
             if data.isEmpty { try? handle.close(); return connection.cancel() }
             let left = remaining - Int64(data.count)
             let last = left <= 0
-            connection.send(content: data, contentContext: last ? .finalMessage : .defaultMessage, isComplete: last,
+            connection.send(content: data, contentContext: last ? .finalMessage : .defaultMessage, isComplete: true,
                             completion: .contentProcessed { [weak self] error in
+                if let error { Log.write("send failed: \(error)") }
                 if error != nil || last { try? handle.close(); connection.cancel(); return }
                 self?.stream(connection, handle: handle, offset: offset + Int64(data.count), remaining: left)
             })
         } catch {
+            Log.write("read failed: \(error)")
             try? handle.close()
             connection.cancel()
         }
@@ -171,7 +179,7 @@ final class LocalServer {
         if path.contains("..") { return nil }
         if path.hasSuffix("/") { path += "index.html" }
         let relative = String(path.drop(while: { $0 == "/" }))
-        let roots = [SiteUpdater.shared.overlay, siteRoot].compactMap { $0 }
+        let roots = [Self.overlayProvider(), siteRoot].compactMap { $0 }
         for root in roots {
             let file = root.appendingPathComponent(relative)
             var isDirectory: ObjCBool = false

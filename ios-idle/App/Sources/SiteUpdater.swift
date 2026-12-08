@@ -90,7 +90,7 @@ final class SiteUpdater {
         var state = Self.readState(stateURL) ?? State(bundleVersion: bundled.version)
         if state.bundleVersion != bundled.version {
             // A new app build: its own copy is the newest we know of.
-            NSLog("[idle] app build changed (\(state.bundleVersion) -> \(bundled.version)); dropping downloaded versions")
+            Log.write("app build changed (\(state.bundleVersion) -> \(bundled.version)); dropping downloaded versions")
             state = State(bundleVersion: bundled.version)
         }
         if let pending = state.pending, pending != state.active, Self.exists(dir(pending)) {
@@ -102,7 +102,7 @@ final class SiteUpdater {
         if let active = state.active, !state.confirmed {
             state.attempts += 1
             if state.attempts > 2 {
-                NSLog("[idle] version \(active) never started its world; back to the app's own copy")
+                Log.write("version \(active) never started its world; back to the app's own copy")
                 state.active = nil
                 state.confirmed = true
                 state.attempts = 0
@@ -113,7 +113,7 @@ final class SiteUpdater {
         save()
         overlayDir = state.active.map(dir)
         cleanUp()
-        NSLog("[idle] game version \(state.active ?? "\(bundled.version) (app's own)")")
+        Log.write("game version \(state.active ?? "\(bundled.version) (app's own)")")
     }
 
     /// The page's world came up: this version works. Then looks for a newer one.
@@ -133,7 +133,7 @@ final class SiteUpdater {
     func worldFailed() -> Bool {
         lock.lock(); defer { lock.unlock() }
         guard let active = state?.active, state?.confirmed == false else { return false }
-        NSLog("[idle] version \(active) failed to start its world; back to the app's own copy")
+        Log.write("version \(active) failed to start its world; back to the app's own copy")
         state?.active = nil
         state?.confirmed = true
         state?.attempts = 0
@@ -183,10 +183,10 @@ final class SiteUpdater {
                 state?.pending = version
                 save()
                 lock.unlock()
-                NSLog("[idle] game version \(version) downloaded (\(bytes) bytes); used from the next start")
+                Log.write("game version \(version) downloaded (\(bytes) bytes); used from the next start")
                 DispatchQueue.main.async { self.onUpdateReady?(version, bytes) }
             } catch {
-                NSLog("[idle] update check failed: \(error)")
+                Log.write("update check failed: \(error)")
             }
         }
     }
@@ -202,11 +202,11 @@ final class SiteUpdater {
         let remote = try JSONDecoder().decode(Manifest.self, from: data)
         guard remote.format == 1, remote.version != have, remote.version != bundled.version else { return nil }
         guard remote.cache == bundled.cache else {
-            NSLog("[idle] version \(remote.version) needs another game cache; it comes with an app update")
+            Log.write("version \(remote.version) needs another game cache; it comes with an app update")
             return nil
         }
         guard (remote.minShell ?? 1) <= Self.shellVersion else {
-            NSLog("[idle] version \(remote.version) needs a newer app build")
+            Log.write("version \(remote.version) needs a newer app build")
             return nil
         }
         if Self.exists(dir(remote.version)) { return (remote.version, 0) } // downloaded earlier

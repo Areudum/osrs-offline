@@ -36,6 +36,25 @@ jobs:
             SOURCE_URL: https://github.com/${{ github.repository }}/releases/download/idle-source/apps.json
         steps:
             - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 30
+
+            # The app's file server, run here on the Mac: big files, ranges, fallbacks (ios-idle/Tests).
+            - name: Test the app's file server
+              run: |
+                  swiftc -O ios-idle/App/Sources/LocalServer.swift ios-idle/App/Sources/Log.swift \
+                    ios-idle/Tests/ServerTest/main.swift -o "$RUNNER_TEMP/servertest"
+                  "$RUNNER_TEMP/servertest"
+
+            # Diagnosis, once: the same test on 1.0.5's server, to confirm what stalled the world download.
+            - name: Test 1.0.4/1.0.5's file server (diagnosis)
+              continue-on-error: true
+              run: |
+                  git show 90792b65a:ios-idle/App/Sources/LocalServer.swift \
+                    | perl -pe 's/private let siteRoot: URL = .*$/static var siteRootOverride: URL?\n    private var siteRoot: URL { Self.siteRootOverride! }/' \
+                    > "$RUNNER_TEMP/OldServer.swift"
+                  swiftc -O "$RUNNER_TEMP/OldServer.swift" ios-idle/App/Sources/Log.swift ios-idle/Tests/ServerTest/main.swift -o "$RUNNER_TEMP/oldservertest"
+                  "$RUNNER_TEMP/oldservertest"
 
             - uses: actions/setup-node@v4
               with:

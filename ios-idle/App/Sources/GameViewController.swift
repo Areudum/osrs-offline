@@ -24,6 +24,9 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         config.userContentController.add(WeakScriptHandler(self), name: "haptic")
         // The page's world came up or failed, and the update note's "Restart now" (idle-host.js, below).
         config.userContentController.add(WeakScriptHandler(self), name: "idleApp")
+        // The page's errors, warnings and world log lines, into the log file (Log).
+        config.userContentController.add(WeakScriptHandler(self), name: "idleLog")
+        config.userContentController.addUserScript(WKUserScript(source: Self.logScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         installSaveScript(config.userContentController)
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
@@ -46,6 +49,20 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     override var prefersStatusBarHidden: Bool { true }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
+
+    /// Forwards console warnings/errors, uncaught errors and the loading screen's stages to "idleLog".
+    private static let logScript = """
+    (function(){
+      var h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.idleLog; if(!h) return;
+      function send(level,args){ try{ h.postMessage(level+' '+Array.prototype.map.call(args,function(a){
+        if(a&&a.stack) return a.stack; if(typeof a==='object'){ try{return JSON.stringify(a)}catch(e){} } return String(a); }).join(' ').slice(0,4000)); }catch(e){} }
+      ['error','warn','info'].forEach(function(level){ var orig=console[level]; console[level]=function(){ send(level,arguments); return orig.apply(console,arguments); }; });
+      var log=console.log; console.log=function(){ var t=arguments[0]; if(typeof t==='string'&&t.indexOf('[world]')===0) send('log',arguments); return log.apply(console,arguments); };
+      window.addEventListener('error',function(e){ send('uncaught',[e.message+' @ '+e.filename+':'+e.lineno]); });
+      window.addEventListener('unhandledrejection',function(e){ send('rejection',[e.reason]); });
+      var last=''; setInterval(function(){ var el=document.getElementById('idle-boot'); var t=el?el.textContent.trim().slice(0,200):''; if(t&&t!==last){ last=t; send('screen',[t]); } }, 1000);
+    })();
+    """
 
     private func loadGame() {
         guard !loaded else { return }
@@ -127,7 +144,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
 
     // iOS closed the page (memory): open it again; the world signs you straight back in.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        NSLog("[idle] web content process ended; reloading")
+        Log.write("web content process ended; reloading")
         LocalServer.shared.start { webView.load(URLRequest(url: LocalServer.rootURL)) }
     }
 
@@ -164,6 +181,10 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "idleLog" {
+            if let text = message.body as? String { Log.write("page " + text) }
+            return
+        }
         if message.name == "idleApp" {
             switch message.body as? String {
             case "world-ready": SiteUpdater.shared.worldReady()
@@ -198,7 +219,7 @@ enum SaveCopy {
         do {
             try Data(json.utf8).write(to: url, options: .atomic)
         } catch {
-            NSLog("[idle] save copy failed: \(error)")
+            Log.write("save copy failed: \(error)")
         }
     }
 }

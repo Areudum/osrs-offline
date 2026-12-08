@@ -14,6 +14,9 @@ https://areudum.github.io/osrs-offline/, with these differences:
   Files (On My iPhone > Idle World) and is in your iPhone backups. If the app's storage is ever
   empty, it restores from that copy.
 
+- **A log** in Files (On My iPhone > Idle World > `idle-log.txt`): app events, the loading
+  screen's stages and the game's errors. Send it along with a problem.
+
 ## How it works
 
 - `App/Sources/LocalServer.swift` serves the site from the app bundle (`Resources/site`) on
@@ -31,6 +34,8 @@ https://areudum.github.io/osrs-offline/, with these differences:
 - Publishing a game update: build the app's client, then
   `node web/idle/scripts/build-site.mjs client/build <dir> --app --update`, and put `<dir>` on
   GitHub Pages under `app/`, next to the browser version.
+- `Tests/ServerTest` runs LocalServer on the build Mac before every build (big files whole, two
+  at once, byte ranges, page fallback, 404s).
 - `project.yml` is the XcodeGen spec. The workflow
   [`.github/workflows/ios-idle.yml`](../.github/workflows/ios-idle.yml) builds everything.
 
