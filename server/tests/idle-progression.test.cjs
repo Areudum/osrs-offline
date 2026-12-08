@@ -463,7 +463,16 @@ test("away Slayer chains 2 tasks by default, at 75% XP; a contract bought with p
   assert.match(result.stopped, /chain done: 2 tasks/);
   const kills = result.slayer.tasks.reduce((sum, entry) => sum + entry.kills, 0);
   const slayerXp = result.levels.find(([name]) => name === "Slayer")[1];
-  assert.ok(slayerXp > 0 && result.elapsed < 8 * 3_600_000, `xp ${slayerXp} over ${kills} kills`);
+  assert.ok(slayerXp > 0, `xp ${slayerXp} over ${kills} kills`);
+  // The rest of the time: the last task's monster, off task (no Slayer XP for those kills).
+  if (result.slayer.offTask) {
+    assert.ok(result.slayer.offTask.kills > 0);
+    assert.match(result.stopped, /Then kept fighting/);
+    assert.ok(result.elapsed > 7 * 3_600_000, `the whole time away is used: ${result.elapsed}`);
+    assert.equal(result.kills, kills + result.slayer.offTask.kills);
+  } else {
+    assert.match(result.stopped, /ran out of food/, "only food stops it short");
+  }
 
   SlayerState().setVarbit(p, "slayer_points", 200);
   SlayerAway().buyContract(p, { tasks: 3, cost: 150 });
@@ -576,4 +585,26 @@ test("away Slayer counts PvM talents: faster kills, less damage taken a kill", (
   const after = SlayerAway().estimate(p, 2098);
   assert.ok(after.killsPerHour > before.killsPerHour * 1.4, `${after.killsPerHour} vs ${before.killsPerHour}`);
   assert.ok(after.damagePerHour / after.killsPerHour < before.damagePerHour / before.killsPerHour, "less damage a kill");
+});
+
+test("away Slayer: once the chain is done, the rest of the time fights on off task (combat XP, no Slayer XP)", (t) => {
+  const Idle = require("../plugins/idle/Idle.plugin")._test;
+  const p = player(t);
+  realLevels(p, 90);
+  p.getInventory().add(new core.Item(385, 28));
+  const short = Idle.payOut(p, slayerRun(p), 3 * 3_600_000);
+  require("../plugins/skills/slayer/Tasks.Slayer").clear?.(p);
+  const q = player(t);
+  realLevels(q, 90);
+  q.getInventory().add(new core.Item(385, 28));
+  const long = Idle.payOut(q, slayerRun(q), 12 * 3_600_000);
+  for (const result of [short, long]) {
+    if (!result.slayer.offTask) continue; // food ran out first
+    const onTask = result.slayer.tasks.reduce((sum, entry) => sum + entry.kills, 0);
+    const xpOf = (name) => result.levels.find(([n]) => n === name)?.[1] ?? 0;
+    // Slayer XP is only the task kills': under the monsters' hitpoints times all the kills.
+    assert.ok(result.slayer.offTask.kills > 0 && result.kills > onTask);
+    assert.ok(xpOf("Hitpoints") > 0);
+  }
+  assert.ok(long.kills >= short.kills, `${long.kills} >= ${short.kills}`);
 });

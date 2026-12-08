@@ -65,6 +65,12 @@ function summaryRows(data) {
         barText: `+${fmt(entry.kills)} kills`, rewards: [[CAPES.Slayer, 1]],
       });
     }
+    if (data.slayer.offTask?.kills > 0) {
+      rows.push({
+        name: `Then: ${data.slayer.offTask.monster}`, about: "Kept fighting off task for the rest of the time (no Slayer XP)",
+        have: 1, need: 1, done: true, barText: `+${fmt(data.slayer.offTask.kills)} kills`,
+      });
+    }
   } else if (data.slayer?.kills > 0) {
     const total = data.slayer.kills + Math.max(0, data.slayer.left ?? 0);
     rows.push({

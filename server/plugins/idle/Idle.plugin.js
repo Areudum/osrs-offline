@@ -624,6 +624,31 @@ function slayerPayOut(player, task, away, limit, killStop) {
     .filter(([id, , heal]) => heal > 0 && isConsumable(id))
     .sort((a, b) => b[2] - a[2]);
   let owedHp = 0;
+  /** Food for `kills` kills of this fight (the damage taken, less regeneration): the kills it covers. */
+  const eat = (fight, kills) => {
+    const hpPerKill = Math.max(0, fight.damagePerHour - REGEN_PER_HOUR_AWAY) / fight.killsPerHour;
+    if (!(hpPerKill > 0) || !(kills > 0)) return kills;
+    const need = owedHp + hpPerKill * kills;
+    let healed = 0;
+    for (const [id, amount, heal] of foods()) {
+      if (healed >= need) break;
+      const bites = Math.min(amount, Math.ceil((need - healed) / heal));
+      const taken = take(player, id, bites);
+      used.set(id, (used.get(id) ?? 0) + taken);
+      healed += taken * heal;
+    }
+    if (healed < need) {
+      // Out of food partway: the kills the food covered, then stop.
+      const covered = Math.max(0, Math.floor((healed - owedHp) / hpPerKill));
+      stopped = "You ran out of food: your character stopped where they'd have died (nothing was lost).";
+      starvedOn = [...used.keys()][0] ?? null;
+      owedHp = 0;
+      return Math.min(kills, covered);
+    }
+    owedHp = need - healed; // a surplus (negative) carries into the next kills
+    return kills;
+  };
+  let lastFought = null; // the monster of the last task with kills: fought on once the chain ends
   while (elapsed < limit && !stopped) {
     const fight = SlayerAway.estimate(player, npcId);
     const name = current.name;
@@ -631,30 +656,11 @@ function slayerPayOut(player, task, away, limit, killStop) {
     const msPerKill = (60 * MINUTE) / fight.killsPerHour;
     let kills = Math.min(current.count, Math.floor((limit - elapsed) / msPerKill + 1e-9));
     if (killStop !== null) kills = Math.min(kills, Math.max(0, killStop - totalKills));
-    // Food: the damage taken over the kills, less regeneration.
-    const hpPerKill = Math.max(0, fight.damagePerHour - REGEN_PER_HOUR_AWAY) / fight.killsPerHour;
-    if (hpPerKill > 0 && kills > 0) {
-      const need = owedHp + hpPerKill * kills;
-      let healed = 0;
-      for (const [id, amount, heal] of foods()) {
-        if (healed >= need) break;
-        const bites = Math.min(amount, Math.ceil((need - healed) / heal));
-        const taken = take(player, id, bites);
-        used.set(id, (used.get(id) ?? 0) + taken);
-        healed += taken * heal;
-      }
-      if (healed < need) {
-        // Out of food partway: the kills the food covered, then stop.
-        const covered = Math.max(0, Math.floor((healed - owedHp) / hpPerKill));
-        kills = Math.min(kills, covered);
-        stopped = "You ran out of food: your character stopped where they'd have died (nothing was lost).";
-        starvedOn = [...used.keys()][0] ?? null;
-        owedHp = 0;
-      } else owedHp = need - healed; // a surplus (negative) carries into the next kills
-    }
+    kills = eat(fight, kills);
     if (kills > 0) {
       for (const [skillName, perKill] of Object.entries(fight.xpPerKill)) xp.set(skillName, (xp.get(skillName) ?? 0) + perKill * kills * S.xpShare);
       killed[npcId] = (killed[npcId] ?? 0) + kills;
+      lastFought = npcId;
       totalKills += kills;
       elapsed += kills * msPerKill;
       const request = { player, kills, left: current.count, completed: false, pointsMultiplier: S.pointsShare };
@@ -676,6 +682,36 @@ function slayerPayOut(player, task, away, limit, killStop) {
     const monster = SlayerAway.monsterFor(player);
     if (!monster) { stopped = `Your next task (${current.name}) is only in the Wilderness: go and do it yourself.`; break; }
     npcId = monster.npcId;
+  }
+  // The chain is over (its tasks done, or the next one can't be done away) with time left: the
+  // character keeps fighting the last task's monster, off task, for the rest of the time away
+  // (combat XP, loot and tokens; no Slayer XP or task kills).
+  let offTask = null;
+  const fatal = starvedOn !== null || /can't hurt/.test(stopped ?? "");
+  const finished = tasks.length > 0 && tasks[tasks.length - 1].completed || /next task|No Slayer master|No new Slayer task/.test(stopped ?? "");
+  if (!fatal && finished && lastFought !== null && elapsed < limit && (killStop === null || totalKills < killStop)) {
+    const fight = SlayerAway.estimate(player, lastFought);
+    if (fight.killsPerHour > 0) {
+      const msPerKill = (60 * MINUTE) / fight.killsPerHour;
+      let kills = Math.floor((limit - elapsed) / msPerKill + 1e-9);
+      if (killStop !== null) kills = Math.min(kills, killStop - totalKills);
+      const reason = stopped;
+      stopped = null;
+      kills = eat(fight, kills);
+      if (kills > 0) {
+        for (const [skillName, perKill] of Object.entries(fight.xpPerKill)) {
+          if (skillName !== "Slayer") xp.set(skillName, (xp.get(skillName) ?? 0) + perKill * kills * S.xpShare);
+        }
+        killed[lastFought] = (killed[lastFought] ?? 0) + kills;
+        totalKills += kills;
+        elapsed += kills * msPerKill;
+        offTask = { monster: fight.name, kills };
+      }
+      if (!stopped) {
+        stopped = reason && offTask ? `${reason} Then kept fighting ${fight.name} off task.` : reason;
+        if (killStop !== null && totalKills >= killStop) { stopped = `Plan finished (${killStop.toLocaleString()} kills).`; planDone = true; }
+      }
+    }
   }
   // XP, as the maths gives it (at the world's rate, with its boosts).
   const skills = player.getSkillManager();
@@ -713,7 +749,7 @@ function slayerPayOut(player, task, away, limit, killStop) {
   const timeUp = !stopped && elapsed >= away - 1000;
   player.setAttribute(LAST_ATTRIBUTE, { at: Date.now(), xp: Object.fromEntries(levels.map(([n, amount]) => [n, amount])) });
   const done = tasks.filter((entry) => entry.completed).length;
-  const slayer = { ...last, kills: tasks.reduce((sum, entry) => sum + entry.kills, 0), tasks, done };
+  const slayer = { ...last, kills: tasks.reduce((sum, entry) => sum + entry.kills, 0), tasks, done, offTask };
   if (tasks.length > 1) slayer.left = last.left;
   return {
     away, elapsed: Math.min(elapsed, away), effective: Math.min(elapsed, away), levels, made, used, tokens: 0, bonusKind: "skilling", killTokens,
