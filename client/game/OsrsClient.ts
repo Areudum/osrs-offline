@@ -7202,9 +7202,13 @@ export class OsrsClient {
 
         // New dat2 chunks reach the render workers, which read the same (shared) memory.
         // Subscribed before initCache, so no chunk falls between its snapshot and this.
+        // Without shared memory (iOS: not cross-origin isolated) a chunk would arrive as a copy
+        // the worker can't use (its presence bits are its own, so it fetches the data itself),
+        // costing 1 MB of worker memory per chunk this thread creates.
         this.unsubscribeDat2Chunks?.();
-        this.unsubscribeDat2Chunks = cache.sparse?.dat2.onChunk((index, chunk) =>
-            this.workerPool.addCacheChunk(index, chunk));
+        this.unsubscribeDat2Chunks = cache.sparse?.dat2.shared
+            ? cache.sparse.dat2.onChunk((index, chunk) => this.workerPool.addCacheChunk(index, chunk))
+            : undefined;
 
         // Initialize worker pool early - it needs cache files but not indices
         this.workerPool.initCache(cache, []);

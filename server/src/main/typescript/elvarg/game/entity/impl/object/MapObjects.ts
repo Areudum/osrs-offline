@@ -206,7 +206,7 @@ export class MapObjects {
             return;
         }
         if (!object.getPrivateArea()) {
-
+            RegionManager.noteRuntimeEdit(object.getLocation().getX(), object.getLocation().getY());
             const hash = this.getHash(object.getLocation().getX(), object.getLocation().getY(), object.getLocation().getZ());
 
             if (this.mapObjects.has(hash)) {
@@ -235,6 +235,7 @@ export class MapObjects {
             return;
         }
         if (!object.getPrivateArea()) {
+            RegionManager.noteRuntimeEdit(object.getLocation().getX(), object.getLocation().getY());
             const hash = this.getHash(object.getLocation().getX(), object.getLocation().getY(), object.getLocation().getZ());
 
             if (this.mapObjects.has(hash)) {

@@ -66,14 +66,34 @@ function mountPack(buffer) {
   return header;
 }
 
+// Unpacked read-only files, most recently read last. Most files are read once at boot (code is
+// compiled, data parsed), so keeping every one unpacked held a second copy of the pack (about
+// 45 MB on a phone, where the page's memory is tight). The few read again stay here.
+const unpacked = new Map(); // entry -> Uint8Array
+const UNPACKED_BUDGET = 8 * 1024 * 1024;
+let unpackedBytes = 0;
+
 function contents(entry) {
   if (entry.data) return entry.data;
   if (entry.packed) {
+    const kept = unpacked.get(entry);
+    if (kept) {
+      unpacked.delete(entry);
+      unpacked.set(entry, kept);
+      return kept;
+    }
     const [offset, length, size] = entry.packed;
     const body = packBytes.subarray(offset, offset + length);
     const data = length === size ? body.slice() : inflateSync(body);
-    // Large definitions are parsed once at boot: keep them packed, not twice in memory.
-    if (size < 256 * 1024) entry.data = data;
+    if (size <= UNPACKED_BUDGET / 4) {
+      unpacked.set(entry, data);
+      unpackedBytes += data.length;
+      for (const [old, bytes] of unpacked) {
+        if (unpackedBytes <= UNPACKED_BUDGET) break;
+        unpacked.delete(old);
+        unpackedBytes -= bytes.length;
+      }
+    }
     return data;
   }
   if (entry.virtual) throw Object.assign(new Error(`EVIRTUAL: ${entry.virtual.name} is read through its store`), { code: "EVIRTUAL" });

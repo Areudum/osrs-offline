@@ -16,6 +16,7 @@ import { MapRegionReplacementManager } from "./MapRegionReplacementManager";
 import { CacheMaps } from "../cache/CacheMaps";
 import { CachePipeline } from "../cache/CachePipeline";
 import { isWaterOverlayId } from "../cache/TerrainWater";
+import { isPocketMode } from "../definition/WorldDefinition";
 
 export class RegionManager {
     public static PROJECTILE_NORTH_WEST_BLOCKED = 0x200;
@@ -42,6 +43,17 @@ export class RegionManager {
     private static loadingRegions: Set<number> = new Set<number>();
     /** Per region: map objects its latest load placed that replayWorldObjects then took out again. */
     private static loadRemovals: Map<number, GameObject[]> = new Map<number, GameObject[]>();
+    /**
+     * Pocket mode frees regions nobody is near (unloadIdleRegions). A region stays loaded when
+     * its state can't be rebuilt from the cache and the world's replayed objects: loaded before
+     * the first sweep (startup plugins edit them directly), or changed at runtime outside a load
+     * and outside ObjectManager.
+     */
+    private static pinnedRegions: Set<number> = new Set<number>();
+    private static idleSweeps: Map<number, number> = new Map<number, number>();
+    private static sweptOnce = false;
+    /** Above zero while ObjectManager applies an object the region load replays. */
+    public static replayableEdits = 0;
 
     public static init(): void {
         ObjectDefinition.init();
@@ -468,6 +480,7 @@ export class RegionManager {
         }
         const r = region ?? RegionManager.getRegion(x, y);
         if (r) {
+            if (!region) RegionManager.noteRuntimeEdit(x, y);
             r.addClip(x, y, height, shift);
         }
     }
@@ -484,6 +497,7 @@ export class RegionManager {
         }
         const r = RegionManager.getRegion(x, y);
         if (r) {
+            RegionManager.noteRuntimeEdit(x, y);
             r.removeClip(x, y, height, shift);
         }
     }
@@ -828,6 +842,82 @@ export class RegionManager {
     public static canMoveposition(position: Location, direction: Direction, size: number, privateArea: PrivateArea): boolean {
         const end = position.transform(direction.getX(), direction.getY());
         return this.canMove(position.getX(), position.getY(), end.getX(), end.getY(), position.getZ(), size, size, privateArea);
+    }
+
+    /** A runtime change to a shared tile that a fresh load would not rebuild keeps its region. */
+    public static noteRuntimeEdit(x: number, y: number): void {
+        if (RegionManager.replayableEdits > 0) return;
+        // A load (its objects spill clipping into the squares next to it) or a region-loaded hook.
+        if (RegionManager.loadingRegions.size > 0) return;
+        RegionManager.pinnedRegions.add(RegionManager.regionIdForTile(x, y));
+    }
+
+    /**
+     * Pocket mode: unloads regions more than `radius` regions from every player for `sweeps`
+     * sweeps in a row, dropping their objects and clipping. Any later lookup loads them again
+     * (getRegion, MapObjects.get), replaying the world's objects and region-loaded hooks.
+     * Returns how many were unloaded.
+     */
+    public static unloadIdleRegions(players: { getLocation(): Location }[], radius = 2, sweeps = 4): number {
+        if (!RegionManager.sweptOnce) {
+            RegionManager.sweptOnce = true;
+            for (const [id, region] of RegionManager.regions) {
+                if (region.isLoaded()) RegionManager.pinnedRegions.add(id);
+            }
+            return 0;
+        }
+        const near = players.map((p) => p.getLocation()).filter(Boolean)
+            .map((l) => [l.getX() >> 6, l.getY() >> 6]);
+        const ready = new Set<number>();
+        for (const [id, region] of RegionManager.regions) {
+            if (!region.isLoaded() || RegionManager.pinnedRegions.has(id) || RegionManager.loadingRegions.has(id)) {
+                RegionManager.idleSweeps.delete(id);
+                continue;
+            }
+            const rx = id >> 8, ry = id & 0xff;
+            if (near.some(([x, y]) => Math.max(Math.abs(x - rx), Math.abs(y - ry)) <= radius)) {
+                RegionManager.idleSweeps.delete(id);
+                continue;
+            }
+            const count = Math.min(sweeps, (RegionManager.idleSweeps.get(id) ?? 0) + 1);
+            RegionManager.idleSweeps.set(id, count);
+            if (count >= sweeps) ready.add(id);
+        }
+        // Objects near a square's edge clip the squares beside it, and a load only adds its own
+        // objects' clipping. So a square goes only with every loaded neighbour: loading them again
+        // together puts all of that clipping back.
+        const keeps = (id: number) => {
+            const rx = id >> 8, ry = id & 0xff;
+            for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+                if (dx === 0 && dy === 0) continue;
+                const nid = ((rx + dx) << 8) + (ry + dy);
+                if (RegionManager.regions.get(nid)?.isLoaded() && !ready.has(nid)) return true;
+            }
+            return false;
+        };
+        for (let changed = true; changed;) {
+            changed = false;
+            for (const id of ready) {
+                if (keeps(id)) { ready.delete(id); changed = true; }
+            }
+        }
+        for (const id of ready) {
+            RegionManager.idleSweeps.delete(id);
+            RegionManager.unloadRegion(id);
+        }
+        const unloaded = ready.size;
+        return unloaded;
+    }
+
+    private static unloadRegion(regionId: number): void {
+        const region = RegionManager.getRegionid(regionId);
+        if (!region) return;
+        RegionManager.clearRegionMapObjects(regionId);
+        RegionManager.loadRemovals.delete(regionId);
+        region.clips = undefined;
+        region.roofTiles = undefined;
+        region.waterTiles = undefined;
+        region.setLoaded(false);
     }
 
     private static clearRegionMapObjects(regionId: number): void {

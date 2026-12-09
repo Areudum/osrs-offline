@@ -8,6 +8,8 @@ import { CoordinateState } from './entity/impl/npc/NPCMovementCoordinator';
 import { GameObject } from './entity/impl/object/GameObject';
 import { MapObjects } from './entity/impl/object/MapObjects';
 import { Player } from './entity/impl/player/Player';
+import { RegionManager } from './collision/RegionManager';
+import { isPocketMode } from './definition/WorldDefinition';
 import { Graphic } from './model/Graphic';
 import { Location } from './model/Location';
 import { TaskManager } from './task/TaskManager';
@@ -1268,10 +1270,27 @@ export class World {
         });
     }
 
+    /** Pocket mode checks for idle map regions every 50 ticks (30 s); four checks unload one. */
+    private static readonly REGION_SWEEP_TICKS = 50;
+
     public static process() {
         World.processCycle = (World.processCycle + 1) & 0x7fffffff;
         const timed = <T>(phase: string, fn: () => T): T =>
             ServerPerf.measurePhase(`world.${phase}`, fn);
+
+        // Pocket mode: free the map regions no player is near (a phone has little memory).
+        // The first tick pins what startup loaded, before any player is in.
+        if ((World.processCycle === 1 || World.processCycle % World.REGION_SWEEP_TICKS === 0) && isPocketMode()) {
+            timed("region_unload", () => {
+                try {
+                    const players: Player[] = [];
+                    World.players.forEach((p) => { if (p) players.push(p); });
+                    RegionManager.unloadIdleRegions(players);
+                } catch (e) {
+                    console.error("[World] region unload failure", e);
+                }
+            });
+        }
 
         // Process all active {@link Task}s..
         timed("task_manager", () => {

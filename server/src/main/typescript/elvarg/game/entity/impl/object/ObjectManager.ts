@@ -246,50 +246,56 @@ export class ObjectManager {
     }
 
     public static register(object: GameObject, playerUpdate: boolean) {
-        if (object.getSpawnedBy() === null) object.setSpawnedBy(PluginContext.current());
-        // A template-map instance's own loc put back (a respawn) is found in its scene again.
-        object.getPrivateArea()?.restoreTemplateObject(object);
-        // Check for matching object on this tile.
-        for (const o of [...ObjectManager.objectsAt(object.getLocation())]) {
-            if (o.getType() === object.getType() && object.getPrivateArea() == o.getPrivateArea()
-                && object.getOwner() === o.getOwner()) {
-                // Replacing a solid loc with an empty form must clear its old clipping too.
-                if (playerUpdate) MapObjects.remove(o);
-                if (o !== object) o.getPrivateArea()?.detach(o);
-                ObjectManager.removeFromWorld(o);
+        // ObjectManager state is replayed when a region loads again: it never pins one.
+        RegionManager.replayableEdits++;
+        try {
+            if (object.getSpawnedBy() === null) object.setSpawnedBy(PluginContext.current());
+            // A template-map instance's own loc put back (a respawn) is found in its scene again.
+            object.getPrivateArea()?.restoreTemplateObject(object);
+            // Check for matching object on this tile.
+            for (const o of [...ObjectManager.objectsAt(object.getLocation())]) {
+                if (o.getType() === object.getType() && object.getPrivateArea() == o.getPrivateArea()
+                    && object.getOwner() === o.getOwner()) {
+                    // Replacing a solid loc with an empty form must clear its old clipping too.
+                    if (playerUpdate) MapObjects.remove(o);
+                    if (o !== object) o.getPrivateArea()?.detach(o);
+                    ObjectManager.removeFromWorld(o);
+                }
             }
-        }
 
-        // Put back exactly as the map had it (a door closed again, from Doors' snapshot copy).
-        for (let index = World.getRemovedObjects().length - 1; index >= 0; index--) {
-            const removed = World.getRemovedObjects()[index];
-            if (removed.getType() !== object.getType()) {
-                continue;
+            // Put back exactly as the map had it (a door closed again, from Doors' snapshot copy).
+            for (let index = World.getRemovedObjects().length - 1; index >= 0; index--) {
+                const removed = World.getRemovedObjects()[index];
+                if (removed.getType() !== object.getType()) {
+                    continue;
+                }
+                if (!removed.getLocation().equals(object.getLocation())) {
+                    continue;
+                }
+                if (removed.getPrivateArea() !== object.getPrivateArea()) {
+                    continue;
+                }
+                RegionManager.removeObjectClipping(removed);
+                // A fresh scene still needs to remove the cached loc before adding a different shared loc.
+                if (!removed.getPrivateArea() && !ObjectManager.sameObjectIdentity(removed, object)) {
+                    continue;
+                }
+                World.getRemovedObjects().splice(index, 1);
+                // It takes a removed map object's place (a door closed again): removing it later must
+                // hide that spot on scene reloads, as for the original.
+                object.markBaseMap();
             }
-            if (!removed.getLocation().equals(object.getLocation())) {
-                continue;
-            }
-            if (removed.getPrivateArea() !== object.getPrivateArea()) {
-                continue;
-            }
-            RegionManager.removeObjectClipping(removed);
-            // A fresh scene still needs to remove the cached loc before adding a different shared loc.
-            if (!removed.getPrivateArea() && !ObjectManager.sameObjectIdentity(removed, object)) {
-                continue;
-            }
-            World.getRemovedObjects().splice(index, 1);
-            // It takes a removed map object's place (a door closed again): removing it later must
-            // hide that spot on scene reloads, as for the original.
-            object.markBaseMap();
-        }
 
-        // Original map objects need no replay when they respawn. Snapshot copies (doors)
-        // must replay their restored state to clients that cached the open door while away.
-        if (!object.isMapOriginal() || object.getPrivateArea()) {
-            ObjectManager.addToWorld(object);
-        }
-        if (playerUpdate) {
-            ObjectManager.perform(object, OperationType.SPAWN);
+            // Original map objects need no replay when they respawn. Snapshot copies (doors)
+            // must replay their restored state to clients that cached the open door while away.
+            if (!object.isMapOriginal() || object.getPrivateArea()) {
+                ObjectManager.addToWorld(object);
+            }
+            if (playerUpdate) {
+                ObjectManager.perform(object, OperationType.SPAWN);
+            }
+        } finally {
+            RegionManager.replayableEdits--;
         }
     }
     /**
@@ -325,33 +331,39 @@ export class ObjectManager {
     }
 
     public static deregister(object: GameObject, playerUpdate: boolean) {
-        // Before the despawn takes it out of MapObjects.
-        const mapObject = object.getPrivateArea() != null || ObjectManager.standsForMapObject(object);
-        for (const existing of [...ObjectManager.objectsAt(object.getLocation())]) {
-            if (ObjectManager.sameObjectIdentity(existing, object)) {
-                existing.getPrivateArea()?.detach(existing);
-                ObjectManager.removeFromWorld(existing);
+        // ObjectManager state is replayed when a region loads again: it never pins one.
+        RegionManager.replayableEdits++;
+        try {
+            // Before the despawn takes it out of MapObjects.
+            const mapObject = object.getPrivateArea() != null || ObjectManager.standsForMapObject(object);
+            for (const existing of [...ObjectManager.objectsAt(object.getLocation())]) {
+                if (ObjectManager.sameObjectIdentity(existing, object)) {
+                    existing.getPrivateArea()?.detach(existing);
+                    ObjectManager.removeFromWorld(existing);
+                }
             }
-        }
-        object.getPrivateArea()?.detach(object);
-        // A template-map instance's own loc (the scene's copy) must not be found there any more.
-        object.getPrivateArea()?.removeTemplateObject(object);
+            object.getPrivateArea()?.detach(object);
+            // A template-map instance's own loc (the scene's copy) must not be found there any more.
+            object.getPrivateArea()?.removeTemplateObject(object);
 
-        if (playerUpdate) {
-            ObjectManager.perform(object, OperationType.DESPAWN);
-        }
+            if (playerUpdate) {
+                ObjectManager.perform(object, OperationType.DESPAWN);
+            }
 
-        // Only map objects have to stay hidden when a scene reloads. Runtime objects (fires,
-        // traps, temporary locs) used to pile up here for good: every scene load re-sent their
-        // removals and every register/deregister scanned them all.
-        if (!mapObject) {
-            return;
-        }
-        const alreadyMarkedRemoved = World.getRemovedObjects().some((removed) =>
-            ObjectManager.sameObjectIdentity(removed, object)
-        );
-        if (!alreadyMarkedRemoved) {
-            World.getRemovedObjects().push(object);
+            // Only map objects have to stay hidden when a scene reloads. Runtime objects (fires,
+            // traps, temporary locs) used to pile up here for good: every scene load re-sent their
+            // removals and every register/deregister scanned them all.
+            if (!mapObject) {
+                return;
+            }
+            const alreadyMarkedRemoved = World.getRemovedObjects().some((removed) =>
+                ObjectManager.sameObjectIdentity(removed, object)
+            );
+            if (!alreadyMarkedRemoved) {
+                World.getRemovedObjects().push(object);
+            }
+        } finally {
+            RegionManager.replayableEdits--;
         }
     }
 
@@ -377,13 +389,19 @@ export class ObjectManager {
         const deferred = isPocketMode() && !object.getPrivateArea() && !object.getOwner()
             && !RegionManager.isRegionLoaded(RegionManager.regionIdForTile(object.getLocation().getX(), object.getLocation().getY()));
         if (!deferred) {
-            switch (type) {
-                case OperationType.SPAWN:
-                    MapObjects.add(object);
-                    break;
-                case OperationType.DESPAWN:
-                    MapObjects.remove(object);
-                    break;
+            // Loading the region replays this object, so it doesn't pin the region in memory.
+            RegionManager.replayableEdits++;
+            try {
+                switch (type) {
+                    case OperationType.SPAWN:
+                        MapObjects.add(object);
+                        break;
+                    case OperationType.DESPAWN:
+                        MapObjects.remove(object);
+                        break;
+                }
+            } finally {
+                RegionManager.replayableEdits--;
             }
         }
 
