@@ -233,6 +233,28 @@ test("away maths for production: Magic on items is measured out of combat, Farmi
   Idle.sessions.delete(p);
 });
 
+test("fishing a minute after a fight starts a fishing run: the fight's kills don't come along", (t) => {
+  const Idle = require("../plugins/idle/Idle.plugin")._test;
+  const p = player(t);
+  p.setRegistered(true);
+  const now = Date.now();
+  // A fight that ended 90 s ago: 340 kills' worth of Attack XP.
+  Idle.sessions.set(p, { start: now - 600_000, last: now - 90_000, xp: new Map([["Attack", 20000]]), drops: new Map([["Attack", 400]]),
+    lastDrop: new Map([["combat", now - 90_000]]), before: new Map(), kills: 340, taskKills: 0, damageTaken: 0, killed: new Map(), bankTrips: 0 });
+  Idle.experienceGained({ player: p, skill: core.Skill.FISHING, experience: 10 });
+  const run = Idle.sessions.get(p);
+  assert.equal(run.kills, 0, "a new run");
+  assert.equal(run.xp.size, 0, "measured from this first catch");
+  // Still fishing: the same run.
+  Idle.experienceGained({ player: p, skill: core.Skill.FISHING, experience: 10 });
+  assert.equal(Idle.sessions.get(p), run);
+  assert.equal(run.xp.get("Fishing"), 10);
+  // Woodcutting and firemaking together (cut and burn): a drop of the other skill right after keeps the run.
+  Idle.experienceGained({ player: p, skill: core.Skill.FIREMAKING, experience: 40 });
+  assert.equal(Idle.sessions.get(p), run, "the run's own skill dropped seconds ago");
+  Idle.sessions.delete(p);
+});
+
 test("the production autopilot points a learned click at the slots that hold its items now", (t) => {
   const Production = require("../plugins/idleworld/Production.IdleWorld");
   const p = player(t);

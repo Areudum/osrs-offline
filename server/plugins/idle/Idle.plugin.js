@@ -99,7 +99,7 @@ function experienceGained({ player, skill, experience }) {
   if (skill === core.Skill.FARMING) return;
   const now = Date.now();
   let session = sessions.get(player);
-  if (!session || now - session.last > DATA.sessionGapMinutes * MINUTE) {
+  if (!session || now - session.last > DATA.sessionGapMinutes * MINUTE || switchedActivity(session, skill, now)) {
     // The run is measured from this first drop: its XP and items are already in `before`.
     session = { start: now, last: now, xp: new Map(), drops: new Map(), before: totals(player), tokensBefore: tokenBalances(player), announced: false, kills: 0, taskKills: 0, damageTaken: 0, killed: new Map(), bankTrips: 0 };
     sessions.set(player, session);
@@ -109,12 +109,30 @@ function experienceGained({ player, skill, experience }) {
   // dialogue, an item's own rub) is a one-off, not the rate.
   if (isOutlierDrop(session, skill.getName(), experience)) return;
   session.last = now;
+  (session.lastDrop ??= new Map()).set(activityKind(skill.getName()), now);
   session.xp.set(skill.getName(), (session.xp.get(skill.getName()) ?? 0) + experience);
   session.drops.set(skill.getName(), (session.drops.get(skill.getName()) ?? 0) + 1);
   if (!session.announced && now - session.start >= minimumSession()) {
     session.announced = true;
     player.sendMessage(`<col=8fd1ff>Idle mode: log out now and you'll keep ${activityOf(session)} while you're away.</col>`);
   }
+}
+
+/** Fighting is one activity whatever combat skill the XP lands in; every other skill is its own. */
+const COMBAT_NAMES = new Set(["Attack", "Strength", "Defence", "Ranged", "Magic", "Hitpoints", "Slayer"]);
+const activityKind = (name) => (COMBAT_NAMES.has(name) ? "combat" : name);
+const SWITCH_MS = 60_000;
+
+/**
+ * Whether this XP starts a new activity: the run so far trained something else, and its own
+ * drops stopped more than a minute ago. Fishing right after a fight is a fishing run, not more of
+ * the fight: without this the fight's kills stayed in the run, the few slow first catches didn't
+ * count, and the time away paid kills instead of fish.
+ */
+function switchedActivity(session, skill, now) {
+  const current = activityKind(mainSkill(session));
+  if (session.xp.size === 0 || current === activityKind(skill.getName())) return false;
+  return now - (session.lastDrop?.get(current) ?? session.start) > SWITCH_MS;
 }
 
 /** A drop of 2,000+ XP worth more than 20 of the skill's usual drops in this run (3 or more seen). */
