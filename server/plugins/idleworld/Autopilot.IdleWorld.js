@@ -18,6 +18,12 @@ const Food = require("../items/Food.plugin");
 const BossFight = require("./BossFight.IdleWorld");
 const Potions = () => require("../items/Potions.plugin"); // loads with the server's path resolver
 const Production = require("./Production.IdleWorld");
+// Loaded on first use: the skill plugins load with the server's path resolver.
+const Skills = () => ({
+  fishing: require("../skills/Fishing.plugin"),
+  woodcutting: require("../skills/Woodcutting.plugin"),
+  mining: require("../skills/Mining.plugin"),
+});
 
 const OFF_ATTRIBUTE = "autopilot:off";
 const SETUP_ATTRIBUTE = "autopilot:setup"; // [[itemId, amount], ...]
@@ -332,7 +338,9 @@ function gather(player, run) {
   if (inventoryFull(player)) return bankTrip(player, run, "the inventory is full");
   if (player.getMovementQueue().size() > 0 || tick - run.lastClick < 2) return;
   // Straight on when the rock is mined out, the tree fell or the spot moved; after a while with no XP otherwise.
-  if (!targetGone(run) && tick - run.lastXpTick < STUCK_TICKS) return;
+  // Not while the skill is still at it: clicking again restarts a fishing cast (its first roll comes
+  // 3-4 ticks later), which cost a fifth to a third of the catches at low levels.
+  if (!targetGone(run) && (tick - run.lastXpTick < STUCK_TICKS || stillGathering(player))) return;
   const target = run.kind === "object" ? nextObject(player, run) : nextSpot(player, run);
   run.lastXpTick = tick;
   run.lastClick = tick;
@@ -345,6 +353,12 @@ function gather(player, run) {
   } finally {
     run.issuing = false;
   }
+}
+
+function stillGathering(player) {
+  const { fishing, woodcutting, mining } = Skills();
+  return fishing.isFishingActive?.(player) === true || woodcutting.isWoodcuttingActive?.(player) === true
+    || mining.isMiningActive?.(player) === true;
 }
 
 function targetGone(run) {
@@ -367,7 +381,7 @@ function nextObject(player, run) {
         if ((definition?.getName?.() ?? definition?.name) !== run.objectName) continue;
         const action = String(definition.getActions?.()?.[run.option - 1] ?? "").toLowerCase();
         if (!GATHER_OBJECT.has(action)) continue;
-        const distance = location.getDistance(tile) + (object === run.target ? 0.5 : 0); // spread over the rocks
+        const distance = location.getDistance(tile) - (object === run.target ? 0.5 : 0); // stay on the same one
         if (distance < bestDistance) { best = object; bestDistance = distance; }
       }
     }
@@ -382,21 +396,33 @@ function nextSpot(player, run) {
     .sort((a, b) => location.getDistance(a.getLocation()) - location.getDistance(b.getLocation()))[0] ?? null;
 }
 
+/** Runs one of the autopilot's own clicks once the walk ends, marked as its own (not yours). */
+function asAutopilot(player, click) {
+  const run = runs.get(player);
+  if (run) run.issuing = true;
+  try {
+    click();
+  } finally {
+    if (run) run.issuing = false;
+  }
+}
+
 function clickObject(player, object, clickType) {
   const at = object.getLocation();
   player.getMovementQueue().walkToObject(object, {
-    execute: () => api.emitObjectInteraction({
+    execute: () => asAutopilot(player, () => api.emitObjectInteraction({
       player, object, objectId: object.getId(), clickType,
       location: where(at), sourceLocation: where(player.getLocation()), handled: false,
-    }),
+    })),
   });
 }
 
+/** Walks up to the spot first, as a click does: a spot that moved off is out of reach otherwise. */
 function clickNpc(player, npc, clickType) {
   player.setMobileInteraction?.(npc);
-  api.emitNpcInteraction({
+  player.getMovementQueue().walkToEntity(npc, () => asAutopilot(player, () => api.emitNpcInteraction({
     player, npc, npcId: npc.getId(), npcIndex: npc.getIndex(), clickType, location: where(npc.getLocation()), handled: false,
-  });
+  })));
 }
 
 function walkTo(player, run, location) {
