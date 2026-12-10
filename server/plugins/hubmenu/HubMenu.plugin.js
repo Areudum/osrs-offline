@@ -71,7 +71,7 @@ function clickRow({ player, slot }) {
   const panel = ITEMS.find((entry) => entry.key === slot);
   if (!panel) return true;
   player.getPacketSender().closeInterface(GROUP_ID);
-  api.emitCustomEvent(panel.event, { player });
+  api.emitCustomEvent(panel.event, { ...(panel.args ?? {}), player });
   return true;
 }
 

@@ -5,6 +5,7 @@
  * tile beside it, so a rough anchor still puts the player at the tree, rock, spot or altar.
  */
 const DATA = require("../data/teleport-skilling.json");
+const IdleWorld = require("../../idleworld/IdleWorld");
 
 const UNLOCKED_ATTRIBUTE = "teleports:skilling-unlocked";
 const LIVE_EVENT = "teleports:skilling-spot";
@@ -24,11 +25,15 @@ function formatCoins(amount) {
   return String(amount);
 }
 
-/** The Skilling tab's rows, in the destination format the teleport menu uses. */
+/**
+ * The Skilling tab's rows, in the destination format the teleport menu uses. In the Idle World
+ * (1x) every spot is free: training means going where the resource is, and the priced unlocks
+ * are sized for the normal world's rates.
+ */
 function skillingDestinations() {
   return DATA.destinations.map((spot) => ({
     key: keyOf(spot), name: spot.name, tab: "skilling", group: spot.skill, sortLevel: spot.level,
-    tile: spot.anchor, live: LIVE_EVENT, icon: spot.icon, price: spot.price, skillLevel: spot.level,
+    tile: spot.anchor, live: LIVE_EVENT, icon: spot.icon, price: IdleWorld.active() ? 0 : spot.price, skillLevel: spot.level,
     description: `${spot.note} ${spot.skill} level ${spot.level}.`,
     terms: `${spot.skill} ${spot.target.names.join(" ")} skilling`,
   }));

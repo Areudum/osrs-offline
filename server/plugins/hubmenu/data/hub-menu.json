@@ -14,6 +14,13 @@
       "text": "Teleport to your current Slayer task's monsters."
     },
     {
+      "name": "Skilling teleports",
+      "icon": 1351,
+      "event": "teleports:open",
+      "args": { "tab": "skilling" },
+      "text": "Trees, rocks, fishing spots, altars and agility courses, by skill and level."
+    },
+    {
       "name": "Buy quests",
       "icon": 9813,
       "event": "quest-broker:open",

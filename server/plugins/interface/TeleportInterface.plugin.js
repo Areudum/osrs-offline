@@ -233,7 +233,9 @@ function clickDropsButton({ player, opId }) {
   return true;
 }
 
-function openTeleports({ player, parts = [] }) {
+function openTeleports({ player, parts = [], tab = null }) {
+  // A menu entry can open a tab of its own (the hub menu's "Skilling teleports").
+  if (tab && TAB_ORDER.includes(tab)) player.setAttribute(TAB_ATTRIBUTE, tab);
   if (parts[1]?.toLowerCase() === "last") {
     const entry = Destinations.byKey(recent(player)[0]);
     if (entry) teleport(player, entry);
