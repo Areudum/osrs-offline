@@ -826,6 +826,26 @@ function calculateCutChance(level, tree, axe) {
   return Math.min(1, Math.max(0, successes / 256));
 }
 
+/**
+ * Idle World away maths (plugins/idle): one chop roll at a tree of this name with the player's
+ * level and best axe now (the axe tier's chart). { skill, intervalTicks, perRoll, xpPerRoll } or null.
+ */
+function awayRate(player, { objectName }) {
+  const tree = TREES_BY_NAME.get(objectName);
+  if (!tree || getWoodcuttingLevel(player) < tree.requiredLevel) return null;
+  const axe = findBestUsableAxe(player);
+  if (!axe) return null;
+  const chance = calculateCutChance(getWoodcuttingLevel(player) + Guild.invisibleBoost(player), tree, axe);
+  return {
+    skill: "Woodcutting",
+    intervalTicks: WOODCUTTING_ACTION_INTERVAL_TICKS,
+    perRoll: [[tree.logId, chance]],
+    xpPerRoll: chance * tree.xpReward * lumberjackXpMultiplier(player),
+    bait: [],
+    baitPerRoll: 0,
+  };
+}
+
 /** Most players a tree's group bonus counts (Wiki: Forestry, "up to a maximum of +10 with ten players"). */
 const GROUP_BONUS_MAX = 10;
 
@@ -1684,6 +1704,7 @@ module.exports = {
   findBestUsableAxe,
   findBestUsableAxeByLevel,
   isWoodcuttingActive,
+  awayRate,
   calculateCutChance,
   /** Stops the player's chopping (a Forestry event spawning beside them). */
   stopWoodcutting: (player) => activeSessionsRef && stopWoodcutting(activeSessionsRef, player),

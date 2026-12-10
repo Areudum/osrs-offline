@@ -857,6 +857,45 @@ function rollAttempt(player, rock) {
 }
 
 /**
+ * Idle World away maths (plugins/idle): one ore roll at a rock of this name with the player's level
+ * and best pickaxe now, sampled from rollAttempt itself (gem table, chart, weighted outcomes).
+ * { skill, intervalTicks, perRoll, xpPerRoll } or null.
+ */
+function awayRate(player, { objectName }) {
+  const { sampled, SAMPLES } = require("../idleworld/Sampling.IdleWorld");
+  const rock = ROCK_BY_NAME.get(objectName);
+  if (!rock || requirementLevel(player) < (rock.level ?? 1)) return null;
+  const pickaxe = findBestPickaxe(player);
+  if (!pickaxe) return null;
+  const items = new Map();
+  let xp = 0;
+  sampled(SAMPLES, () => {
+    const result = rollAttempt(player, rock);
+    if (!result) return;
+    if (result.gem) {
+      if (result.gem.itemId != null) items.set(result.gem.itemId, (items.get(result.gem.itemId) ?? 0) + 1);
+      return;
+    }
+    const outcome = result.outcome;
+    const id = outcome?.itemId ?? rock.oreId;
+    if (id == null) return;
+    const amount = outcome ? (outcome.min ?? 1) + Math.floor(Math.random() * ((outcome.max ?? 1) - (outcome.min ?? 1) + 1)) : 1;
+    items.set(id, (items.get(id) ?? 0) + amount);
+    xp += outcome?.xp ?? rock.xp ?? 0;
+  });
+  return {
+    skill: "Mining",
+    // A dragon-tier pickaxe's chance of a roll one tick sooner, as an average.
+    intervalTicks: Math.max(rock.rollTicks ?? 0, pickaxe.attemptIntervalTicks
+      - (pickaxe.fastRollChance && pluginApi.core.WorldDefinition.isMembersWorld() ? pickaxe.fastRollChance : 0)),
+    perRoll: [...items].map(([id, amount]) => [id, amount / SAMPLES]),
+    xpPerRoll: xp / SAMPLES,
+    bait: [],
+    baitPerRoll: 0,
+  };
+}
+
+/**
  * A gem-table hit: the gem (or nothing), no XP, and the rock is left as it was. The find line comes
  * before an open gem bag's own line (Wiki Transcript:Gem bag).
  */
@@ -1275,6 +1314,7 @@ module.exports = {
   ESSENCE_ROCKS,
   ORE_VEINS,
   findBestPickaxe,
+  awayRate,
   FIRST_ROLL_DELAY_TICKS,
   swingAnimation,
   wearsBreathingFilter,

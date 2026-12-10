@@ -40,6 +40,8 @@ const GATHER_NPC = new Set(["net", "small net", "big net", "bait", "lure", "harp
 let api;
 let core;
 const runs = new Map(); // player -> run
+// player -> the latest gathering run's target, kept past logout: idle mode pays the time away by it.
+const gathering = new WeakMap();
 
 const isReal = (player) => player?.isPlayer?.() === true && player.isPlayerBot?.() !== true;
 const enabled = (player) => IdleWorld.active() && isReal(player) && player.getAttribute(OFF_ATTRIBUTE) !== true;
@@ -57,6 +59,9 @@ function message(player, text) {
 
 function begin(player, run) {
   const previous = runs.get(player);
+  if (run.kind === "object") gathering.set(player, { kind: "object", objectName: run.objectName });
+  else if (run.kind === "spot") gathering.set(player, { kind: "spot", npcId: run.npcId, clickType: run.option });
+  else gathering.delete(player);
   runs.set(player, {
     ...run,
     area: player.getPrivateArea?.() ?? null,
@@ -638,6 +643,11 @@ function attach(pluginApi) {
     begin(player, { kind: "combat", npcId, name, anchor: where(player.getLocation()), hold });
   });
   api.onPlayerLogout(({ player }) => runs.delete(player));
+  // "autopilot:gather-target" { player, target }: the tree, rock or spot option the autopilot was
+  // last gathering ({ kind: "object", objectName } or { kind: "spot", npcId, clickType }), for idle mode.
+  api.onCustomEvent("autopilot:gather-target", (request) => {
+    if (request?.player) request.target = gathering.get(request.player) ?? null;
+  });
   const ticker = new core.Task(1, "idle-world-autopilot", false);
   ticker.execute = () => { tick += 1; };
   api.getTaskManager().submit(ticker);

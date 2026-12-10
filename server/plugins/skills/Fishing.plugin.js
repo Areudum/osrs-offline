@@ -828,6 +828,46 @@ function rollCatch(player, tool, random = Math.random, bonus = 100) {
   return caught;
 }
 
+/**
+ * Idle World away maths (plugins/idle): what one catch roll at this spot option is worth with the
+ * player's level and best tool now, sampled from rollCatch itself (the spot's fish, highest first,
+ * their charts and the tool's bonus). { skill, intervalTicks, perRoll: [[itemId, amount]], xpPerRoll,
+ * bait: [itemIds], baitPerRoll } or null when the player can't fish it.
+ */
+function awayRate(player, { npcId, clickType }) {
+  const { sampled, SAMPLES } = require("../idleworld/Sampling.IdleWorld");
+  const definition = pluginApi?.core?.NpcDefinition?.forId?.(npcId);
+  const tool = getSpotTool(npcId, definition, clickType, player);
+  if (!tool) return null;
+  const level = tool.unboostable ? player.getSkillManager().getMaxLevel(Skill.FISHING) : getFishingLevel(player);
+  if (level < tool.level || !meetsLevels(player, tool.requires)) return null;
+  const variant = findTool(player, tool);
+  if (!variant) return null;
+  const xpMultiplier = AnglerOutfit.xpMultiplier(player);
+  const items = new Map();
+  let xp = 0;
+  let catches = 0;
+  let ticks = 0;
+  sampled(SAMPLES, (random) => {
+    ticks += catchInterval(player, tool);
+    const caught = rollCatch(player, tool, random, variant.bonus);
+    if (caught.length > 0) catches++;
+    for (const kind of caught) {
+      const fish = bigOrFish(kind, random);
+      items.set(fish.id, (items.get(fish.id) ?? 0) + fish.amount(player));
+      xp += fish.experience * xpMultiplier;
+    }
+  });
+  return {
+    skill: "Fishing",
+    intervalTicks: ticks / SAMPLES,
+    perRoll: [...items].map(([id, amount]) => [id, amount / SAMPLES]),
+    xpPerRoll: xp / SAMPLES,
+    bait: variant.baitless ? [] : tool.bait,
+    baitPerRoll: variant.baitless || tool.bait.length === 0 ? 0 : catches / SAMPLES,
+  };
+}
+
 /** Fishing's chat lines go on the spam channel, as every recorded one does. */
 function spam(player, text) {
   player.getPacketSender().sendTypedMessage(pluginApi.core.ChatType.SPAM, text);
@@ -1194,6 +1234,7 @@ module.exports = {
   rollTable,
   findTool,
   getSpotTool,
+  awayRate,
   hasHarpoon,
   spotTools,
   isFishingActive,

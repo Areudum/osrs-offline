@@ -171,6 +171,8 @@ module.exports = {
     pluginApi.onCustomEvent("afk-house:open", houseMenu);
     pluginApi.onExperienceGained(noteXp);
     pluginApi.onCustomEvent("storage:gather", bankGathered);
+    // "afk-zone:inside" { player, inside }: whether the player is in the zone (gathering goes to the bank).
+    pluginApi.onCustomEvent("afk-zone:inside", (request) => { if (request?.player) request.inside = inZone(request.player); });
     pluginApi.onCustomEvent("storage:room", bankRoom);
     pluginApi.onCustomEvent("mining:deplete-rock", neverDeplete);
     pluginApi.onCustomEvent("woodcutting:deplete-tree", neverDeplete);

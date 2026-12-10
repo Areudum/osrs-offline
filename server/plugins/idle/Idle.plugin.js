@@ -31,6 +31,7 @@ const Rested = require("./Rested.Idle");
 const IdleWorld = require("../idleworld/IdleWorld");
 const RewardScope = require("./RewardScope.Idle");
 const SlayerAway = require("../idleworld/SlayerAway.IdleWorld");
+const GatherAway = require("../idleworld/GatherAway.IdleWorld");
 // The Idle World pays every minute in full ("watching" and "sending idle" match), for up to a day,
 // keeps all of a fight's kill tokens and adds no idle bonus.
 const IDLE_WORLD_CAP_HOURS = 24;
@@ -101,8 +102,14 @@ function experienceGained({ player, skill, experience }) {
   let session = sessions.get(player);
   if (!session || now - session.last > DATA.sessionGapMinutes * MINUTE || switchedActivity(session, skill, now)) {
     // The run is measured from this first drop: its XP and items are already in `before`.
-    session = { start: now, last: now, xp: new Map(), drops: new Map(), before: totals(player), tokensBefore: tokenBalances(player), announced: false, kills: 0, taskKills: 0, damageTaken: 0, killed: new Map(), bankTrips: 0 };
+    session = { start: now, last: now, skill: skill.getName(), xp: new Map(), drops: new Map(), before: totals(player), tokensBefore: tokenBalances(player), announced: false, kills: 0, taskKills: 0, damageTaken: 0, killed: new Map(), bankTrips: 0 };
     sessions.set(player, session);
+    // Gathering with the autopilot (Idle World) is paid by the skill's own rate: safe to leave at once.
+    if (gatherOf(player, session)) {
+      session.announced = true;
+      session.gathering = true;
+      player.sendMessage(`<col=8fd1ff>Idle mode: log out now and you'll keep ${activityOf(session)} while you're away.</col>`);
+    }
     return;
   }
   // One drop far above the run's usual (a reward paid outside a marked scope: a quest's closing
@@ -181,7 +188,26 @@ function isConsumable(id) {
 }
 
 function mainSkill(session) {
-  return [...session.xp.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "training";
+  return [...session.xp.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? session.skill ?? "training";
+}
+
+const GATHERING = new Set(["Fishing", "Woodcutting", "Mining"]);
+
+/**
+ * The Idle World's gathering run (GatherAway.IdleWorld.js): the autopilot's tree, rock or spot,
+ * the rate for the player's level and tool there, and whether it goes straight to the bank (the
+ * AFK zone). Null for anything else, a fight, or a run whose XP is in another skill.
+ */
+function gatherOf(player, session) {
+  if (!IdleWorld.active() || !session || session.kills > 0 || !GATHERING.has(mainSkill(session))) return null;
+  const request = { player, target: null };
+  api.emitCustomEvent("autopilot:gather-target", request);
+  if (!request.target) return null;
+  const inside = { player, inside: false };
+  api.emitCustomEvent("afk-zone:inside", inside);
+  const rate = GatherAway.perHour(player, request.target, inside.inside === true);
+  if (!rate || rate.skill !== mainSkill(session)) return null;
+  return { target: request.target, toBank: inside.inside === true, rate };
 }
 
 function activityOf(session) {
@@ -226,8 +252,10 @@ function taskFrom(player, session) {
   const now = Date.now();
   if (!session || now - session.last > DATA.sessionGapMinutes * MINUTE) return null;
   const span = session.last - session.start;
-  if (span < minimumSession()) return null;
   if (core.Wilderness?.isIn?.(player)) return null;
+  const gather = gatherOf(player, session);
+  if (gather) return gatherTask(session, gather, now);
+  if (span < minimumSession()) return null;
   const after = totals(player);
   const items = {};
   for (const id of new Set([...session.before.keys(), ...after.keys()])) {
@@ -264,6 +292,23 @@ function taskFrom(player, session) {
     logoutAt: now, span: measured, xp, items, activity,
     kills: session.kills, taskKills, slayerTask, damageTaken: session.damageTaken, tokens,
     killed: Object.fromEntries(session.killed ?? []),
+  };
+}
+
+/**
+ * A gathering run as an idle task: its rate per hour at logout (what the check-in card shows and
+ * what the measured-run payout would use), and the target, which the payout reads again as levels
+ * go up (gatherPayOut).
+ */
+function gatherTask(session, gather, now) {
+  const { rate } = gather;
+  const items = Object.fromEntries(rate.items.map(([id, amount]) => [id, amount]));
+  if (rate.baitUsed > 0 && rate.bait[0] != null) items[rate.bait[0]] = -rate.baitUsed;
+  return {
+    id: `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    logoutAt: now, span: GatherAway.HOUR, xp: { [rate.skill]: rate.xp }, items, activity: activityOf(session),
+    kills: 0, taskKills: 0, slayerTask: null, damageTaken: 0, tokens: {}, killed: {},
+    gather: { target: gather.target, toBank: gather.toBank, skill: rate.skill },
   };
 }
 
@@ -314,7 +359,9 @@ function minimumSession() {
 const BADGE_FRESH_MS = 60_000;
 function awayStatus(player) {
   const session = sessions.get(player);
-  if (!session?.announced || Date.now() - session.last > BADGE_FRESH_MS) return null;
+  // A gathering run is paid by its rate, not measured: a slow catch at a low level doesn't end it.
+  const fresh = session?.gathering ? DATA.sessionGapMinutes * MINUTE : BADGE_FRESH_MS;
+  if (!session?.announced || Date.now() - session.last > fresh) return null;
   return activityOf(session);
 }
 
@@ -475,6 +522,11 @@ function payOut(player, task, budget = null) {
   // Food only matters when the run really cost hitpoints; otherwise it was eaten to top up.
   const needsFood = needsFoodFor(task);
   const limit = stop?.type === "time" ? Math.min(away, stop.minutes * MINUTE) : away;
+  // The Idle World's gathering goes by the skill's own rate, level by level (GatherAway.IdleWorld.js).
+  if (IdleWorld.active() && task.gather) {
+    const result = gatherPayOut(player, task, away, limit);
+    if (result) return result;
+  }
   // The Idle World's Slayer runs go by the combat maths and chain tasks (SlayerAway.IdleWorld.js).
   if (IdleWorld.active() && task.taskKills > 0) {
     const result = slayerPayOut(player, task, away, limit, killStop);
@@ -615,6 +667,85 @@ function payOut(player, task, budget = null) {
     stopped = `You ran out of ${itemName(starvedOn)} and died. ${lost > 0 ? "Death has your gear: get it back from the hub menu's Reclaim items." : ""}`.trim();
   }
   return { away, elapsed, effective, levels, made, used, tokens, bonusKind: "skilling", killTokens, stopped, activity: task.activity, slayer, kills, planDone, timeUp };
+}
+
+/**
+ * An Idle World gathering run while away: 15 minutes at a time at the rate for the level reached so
+ * far (the XP lands as it's earned, so a level gained away speeds the next stretch up), into the
+ * bank, using bait from the inventory and bank. Null when the target can't be gathered now (the tool
+ * is gone): the run then pays as measured.
+ */
+function gatherPayOut(player, task, away, limit) {
+  const { target, toBank, skill: name } = task.gather;
+  const skill = skillByName(name);
+  if (!skill || !GatherAway.perHour(player, target, toBank)) return null;
+  const skills = player.getSkillManager();
+  const before = skills.getMaxLevel(skill);
+  const made = new Map();
+  const used = new Map();
+  const owed = new Map();
+  let owedXp = 0;
+  let gainedXp = 0;
+  let owedBait = 0;
+  let elapsed = 0;
+  let stopped = null;
+  paying.add(player);
+  try {
+    while (elapsed < limit && !stopped) {
+      const rate = GatherAway.perHour(player, target, toBank);
+      if (!rate) { stopped = "Your character couldn't keep gathering there."; break; }
+      const step = Math.min(STEP, limit - elapsed);
+      const stepHours = step / GatherAway.HOUR;
+      let share = 1;
+      if (rate.baitUsed > 0) {
+        const need = owedBait + rate.baitUsed * stepHours;
+        const have = rate.bait.reduce((sum, id) => sum + (totals(player).get(id) ?? 0), 0);
+        if (Math.floor(need) > have) {
+          share = have / need;
+          stopped = `You ran out of ${itemName(rate.bait[0])}.`;
+        }
+        let left = Math.floor(need * share);
+        owedBait = need * share - left;
+        for (const id of rate.bait) {
+          if (left <= 0) break;
+          const taken = take(player, id, left);
+          left -= taken;
+          if (taken > 0) used.set(id, (used.get(id) ?? 0) + taken);
+        }
+      }
+      for (const [id, perHourAmount] of rate.items) {
+        const amount = (owed.get(id) ?? 0) + perHourAmount * stepHours * share;
+        const whole = Math.floor(amount);
+        owed.set(id, amount - whole);
+        if (whole <= 0) continue;
+        const bank = bankRoom(player, id);
+        if (!bank) { stopped = `Your bank had no room for ${itemName(id)}.`; continue; }
+        bank.add(new core.Item(id, whole), true);
+        made.set(id, (made.get(id) ?? 0) + whole);
+      }
+      owedXp += rate.xp * stepHours * share;
+      const wholeXp = Math.floor(owedXp);
+      if (wholeXp > 0) {
+        skills.addExperience(skill, wholeXp, false);
+        gainedXp += wholeXp;
+        owedXp -= wholeXp;
+      }
+      elapsed += step * share;
+      if (share < 1) break;
+    }
+  } finally {
+    paying.delete(player);
+  }
+  const levels = gainedXp > 0 ? [[name, gainedXp, before, skills.getMaxLevel(skill)]] : [];
+  player.setAttribute(LAST_ATTRIBUTE, { at: Date.now(), xp: Object.fromEntries(levels.map(([n, amount]) => [n, amount])) });
+  const stop = task.stop ?? null;
+  let planDone = false;
+  if (!stopped && stop?.type === "time" && limit < away && elapsed >= limit - 1000) { stopped = `Plan finished (${hours(limit)}).`; planDone = true; }
+  const timeUp = !stopped && elapsed >= away - 1000;
+  return {
+    away, elapsed, effective: elapsed, levels, made, used, tokens: 0, bonusKind: "skilling", killTokens: {}, stopped,
+    activity: task.activity, slayer: { left: null, kills: 0, completed: false }, kills: 0, planDone, timeUp,
+  };
 }
 
 /**

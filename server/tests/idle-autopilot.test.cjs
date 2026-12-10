@@ -13,6 +13,7 @@ const { PlayerSession } = require("../dist/net/PlayerSession");
 const Idle = require("../plugins/idle/Idle.plugin");
 const Autopilot = require("../plugins/idleworld/Autopilot.IdleWorld");
 const Food = require("../plugins/items/Food.plugin");
+const { SkillManager } = require("../dist/game/content/skill/SkillManager");
 
 const [SHRIMPS, BONES, FEATHER, BRONZE_PICKAXE, BRONZE_SWORD, LOGS] = [315, 526, 314, 1265, 1277, 1511];
 const HOUR = 3_600_000;
@@ -290,4 +291,45 @@ test("a run keeps its Slayer XP although it drops once a kill, not every hit", (
   const { trainedXp } = Idle._test;
   const session = { xp: new Map([["Attack", 4000], ["Hitpoints", 1300], ["Slayer", 300]]), drops: new Map([["Attack", 100], ["Hitpoints", 100], ["Slayer", 10]]) };
   assert.deepEqual(trainedXp(session).map(([name]) => name).sort(), ["Attack", "Hitpoints", "Slayer"]);
+});
+
+test("gathering while away pays the resource's own rate for the level and tool, and levels as it goes", (t) => {
+  const GatherAway = require("../plugins/idleworld/GatherAway.IdleWorld");
+  const p = player(t);
+  p.getInventory().adds(303, 1); // small fishing net
+  const shrimpSpot = { kind: "spot", npcId: 1530, clickType: 1 };
+  const setLevel = (skill, level) => {
+    const xp = SkillManager.getExperienceForLevel(level);
+    p.getSkillManager().setCurrentLevel(skill, level, false).setMaxLevels(skill, level, false).setExperience(skill, xp);
+  };
+  setLevel(core.Skill.FISHING, 1);
+  const low = GatherAway.perHour(p, shrimpSpot, true);
+  assert.equal(low.skill, "Fishing");
+  const shrimps = (rate) => rate.items.find(([id]) => id === 317)?.[1] ?? 0;
+  // OSRS: 49/256 per 6-tick roll at level 1 is 191 an hour (Wiki success chart, low 48).
+  assert.ok(Math.abs(shrimps(low) - 191) < 12, `level 1 shrimp ${shrimps(low)}`);
+  assert.ok(Math.abs(low.xp - shrimps(low) * 10) < 1, "10 XP a shrimp");
+  setLevel(core.Skill.FISHING, 90);
+  const high = GatherAway.perHour(p, shrimpSpot, true);
+  // At 90 the same spot also lands anchovies (level 15), still shrimp-tier XP: never a lobster's.
+  const caught = high.items.reduce((sum, [, amount]) => sum + amount, 0);
+  assert.ok(caught > 800 && caught < 1000, `level 90 small net ${caught}`);
+  assert.ok(high.xp / caught < 40, "small-net fish XP, whatever the level");
+  // Outside the AFK zone the bank trips come off it.
+  assert.ok(GatherAway.perHour(p, shrimpSpot, false).xp < high.xp);
+  // No net: nothing to pay by.
+  p.getInventory().delete(303, 1);
+  assert.equal(GatherAway.perHour(p, shrimpSpot, true), null);
+
+  // The payout: three hours from level 1, levelling up as it goes, the fish in the bank.
+  p.getInventory().adds(303, 1);
+  setLevel(core.Skill.FISHING, 1);
+  const task = { id: "g", logoutAt: Date.now() - 3 * HOUR, span: HOUR, xp: { Fishing: low.xp }, items: {}, activity: "fishing",
+    kills: 0, taskKills: 0, gather: { target: shrimpSpot, toBank: true, skill: "Fishing" } };
+  const result = Idle._test.payOut(p, task, 3 * HOUR);
+  const [, gained, before, after] = result.levels[0];
+  assert.equal(before, 1);
+  assert.ok(after > 20, `levels gained while away: ${after}`);
+  assert.ok(gained > 3 * low.xp, "faster as the level went up");
+  assert.ok(inBank(p, 317) > 3 * 150, "the shrimp went to the bank");
 });
