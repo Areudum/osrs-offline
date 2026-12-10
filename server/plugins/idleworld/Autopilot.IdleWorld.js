@@ -34,8 +34,12 @@ const FLEE_BELOW = 0.3;
 const EAT_COOLDOWN_TICKS = 3;
 const STUCK_TICKS = 8; // gathering with no XP for this long: click again
 const BANK_WAIT_TICKS = 3;
-const GATHER_OBJECT = new Set(["mine", "chop down", "chop", "cut"]);
-const GATHER_NPC = new Set(["net", "small net", "big net", "bait", "lure", "harpoon", "cage", "fish", "use-rod"]);
+const GATHER_OBJECT = new Set(["mine", "chop down", "chop", "cut", "steal-from", "steal from"]);
+const GATHER_NPC = new Set(["net", "small net", "big net", "bait", "lure", "harpoon", "cage", "fish", "use-rod", "pickpocket"]);
+const THIEVING = new Set(["steal-from", "steal from", "pickpocket"]);
+const THIEVING_STUCK_TICKS = 14; // a pickpocket stun is 8 ticks; auto-repeat goes on by itself after it
+const COURSE_GIVE_UP_TICKS = 30; // an obstacle clicked with no Agility XP this long: click it again (a fall)
+const COURSE_LEARN_TICKS = 40; // an obstacle's XP comes at most this long after its click
 
 let api;
 let core;
@@ -72,7 +76,8 @@ function begin(player, run) {
     phase: "run",
     issuing: false,
   });
-  const doing = run.kind === "boss" ? "fighting (simulated)" : run.kind === "combat" ? "fighting" : run.kind === "craft" ? "training" : "gathering";
+  const doing = run.kind === "boss" ? "fighting (simulated)" : run.kind === "combat" ? "fighting" : run.kind === "craft" ? "training"
+    : run.kind === "hunt" ? "hunting with" : run.kind === "course" ? "running" : "gathering";
   if (!previous || previous.name !== run.name) message(player, `Autopilot: ${doing} ${run.name}. Walk or click elsewhere to take over.`);
 }
 
@@ -156,12 +161,14 @@ function objectClicked(event) {
   if (run?.kind === "craft") return; // its own clicks (an anvil, an altar); yours stop it in Production
   const definition = event.definition ?? object?.getDefinition?.();
   const option = String(event.option ?? definition?.getActions?.()?.[event.clickType - 1] ?? "").toLowerCase();
+  if (enabled(player)) lastObjectClick.set(player, { object, clickType: event.clickType, tick });
   if (!enabled(player) || !GATHER_OBJECT.has(option)) {
     if (run) stop(player, null);
     return;
   }
   const name = definition?.getName?.() ?? definition?.name ?? "rocks";
-  begin(player, { kind: "object", objectName: name, name, option: event.clickType, anchor: where(player.getLocation()), target: object });
+  begin(player, { kind: "object", objectName: name, name, option: event.clickType, anchor: where(player.getLocation()), target: object,
+    stuckTicks: THIEVING.has(option) ? THIEVING_STUCK_TICKS : STUCK_TICKS });
 }
 
 function npcClicked(event) {
@@ -174,7 +181,8 @@ function npcClicked(event) {
     if (run) stop(player, null);
     return;
   }
-  begin(player, { kind: "spot", npcId: npc.getId(), name: npcName(npc, player), option: event.clickType, anchor: where(player.getLocation()), target: npc });
+  begin(player, { kind: "spot", npcId: npc.getId(), name: npcName(npc, player), option: event.clickType, anchor: where(player.getLocation()), target: npc,
+    stuckTicks: THIEVING.has(option) ? THIEVING_STUCK_TICKS : STUCK_TICKS });
 }
 
 function walked({ player }) {
@@ -196,6 +204,8 @@ function process({ player }) {
   if (eat(player, run)) return;
   if (drink(player, run)) return;
   if (run.kind === "boss") return bossFight(player, run);
+  if (run.kind === "hunt") return hunt(player, run);
+  if (run.kind === "course") return course(player, run);
   if (run.kind === "combat") {
     if (run.hold?.()) return; // set by whoever started it (the Welcome back recap still up)
     return fight(player, run);
@@ -345,7 +355,7 @@ function gather(player, run) {
   // Straight on when the rock is mined out, the tree fell or the spot moved; after a while with no XP otherwise.
   // Not while the skill is still at it: clicking again restarts a fishing cast (its first roll comes
   // 3-4 ticks later), which cost a fifth to a third of the catches at low levels.
-  if (!targetGone(run) && (tick - run.lastXpTick < STUCK_TICKS || stillGathering(player))) return;
+  if (!targetGone(run) && (tick - run.lastXpTick < (run.stuckTicks ?? STUCK_TICKS) || stillGathering(player))) return;
   const target = run.kind === "object" ? nextObject(player, run) : nextSpot(player, run);
   run.lastXpTick = tick;
   run.lastClick = tick;
@@ -399,6 +409,102 @@ function nextSpot(player, run) {
   return core.World.getNpcsNear(location, RADIUS * 2, run.area)
     .filter((npc) => npc.isRegistered?.() && npc.getId() === run.npcId && near(npc.getLocation(), run.anchor))
     .sort((a, b) => location.getDistance(a.getLocation()) - location.getDistance(b.getLocation()))[0] ?? null;
+}
+
+// ---------------------------------------------------------------- hunter and agility
+
+/** A trap line: Hunter does the trap work ("hunter:autopilot"), the autopilot banks the catches. */
+function hunt(player, run) {
+  if (inventoryFull(player)) return bankTrip(player, run, "the inventory is full");
+  const request = { player, kind: run.trapKind, anchor: run.anchor, acted: false, why: null };
+  run.issuing = true;
+  try {
+    api.emitCustomEvent("hunter:autopilot", request);
+  } finally {
+    run.issuing = false;
+  }
+  if (!request.acted) stop(player, request.why ?? "the traps can't be laid here");
+}
+
+/** "hunter:trap-laid": a trap laid by hand starts (or moves) a trap-line run around it. */
+function trapLaid({ player, kind, location }) {
+  if (!enabled(player)) return;
+  const run = runs.get(player);
+  if (run?.kind === "hunt" && run.trapKind === kind) return; // its own, or one more of the same line
+  const item = HunterTraps()?.[kind];
+  const name = item ? core.ItemDefinition.forId(item).getName?.() ?? "traps" : "traps";
+  begin(player, { kind: "hunt", trapKind: kind, name: `${name.toLowerCase()}s`, anchor: where(location) });
+}
+
+let hunterTraps;
+function HunterTraps() {
+  if (hunterTraps === undefined) {
+    try {
+      const data = require("../skills/hunter/Context.Hunter").H.data?.traps ?? null;
+      hunterTraps = data ? Object.fromEntries(Object.entries(data).map(([key, def]) => [key, def.item])) : null;
+    } catch {
+      hunterTraps = null;
+    }
+  }
+  return hunterTraps;
+}
+
+/**
+ * An Agility course, learned from one lap by hand: each obstacle click that paid Agility XP joins
+ * the list, and clicking the first one again closes the lap. From there it clicks the next
+ * obstacle as each one pays, and the same one again after a fall.
+ */
+const lastObjectClick = new WeakMap(); // player -> { object, clickType, tick }
+const courseLearning = new WeakMap(); // player -> [{ object, clickType }]
+
+function agilityXp(player) {
+  if (!enabled(player)) return;
+  const run = runs.get(player);
+  if (run?.kind === "course") {
+    if (run.awaiting) { run.awaiting = false; run.index = (run.index + 1) % run.steps.length; }
+    return;
+  }
+  const click = lastObjectClick.get(player);
+  if (!click || tick - click.tick > COURSE_LEARN_TICKS) return;
+  lastObjectClick.delete(player);
+  const steps = courseLearning.get(player) ?? [];
+  const same = (a, b) => a.object.getId() === b.object.getId() && a.object.getLocation().equals(b.object.getLocation());
+  if (steps.length && same(steps[steps.length - 1], click)) return;
+  if (steps.length >= 2 && same(steps[0], click)) {
+    courseLearning.delete(player);
+    const name = core.ObjectDefinition?.forId?.(steps[0].object.getId())?.getName?.() ?? "course";
+    begin(player, { kind: "course", name: `the course (${steps.length} obstacles)`, steps, index: 1 % steps.length, awaiting: false,
+      anchor: where(player.getLocation()), courseStart: name });
+    return;
+  }
+  steps.push({ object: click.object, clickType: click.clickType });
+  courseLearning.set(player, steps.slice(-20));
+}
+
+function course(player, run) {
+  if (inventoryFull(player)) return bankTrip(player, run, "the inventory is full");
+  const busy = Agility()?.isBusy?.(player) === true;
+  if (busy || player.getMovementQueue().size() > 0 || tick - run.lastClick < 2) return;
+  if (run.awaiting && tick - run.lastClick < COURSE_GIVE_UP_TICKS) return;
+  if (run.awaiting && (run.retries = (run.retries ?? 0) + 1) > 3) return stop(player, "an obstacle stopped giving Agility XP");
+  if (!run.awaiting) run.retries = 0;
+  const step = run.steps[run.index];
+  run.awaiting = true;
+  run.lastClick = tick;
+  run.issuing = true;
+  try {
+    clickObject(player, step.object, step.clickType);
+  } finally {
+    run.issuing = false;
+  }
+}
+
+let agilityRunner;
+function Agility() {
+  if (agilityRunner === undefined) {
+    try { agilityRunner = require("../skills/agility/ObstacleRunner.Agility"); } catch { agilityRunner = null; }
+  }
+  return agilityRunner;
 }
 
 /** Runs one of the autopilot's own clicks once the walk ends, marked as its own (not yours). */
@@ -495,7 +601,7 @@ function isSupply(id) {
   return SUPPLY_WORDS.test(core.ItemDefinition.forId(id).getName?.() ?? "");
 }
 
-const TOOL_WORDS = /pickaxe|axe$|harpoon|fishing rod|fly fishing rod|small fishing net|big fishing net|lobster pot|karambwan vessel|tinderbox|hammer|chisel|knife$/i;
+const TOOL_WORDS = /bird snare|box trap|rabbit snare|noose wand|butterfly net|pickaxe|axe$|harpoon|fishing rod|fly fishing rod|small fishing net|big fishing net|lobster pot|karambwan vessel|tinderbox|hammer|chisel|knife$/i;
 function isTool(id) {
   return TOOL_WORDS.test(core.ItemDefinition.forId(id).getName?.() ?? "");
 }
@@ -632,7 +738,12 @@ function attach(pluginApi) {
   api.onBeforeNpcInteraction(npcClicked);
   api.onWalkRoute(walked);
   api.onPlayerProcess(process);
-  api.onExperienceGained(({ player }) => { const run = runs.get(player); if (run) run.lastXpTick = tick; });
+  api.onExperienceGained(({ player, skill }) => {
+    const run = runs.get(player);
+    if (run) run.lastXpTick = tick;
+    if ((skill?.getName?.() ?? String(skill)) === "Agility") agilityXp(player);
+  });
+  api.onCustomEvent("hunter:trap-laid", trapLaid);
   api.onPlayerDeath(({ player }) => stop(player, null));
   api.onCustomEvent("autopilot:stop", ({ player, why }) => player && stop(player, why ?? null));
   // "autopilot:fight" { player, npcId, hold? }: fight this monster where the player stands (idle mode's

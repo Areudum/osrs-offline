@@ -245,6 +245,7 @@ function lay(player, kind, location, base = null, ground = null, layTicks = null
     if (!["rabbit","pit"].includes(kind) && !def.noSmoke && player.getInventory().contains(H.core.ItemIdentifiers.ANTI_ODOUR_SALT)
       && exchange(player, [[H.core.ItemIdentifiers.ANTI_ODOUR_SALT, 1]], [])) trap.smoked = true;
     H.traps.add(trap);
+    H.api.emitCustomEvent("hunter:trap-laid", { player, kind, location: trap.location });
     if (base && !varbitPit(trap)) H.core.ObjectManager.deregister(base, true);
     setState(trap, "idle");
     if (def.item) player.performAnimation(new H.core.Animation(def.animation));
@@ -572,5 +573,73 @@ function cleanup({ player }) {
   }
 }
 
-module.exports = { activate, groundActivate, build, check, dismantle, reset, investigate, bait, process, cleanup,
+
+/**
+ * The Idle World autopilot's turn at a trap line (custom, not OSRS): "hunter:autopilot"
+ * { player, kind, anchor:{x,y,z}, radius } does one thing a player would do next, in this order:
+ * collect a caught or failed trap and lay it again (Reset), lay a fallen trap where it lies, lay
+ * one more from the inventory on a free tile near the anchor. `request.acted` says it did one;
+ * `request.why` why it can't go on (no traps left, can't lay this kind).
+ */
+const autopilotWalks = new WeakMap(); // player -> { tile, due } while walking to a tile to lay on
+function autopilot(request) {
+  const { player, kind, anchor } = request;
+  const def = H.data.traps[kind];
+  if (!def?.item || def.base || kind === "rabbit" || kind === "pit") { request.why = "this trap can't be run on autopilot"; return; }
+  if (H.actions.has(player) || player.busy() || player.getMovementQueue().size() > 0) { request.acted = true; return; }
+  const at = (x, y) => new H.core.Location(x, y, anchor.z);
+  const walk = autopilotWalks.get(player);
+  if (walk) {
+    autopilotWalks.delete(player);
+    if (player.getLocation().equals(walk.tile)) { lay(player, kind, player.getLocation()); request.acted = true; return; }
+  }
+  const mine = [...H.traps].filter(trap => trap.player === player && trap.kind === kind);
+  const done = mine.find(trap => trap.state === "caught" || trap.state === "failed");
+  if (done) {
+    const object = done.objects[0];
+    if (nearby(player, object)) reset({ player, object });
+    else player.getMovementQueue().walkToObject(object, { execute: () => reset({ player, object }) });
+    request.acted = true;
+    return;
+  }
+  const radius = request.radius ?? 4;
+  const close = (location) => Math.abs(location.getX() - anchor.x) <= radius && Math.abs(location.getY() - anchor.y) <= radius;
+  const fallen = H.core.ItemOnGroundManager.ownedBy(player.getUsername())
+    .find(item => item.getItem().getId() === def.item && close(item.getPosition()) && item.getPrivateArea?.() === player.getPrivateArea());
+  if (fallen && mine.length < limit(player, kind)) {
+    const tile = fallen.getPosition();
+    if (distance(player.getLocation(), tile) <= 1) groundActivate({ player, groundItem: fallen, groundItemId: def.item });
+    else H.core.PathFinder.calculateWalkRoute(player, tile.getX(), tile.getY());
+    request.acted = true;
+    return;
+  }
+  if (mine.length >= limit(player, kind)) { request.acted = true; return; } // all set: wait for a catch
+  if (!player.getInventory().contains(def.item)) {
+    if (!mine.length) request.why = `you have no ${H.core.ItemDefinition.forId(def.item).getName?.() ?? "traps"} left`;
+    else request.acted = true;
+    return;
+  }
+  // A free tile near the anchor, nearest the player first, not next to another trap of ours.
+  const here = player.getLocation();
+  let best = null;
+  for (let dx = -radius; dx <= radius; dx += 1) {
+    for (let dy = -radius; dy <= radius; dy += 1) {
+      const tile = at(anchor.x + dx, anchor.y + dy);
+      if (mine.some(trap => distance(trap.location, tile) < 2)) continue;
+      if ([...H.traps].some(trap => trap.location.equals(tile))) continue;
+      if (groundTileOccupied(player, kind, tile)) continue;
+      const cost = distance(here, tile);
+      if (!best || cost < best.cost) best = { tile, cost };
+    }
+  }
+  if (!best) { request.why = "there's no free spot for a trap here"; return; }
+  if (best.cost === 0) lay(player, kind, here);
+  else {
+    autopilotWalks.set(player, { tile: best.tile });
+    H.core.PathFinder.calculateWalkRoute(player, best.tile.getX(), best.tile.getY());
+  }
+  request.acted = true;
+}
+
+module.exports = { autopilot, activate, groundActivate, build, check, dismantle, reset, investigate, bait, process, cleanup,
   find, owned, limit, materials, remove, lay, setState, setPitState, returnedItems, catchRewards };
