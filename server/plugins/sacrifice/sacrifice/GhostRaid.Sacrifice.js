@@ -8,8 +8,8 @@
  * - Chambers of Xeric: the ancient chest's unique rolls on a five-man team's points, else its
  *   commons on one raider's points.
  *
- * A raid is unlocked when its completion count is above 0, or when a plugin answers
- * "boss-trial:unlocked" { player, boss, unlocked } for it (the Boss trials).
+ * A raid is unlocked when its completion count is above 0, or when the Boss trials answer
+ * "boss-trial:status" { player, boss } with unlocked: true for it (as the Boss log shows it).
  */
 const Favour = require("./Favour.Sacrifice");
 const GhostScene = require("./GhostScene.Sacrifice");
@@ -30,9 +30,10 @@ const readyLine = (player) => (waiting(player) ? "Your Ghost Raid chest is waiti
   : ready(player) ? "Ghost Raid ready! Tap Start." : "Done today. Ready again tomorrow.");
 
 function unlocked(player, raid) {
+  // The Boss trial's answer (plugins/idleworld/Trial.IdleWorld.js): what the Boss log shows.
   const trial = { player, boss: raid.name, unlocked: null };
-  api.emitCustomEvent("boss-trial:unlocked", trial);
-  if (trial.unlocked !== null) return trial.unlocked === true;
+  api.emitCustomEvent("boss-trial:status", trial);
+  if (trial.unlocked === true) return true;
   const count = { player, category: raid.name, count: 0 };
   api.emitCustomEvent("collection-log:kill-count", count);
   return Number(count.count) > 0;
