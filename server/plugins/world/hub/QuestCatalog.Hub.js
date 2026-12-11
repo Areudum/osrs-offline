@@ -14,7 +14,7 @@ const SKILL_NAMES = [
 ];
 /** Coins by difficulty (Novice, Intermediate, Experienced, Master, Grandmaster, Special) and length (very short .. very long). */
 const PRICE = {
-  difficulty: [6_250, 37_500, 187_500, 750_000, 3_125_000, 500_000],
+  difficulty: [6_250, 37_500, 375_000, 3_750_000, 7_812_500, 500_000],
   length: [0.6, 1, 1.5, 2.2, 3],
   miniquest: 0.5,
   fallback: 62_500,
@@ -59,7 +59,7 @@ function skillsOf(row) {
 }
 
 /**
- * Every registered quest as a broker entry: { name, price, unlocks, icon, skills, requires,
+ * Every registered quest as a broker entry: { name, difficulty, price, unlocks, icon, skills, requires,
  * questPoints, combat }, cheapest first. `registered` is [{ name }]; `keyQuests` the hub's list.
  */
 function build(cache, registered, keyQuests) {
@@ -77,6 +77,7 @@ function build(cache, registered, keyQuests) {
     const kind = first(row?.type) === 1 ? "Miniquest" : `${difficulty ?? "Quest"}${points ? `, ${points} QP` : ""}`;
     return {
       name,
+      difficulty: first(row?.type) === 1 ? "Miniquest" : difficulty ?? null,
       price: priceOf(row),
       unlocks: key?.unlocks ?? (reason ? `${kind}. ${reason}` : `${kind}.`),
       icon: key?.icon,
