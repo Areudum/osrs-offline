@@ -388,7 +388,7 @@ function updateBadge(player, force = false) {
   const key = `${activity}|${second}`;
   if (!force && badges.get(player) === key) return;
   badges.set(player, key);
-  show({ safe: activity !== null, activity, second });
+  show(second ? { safe: activity !== null, activity, second } : { safe: activity !== null, activity });
 }
 
 function leavingTask(player) {
