@@ -94,7 +94,10 @@ async function download(url, label, base, span) {
   return out.buffer.slice(0, received);
 }
 
-async function boot({ serverUrl, cacheUrl, cacheDat2Url, env, pending, crashed, safeMode }) {
+async function boot({ serverUrl, cacheUrl, cacheDat2Url, env, pending, crashed, safeMode, testHooks }) {
+  // scripts/memcheck.mjs sets window.__IDLE_TEST_HOOKS__ to reach the server's modules (moving the
+  // player along its route); a normal page never does.
+  if (testHooks === true) self.__idleWorldLoad = (p) => loader.Module._load(p, null, false);
   // The away task the page kept when the app was last put away: paid at login if the save that was
   // being written then never reached storage (Idle.plugin.js pendingTask).
   globalThis.__idleWorldPending = pending?.task ? pending : null;

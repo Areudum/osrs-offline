@@ -1,0 +1,24 @@
+# Idle World web build
+
+The game server runs in a worker of the page (`runtime/`), next to the client; `host/` starts
+both. `scripts/build-site.mjs` assembles a site from a client build (see its header).
+
+## Memory check before a deploy
+
+iOS closes the app's page at about 1.5 GB. Before deploying the iPhone app, run the memory check
+against the app's site:
+
+```sh
+node web/idle/scripts/build-site.mjs client/build /tmp/idle-site --app
+node web/idle/scripts/memcheck.mjs /tmp/idle-site --shots /tmp/idle-shots
+```
+
+It needs a client build made for the app (`PUBLIC_URL= REACT_APP_CACHE_BASE_URL=/caches/`, see
+`.github/workflows/ios-idle.yml`) and Playwright with Chromium (`--chrome <path>` picks another
+Chrome). It emulates an iPhone 14 Pro Max, logs in, walks the hub to the AFK zone and back, then
+teleports through Crafting Guild, Port Piscarilius, Kourend castle, Varrock, the Grand Exchange
+and the hub. At each stop it prints the peak and current memory, then collects garbage and prints
+what the page still holds. It fails (exit 1) when that passes `--max-mb` (default 1300) at any
+stop. Chrome's peaks move by a few hundred MB between runs (it collects garbage late), so they are
+for reference. Look at the screenshots too: each stop should show the world drawn around the
+player. A run takes about six minutes.
