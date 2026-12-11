@@ -432,9 +432,10 @@ test("Idle runs leave out one-off rewards: quest XP, lamps, reward items and out
   assert.equal(RewardScope.isRewardItemName("Bullseye lantern"), false);
 });
 
-test("Quest Broker prices: 25% over the old coin sink", () => {
+test("Quest Broker prices: 25% over the old coin sink, then Experienced x2, Master x5, Grandmaster x2.5", () => {
   const Catalog = require("../plugins/world/hub/QuestCatalog.Hub");
-  assert.deepEqual(Catalog.PRICE.difficulty, [5_000, 30_000, 150_000, 600_000, 2_500_000, 400_000].map((value) => value * 1.25));
+  const raise = [1, 1, 2, 5, 2.5, 1];
+  assert.deepEqual(Catalog.PRICE.difficulty, [5_000, 30_000, 150_000, 600_000, 2_500_000, 400_000].map((value, i) => value * 1.25 * raise[i]));
 });
 
 // ---------------------------------------------------------------- Slayer while away
