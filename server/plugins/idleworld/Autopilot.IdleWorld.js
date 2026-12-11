@@ -140,6 +140,12 @@ function resume(player) {
   } else if (saved.kind === "boss") {
     const npc = core.World.getNpcsNear(here, RADIUS * 2, area).find((n) => live(n) && n.getId() === saved.npcId);
     if (!npc) return false;
+    const gate = bossGate(player, saved.npcId);
+    if (!gate.allowed) {
+      player.setAttribute(RESUME_ATTRIBUTE, null);
+      message(player, gate.reason);
+      return false;
+    }
     begin(player, { kind: "boss", npcId: saved.npcId, name: saved.name, anchor, fight: BossFight.start(player, npc) });
   } else if (saved.kind === "object" || saved.kind === "spot") {
     begin(player, { kind: saved.kind, npcId: saved.npcId, objectName: saved.objectName, name: saved.name, option: saved.option,
@@ -202,6 +208,13 @@ function defaultSetup(player) {
 const isPotion = (id) => /\([1-4]\)$/.test(core.ItemDefinition.forId(id).getName?.() ?? "");
 
 /** "Attack" clicked: fight this kind of monster until told otherwise; a boss is a simulated fight. */
+/** May the autopilot idle this boss (Trial.IdleWorld.js: its trial won, or killed before trials)? */
+function bossGate(player, npcId) {
+  const gate = { player, boss: BossAway.target(player, { [npcId]: 1 })?.boss, allowed: true, reason: null };
+  if (gate.boss) api.emitCustomEvent("boss-trial:can-idle", gate);
+  return gate;
+}
+
 function attackClicked(event) {
   const { player, npc } = event;
   if (!enabled(player) || !npc) return;
@@ -216,8 +229,7 @@ function attackClicked(event) {
     return;
   }
   if (BossFight.isBoss(npc)) {
-    const gate = { player, boss: BossAway.target(player, { [npc.getId()]: 1 })?.boss, allowed: true, reason: null };
-    if (gate.boss) api.emitCustomEvent("boss-trial:can-idle", gate);
+    const gate = bossGate(player, npc.getId());
     if (!gate.allowed) {
       stop(player, null);
       message(player, gate.reason);

@@ -115,3 +115,26 @@ test("a task saved when the app went away wins over the older checkpoint", (t) =
   assert.equal(p.getAttribute("idle:task"), undefined);
   assert.ok(Number(p.getAttribute("idle:paid-until")) >= Date.now() - 20 * MINUTE - 1000, "paid up to the later task");
 });
+
+test("a saved boss run picks back up only once the boss is unlocked for idling (its Boss trial)", (t) => {
+  const GRAARDOR = 2215;
+  const anchor = { x: 2864, y: 5354, z: 2 };
+  const npc = PM.spawnNpc({ id: GRAARDOR, x: anchor.x + 2, y: anchor.y, z: anchor.z, wanderRadius: 0 }, "IdleCrashTest");
+  t.after(() => { core.World.getNpcs().remove(npc); core.World.getRemoveNPCQueue().splice(0); });
+  const saved = { kind: "boss", npcId: GRAARDOR, name: "General Graardor", anchor };
+  const locked = player(t);
+  const messages = [];
+  locked.sendMessage = (text) => messages.push(String(text));
+  locked.setLocation(new core.Location(anchor.x, anchor.y, anchor.z));
+  locked.setAttribute(RESUME_ATTRIBUTE, saved);
+  assert.equal(Autopilot._test.resume(locked), false);
+  assert.equal(locked.getAttribute(RESUME_ATTRIBUTE), null, "the locked run is dropped");
+  assert.ok(messages.some((text) => /win its Boss trial/.test(text)), messages.join("\n"));
+
+  const unlocked = player(t);
+  unlocked.setLocation(new core.Location(anchor.x, anchor.y, anchor.z));
+  unlocked.setAttribute("boss-trial:unlocked", ["General Graardor"]);
+  unlocked.setAttribute(RESUME_ATTRIBUTE, saved);
+  assert.equal(Autopilot._test.resume(unlocked), true);
+  assert.equal(Autopilot._test.runs.get(unlocked).kind, "boss");
+});
