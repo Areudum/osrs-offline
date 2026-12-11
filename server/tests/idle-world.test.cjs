@@ -44,3 +44,21 @@ test("hidden hub panels name real panels", () => {
   const events = new Set(panels.map((panel) => panel.event));
   for (const event of IdleWorld.DATA.hiddenHubPanels) assert.ok(events.has(event), `no hub panel ${event}`);
 });
+
+test("the Idle World's hub menu: no Boss mastery panel (the Boss log replaces it), no caps on Bonuses", () => {
+  const before = process.env.IDLE_WORLD;
+  process.env.IDLE_WORLD = "1";
+  const file = require.resolve("../plugins/hubmenu/HubMenu.plugin");
+  delete require.cache[file];
+  try {
+    const rows = require(file).rows();
+    const byName = new Map(rows.map((row) => [row.name, row]));
+    assert.ok(!byName.has("Boss mastery"), "Boss mastery hidden");
+    assert.ok(byName.has("Boss log"));
+    assert.doesNotMatch(byName.get("Bonuses").panel.description, /cap/);
+    assert.strictEqual(byName.get("Relics").icon, 22305);
+  } finally {
+    delete require.cache[file];
+    if (before === undefined) delete process.env.IDLE_WORLD; else process.env.IDLE_WORLD = before;
+  }
+});
