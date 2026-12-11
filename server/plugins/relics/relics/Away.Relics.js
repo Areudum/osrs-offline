@@ -5,7 +5,10 @@
  *                                 (bank trips free), Contract Killer (+2 tasks a chain), Endless
  *                                 Expedition (chains never stop), Slay 'n' Pay (+50% points),
  *                                 Hearty Meals (food heals 25% more)
- *   "idle-world:gather-modifiers" Endless Harvest (+100% logs, ore, fish), Packrat, Tireless, Hearty Meals
+ *   "idle-world:gather-modifiers" Endless Harvest (+100% logs, ore, fish), Trickster (+100% pickpocket
+ *                                 loot), Infernal Gathering (a tick off each roll), Packrat, Tireless,
+ *                                 Hearty Meals
+ *   "skills:action-interval", "fishing:interval"  Infernal Gathering live (a tick faster)
  *   "idle-boss:supplies"          Quartermaster (-30% potions), Arcane Conduit (-35% ammo and runes),
  *                                 Hearty Meals (-20% food), Devotion (-30% prayer), Iron Will (no
  *                                 antifire or antivenom needed). Cuts ADD to the mastery stars' cut.
@@ -18,6 +21,8 @@ const Common = require("./Common.Relics");
 const SUPPLIES = require("../../idleworld/data/boss-supplies.json");
 
 const GATHER_DOUBLED = new Set(["Fishing", "Woodcutting", "Mining"]);
+const INFERNAL = new Set(["Fishing", "Woodcutting", "Mining"]);
+const INFERNAL_KINDS = new Set(["mine", "chop"]);
 /** Each supply relic's cut of a pool, as a share. */
 const SUPPLY_CUTS = {
   potions: [["Quartermaster", 0.3]],
@@ -47,6 +52,9 @@ function gatherModifiers(request) {
   const player = request.player;
   if (!Common.owned(player).size) return;
   if (Common.has(player, "Endless Harvest") && GATHER_DOUBLED.has(request.skillName)) request.extra.push({ name: "Endless Harvest", percent: 100 });
+  // Trickster's doubled pickpocket loot (its sure success is not in the away formula).
+  if (Common.has(player, "Trickster") && request.skillName === "Thieving" && request.target?.kind === "spot") request.extra.push({ name: "Trickster", percent: 100 });
+  if (Common.has(player, "Infernal Gathering") && INFERNAL.has(request.skillName)) request.tickCut += 1;
   if (Common.has(player, "Tireless")) request.bankTripFactor = 0;
   else if (Common.has(player, "Packrat")) request.bankTripFactor *= 0.5;
   if (Common.has(player, "Hearty Meals")) request.healFactor += 0.25;
@@ -118,6 +126,15 @@ function restock(request) {
   player.sendMessage(`Auto-Restock bought ${Common.fmt(amount)} x ${name} for ${Common.fmt(amount * each)} coins.`);
 }
 
+/** Infernal Gathering live: chopping, mining and fishing a tick faster. */
+function actionInterval(request) {
+  if (INFERNAL_KINDS.has(request.kind) && Common.has(request.player, "Infernal Gathering")) request.ticks = Math.max(1, request.ticks - 1);
+}
+
+function fishingInterval(request) {
+  if (Common.has(request.player, "Infernal Gathering")) request.ticks = Math.max(1, request.ticks - 1);
+}
+
 function taskReward(request) {
   if (Common.has(request.player, "Slay 'n' Pay")) request.multiplier = (Number(request.multiplier) || 1) + 0.5;
 }
@@ -138,6 +155,8 @@ function attach(pluginApi) {
   pluginApi.onCustomEvent("idle-boss:restock", restock);
   pluginApi.onCustomEvent("slayer:task-reward", taskReward);
   pluginApi.onCustomEvent("food:eaten", eaten);
+  pluginApi.onCustomEvent("skills:action-interval", actionInterval);
+  pluginApi.onCustomEvent("fishing:interval", fishingInterval);
   // The Bonuses window's Combat tab: each relic's supply cut.
   pluginApi.onCustomEvent("bonuses:supplies", (request) => {
     for (const [pool, cuts] of Object.entries(SUPPLY_CUTS)) {

@@ -227,7 +227,7 @@ test("offline kills roll their own drop table into the bank (not what was carrie
   assert.equal(result.made.get(BONES), result.kills);
 });
 
-test("a simulated boss fight counts PvM talents: more damage, faster attacks, less damage taken", (t) => {
+test("a simulated boss fight counts the relics (talents are gone here): more damage, faster attacks, less damage taken", (t) => {
   const BossFight = require("../plugins/idleworld/BossFight.IdleWorld");
   const run = (talents) => {
     const p = player(t);
@@ -236,7 +236,7 @@ test("a simulated boss fight counts PvM talents: more damage, faster attacks, le
       p.getSkillManager().setCurrentLevel(skill, 99, true);
     }
     p.getEquipment().setItem(core.Equipment.WEAPON_SLOT ?? 3, new core.Item(4587, 1));
-    if (talents) p.setAttribute("talents:ranks", talents);
+    if (talents) p.setAttribute("relics:owned", talents);
     const fight = BossFight.start(p, boss());
     let taken = 0;
     p.getCombat().getHitQueue().addPendingDamage = (hits) => { for (const hit of hits) taken += hit.getDamage(); };
@@ -251,7 +251,7 @@ test("a simulated boss fight counts PvM talents: more damage, faster attacks, le
     return { dealt, taken, kills: fight.kills };
   };
   const plain = run(null);
-  const strong = run({ fluid_strikes: 1, feral_fighter: 5, consistency: 5, aggression: 5, resilience_1: 5, absolute_unit: 1 });
+  const strong = run(["Brawler's Resolve", "Konar's Blessing", "Giant Slayer", "Soul Stealer", "Xeric's Resilience"]);
   assert.ok(strong.dealt > plain.dealt * 1.5, `damage ${strong.dealt} vs ${plain.dealt}`);
   assert.ok(strong.kills >= plain.kills, `kills ${strong.kills} vs ${plain.kills}`);
 });

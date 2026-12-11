@@ -44,12 +44,13 @@ function bind(pluginApi) {
 
 /**
  * What other systems change about gathering away: "idle-world:gather-modifiers" { player, skill
- * (core Skill), skillName, extra: [{ name, percent }], bankTripFactor, healFactor }. Extra
+ * (core Skill), skillName, target, extra: [{ name, percent }], bankTripFactor, healFactor, tickCut }. Extra
  * resources ADD together (Endless Harvest +100%, a golden tool +50%, a skilling pet +25%: x2.75);
- * bank trips take `bankTripFactor` of their time (Packrat, Tireless); food heals `healFactor` more.
+ * bank trips take `bankTripFactor` of their time (Packrat, Tireless); food heals `healFactor` more;
+ * each roll comes `tickCut` ticks sooner.
  */
-function modifiers(player, skillName) {
-  const request = { player, skill: null, skillName, extra: [], bankTripFactor: 1, healFactor: 1 };
+function modifiers(player, skillName, target = null) {
+  const request = { player, skill: null, skillName, target, extra: [], bankTripFactor: 1, healFactor: 1, tickCut: 0 };
   if (!api) return request;
   request.skill = api.core.Skill.values().find((skill) => skill.getName() === skillName) ?? null;
   api.emitCustomEvent("idle-world:gather-modifiers", request);
@@ -148,8 +149,9 @@ function foodFor(player, healFactor = 1) {
 function perHour(player, target, toBank = false) {
   const roll = perRoll(player, target);
   if (!roll || !(roll.intervalTicks > 0)) return null;
-  const rolls = TICKS_PER_HOUR / roll.intervalTicks;
-  const mods = modifiers(player, roll.skill);
+  const mods = modifiers(player, roll.skill, target);
+  // A faster pace (Infernal Gathering: a tick off each roll), never under one tick.
+  const rolls = TICKS_PER_HOUR / Math.max(1, roll.intervalTicks - Math.max(0, Number(mods.tickCut) || 0));
   const extra = 1 + mods.extra.reduce((sum, entry) => sum + (Number(entry.percent) || 0), 0) / 100;
   const gathered = roll.perRoll.reduce((sum, [, amount]) => sum + amount, 0) * rolls;
   // Inputs used up (cooking): a bank trip in place every inventory of them. Gathering: one per

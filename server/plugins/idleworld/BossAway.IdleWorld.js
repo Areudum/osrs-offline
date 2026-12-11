@@ -18,8 +18,11 @@
  * safely and says which, when and after how many kills. Two mastery stars use 10% fewer.
  *
  * Hook for anything that cuts supplies (relics): "idle-boss:supplies" { player, npcId, boss, fight,
- * supplies } is emitted once per estimate before the cuts are applied; multiply
- * supplies.factors.{food, prayer, potions, ammo, runes} (1 = full use).
+ * supplies } is emitted once per estimate before the cuts are applied; lower
+ * supplies.factors.{food, prayer, potions, ammo, runes} (1 = full use; the relics subtract their cut
+ * from the stars', so cuts add) and drop `missing` needs. Before a supply would run out,
+ * "idle-boss:restock" { player, pool: { key, label, itemId, perUnit }, missing, bought } may buy more
+ * into the bank (Auto-Restock); bank trips take `bankTripFactor` of their time (Packrat, Tireless).
  */
 const DATA = require("./data/boss-supplies.json");
 const SlayerAway = require("./SlayerAway.IdleWorld");

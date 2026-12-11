@@ -47,6 +47,12 @@ const states = (p) => {
   return request;
 };
 
+/** For the rest of this test the talents count as in the normal world (the Idle World ignores them). */
+function outsideIdleWorld(t) {
+  process.env.IDLE_WORLD = "0";
+  t.after(() => { process.env.IDLE_WORLD = "1"; });
+}
+
 test("Idle World talents: nothing at the start, about half at 70s (PvM less), every tree full before 99s", (t) => {
   const p = player(t);
   levels(p, 1);
@@ -73,10 +79,14 @@ test("Idle World talents: the PvM tree is reset once, the others kept", (t) => {
   const skilling = Talents.TALENTS.find((talent) => talent.tree === "skilling" && talent.tier === 1);
   p.setAttribute(Talents.RANKS_ATTRIBUTE, { [pvm.key]: 1, [skilling.key]: 1 });
   assert.equal(Talents.resetPvmOnce(p), true);
+  // Ranks count for nothing in the Idle World now (relics replaced talents): read the saved ones.
+  outsideIdleWorld(t);
   assert.equal(Talents.rank(p, pvm.key), 0, "PvM rank refunded");
   assert.equal(Talents.rank(p, skilling.key), 1, "Skilling kept");
   p.setAttribute(Talents.RANKS_ATTRIBUTE, { [pvm.key]: 1 });
+  process.env.IDLE_WORLD = "1";
   assert.equal(Talents.resetPvmOnce(p), false, "only once");
+  process.env.IDLE_WORLD = "0";
   assert.equal(Talents.rank(p, pvm.key), 1);
 });
 
@@ -582,9 +592,10 @@ test("simulated boss fights count for idle mode: combat XP, damage taken and kil
 
 const PVM_TALENTS = { fluid_strikes: 1, feral_fighter: 5, consistency: 5, aggression: 5, resilience_1: 5, vanguard: 1, executioner: 1 };
 
-test("talent averages: halving and flurries, damage, minimum hit, Executioner, damage taken", (t) => {
+test("talent averages (outside the Idle World): halving and flurries, damage, minimum hit, Executioner, damage taken", (t) => {
   const CombatTalents = require("../plugins/talents/talents/Combat.Talents");
   const p = player(t);
+  outsideIdleWorld(t);
   realLevels(p, 80);
   const none = CombatTalents.expectedEffects(p, core.CombatType.MELEE, null);
   assert.equal(none.ticksPerAttack(4), 4);
@@ -601,11 +612,12 @@ test("talent averages: halving and flurries, damage, minimum hit, Executioner, d
   assert.ok(Math.abs(some.damageTakenFactor - 0.91 * 1.3) < 1e-9, "Resilience I 9% less, Aggression rank 5 30% more");
 });
 
-test("away Slayer counts PvM talents: faster kills, less damage taken a kill", (t) => {
+test("away Slayer counts the relics (talents are gone here): faster kills, less damage taken a kill", (t) => {
   const p = player(t);
   realLevels(p, 80);
-  const before = SlayerAway().estimate(p, 2098);
   p.setAttribute("talents:ranks", { ...PVM_TALENTS });
+  const before = SlayerAway().estimate(p, 2098);
+  p.setAttribute("relics:owned", ["Brawler's Resolve", "Konar's Blessing", "Xeric's Resilience"]);
   const after = SlayerAway().estimate(p, 2098);
   assert.ok(after.killsPerHour > before.killsPerHour * 1.4, `${after.killsPerHour} vs ${before.killsPerHour}`);
   assert.ok(after.damagePerHour / after.killsPerHour < before.damagePerHour / before.killsPerHour, "less damage a kill");
