@@ -382,11 +382,10 @@ export class SceneBuffer {
         doubleSided: boolean = false,
         locId: number = -1,
     ): DrawRange {
-        // Optimized: filter transparency in single pass instead of getModelFaces() + filter()
-        const faces = getModelFacesFiltered(model, this.textureLoader, transparent);
+        const count = fillModelFaces(model, this.textureLoader, transparent);
 
         const offset = this.indexByteOffset();
-        this.addModel(model, faces, undefined, true, actorNormals, doubleSided, locId);
+        this.addPackedFaces(model, count, undefined, true, actorNormals, doubleSided, locId);
         const elements = (this.indexByteOffset() - offset) / 4;
 
         return newDrawRange(offset, elements, 1);
@@ -522,8 +521,7 @@ export class SceneBuffer {
         for (const sceneModel of group.models) {
             const model = sceneModel.model;
 
-            // Optimized: filter transparency in single pass instead of getModelFaces() + filter()
-            const faces = getModelFacesFiltered(model, this.textureLoader, group.transparent);
+            const count = fillModelFaces(model, this.textureLoader, group.transparent);
 
             const vertexOffset: vec3 = [
                 sceneModel.sceneX,
@@ -534,7 +532,7 @@ export class SceneBuffer {
                 vertexOffset[1] = -sceneModel.heightOffset;
             }
             const offset = this.indexByteOffset();
-            this.addModel(model, faces, vertexOffset, true, undefined, sceneModel.doubleSided, sceneModel.interactId);
+            this.addPackedFaces(model, count, vertexOffset, true, undefined, sceneModel.doubleSided, sceneModel.interactId);
             const elements = (this.indexByteOffset() - offset) / 4;
 
             const drawCommand: DrawCommand = {
@@ -616,6 +614,32 @@ export class SceneBuffer {
         if (faces.length === 0) {
             return;
         }
+        const packed = packedFaces(faces.length);
+        for (let i = 0; i < faces.length; i++) {
+            const face = faces[i];
+            packed.index[i] = face.index;
+            packed.alpha[i] = face.alpha;
+            packed.priority[i] = face.priority;
+            packed.renderLayer[i] = face.renderLayer ?? -1;
+            packed.textureId[i] = face.textureId;
+        }
+        this.addPackedFaces(model, faces.length, offset, reuseVertices, actorNormals, doubleSided, locId);
+    }
+
+    /** addModel for the first `count` faces in the shared packed list (fillModelFaces, packedFaces). */
+    private addPackedFaces(
+        model: Model,
+        count: number,
+        offset?: vec3,
+        reuseVertices: boolean = true,
+        actorNormals?: Uint16Array,
+        doubleSided: boolean = false,
+        locId: number = -1,
+    ): void {
+        if (count === 0) {
+            return;
+        }
+        const packed = PACKED;
 
         const verticesX = model.verticesX;
         let verticesY = model.verticesY;
@@ -645,12 +669,13 @@ export class SceneBuffer {
             throw new Error("Model has face textures but no texture coordinates");
         }
 
-        for (const face of faces) {
-            const index = face.index;
-            const alpha = face.alpha;
-            const priority = face.priority;
-            const renderLayer = face.renderLayer;
-            const textureId = face.textureId;
+        for (let f = 0; f < count; f++) {
+            const index = packed.index[f];
+            const alpha = packed.alpha[f];
+            const priority = packed.priority[f];
+            const layer = packed.renderLayer[f];
+            const renderLayer = layer < 0 ? undefined : layer;
+            const textureId = packed.textureId[f];
             const textureIndex = this.textureIdIndexMap.get(textureId) ?? -1;
 
             let hslA = model.faceColors1[index];
@@ -692,7 +717,8 @@ export class SceneBuffer {
             }
 
             // Untextured faces have no UV use in vanilla; V=-1 marks HD light-source faces.
-            if (textureIndex === -1 && isHdLightSourceFace(locId, model, index)) v0 = v1 = v2 = -1;
+            // locId >= 0 first: looking up -1 in the light table made a string key for every face.
+            if (textureIndex === -1 && locId >= 0 && isHdLightSourceFace(locId, model, index)) v0 = v1 = v2 = -1;
 
             const fa = facesA[index];
             const fb = facesB[index];
@@ -980,6 +1006,104 @@ export function getModelFacesFiltered(
     }
 
     return faces;
+}
+
+/** Opaque and translucent face counts of getModelFaces, without building the list. */
+export function countModelFaces(model: Model, textureLoader: TextureLoader, out: Int32Array): void {
+    let opaque = 0;
+    let transparent = 0;
+    const faceTransparencies = model.faceAlphas;
+    for (let index = 0; index < model.faceCount; index++) {
+        if (model.faceColors3[index] === -2) continue;
+        const textureId = model.faceTextures ? model.faceTextures[index] : -1;
+        const alpha = faceTransparencies ? faceTransparencyToAlpha(faceTransparencies[index]) : 0xff;
+        if (alpha === 0) continue;
+        if (alpha < 0xff || (textureId !== -1 && textureLoader.isTransparent(textureId))) transparent++;
+        else opaque++;
+    }
+    out[0] = opaque;
+    out[1] = transparent;
+}
+
+/**
+ * The faces of one model as parallel arrays, shared and reused: a map square adds millions of
+ * faces, and one object per face was most of the garbage a teleport made in the map worker.
+ */
+type PackedFaces = {
+    index: Int32Array;
+    alpha: Int32Array;
+    priority: Int32Array;
+    renderLayer: Int32Array; // -1: none
+    textureId: Int32Array;
+};
+let PACKED: PackedFaces = newPackedFaces(4096);
+let SORT_SCRATCH: PackedFaces = newPackedFaces(4096);
+
+function newPackedFaces(capacity: number): PackedFaces {
+    return {
+        index: new Int32Array(capacity),
+        alpha: new Int32Array(capacity),
+        priority: new Int32Array(capacity),
+        renderLayer: new Int32Array(capacity),
+        textureId: new Int32Array(capacity),
+    };
+}
+
+function packedFaces(capacity: number): PackedFaces {
+    if (PACKED.index.length < capacity) {
+        PACKED = newPackedFaces(Math.max(capacity, PACKED.index.length * 2));
+    }
+    return PACKED;
+}
+
+/** getModelFacesFiltered into the shared packed list; returns the face count. Same faces, same order. */
+function fillModelFaces(model: Model, textureLoader: TextureLoader, transparent: boolean): number {
+    const packed = packedFaces(model.faceCount);
+    const faceTransparencies = model.faceAlphas;
+    const priorities = model.faceRenderPriorities;
+    const renderLayers = model.faceRenderLayers;
+    let count = 0;
+    let mixed = false;
+    let firstKey = 0;
+    for (let index = 0; index < model.faceCount; index++) {
+        if (model.faceColors3[index] === -2) continue;
+        const textureId = model.faceTextures ? model.faceTextures[index] : -1;
+        const alpha = faceTransparencies ? faceTransparencyToAlpha(faceTransparencies[index]) : 0xff;
+        if (alpha === 0) continue;
+        const isTransparent = alpha < 0xff || (textureId !== -1 && textureLoader.isTransparent(textureId));
+        if (isTransparent !== transparent) continue;
+        const priority = priorities ? priorities[index] : 0;
+        const layer = renderLayers ? renderLayers[index] ?? -1 : -1;
+        const key = layer < 0 ? priority : layer;
+        if (count === 0) firstKey = key;
+        else if (key !== firstKey) mixed = true;
+        packed.index[count] = index;
+        packed.alpha[count] = alpha;
+        packed.priority[count] = priority;
+        packed.renderLayer[count] = layer;
+        packed.textureId[count] = textureId;
+        count++;
+    }
+    // As getModelFacesFiltered: translucent faces in draw order, lowest priority first (stable).
+    if (transparent && mixed) {
+        const order = new Int32Array(count);
+        for (let i = 0; i < count; i++) order[i] = i;
+        const keyOf = (i: number) => (packed.renderLayer[i] < 0 ? packed.priority[i] : packed.renderLayer[i]);
+        order.sort((a, b) => keyOf(a) - keyOf(b) || a - b);
+        if (SORT_SCRATCH.index.length < count) SORT_SCRATCH = newPackedFaces(packed.index.length);
+        const out = SORT_SCRATCH;
+        for (let i = 0; i < count; i++) {
+            const from = order[i];
+            out.index[i] = packed.index[from];
+            out.alpha[i] = packed.alpha[from];
+            out.priority[i] = packed.priority[from];
+            out.renderLayer[i] = packed.renderLayer[from];
+            out.textureId[i] = packed.textureId[from];
+        }
+        SORT_SCRATCH = packed;
+        PACKED = out;
+    }
+    return count;
 }
 
 export function createModelInfoTextureData(drawCommands: DrawCommand[]): Uint16Array {

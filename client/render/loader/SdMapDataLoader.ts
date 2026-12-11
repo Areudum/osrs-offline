@@ -45,6 +45,7 @@ import {
     SceneFragment,
     SceneModel,
     createModelInfoTextureData,
+    countModelFaces,
     getModelFaces,
     isModelFaceTransparent,
 } from "../buffer/SceneBuffer";
@@ -638,6 +639,7 @@ function createModelGroups(
  * six map squares; big clusters (a forest of one tree) stay instanced.
  */
 const MERGE_INSTANCED_FACES = 3000;
+const faceCounts = new Int32Array(2);
 
 /** Instances by level and plane-cull level (key: level | planeCull << 8), one draw per group. */
 function groupByLevelAndPlane(models: SceneModel[]): Map<number, SceneModel[]> {
@@ -691,17 +693,12 @@ export function* addSceneModels(
         yield;
         const model = sceneModels[0].model;
         const doubleSided = sceneModels[0].doubleSided;
-        const faces = getModelFaces(model);
-
-        const opaqueFaces: ModelFace[] = [];
-        const transparentFaces: ModelFace[] = [];
-        for (const face of faces) {
-            if (isModelFaceTransparent(textureLoader, face)) {
-                transparentFaces.push(face);
-            } else {
-                opaqueFaces.push(face);
-            }
-        }
+        // Counts first; the face lists are only built for a model drawn as instances.
+        countModelFaces(model, textureLoader, faceCounts);
+        const opaqueCount = faceCounts[0];
+        const transparentCount = faceCounts[1];
+        const facesOf = (transparent: boolean): ModelFace[] =>
+            getModelFaces(model).filter((face) => isModelFaceTransparent(textureLoader, face) === transparent);
 
         const mergeModels: SceneModel[] = [];
         const instancedModels: SceneModel[] = [];
@@ -718,7 +715,7 @@ export function* addSceneModels(
         }
 
         createModelGroups(modelGroupMap, mergeModels, false);
-        if (transparentFaces.length > 0) {
+        if (transparentCount > 0) {
             createModelGroups(modelGroupMap, mergeModels, true);
         }
 
@@ -727,12 +724,12 @@ export function* addSceneModels(
         const mergeOpaque =
             instanceCount === 1 ||
             singleCopies ||
-            instanceCount * opaqueFaces.length < MERGE_INSTANCED_FACES ||
+            instanceCount * opaqueCount < MERGE_INSTANCED_FACES ||
             minimizeDrawCalls;
         const mergeTransparent =
             instanceCount === 1 ||
             singleCopies ||
-            instanceCount * transparentFaces.length < MERGE_INSTANCED_FACES ||
+            instanceCount * transparentCount < MERGE_INSTANCED_FACES ||
             minimizeDrawCalls;
         const singleOpaque: SceneModel[] = [];
         const singleTransparent: SceneModel[] = [];
@@ -742,9 +739,9 @@ export function* addSceneModels(
 
         if (mergeOpaque) {
             createModelGroups(modelGroupMap, instancedModels, false);
-        } else if (opaqueFaces.length > 0) {
+        } else if (opaqueCount > 0) {
             const indexOffset = sceneBuf.indexByteOffset();
-            sceneBuf.addModel(model, opaqueFaces, undefined, true, undefined, doubleSided, sceneModels[0].interactId);
+            sceneBuf.addModel(model, facesOf(false), undefined, true, undefined, doubleSided, sceneModels[0].interactId);
             const elementCount = (sceneBuf.indexByteOffset() - indexOffset) / 4;
 
             // Group instanced models by level AND planeCullLevel to keep CPU plane-culling accurate per draw range
@@ -793,11 +790,11 @@ export function* addSceneModels(
             }
         }
 
-        if (mergeTransparent && transparentFaces.length > 0) {
+        if (mergeTransparent && transparentCount > 0) {
             createModelGroups(modelGroupMap, instancedModels, true);
-        } else if (transparentFaces.length > 0) {
+        } else if (transparentCount > 0) {
             const indexOffset = sceneBuf.indexByteOffset();
-            sceneBuf.addModel(model, transparentFaces, undefined, true, undefined, doubleSided, sceneModels[0].interactId);
+            sceneBuf.addModel(model, facesOf(true), undefined, true, undefined, doubleSided, sceneModels[0].interactId);
             const elementCount = (sceneBuf.indexByteOffset() - indexOffset) / 4;
 
             // Group instanced models by level AND planeCullLevel for transparent path as well
