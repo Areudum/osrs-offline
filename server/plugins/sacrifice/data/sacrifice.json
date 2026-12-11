@@ -355,17 +355,20 @@
   {
    "key": "cox",
    "name": "Chambers of Xeric",
-   "team": 5
+   "team": 5,
+   "boss": "Xeric"
   },
   {
    "key": "tob",
    "name": "Theatre of Blood",
-   "team": 5
+   "team": 5,
+   "boss": "Verzik"
   },
   {
    "key": "toa",
    "name": "Tombs of Amascut",
-   "team": 5
+   "team": 5,
+   "boss": "Amascut"
   }
  ],
  "ghostNames": [
@@ -377,5 +380,78 @@
   "Ghost of Armadyl",
   "Ghost of Zamorak",
   "Ghost of Saradomin"
- ]
+ ],
+ "ghostGear": [
+  [
+   "TORVA_FULL_HELM",
+   "TORVA_PLATEBODY",
+   "TORVA_PLATELEGS",
+   "SCYTHE_OF_VITUR",
+   "INFERNAL_CAPE",
+   "AMULET_OF_TORTURE",
+   "FEROCIOUS_GLOVES",
+   "PRIMORDIAL_BOOTS",
+   "ULTOR_RING"
+  ],
+  [
+   "MASORI_MASK",
+   "MASORI_BODY",
+   "MASORI_CHAPS",
+   "TWISTED_BOW",
+   "DRAGON_ARROW",
+   "AVAS_ASSEMBLER",
+   "NECKLACE_OF_ANGUISH",
+   "ZARYTE_VAMBRACES",
+   "PEGASIAN_BOOTS",
+   "VENATOR_RING"
+  ],
+  [
+   "ANCESTRAL_HAT",
+   "ANCESTRAL_ROBE_TOP",
+   "ANCESTRAL_ROBE_BOTTOM",
+   "TUMEKENS_SHADOW",
+   "IMBUED_SARADOMIN_CAPE",
+   "OCCULT_NECKLACE",
+   "TORMENTED_BRACELET",
+   "ETERNAL_BOOTS",
+   "MAGUS_RING"
+  ],
+  [
+   "TORVA_FULL_HELM",
+   "TORVA_PLATEBODY",
+   "TORVA_PLATELEGS",
+   "GHRAZI_RAPIER",
+   "AVERNIC_DEFENDER",
+   "INFERNAL_CAPE",
+   "AMULET_OF_TORTURE",
+   "FEROCIOUS_GLOVES",
+   "PRIMORDIAL_BOOTS"
+  ]
+ ],
+ "ghostLines": {
+  "arrive": [
+   "Your chest, friend. Go on.",
+   "We cleared it. You open it.",
+   "I can feel a purple.",
+   "Not bad for a bunch of ghosts."
+  ],
+  "purple": [
+   "Purple!",
+   "Gz!",
+   "Told you.",
+   "Lucky one."
+  ],
+  "plain": [
+   "Next time.",
+   "Gz anyway.",
+   "The ghosts will try again.",
+   "Not this time."
+  ],
+  "farewell": [
+   "Until tomorrow.",
+   "Same time tomorrow.",
+   "Back to the void.",
+   "Farewell."
+  ]
+ }
 }

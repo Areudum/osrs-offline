@@ -15,6 +15,7 @@ const Souls = require("../plugins/sacrifice/sacrifice/Souls.Sacrifice");
 const Away = require("../plugins/sacrifice/sacrifice/Away.Sacrifice");
 const Gather = require("../plugins/sacrifice/sacrifice/Gather.Sacrifice");
 const GhostRaid = require("../plugins/sacrifice/sacrifice/GhostRaid.Sacrifice");
+const GhostScene = require("../plugins/sacrifice/sacrifice/GhostScene.Sacrifice");
 const Interface = require("../plugins/sacrifice/sacrifice/Interface.Sacrifice");
 const Gilded = require("../plugins/gilded/Gilded.plugin");
 const Idle = require("../plugins/idle/Idle.plugin");
@@ -312,20 +313,183 @@ test("Gilded: gear drops have a gold version with the base's stats, worth 10x fa
 
 test("Ghost Raid: once a day, a real raid chest roll for an unlocked raid", (t) => {
   const p = player(t, { "ghost-raid": 1 }, { lifetime: 1_200_000 });
+  t.after(() => endTrip(p));
   assert.equal(GhostRaid.ready(p), true);
   const tob = GhostRaid._test.rollTheatre(p);
   assert.ok(tob.loot.length > 0);
+  p.setAttribute("toa:loot", [{ id: ITEM.COAL, amount: 3 }]);
   const toa = GhostRaid._test.rollTombs(p);
   assert.ok(toa.loot.length > 0);
+  assert.deepEqual(p.getAttribute("toa:loot"), [{ id: ITEM.COAL, amount: 3 }], "a real raid's loot stays in the Tombs' chest");
+  p.setAttribute("toa:loot", null);
   const cox = GhostRaid._test.rollChambers();
   assert.ok(cox.loot.length > 0);
   assert.match(GhostRaid.run(p, "tob"), /unlocked/, "no Theatre clear yet");
   p.setAttribute("tob:completions", 1);
   assert.equal(GhostRaid.run(p, "tob"), null);
-  assert.equal(GhostRaid.ready(p), false);
+  assert.equal(GhostRaid.ready(p), false, "spent for today");
+  const chest = GhostScene.pendingOf(p);
+  assert.equal(chest.raid, "tob");
+  assert.ok(chest.loot.length > 0, "the chest is rolled as the trip starts and kept on the player");
   const status = { player: p };
   PM.emitCustomEvent("sacrifice:hub-status", status);
-  assert.equal(status.name, undefined, "not ready again today");
+  assert.equal(status.name, "Ghost Raid chest", "the hub offers the waiting chest, not another raid");
+});
+
+const Scene = () => GhostScene._test;
+const trip = (p) => Scene().scenes.get(p);
+function endTrip(p) {
+  const scene = trip(p);
+  if (scene) Scene().abort(scene, false);
+  p.setAttribute(GhostScene.PENDING_ATTRIBUTE, null);
+}
+function steps(p, count) {
+  for (let i = 0; i < count && trip(p); i++) Scene().step(trip(p));
+}
+function clickObject(p, object) {
+  const event = { player: p, object, objectId: object.getId(), clickType: 1, location: object.getLocation() };
+  PM.emitObjectInteraction(event);
+  return event.handled === true;
+}
+const SCYTHE = 22486;
+const COW_RUN = { kind: "combat", name: "Cow", npcId: 2790, anchor: { x: 3222, y: 3218, z: 0 } };
+
+test("Ghost Raid rooms: you and the ghosts land and stand on open floor", () => {
+  core.RegionManager.init();
+  for (const [key, stage] of Object.entries(GhostScene.STAGES)) {
+    const area = stage.createArea({});
+    try {
+      const tiles = [stage.arrive(area), ...stage.ghostSpots(area)];
+      if (!(area instanceof core.TemplatedInstanceArea)) for (const tile of tiles) core.RegionManager.loadMapFiles(tile.getX(), tile.getY());
+      let walls = 0;
+      for (let dx = -12; dx <= 12; dx++) {
+        for (let dy = -12; dy <= 12; dy++) walls += core.RegionManager.blocked(new core.Location(tiles[0].getX() + dx, tiles[0].getY() + dy, 0), area) ? 1 : 0;
+      }
+      assert.ok(walls > 0, `${key}: the room's map is loaded`);
+      for (const tile of tiles) {
+        assert.equal(core.RegionManager.blocked(tile, area), false, `${key}: ${tile.getX()},${tile.getY()}`);
+      }
+    } finally {
+      area.destroy();
+    }
+  }
+});
+
+test("Ghost Raid trip: into Verzik's vault with four ghosts, the real chest and loot window, then back and the autopilot resumes", (t) => {
+  const p = player(t, { "ghost-raid": 1 }, { lifetime: 1_200_000 });
+  t.after(() => endTrip(p));
+  p.setAttribute("autopilot:resume", COW_RUN);
+  const resumed = [];
+  listen(t, "autopilot:resume", (event) => resumed.push(event.run));
+  const done = [];
+  listen(t, "sacrifice:ghost-raid-done", (event) => done.push(event));
+  GhostScene.savePending(p, { raid: "tob", name: "Theatre of Blood", loot: [{ id: SCYTHE, amount: 1 }], unique: SCYTHE });
+  assert.equal(GhostScene.begin(p), null);
+  assert.equal(trip(p).phase, "leaving", "a short teleport first");
+  steps(p, 3);
+  const scene = trip(p);
+  assert.equal(scene.phase, "room");
+  assert.ok(p.getArea() instanceof core.PrivateArea, "a private copy of the vault");
+  assert.deepEqual([p.getLocation().getX(), p.getLocation().getY()], [3237, 4307], "at the vault's entrance");
+  assert.equal(scene.ghosts.length, 4, "four ghosts");
+  for (const { bot } of scene.ghosts) {
+    assert.match(bot.getUsername(), /^Ghost of /);
+    assert.doesNotMatch(bot.getUsername(), /Verzik/, "not named after the raid's own boss");
+  }
+  const worn = scene.ghosts.flatMap(({ bot }) => bot.getEquipment().getItems().filter(Boolean).map((item) => item.getId()));
+  for (const id of [core.ItemIdentifiers.TWISTED_BOW, core.ItemIdentifiers.TORVA_PLATEBODY, core.ItemIdentifiers.ANCESTRAL_HAT]) {
+    assert.ok(worn.includes(id), `a ghost wears ${id}`);
+  }
+  assert.equal(scene.chests.length, 5, "the five monumental chests");
+  assert.equal(clickObject(p, scene.chests[1]), true);
+  assert.match(p.messages.at(-1), /isn't your chest/);
+  assert.equal(GhostScene.pendingOf(p).opened, false);
+  assert.equal(clickObject(p, scene.chests[0]), true, "your chest opens");
+  assert.equal(scene.chests[0].getId(), 41746, "the opened chest with a unique");
+  assert.deepEqual(p.getAttribute("tob:loot").map((e) => [e.id, e.amount]), [[SCYTHE, 1]], "the Theatre's own loot window has it");
+  assert.equal(GhostScene.pendingOf(p).opened, true);
+  // Taking it all from the loot window (as Take-all does): the ghosts wave and fade, then the trip back.
+  require("../plugins/minigames/tob/Rewards.TheatreOfBlood").setLoot(p, []);
+  steps(p, 1);
+  assert.equal(trip(p).phase, "farewell");
+  const ghosts = scene.ghosts.map(({ bot }) => bot);
+  steps(p, 3);
+  assert.equal(trip(p).phase, "returning");
+  assert.equal(scene.ghosts.length, 0);
+  const queue = core.World.getAddPlayerQueue?.() ?? PM.getCoreApi().World.getAddPlayerQueue();
+  for (const bot of ghosts) assert.ok(!queue.includes(bot), "the ghosts are gone");
+  steps(p, 3);
+  assert.equal(trip(p), undefined, "the trip is over");
+  assert.deepEqual([p.getLocation().getX(), p.getLocation().getY()], [3222, 3218], "back where you were");
+  assert.ok(!(p.getArea() instanceof core.PrivateArea));
+  assert.equal(GhostScene.pendingOf(p), null);
+  assert.deepEqual(resumed, [COW_RUN], "the autopilot picks its run back up");
+  assert.equal(done.length, 1);
+  assert.equal(done[0].unique, SCYTHE);
+});
+
+test("Ghost Raid trip: the Olm's chamber and the ancient chest; what's left when the window closes goes to the bank", (t) => {
+  const p = player(t, { "ghost-raid": 1 }, { lifetime: 1_200_000 });
+  t.after(() => endTrip(p));
+  GhostScene.savePending(p, { raid: "cox", name: "Chambers of Xeric", loot: [{ id: ITEM.COAL, amount: 77 }], unique: null });
+  assert.equal(GhostScene.begin(p), null);
+  steps(p, 3);
+  const scene = trip(p);
+  assert.ok(p.getArea() instanceof core.TemplatedInstanceArea, "the Olm's chamber copied from the raid map");
+  const chest = scene.chests[0];
+  assert.equal(chest.getId(), 30028, "the ancient chest");
+  const ids = (x, y) => scene.area.getTemplateObjects(Scene().coxTile(scene.area, x, y)).map((object) => object.getId());
+  assert.ok(!ids(3233, 5751).includes(30027), "in place of the chest crystal");
+  assert.ok(!ids(3232, 5749).includes(30018), "the exit crystal is gone");
+  assert.equal(clickObject(p, chest), true);
+  const cox = require("../plugins/minigames/cox/Rewards.ChambersOfXeric");
+  assert.equal(cox.rewardHolder(p), scene.holder, "the chest's interface reads the ghost chest");
+  assert.deepEqual(scene.holder.rewards.get(p.getUsername()).map((e) => [e.id, e.amount]), [[ITEM.COAL, 77]]);
+  const before = bankAmount(p, ITEM.COAL);
+  p.getPacketSender().sendInterfaceRemoval?.();
+  steps(p, 5 + 4 + 3);
+  assert.equal(trip(p), undefined);
+  assert.equal(bankAmount(p, ITEM.COAL) - before, 77, "the rest went to the bank");
+  assert.equal(cox.rewardHolder(p), null);
+});
+
+test("Ghost Raid trip: a crash mid-trip leaves the chest (what's left of it) to open again", (t) => {
+  const p = player(t, { "ghost-raid": 1 }, { lifetime: 1_200_000 });
+  t.after(() => endTrip(p));
+  p.setAttribute("autopilot:resume", COW_RUN);
+  const loot = [{ id: ITEM.COAL, amount: 10 }, { id: ITEM.MITHRIL_ORE, amount: 5 }];
+  GhostScene.savePending(p, { raid: "toa", name: "Tombs of Amascut", loot, unique: null });
+  p.setAttribute("toa:loot", [{ id: ITEM.LOBSTER, amount: 2 }]);
+  const lobsters = bankAmount(p, ITEM.LOBSTER);
+  assert.equal(GhostScene.begin(p), null);
+  steps(p, 3);
+  const scene = trip(p);
+  assert.deepEqual([p.getLocation().getX(), p.getLocation().getY()], [3680, 5170], "the burial chamber's corridor");
+  const Rewards = require("../plugins/minigames/toa/Rewards.TombsOfAmascut");
+  const Loot = require("../plugins/minigames/toa/Loot.TombsOfAmascut");
+  const mine = new core.GameObject(Rewards.SLOT_CHESTS[0][0], new core.Location(3680, 5143, 0), 10, 0, scene.area);
+  assert.equal(clickObject(p, mine), true);
+  assert.equal(bankAmount(p, ITEM.LOBSTER) - lobsters, 2, "a real raid's unclaimed loot was banked first");
+  assert.deepEqual(Loot.lootOf(p).map((e) => e.id), [ITEM.COAL, ITEM.MITHRIL_ORE], "the Tombs' own loot window has it");
+  Loot.setLoot(p, [{ id: ITEM.MITHRIL_ORE, amount: 5 }]); // took the coal
+  steps(p, 1);
+  Scene().loggedOut({ player: p });
+  assert.equal(trip(p), undefined);
+  assert.deepEqual(Loot.lootOf(p), [], "not left twice in the Tombs' chest");
+  const kept = GhostScene.pendingOf(p);
+  assert.deepEqual(kept.loot, [{ id: ITEM.MITHRIL_ORE, amount: 5 }], "what was left is kept");
+  assert.deepEqual([p.getLocation().getX(), p.getLocation().getY()], [3222, 3218], "saved where you were");
+  // The next login.
+  p.setAttribute("autopilot:resume", null);
+  Scene().loggedIn({ player: p });
+  assert.match(p.messages.at(-1), /chest is still waiting/);
+  assert.deepEqual(p.getAttribute("autopilot:resume"), COW_RUN, "the autopilot resumes where you were");
+  const status = { player: p };
+  PM.emitCustomEvent("sacrifice:hub-status", status);
+  assert.equal(status.name, "Ghost Raid chest");
+  PM.emitCustomEvent(status.event, { player: p });
+  assert.equal(trip(p)?.phase, "leaving", "tapping it goes back to the chest");
+  assert.deepEqual(trip(p).pending.loot, [{ id: ITEM.MITHRIL_ORE, amount: 5 }], "no new roll");
 });
 
 test("the window draws every tab", (t) => {
