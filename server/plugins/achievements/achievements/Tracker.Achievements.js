@@ -121,6 +121,8 @@ function complete(player, entry, finished) {
 /** Completes every finished achievement not yet paid. */
 function check(player) {
   if (player?.isPlayer?.() !== true || player.isPlayerBot?.() === true) return;
+  // Idle World: achievements are General tasks (plugins/tasks), which read these counters; nothing is paid here.
+  if (IdleWorld.active()) return;
   const finished = done(player);
   const saved = counters(player);
   const completed = [];

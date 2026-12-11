@@ -1,0 +1,73 @@
+{
+  "$comment": "Tasks (custom, Idle World only; plugins/tasks). Every task pays relic points once, by its tier (`tiers`: the Leagues amounts). The list is built in code (tasks/Catalog.Tasks.js) from game data: Skills from the skills (`skills.levels`, `skills.totalLevels`), Quests from the registered quests and the cache quest table's difficulty (`quests.tiers`, by difficulty name), Bosses from boss mastery's tiered bosses (`bosses.tasks`: trials and stars), Combat from the 655 combat achievements (their own tiers, `combat.points`), Collection milestones (`collection.milestones`) and General from the achievements and feats that are left (`general`). `category` is the list's Type: the Leagues task list's six types, renamed (`categoryNames`). Combat achievements use the list's tiers 6-11 (`combat.listTiers`), drawn with the tier icons in `combat.icons`, so they show their own points. Hard, Elite and Master tasks also pay `rewards` (mystery boxes 51001-51005, loot keys 50027-50029). Collection slots pay by rarity (collection-rates.json, generated); `bands` are the 1-in rates each amount needs at least. `refund`: the progress shop's unspent points, paid once as `tokensPerPoint` normal-world boss tokens (an achievement's own boss-token rate per progress point), at Idle World token rates. `bounty`: the Rested bounty.",
+  "tiers": [
+    { "name": "Easy", "points": 10 },
+    { "name": "Medium", "points": 30 },
+    { "name": "Hard", "points": 80 },
+    { "name": "Elite", "points": 200 },
+    { "name": "Master", "points": 400 }
+  ],
+  "categoryNames": { "1": "Skills", "2": "Quests", "3": "Bosses", "4": "Combat", "5": "Collection", "6": "General" },
+  "rewards": {
+    "3": [[51002, 1]],
+    "4": [[51003, 1], [50028, 1]],
+    "5": [[51004, 1], [50029, 1]]
+  },
+  "skills": {
+    "excluded": ["SAILING"],
+    "levels": [[10, 1], [20, 1], [30, 1], [40, 1], [50, 2], [60, 2], [70, 3], [80, 3], [90, 3], [99, 4]],
+    "totalLevels": [[300, 1], [500, 1], [750, 1], [1000, 1], [1250, 2], [1500, 2], [1750, 3], [2000, 3], [2100, 4], [2200, 4], [2250, 4], [2277, 5]]
+  },
+  "quests": {
+    "tiers": { "Novice": 1, "Intermediate": 2, "Experienced": 3, "Master": 4, "Grandmaster": 5, "Special": 2 },
+    "miniquestTier": 1
+  },
+  "bosses": {
+    "tasks": [
+      { "key": "trial", "tier": 2, "trial": "normal", "name": "Win the {boss} trial", "description": "Win the boss trial against {boss}." },
+      { "key": "trial-hard", "tier": 3, "trial": "hard", "name": "Win the Hard {boss} trial", "description": "Win the Hard boss trial against {boss}." },
+      { "key": "trial-master", "tier": 4, "trial": "master", "name": "Win the Master {boss} trial", "description": "Win the Master boss trial against {boss}." },
+      { "key": "star-1", "tier": 1, "stars": 1, "name": "{boss}: one star", "description": "Reach the first mastery star for {boss}." },
+      { "key": "star-2", "tier": 2, "stars": 2, "name": "{boss}: two stars", "description": "Reach the second mastery star for {boss}." },
+      { "key": "star-3", "tier": 2, "stars": 3, "name": "{boss}: three stars", "description": "Reach the third mastery star for {boss}." },
+      { "key": "star-4", "tier": 3, "stars": 4, "name": "{boss}: four stars", "description": "Reach the fourth mastery star for {boss}." }
+    ],
+    "hardTrials": ["hard", "master"]
+  },
+  "combat": {
+    "points": [5, 10, 15, 20, 25, 30],
+    "listTiers": [6, 7, 8, 9, 10, 11],
+    "icons": [1, 2, 3, 4, 5, 5]
+  },
+  "collection": {
+    "milestones": [[100, 2], [250, 3], [500, 4], [750, 4], [1000, 5], [1250, 5]],
+    "bands": [
+      { "rarerThan": 100, "points": 1 },
+      { "rarerThan": 1000, "points": 5 },
+      { "rarerThan": 5000, "points": 15 },
+      { "rarerThan": 1e12, "points": 40 }
+    ],
+    "pet": 100,
+    "petPage": "All Pets",
+    "unrated": 1
+  },
+  "general": {
+    "achievementTypes": ["npc-kills", "slayer-tasks", "clues", "chests", "idle-payouts"],
+    "achievementTiers": [1, 1, 2, 3, 4, 5, 5],
+    "featTiers": [2, 3, 4],
+    "featSkipSets": ["veteran"],
+    "featSkipTypes": ["level", "totalLevel", "boss", "clogSlots", "achievements", "prestige", "talents"],
+    "featSameAs": {
+      "counter:slayerTasks": "slayer-tasks",
+      "counter:chests": "chests"
+    },
+    "sacrificeRanks": [[5, 2], [10, 3], [15, 4], [20, 5]]
+  },
+  "refund": { "tokensPerPoint": 450, "token": 50014 },
+  "bounty": {
+    "max": 7,
+    "kills": [10, 5, 3],
+    "tokens": [15000, 30000, 60000],
+    "token": 50014
+  }
+}

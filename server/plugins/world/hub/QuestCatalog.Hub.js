@@ -90,4 +90,4 @@ function build(cache, registered, keyQuests) {
   return entries.sort((a, b) => a.price - b.price || a.name.localeCompare(b.name));
 }
 
-module.exports = { build, priceOf, skillsOf, SKILL_NAMES, PRICE };
+module.exports = { build, priceOf, skillsOf, tableRows, normalize, SKILL_NAMES, PRICE, DIFFICULTY };
