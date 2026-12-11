@@ -636,8 +636,46 @@ function register(api) {
   api.onItemAction("Gloves of silence", { Check: checkGloves });
 }
 
+
+/**
+ * Pickpocketing while away (Idle World, custom; plugins/idleworld/GatherAway): the rate per
+ * attempt at this NPC for the player's level and gear, from the same success chance and loot
+ * table as a live pick. A success takes 2 ticks, a failure 2 plus the 9-tick stun and its damage.
+ * Coins come as coins (a pouch would be opened anyway). Null when the target can't be picked.
+ */
+const AWAY_SUCCESS_TICKS = 2;
+const AWAY_FAIL_TICKS = 2 + PICKPOCKET_STUN_TICKS;
+function awayRate(player, { npcId }) {
+  const definition = core.NpcDefinition.forId(npcId);
+  const request = { player, npcId, definition, target: targetFor(definition?.getName?.() ?? "", npcId), unconscious: false,
+    alwaysSucceeds: false, pouchLimit: MAX_COIN_POUCHES, chanceBonus: 0, painless: false, away: true };
+  pluginApi.emitCustomEvent("thieving:pickpocket-target", request);
+  const base = request.target;
+  if (!base || base.owned || player.getSkillManager().getCurrentLevel(core.Skill.THIEVING) < base.level || requirementMessage(player, base)) return null;
+  const target = request.chanceBonus > 0 || request.painless ? { ...base, chanceBonus: Math.max(0, request.chanceBonus | 0), painless: request.painless === true } : base;
+  const chance = request.alwaysSucceeds ? 1 : successChance(player, target);
+  const { sampled, SAMPLES } = require("../../idleworld/Sampling.IdleWorld");
+  const loot = new Map();
+  sampled(SAMPLES, () => {
+    const times = target.single ? 1 : (Math.random() < rogueDoubleChance(player) ? 2 : 1);
+    for (const item of rollLoot(player, target)) {
+      if (item.clue) continue; // one clue at a time: not paid by the hour
+      loot.set(item.id, (loot.get(item.id) ?? 0) + item.amount * times);
+    }
+  });
+  const stun = Array.isArray(target.stunDamage) ? (target.stunDamage[0] + target.stunDamage[1]) / 2 : (target.stunDamage ?? 0);
+  return {
+    skill: "Thieving",
+    intervalTicks: chance * AWAY_SUCCESS_TICKS + (1 - chance) * AWAY_FAIL_TICKS,
+    perRoll: [...loot].map(([id, amount]) => [id, (amount / SAMPLES) * chance]),
+    xpPerRoll: chance * target.xp,
+    damagePerRoll: target.painless ? 0 : (1 - chance) * stun,
+  };
+}
+
 module.exports = {
   register,
+  awayRate,
   pouchCoins,
   POUCH_COINS,
   TARGETS,

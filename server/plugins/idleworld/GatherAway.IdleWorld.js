@@ -3,7 +3,10 @@
 /**
  * Gathering while away (Idle World, custom): the time away pays what the autopilot was gathering
  * (that spot option, tree or rock) at the OSRS rate for the player's level and best tool, from
- * each skill's own success roll (Fishing, Woodcutting, Mining `awayRate`). Not the few catches
+ * each skill's own success roll (Fishing, Woodcutting, Mining `awayRate`). Thieving (pickpocket
+ * or stall), Cooking (that food on that fire or range), Agility (the measured lap, XP by level)
+ * and Hunter (the measured attempts per trap, catch chance and trap count by level) the same way.
+ * Not the few catches
  * measured before logging out: a slow start, a lucky streak or a level gained while away no
  * longer skews it. Shrimp at 90 Fishing pay shrimp, at the level-90 shrimp catch rate.
  *
@@ -14,21 +17,74 @@ const HOUR = 60 * 60 * 1000;
 const TICKS_PER_HOUR = HOUR / 600;
 const BANK_TRIP_MS = 12_000; // teleport to the hub bank, bank, teleport back
 const INVENTORY_LOAD = 26; // slots a load fills: the tool and bait take the others
+const INPUT_TRIP_MS = 3_600; // the autopilot's in-place bank (3 ticks) and the first cook again
 
 // Loaded on first use: the skill plugins load with the server's path resolver.
 const skills = () => ({
   Fishing: require("../skills/Fishing.plugin"),
   Woodcutting: require("../skills/Woodcutting.plugin"),
   Mining: require("../skills/Mining.plugin"),
+  Pickpocket: require("../skills/thieving/Pickpocket.Thieving"),
+  Stalls: require("../skills/thieving/Stalls.Thieving"),
+  Cooking: require("../skills/cooking/Cookers.Cooking"),
+  Agility: require("../skills/Agility.plugin"),
+  Hunter: require("../skills/hunter/Traps.Hunter"),
 });
+const Food = () => require("../items/Food.plugin");
 
-/** The skill's per-roll rate for a target, or null (no tool, the level's too low, unknown target). */
-function perRoll(player, target) {
+/**
+ * The skill's per-roll rate for a target, or null (no tool, the level's too low, unknown target).
+ * `stocked`: stalls never empty here (the AFK zone).
+ */
+function perRoll(player, target, stocked = false) {
   if (!target) return null;
-  const { Fishing, Woodcutting, Mining } = skills();
-  if (target.kind === "spot") return Fishing.awayRate?.(player, target) ?? null;
-  if (target.kind !== "object") return null;
-  return Woodcutting.awayRate?.(player, target) ?? Mining.awayRate?.(player, target) ?? null;
+  const s = skills();
+  switch (target.kind) {
+    case "spot": return s.Fishing.awayRate?.(player, target) ?? s.Pickpocket.awayRate?.(player, target) ?? null;
+    case "object": return s.Woodcutting.awayRate?.(player, target) ?? s.Mining.awayRate?.(player, target)
+      ?? s.Stalls.awayRate?.(player, { ...target, stocked }) ?? null;
+    case "cook": return s.Cooking.awayRate?.(player, target) ?? null;
+    case "course": return s.Agility.awayRate?.(player, target) ?? null;
+    case "hunt": return s.Hunter.awayRate?.(player, target) ?? null;
+    default: return null;
+  }
+}
+
+/**
+ * The away target for a skill that isn't the autopilot's tree, rock or spot, with what was
+ * measured while playing: the food last cooked, the trap line's attempts per trap.
+ */
+function targetFor(player, skill, autopilotTarget) {
+  if (skill === "Cooking") {
+    const cook = skills().Cooking.lastCook?.(player);
+    return cook ? { kind: "cook", ...cook } : null;
+  }
+  if (skill === "Hunter" && autopilotTarget?.kind === "hunt") {
+    const stats = skills().Hunter.huntStats?.(player, autopilotTarget.trapKind);
+    return stats ? { ...autopilotTarget, ...stats } : null;
+  }
+  return autopilotTarget ?? null;
+}
+
+/** HP back an hour (1 every 100 ticks), and the food to cover the rest: the kind you hold most of. */
+const REGEN_PER_HOUR = TICKS_PER_HOUR / 100;
+function foodFor(player) {
+  const { isFoodItem, foodBite, _test } = Food();
+  const counts = new Map();
+  const count = (container) => {
+    for (const item of container?.getItems?.() ?? []) {
+      const id = item?.getId?.();
+      if (id > 0 && isFoodItem(id)) counts.set(id, (counts.get(id) ?? 0) + item.getAmount());
+    }
+  };
+  count(player.getInventory());
+  for (const tab of player.getBanks?.() ?? []) count(tab);
+  const best = [...counts].sort((a, b) => b[1] - a[1])[0];
+  if (!best) return null;
+  const { Skill } = require("../../src/main/typescript/elvarg/game/model/Skill");
+  const maxHp = player.getSkillManager().getMaxLevel(Skill.HITPOINTS);
+  const heal = _test.healAmount(foodBite(best[0])?.food?.heal, maxHp, () => 0.5);
+  return heal > 0 ? { id: best[0], heal } : null;
 }
 
 /**
@@ -36,19 +92,33 @@ function perRoll(player, target) {
  * `toBank`: gathering goes to the bank (the AFK zone), so no bank trips.
  */
 function perHour(player, target, toBank = false) {
-  const roll = perRoll(player, target);
+  const roll = perRoll(player, target, toBank);
   if (!roll || !(roll.intervalTicks > 0)) return null;
   const rolls = TICKS_PER_HOUR / roll.intervalTicks;
   const gathered = roll.perRoll.reduce((sum, [, amount]) => sum + amount, 0) * rolls;
-  const working = toBank ? 1 : HOUR / (HOUR + (gathered / INVENTORY_LOAD) * BANK_TRIP_MS);
+  // Inputs used up (cooking): a bank trip in place every inventory of them. Gathering: one per
+  // load to the hub bank and back, none in the AFK zone.
+  const trips = roll.perTrip ? rolls / roll.perTrip : toBank ? 0 : gathered / INVENTORY_LOAD;
+  const tripMs = roll.perTrip ? INPUT_TRIP_MS : BANK_TRIP_MS;
+  const working = HOUR / (HOUR + trips * tripMs);
   const scale = rolls * working;
+  let bait = roll.bait ?? [];
+  let baitUsed = (roll.baitPerRoll ?? 0) * scale;
+  let noFood = false;
+  // Damage taken (a pickpocket's stuns): food to cover what doesn't heal back by itself.
+  const hurt = (roll.damagePerRoll ?? 0) * scale - REGEN_PER_HOUR;
+  if (hurt > 0) {
+    const food = foodFor(player);
+    if (food) { bait = [food.id]; baitUsed = hurt / food.heal; } else noFood = true;
+  }
   return {
     skill: roll.skill,
     xp: roll.xpPerRoll * scale,
     items: roll.perRoll.map(([id, amount]) => [id, amount * scale]),
-    bait: roll.bait ?? [],
-    baitUsed: (roll.baitPerRoll ?? 0) * scale,
+    bait,
+    baitUsed,
+    noFood,
   };
 }
 
-module.exports = { perHour, perRoll, HOUR, BANK_TRIP_MS };
+module.exports = { perHour, perRoll, targetFor, HOUR, BANK_TRIP_MS };

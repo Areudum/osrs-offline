@@ -191,7 +191,7 @@ function mainSkill(session) {
   return [...session.xp.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? session.skill ?? "training";
 }
 
-const GATHERING = new Set(["Fishing", "Woodcutting", "Mining"]);
+const GATHERING = new Set(["Fishing", "Woodcutting", "Mining", "Thieving", "Cooking", "Agility", "Hunter"]);
 
 /**
  * The Idle World's gathering run (GatherAway.IdleWorld.js): the autopilot's tree, rock or spot,
@@ -202,12 +202,13 @@ function gatherOf(player, session) {
   if (!IdleWorld.active() || !session || session.kills > 0 || !GATHERING.has(mainSkill(session))) return null;
   const request = { player, target: null };
   api.emitCustomEvent("autopilot:gather-target", request);
-  if (!request.target) return null;
+  const target = GatherAway.targetFor(player, mainSkill(session), request.target);
+  if (!target) return null;
   const inside = { player, inside: false };
   api.emitCustomEvent("afk-zone:inside", inside);
-  const rate = GatherAway.perHour(player, request.target, inside.inside === true);
+  const rate = GatherAway.perHour(player, target, inside.inside === true);
   if (!rate || rate.skill !== mainSkill(session)) return null;
-  return { target: request.target, toBank: inside.inside === true, rate };
+  return { target, toBank: inside.inside === true, rate };
 }
 
 function activityOf(session) {
@@ -694,6 +695,7 @@ function gatherPayOut(player, task, away, limit) {
     while (elapsed < limit && !stopped) {
       const rate = GatherAway.perHour(player, target, toBank);
       if (!rate) { stopped = "Your character couldn't keep gathering there."; break; }
+      if (rate.noFood) { stopped = "You had no food left to keep going."; break; }
       const step = Math.min(STEP, limit - elapsed);
       const stepHours = step / GatherAway.HOUR;
       let share = 1;

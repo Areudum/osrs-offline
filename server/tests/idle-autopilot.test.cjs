@@ -333,3 +333,74 @@ test("gathering while away pays the resource's own rate for the level and tool, 
   assert.ok(gained > 3 * low.xp, "faster as the level went up");
   assert.ok(inBank(p, 317) > 3 * 150, "the shrimp went to the bank");
 });
+
+test("thieving, cooking, agility and hunter while away pay by the level you have", (t) => {
+  const GatherAway = require("../plugins/idleworld/GatherAway.IdleWorld");
+  const p = player(t);
+  const setLevel = (skill, level) => {
+    p.getSkillManager().setCurrentLevel(skill, level, false).setMaxLevels(skill, level, false)
+      .setExperience(skill, SkillManager.getExperienceForLevel(level));
+  };
+  const at = (rate, id) => rate.items.find(([item]) => item === id)?.[1] ?? 0;
+
+  // Pickpocketing a man: more successes (and fewer stuns) at a higher level; coins, not pouches.
+  const man = { kind: "spot", npcId: 3106, clickType: 3 };
+  p.getInventory().adds(SHRIMPS, 20);
+  setLevel(core.Skill.THIEVING, 1);
+  const low = GatherAway.perHour(p, man, true);
+  setLevel(core.Skill.THIEVING, 60);
+  const high = GatherAway.perHour(p, man, true);
+  assert.equal(low.skill, "Thieving");
+  assert.ok(high.xp > low.xp * 1.2, `thieving ${low.xp} -> ${high.xp}`);
+  assert.ok(at(high, 995) > 0, "coins");
+  assert.equal(at(high, 22521), 0, "no coin pouches");
+  assert.equal(low.bait[0], SHRIMPS, "stuns cost food");
+  assert.ok(low.baitUsed > high.baitUsed);
+
+  // Cooking shrimps on a range: fewer burnt as the level goes up, one raw used a cook.
+  const RAW_SHRIMPS = 317;
+  const range = { kind: "cook", raw: RAW_SHRIMPS, objectId: 114, cooker: "range", location: { x: 3211, y: 3215, z: 0 } };
+  setLevel(core.Skill.COOKING, 1);
+  const raw1 = GatherAway.perHour(p, range, false);
+  setLevel(core.Skill.COOKING, 40);
+  const raw40 = GatherAway.perHour(p, range, false);
+  assert.equal(raw1.skill, "Cooking");
+  assert.ok(at(raw1, 7954) > at(raw40, 7954), "burnt shrimp fall with level");
+  assert.ok(Math.abs(raw1.baitUsed - (at(raw1, 315) + at(raw1, 7954))) < 1, "a raw shrimp per cook");
+  assert.ok(raw40.baitUsed > 1000 && raw40.baitUsed < 1500, `cooks an hour ${raw40.baitUsed}`);
+
+  // The AFK zone track: the lap time measured, XP by the level you have.
+  const track = { kind: "course", objectId: 23145, location: { x: 4441, y: 5026, z: 0 }, lapTicks: 20 };
+  setLevel(core.Skill.AGILITY, 1);
+  const lap1 = GatherAway.perHour(p, track, true);
+  setLevel(core.Skill.AGILITY, 50);
+  const lap50 = GatherAway.perHour(p, track, true);
+  assert.equal(lap1.skill, "Agility");
+  assert.ok(lap50.xp > lap1.xp * 3, `agility ${lap1.xp} -> ${lap50.xp}`);
+
+  // Bird snares: the attempts per trap measured, the catch chance and the trap count by level.
+  const birds = { kind: "hunt", trapKind: "bird", ticksPerResult: 30, creatureNpc: 5549 };
+  p.getInventory().adds(10006, 5);
+  setLevel(core.Skill.HUNTER, 1);
+  const hunt1 = GatherAway.perHour(p, birds, true);
+  setLevel(core.Skill.HUNTER, 60);
+  const hunt60 = GatherAway.perHour(p, birds, true);
+  assert.equal(hunt1.skill, "Hunter");
+  assert.ok(hunt60.xp > hunt1.xp * 1.5, `hunter ${hunt1.xp} -> ${hunt60.xp} (more traps, more catches)`);
+});
+
+test("pickpocketing while away with no food stops at once; with food it eats it", (t) => {
+  const p = player(t);
+  p.getSkillManager().setCurrentLevel(core.Skill.THIEVING, 1, false).setMaxLevels(core.Skill.THIEVING, 1, false);
+  const target = { kind: "spot", npcId: 3106, clickType: 3 };
+  const task = () => ({ id: "t", logoutAt: Date.now() - 3 * HOUR, span: HOUR, xp: { Thieving: 1 }, items: {}, activity: "thieving",
+    kills: 0, taskKills: 0, gather: { target, toBank: true, skill: "Thieving" } });
+  const hungry = Idle._test.payOut(p, task(), 3 * HOUR);
+  assert.match(String(hungry.stopped), /no food/);
+  p.getBank(core.Bank.getTabForItem(p, SHRIMPS)).add(new core.Item(SHRIMPS, 1000), true);
+  const fed = Idle._test.payOut(p, task(), 3 * HOUR);
+  assert.equal(fed.stopped, null);
+  assert.ok(inBank(p, SHRIMPS) < 1000 && inBank(p, SHRIMPS) > 500, `ate shrimps: ${inBank(p, SHRIMPS)} left`);
+  assert.ok(inBank(p, 995) > 1000, "coins in the bank");
+  assert.ok(fed.levels[0][3] > 10, "levelled");
+});

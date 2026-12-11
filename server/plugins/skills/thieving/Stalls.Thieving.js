@@ -542,5 +542,33 @@ function attach(api) {
   api.onObjectInteraction("Shop Counter", { "Steal-from": handleStealFromStall });
 }
 
+
+/**
+ * Stall thieving while away (Idle World, custom; plugins/idleworld/GatherAway): a theft every 2
+ * ticks where stalls never empty (the AFK zone, `stocked`), else once the stall restocks; the
+ * stall's own success chance and loot table. Null for an unknown stall or one above the level.
+ */
+const AWAY_THEFT_TICKS = 2;
+function awayRate(player, { objectName, stocked = false }) {
+  const stall = STALLS.get(objectName);
+  const level = player.getSkillManager().getCurrentLevel(core.Skill.THIEVING);
+  if (!stall || !stall.rewards || level < (stall.level ?? 1)) return null;
+  const chance = stall.success ? successChance(stall.success, level) : 1;
+  const { sampled, SAMPLES } = require("../../idleworld/Sampling.IdleWorld");
+  const loot = new Map();
+  sampled(SAMPLES, () => {
+    const { item } = rollStall(stall);
+    loot.set(item.getId(), (loot.get(item.getId()) ?? 0) + item.getAmount());
+  });
+  const restock = stocked || stall.depletes === false ? 0 : (stall.respawnTicks ?? 0) + 1;
+  return {
+    skill: "Thieving",
+    intervalTicks: Math.max(AWAY_THEFT_TICKS, restock),
+    perRoll: [...loot].map(([id, amount]) => [id, (amount / SAMPLES) * chance]),
+    xpPerRoll: chance * stall.xp,
+  };
+}
+
 module.exports = attach;
+module.exports.awayRate = awayRate;
 module.exports._test = { handleStealFromStall, stealFromClothesStall, stealLine, successChance, STALLS, PORT_ROBERTS_STALLS, MOR_UL_REK_STALLS, depleted, emptyStallId, merchantInteraction, login, logout, THEFT_ATTRIBUTE };

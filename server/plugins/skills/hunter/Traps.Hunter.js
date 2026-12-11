@@ -444,6 +444,9 @@ function attempt(trap) {
   if (!creature) { releasePrey(trap); setState(trap, "idle"); return; }
   const bonus = trap.bait && (trap.kind === "magic" || H.data.traps[trap.kind].bait || trap.bait.baits?.[creature.npc] === trap.bait.id) ? 3 / 256 : 0;
   const success = chance(trap.player, creature, bonus + (trap.smoked ? 2 / 256 : 0));
+  const tally = huntTally(trap.player, trap.kind);
+  tally.results += 1;
+  tally.creatures.set(creature.npc, (tally.creatures.get(creature.npc) ?? 0) + 1);
   releasePrey(trap);
   const closing = closingLoc(trap, creature, success);
   if (closing) {
@@ -481,7 +484,15 @@ function heading(trap) {
 }
 
 function process() {
+  // Each trap slot you may use, laid or not: the time between a collect and the trap going back
+  // down counts as well, so the attempts per slot-tick are what a line really gets.
+  const counted = new Set();
   for (const trap of H.traps) {
+    const key = `${trap.player.getIndex()}:${trap.kind}`;
+    if (!counted.has(key)) {
+      counted.add(key);
+      huntTally(trap.player, trap.kind).trapTicks += limit(trap.player, trap.kind);
+    }
     if (trap.area !== trap.player.getPrivateArea()) {
       // The owner changed instance: recover reusable tools rather than leave them in an
       // inaccessible area.
@@ -641,5 +652,56 @@ function autopilot(request) {
   request.acted = true;
 }
 
-module.exports = { autopilot, activate, groundActivate, build, check, dismantle, reset, investigate, bait, process, cleanup,
+/**
+ * Hunting while away (Idle World, custom; plugins/idleworld/GatherAway). How often a trap gets a
+ * creature to try it depends on how the creatures wander, so that part is measured while you play
+ * (`huntStats`: trap ticks per attempt, and the creature tried most); whether it's caught, how many
+ * traps you may lay and the catch are the same rolls as live, at the level you have then.
+ */
+const tallies = new WeakMap(); // player -> Map(kind -> { trapTicks, results, creatures })
+function huntTally(player, kind) {
+  let byKind = tallies.get(player);
+  if (!byKind) tallies.set(player, byKind = new Map());
+  let tally = byKind.get(kind);
+  if (!tally) byKind.set(kind, tally = { trapTicks: 0, results: 0, creatures: new Map() });
+  return tally;
+}
+
+const AWAY_MIN_RESULTS = 3;
+function huntStats(player, kind) {
+  const tally = tallies.get(player)?.get(kind);
+  if (!tally || tally.results < AWAY_MIN_RESULTS) return null;
+  const creatureNpc = [...tally.creatures].sort((a, b) => b[1] - a[1])[0][0];
+  return { ticksPerResult: tally.trapTicks / tally.results, creatureNpc };
+}
+
+function awayRate(player, { trapKind, ticksPerResult, creatureNpc }) {
+  const def = H.data.traps[trapKind];
+  const creature = H.data.creatures.find(c => c.npc === creatureNpc && c.trap === trapKind);
+  if (!def || !creature || !(ticksPerResult > 0) || level(player) < creature.level) return null;
+  const owned = def.item ? player.getInventory().getAmount(def.item) + [...H.traps].filter(t => t.player === player && t.kind === trapKind).length : Infinity;
+  const traps = Math.min(limit(player, trapKind), owned);
+  if (!(traps > 0)) return null;
+  const { sampled, SAMPLES } = require("../../idleworld/Sampling.IdleWorld");
+  let caught = 0;
+  let xp = 0;
+  const loot = new Map();
+  sampled(SAMPLES, () => {
+    if (!chance(player, creature, 0)) return;
+    caught += 1;
+    const request = { player, kind: trapKind, npcId: creature.npc, rewards: rewardItems(creature.loot), xp: creature.xp, away: true };
+    H.api.emitCustomEvent("hunter:rewards", request);
+    xp += request.xp;
+    for (const [id, amount] of request.rewards) loot.set(id, (loot.get(id) ?? 0) + amount);
+  });
+  return {
+    skill: "Hunter",
+    intervalTicks: ticksPerResult / traps,
+    perRoll: [...loot].map(([id, amount]) => [id, amount / SAMPLES]),
+    xpPerRoll: xp / SAMPLES,
+    caughtPerRoll: caught / SAMPLES,
+  };
+}
+
+module.exports = { awayRate, huntStats, autopilot, activate, groundActivate, build, check, dismantle, reset, investigate, bait, process, cleanup,
   find, owned, limit, materials, remove, lay, setState, setPitState, returnedItems, catchRewards };

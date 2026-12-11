@@ -943,7 +943,34 @@ function finishObstacleOnLogout({ player }) {
 
 buildIndex();
 
+
+/**
+ * Lapping a course while away (Idle World, custom; plugins/idleworld/GatherAway): the lap time
+ * the autopilot measured (`lapTicks`; it doesn't change with level), and each obstacle's XP for
+ * the player as it is now (the AFK zone track pays by level), plus the lap bonus. Falls aren't
+ * counted. Null for an object that isn't a course obstacle, or a course above the level.
+ */
+function awayRate(player, { objectId, location, lapTicks }) {
+  const entries = (OBSTACLES_BY_OBJECT.get(objectId) ?? []).filter((obstacle) => obstacle.course);
+  const here = (at) => Array.isArray(at) && location && at[0] === location.x && at[1] === location.y;
+  const course = (entries.find((obstacle) => here(obstacle.at)) ?? entries.find((obstacle) => !obstacle.at) ?? entries[0])?.course;
+  if (!course || !(lapTicks > 0)) return null;
+  const level = player.getSkillManager().getCurrentLevel(core.Skill.AGILITY);
+  const byIndex = new Map();
+  for (const obstacle of course.obstacles) {
+    if (obstacle.index == null) continue;
+    if ((obstacle.level ?? 1) > level) return null;
+    const diaryXp = obstacle.diaryXp && diaryTierComplete(player, obstacle.diaryXp) ? obstacle.diaryXp.xp : null;
+    const reward = diaryXp ?? obstacle.xp;
+    const xp = typeof reward === "function" ? reward(player) : (reward ?? 0);
+    byIndex.set(obstacle.index, Math.max(byIndex.get(obstacle.index) ?? 0, xp));
+  }
+  const lapXp = [...byIndex.values()].reduce((sum, xp) => sum + xp, 0) + (course.lapBonus ?? 0);
+  return { skill: "Agility", intervalTicks: lapTicks, perRoll: [], xpPerRoll: lapXp };
+}
+
 module.exports = {
+  awayRate,
   name: "Agility",
   description: "The Agility skill: rooftop and other obstacle courses, lap counting, marks of grace and Grace's lap counts and lap-counter toggle.",
   members: true,

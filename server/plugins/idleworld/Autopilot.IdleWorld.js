@@ -65,6 +65,8 @@ function begin(player, run) {
   const previous = runs.get(player);
   if (run.kind === "object") gathering.set(player, { kind: "object", objectName: run.objectName });
   else if (run.kind === "spot") gathering.set(player, { kind: "spot", npcId: run.npcId, clickType: run.option });
+  else if (run.kind === "hunt") gathering.set(player, { kind: "hunt", trapKind: run.trapKind });
+  else if (run.kind === "course") gathering.set(player, courseTarget(run));
   else gathering.delete(player);
   runs.set(player, {
     ...run,
@@ -461,7 +463,15 @@ function agilityXp(player) {
   if (!enabled(player)) return;
   const run = runs.get(player);
   if (run?.kind === "course") {
-    if (run.awaiting) { run.awaiting = false; run.index = (run.index + 1) % run.steps.length; }
+    if (!run.awaiting) return;
+    run.awaiting = false;
+    if (run.index === 0) {
+      // A lap from the first obstacle's XP to the next: what lapping pays by while you're away.
+      if (run.lapStart != null) run.lapTicks = Math.round(run.lapTicks ? run.lapTicks * 0.7 + (tick - run.lapStart) * 0.3 : tick - run.lapStart);
+      run.lapStart = tick;
+      gathering.set(player, courseTarget(run));
+    }
+    run.index = (run.index + 1) % run.steps.length;
     return;
   }
   const click = lastObjectClick.get(player);
@@ -474,11 +484,17 @@ function agilityXp(player) {
     courseLearning.delete(player);
     const name = core.ObjectDefinition?.forId?.(steps[0].object.getId())?.getName?.() ?? "course";
     begin(player, { kind: "course", name: `the course (${steps.length} obstacles)`, steps, index: 1 % steps.length, awaiting: false,
-      anchor: where(player.getLocation()), courseStart: name });
+      anchor: where(player.getLocation()), courseStart: name, lapStart: tick, lapTicks: tick - steps[0].tick });
     return;
   }
-  steps.push({ object: click.object, clickType: click.clickType });
+  steps.push({ object: click.object, clickType: click.clickType, tick });
   courseLearning.set(player, steps.slice(-20));
+}
+
+/** The course for idle mode: its first obstacle (which course it is) and the lap time measured. */
+function courseTarget(run) {
+  const first = run.steps[0].object;
+  return { kind: "course", objectId: first.getId(), location: where(first.getLocation()), lapTicks: run.lapTicks };
 }
 
 function course(player, run) {

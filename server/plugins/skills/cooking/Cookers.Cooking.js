@@ -637,6 +637,8 @@ function cookOne(player, session) {
     }
     inventory.deleteNumber(session.cookable.raw, 1);
   }
+  lastCooks.set(player, { raw: session.cookable.raw, objectId: session.objectId, cooker: session.cooker,
+    location: { x: session.location.getX(), y: session.location.getY(), z: session.location.getZ() } });
   const burnRequest = {
     player,
     rawId: session.cookable.raw,
@@ -825,7 +827,42 @@ function attachCookers(api) {
   api.onCustomEvent("cooking:cooked", answerCooked);
 }
 
+
+/** Each player's latest food cooked and where: what cooking while away goes on with. */
+const lastCooks = new WeakMap();
+function lastCook(player) {
+  return lastCooks.get(player) ?? null;
+}
+
+/**
+ * Cooking while away (Idle World, custom; plugins/idleworld/GatherAway): one raw food every 4
+ * ticks on the same fire or range, cooked or burnt by the same success chance as a live cook at
+ * the player's level (cape, gauntlets and cooker included); XP on a success only. The raw food
+ * is the input, used one a cook; a bank trip every 28. Null when the food can't be cooked.
+ */
+const AWAY_INVENTORY = 28;
+function awayRate(player, { raw, objectId, cooker, location }) {
+  const cookable = cookableFor(raw);
+  if (!cookable || cookable.deliberate || !canCookFood(player, cookable)) return null;
+  const result = cookedResult(player, cookable);
+  const at = new Common.core.Location(location.x, location.y, location.z);
+  const chance = successChance(player, cookable, objectId, cooker, at);
+  const items = [[result.cooked, chance * cookedAmount(result)]];
+  if (chance < 1) items.push([cookable.burnt, 1 - chance]);
+  if (result.returnItem !== undefined) items.push([result.returnItem, chance + (result.returnOnBurn ? 1 - chance : 0)]);
+  return {
+    skill: "Cooking",
+    intervalTicks: actionInterval(Common.api, player, Common.core.Skill.COOKING, "cook", COOK_INTERVAL_TICKS) / Common.actionsPerCycle(player, "cook"),
+    perRoll: items,
+    xpPerRoll: chance * result.xp,
+    bait: [raw],
+    baitPerRoll: 1,
+    perTrip: AWAY_INVENTORY,
+  };
+}
+
 module.exports = Object.assign(attachCookers, {
+  awayRate, lastCook,
   isCookingActive, isCooker, isFire, canCookFood, COOKABLE_OBJECT_NAMES, FIRE_OBJECT_NAMES,
   _test: {
     startCooking, offerCook, cookOne, isSuccess, successChance, stopBurnLevel, successMessage, burnMessage, cookAnimationFor,
