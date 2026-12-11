@@ -827,15 +827,18 @@ function tertiaryRules(player, npc) {
  */
 function rulesMultiplier(entry, rules) {
   let multiplier = 1;
+  let added = 0;
   let floor = 0;
   const label = entry.name || entry.key || "";
   for (const rule of rules) {
     if (!rule.pattern.test(label)) continue;
-    if (Number.isFinite(rule.multiplier)) multiplier *= rule.multiplier;
+    // The Idle World's bonus rules add together (Caps.Bonuses marks them `additive`).
+    if (rule.additive && Number.isFinite(rule.multiplier)) added += rule.multiplier - 1;
+    else if (Number.isFinite(rule.multiplier)) multiplier *= rule.multiplier;
     // At least 1 in `outOf`: the multiplier that brings this entry's weight/out_of up to it.
     if (rule.outOf > 0) floor = Math.max(floor, Number(entry.out_of) / ((Number.isInteger(entry.weight) ? entry.weight : 1) * rule.outOf));
   }
-  return Math.max(multiplier, floor);
+  return Math.max(multiplier * Math.max(0, 1 + added), floor);
 }
 
 /**
@@ -1513,5 +1516,5 @@ module.exports = {
   _test: { loadDrops, tablesByNpc, sharedTables, sharedCategories, rollSharedTable, rollSharedRequest },
 
   // Exposed for the smoke test.
-  __internals: { questRequirement, npcCombatLevel, withoutOtherLocations, locationRequirement, DROP_LOCATIONS, loadDrops, rollTable, rollOnce, rollSharedTable, placeDrops, groundOptions, dropFor, tablesByNpc, sharedTables, applyOverrides, applyCustomDrops, isUniqueEntry, rareMultiplier, tableForNpc },
+  __internals: { chanceRules, rulesMultiplier, questRequirement, npcCombatLevel, withoutOtherLocations, locationRequirement, DROP_LOCATIONS, loadDrops, rollTable, rollOnce, rollSharedTable, placeDrops, groundOptions, dropFor, tablesByNpc, sharedTables, applyOverrides, applyCustomDrops, isUniqueEntry, rareMultiplier, tableForNpc },
 };

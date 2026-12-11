@@ -14,7 +14,9 @@ const OWNED_ATTRIBUTE = "pets.owned"; // Pets.plugin.js: item ids of pets obtain
 const SHINY_ATTRIBUTE = "shiny-pets:pets"; // ShinyPets.plugin.js: shiny pet item ids
 const GROUP_ID = 30054;
 const TABS = ["Bosses", "Skilling", "Activities"];
-const V = DATA.values;
+const IdleWorld = require("../idleworld/IdleWorld");
+// The Idle World's own, smaller values (bonuses add together there).
+const V = IdleWorld.active() ? DATA.idleWorldValues : DATA.values;
 
 let api;
 let core;
@@ -104,11 +106,29 @@ function bossStrength(player, npc) {
 // ---------------------------------------------------------------- effects
 
 function damageDealt(event) {
+  if (IdleWorld.active()) return; // added to the other damage bonuses instead (damageBonus)
   const player = event.attacker;
   if (!isRealPlayer(player) || !event.damage || event.target?.isNpc?.() !== true) return;
   const damage = event.damage.getDamage();
   const power = damage > 0 ? bossStrength(player, event.target) : 0;
   if (power > 0) event.damage.setDamage(Math.max(1, Math.floor(damage * (1 + (V.boss.damage * power) / 100))));
+}
+
+/** "combat:damage-bonus" (Idle World): a boss pet's damage against its boss, added to the other bonuses. */
+function damageBonus(request) {
+  if (!isRealPlayer(request?.player) || !Array.isArray(request.bonuses) || request.target?.isNpc?.() !== true) return;
+  const power = bossStrength(request.player, request.target);
+  if (power > 0) request.bonuses.push({ name: "Pet perks", percent: V.boss.damage * power });
+}
+
+/**
+ * "idle-world:gather-modifiers" { player, skill, extra: [{ name, percent }] }: a skilling pet's
+ * extra resources while away, added to the rest (GatherAway.IdleWorld.js).
+ */
+function awayExtra(request) {
+  if (!isRealPlayer(request?.player) || !request.skill || !Array.isArray(request.extra)) return;
+  const power = skillPower(request.player, request.skill);
+  if (power > 0) request.extra.push({ name: "Pet perks", percent: V.skilling.extra * power });
 }
 
 /** "npc-drops:chance": a boss pet's drop rate against its boss, and the collection bonus on everything. */
@@ -257,6 +277,8 @@ module.exports = {
     pluginApi.registerCommand("petperks", openCommand, undefined, "Your pets' permanent perks");
     pluginApi.onCustomEvent("pet-perks:open", openCommand);
     pluginApi.onCombatHitDamage(damageDealt);
+    pluginApi.onCustomEvent("combat:damage-bonus", damageBonus);
+    pluginApi.onCustomEvent("idle-world:gather-modifiers", awayExtra);
     pluginApi.onCustomEvent("npc-drops:chance", dropChance);
     pluginApi.onCustomEvent("drops:chance", sourceChance);
     pluginApi.onCustomEvent("rewards:token-multiplier", tokenMultiplier);

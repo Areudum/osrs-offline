@@ -2,10 +2,14 @@
  * Golden tools (custom, not OSRS): a golden axe, pickaxe and harpoon. Each is its dragon tool in
  * gold: it stands in as the dragon tool when no better OSRS tool is carried ("woodcutting:tool",
  * "mining:tool", "fishing:tool"), wields like it (ItemAliases), and while it's carried or wielded
- * every resource of its skill comes twice ("storage:gather"). Data: data/golden-tools.json.
+ * every resource of its skill comes twice ("storage:gather"; +50% in the Idle World, where
+ * bonuses add together). Data: data/golden-tools.json.
  * Loads before the item loader (plugins/items), which reads the custom item rows it registers.
  */
 const DATA = require("./data/golden-tools.json");
+const IdleWorld = require("../idleworld/IdleWorld");
+/** The share more a golden tool gathers: double, or +50% in the Idle World (its bonuses add together there). */
+const extraShare = () => (IdleWorld.active() ? DATA.idleWorldExtra ?? 0.5 : 1);
 
 let api;
 let core;
@@ -78,8 +82,19 @@ function gathered(request) {
   const player = request.player;
   if (!isRealPlayer(player) || delivering.has(player) || !request.skill || !(request.amount > 0)) return;
   if (!heldTool(player, request.skill)) return;
-  const { itemId, amount } = request;
-  queueMicrotask(() => deliverExtra(player, itemId, amount));
+  const { itemId } = request;
+  const share = request.amount * extraShare();
+  const amount = Math.floor(share) + (Math.random() < share % 1 ? 1 : 0);
+  if (amount > 0) queueMicrotask(() => deliverExtra(player, itemId, amount));
+}
+
+/**
+ * "idle-world:gather-modifiers" { player, skill, extra: [{ name, percent }] }: the golden tool's
+ * extra resources while away (GatherAway.IdleWorld.js), added to the rest.
+ */
+function awayExtra(request) {
+  if (!isRealPlayer(request?.player) || !request.skill || !Array.isArray(request.extra)) return;
+  if (heldTool(request.player, request.skill)) request.extra.push({ name: "Golden tool", percent: Math.round(extraShare() * 100) });
 }
 
 module.exports = {
@@ -95,5 +110,6 @@ module.exports = {
     pluginApi.onCustomEvent("mining:tool", pickaxe);
     pluginApi.onCustomEvent("fishing:tool", harpoon);
     pluginApi.onCustomEvent("storage:gather", gathered);
+    pluginApi.onCustomEvent("idle-world:gather-modifiers", awayExtra);
   },
 };

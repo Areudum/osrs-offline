@@ -1,0 +1,273 @@
+// Run after `yarn build`: node --test tests/idle-relics.test.cjs
+// The Idle World's Relics (plugins/relics): tiers open by points earned, buying with the points
+// left, the last tier's Hard trial gate, a sample of the effects live and away, the talents'
+// one-time refund, and every bonus adding together without caps.
+process.env.IDLE_WORLD = "1";
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { before, after, test } = require("node:test");
+require("../dist/Server").Server.installProductionPathResolver();
+const { CachePipeline } = require("../dist/game/cache/CachePipeline");
+const { PluginManager: PM } = require("../dist/plugins/PluginManager");
+const { Player } = require("../dist/game/entity/impl/player/Player");
+const { PlayerSession } = require("../dist/net/PlayerSession");
+const { SkillManager } = require("../dist/game/content/skill/SkillManager");
+const Relics = require("../plugins/relics/Relics.plugin");
+const Common = require("../plugins/relics/relics/Common.Relics");
+const Combat = require("../plugins/relics/relics/Combat.Relics");
+const Away = require("../plugins/relics/relics/Away.Relics");
+const Talents = require("../plugins/relics/relics/Talents.Relics");
+const SecondSelf = require("../plugins/relics/relics/SecondSelf.Relics");
+const Interface = require("../plugins/relics/relics/Interface.Relics");
+const GatherAway = require("../plugins/idleworld/GatherAway.IdleWorld");
+const SlayerAway = require("../plugins/idleworld/SlayerAway.IdleWorld");
+const Caps = require("../plugins/bonuses/Caps.Bonuses");
+const Bonuses = require("../plugins/bonuses/Bonuses.plugin");
+const NpcDrops = require("../plugins/npcs/NpcDrops.plugin");
+const Idle = require("../plugins/idle/Idle.plugin");
+
+let core;
+before(async () => {
+  await CachePipeline.initialize(path.resolve(__dirname, ".."));
+  PM.loadFromDirectory(path.resolve(__dirname, "../plugins"));
+  core = PM.getCoreApi();
+  PM.emitServerStartup({});
+});
+after(() => PM.emitServerShutdown({}));
+
+let next = 9800;
+function player(t) {
+  const ch = { kind: "test", remoteAddress: "127.0.0.1", isOpen: () => true, send: () => true, close() {}, onData() {}, onError() {}, onClose() {} };
+  const p = new Player(new PlayerSession(ch));
+  p.setIndex(next++); p.setUsername(`relics${next}`); p.setRegistered(true); p.setAttribute("bot-skip-persistence", true);
+  p.setLocation(new core.Location(3093, 3493, 0));
+  p.messages = [];
+  p.sendMessage = (text) => p.messages.push(String(text));
+  t.after(() => p.setRegistered(false));
+  return p;
+}
+const earn = (p, points) => p.setAttribute("tasks:points-earned", points);
+const own = (p, ...names) => p.setAttribute(Common.OWNED_ATTRIBUTE, [...Common.owned(p), ...names]);
+function setLevel(p, skill, level) {
+  const xp = SkillManager.getExperienceForLevel(level);
+  p.getSkillManager().setCurrentLevel(skill, level, false).setMaxLevels(skill, level, false).setExperience(skill, xp);
+}
+
+test("the spec: 12 tiers, 46 relics, the window builds", () => {
+  assert.equal(Common.TIERS.length, 12);
+  assert.equal(Common.RELICS.length, 46);
+  assert.deepEqual(Common.TIERS.map((row) => row.opens), [0, 500, 1500, 3000, 5000, 7500, 12000, 17000, 24000, 33000, 44000, 58000]);
+  assert.equal(Common.tierRow(12).relics.filter((relic) => relic.legendary).length, 4);
+  assert.equal(typeof Relics.has, "function", "Relics.has is a module export");
+});
+
+test("tiers open by points EARNED; spending never closes one", (t) => {
+  const p = player(t);
+  earn(p, 0);
+  assert.deepEqual(Common.openTiers(p), [1]);
+  assert.match(Common.tierRefusal(p, 2), /opens at 500/);
+  earn(p, 600);
+  assert.deepEqual(Common.openTiers(p), [1, 2]);
+  assert.equal(Common.buy(p, "Devotion"), null, "a tier 2 relic for 200");
+  assert.equal(Common.unspent(p), 400);
+  assert.equal(Common.buy(p, "Packrat"), null);
+  assert.equal(Common.unspent(p), 200);
+  assert.deepEqual(Common.openTiers(p), [1, 2], "still open with fewer points to spend");
+  const owned = { player: p, owned: null };
+  Common.api.emitCustomEvent("relics:owned", owned);
+  assert.ok(owned.owned instanceof Set && owned.owned.has("Devotion") && owned.owned.has("Packrat"), "relics:owned answers a set");
+  assert.equal(Relics.has(p, "Devotion"), true);
+});
+
+test("buying: one at a time, never twice, never a shut tier, never past the points left", (t) => {
+  const p = player(t);
+  earn(p, 500);
+  assert.match(Common.buy(p, "Contract Killer"), /Tier 3 opens/);
+  p.setAttribute(Common.SPENT_ATTRIBUTE, 100); // 400 left
+  assert.equal(Common.buy(p, "Endless Harvest"), null);
+  assert.match(Common.buy(p, "Endless Harvest"), /already own/);
+  assert.equal(Common.buy(p, "Konar's Blessing"), null); // 100 + 75 + 200 = 375 of 500
+  assert.match(Common.buy(p, "Arcane Conduit"), /costs 200 relic points; you have 125/);
+  assert.equal(Common.spent(p), 375);
+  let heard = null;
+  Common.api.onCustomEvent("relics:unlocked", (event) => { if (event.player === p) heard = event.relic; });
+  earn(p, 1000);
+  assert.equal(Common.buy(p, "Arcane Conduit"), null);
+  assert.equal(heard, "Arcane Conduit", "relics:unlocked heard");
+  // Everything can be owned.
+  earn(p, 1e9);
+  p.setAttribute("tasks:trials", Object.fromEntries(require("../plugins/bossmastery/mastery/Data.BossMastery").TIERS.flatMap((tier) => tier.bosses).slice(0, 10).map((boss) => [boss, "hard"])));
+  for (const relic of Common.RELICS) if (!Common.owned(p).has(relic.name)) assert.equal(Common.buy(p, relic.name), null, relic.name);
+  assert.equal(Common.owned(p).size, 46);
+  assert.equal(Common.legend(p), true, "the four Legendary relics: the Legend");
+  assert.match(Interface.headerLines(p).right, /the Legend/);
+});
+
+test("tier 12 also needs 10 Hard trial wins", (t) => {
+  const p = player(t);
+  earn(p, 60000);
+  assert.match(Common.tierRefusal(p, 12), /10 Hard trial wins \(you have 0\)/);
+  assert.ok(Common.tierOpen(p, 11));
+  const bosses = require("../plugins/bossmastery/mastery/Data.BossMastery").TIERS.flatMap((tier) => tier.bosses);
+  p.setAttribute("tasks:trials", Object.fromEntries(bosses.slice(0, 9).map((boss) => [boss, "hard"])));
+  assert.ok(!Common.tierOpen(p, 12), "9 wins");
+  p.setAttribute("tasks:trials", Object.fromEntries(bosses.slice(0, 10).map((boss, i) => [boss, i % 2 ? "master" : "hard"])));
+  assert.ok(Common.tierOpen(p, 12), "10 wins (Master counts)");
+  earn(p, 57999);
+  assert.ok(!Common.tierOpen(p, 12), "and the points");
+});
+
+test("Endless Harvest doubles fish away, adding to the other bonuses", (t) => {
+  const p = player(t);
+  p.getInventory().adds(303, 1); // small fishing net
+  setLevel(p, core.Skill.FISHING, 40);
+  const spot = { kind: "spot", npcId: 1530, clickType: 1 };
+  const plain = GatherAway.perHour(p, spot, true);
+  own(p, "Endless Harvest");
+  const doubled = GatherAway.perHour(p, spot, true);
+  const total = (rate) => rate.items.reduce((sum, [, amount]) => sum + amount, 0);
+  assert.ok(Math.abs(total(doubled) - 2 * total(plain)) < 1e-6, `${total(doubled)} vs ${total(plain)}`);
+  assert.ok(Math.abs(doubled.xp - plain.xp) < 1e-6, "XP for one");
+  assert.deepEqual(doubled.extra.map((entry) => entry.name), ["Endless Harvest"]);
+  // Packrat halves the hub bank trips outside the AFK zone; Tireless makes them free.
+  const outside = GatherAway.perHour(p, spot, false).xp;
+  own(p, "Packrat");
+  const packrat = GatherAway.perHour(p, spot, false).xp;
+  own(p, "Tireless");
+  const tireless = GatherAway.perHour(p, spot, false).xp;
+  assert.ok(outside < packrat && packrat < tireless, `${outside} < ${packrat} < ${tireless}`);
+  assert.ok(Math.abs(tireless - doubled.xp) < 1e-6, "no bank trips at all");
+});
+
+test("Archer's Embrace halves ranged attack speed; Superior Sorcerer 40% faster; others unchanged", (t) => {
+  const p = player(t);
+  assert.equal(Combat.speed(p, "RANGED", 5), 5);
+  own(p, "Archer's Embrace");
+  assert.equal(Combat.speed(p, "RANGED", 5), 2);
+  assert.equal(Combat.speed(p, "RANGED", 3), 2);
+  assert.equal(Combat.speed(p, "RANGED", 6), 3);
+  assert.equal(Combat.speed(p, "MELEE", 4), 4);
+  own(p, "Superior Sorcerer");
+  assert.equal(Combat.speed(p, "MAGIC", 5), 3);
+  // Away fights use it too.
+  const fx = Combat.expectedEffects(p, core.CombatType?.RANGED ?? "RANGED", null);
+  assert.equal(fx.ticksPerAttack(4), 2);
+});
+
+test("Time Dilation: every hour away pays 7/6", (t) => {
+  const p = player(t);
+  assert.equal(SlayerAway.awayModifiers(p).timeFactor, 1);
+  own(p, "Time Dilation");
+  assert.equal(SlayerAway.awayModifiers(p).timeFactor, 7 / 6);
+  // A measured run's payout: two hours away pay as two hours twenty.
+  const HOUR = 60 * 60 * 1000;
+  const task = { id: "t", logoutAt: Date.now() - 2 * HOUR, span: HOUR, xp: { Crafting: 6000 }, items: {}, activity: "crafting", kills: 0, taskKills: 0, slayerTask: null, damageTaken: 0, tokens: {}, killed: {} };
+  const result = Idle._test.payOut(p, task);
+  assert.ok(result, "paid");
+  assert.ok(Math.abs(result.away - (2 * HOUR * 7) / 6) < 5000, `away ${result.away}`);
+  assert.ok(Math.abs(result.dilated - (2 * HOUR) / 6) < 5000, `dilated ${result.dilated}`);
+});
+
+test("Lucky Find, Task Treasure and the others ADD to the drop rate, uncapped", (t) => {
+  const p = player(t);
+  const { chanceRules, rulesMultiplier } = NpcDrops.__internals;
+  const entry = { name: "Bones", out_of: 1, weight: 1 };
+  assert.equal(rulesMultiplier(entry, chanceRules(p, null, null)), 1);
+  own(p, "Lucky Find");
+  const rules = chanceRules(p, null, null);
+  assert.ok(rules.some((rule) => rule.bonus === "Lucky Find" && rule.additive), "tagged and additive");
+  assert.ok(Math.abs(rulesMultiplier(entry, rules) - 1.1) < 1e-9);
+  // Two more bonuses: 10% + 100% + 100% = x3.1, not x4.4, and no 50% cap.
+  const more = [...rules, { pattern: /./, multiplier: 2, bonus: "A" }, { pattern: /./, multiplier: 2, bonus: "B" }];
+  Caps.capDropRules(more);
+  assert.ok(Math.abs(rulesMultiplier(entry, more) - 3.1) < 1e-9, `${rulesMultiplier(entry, more)}`);
+  // An untagged rule (a league's boosted item) still multiplies.
+  assert.ok(Math.abs(rulesMultiplier(entry, [...more, { pattern: /Bones/, multiplier: 2 }]) - 6.2) < 1e-9);
+  // Pet Chaser: pets only.
+  own(p, "Pet Chaser");
+  const petRule = chanceRules(p, null, null).find((rule) => rule.bonus === "Pet Chaser");
+  assert.ok(petRule.pattern.test("Baby mole") && !petRule.pattern.test("Bones"));
+});
+
+test("additive totals in the Bonuses window, each with its source", (t) => {
+  const p = player(t);
+  assert.equal(Caps.combine([1.1, 1.15]), 1 + 0.1 + 0.15);
+  own(p, "Lucky Find", "Konar's Blessing", "Giant Slayer", "Xeric's Resilience", "Quartermaster", "Arcane Conduit", "Sharp Eye");
+  const drops = Bonuses._test.dropRow(p);
+  assert.match(drops.about, /Lucky Find \+10%/);
+  assert.match(drops.barText, /\+10% \(all added together\)/);
+  const damage = Bonuses._test.damageRow(p);
+  assert.match(damage.about, /Konar's Blessing \+5%/);
+  const reduction = Bonuses._test.reductionRow(p);
+  assert.match(reduction.barText, /-15% damage taken/);
+  const supplies = Bonuses._test.suppliesRow(p);
+  assert.match(supplies.about, /Quartermaster -30% potions/);
+  assert.match(Bonuses._test.doubleRow(p).about, /Sharp Eye \+5%/);
+  // Tokens add too: a x2 tier with +20% and +30% bonuses is x3, not x3.12.
+  const request = { multiplier: 2 * 1.2 * 1.3, bonuses: [{ name: "a", multiplier: 1.2 }, { name: "b", multiplier: 1.3 }] };
+  Caps.capTokens(request);
+  assert.ok(Math.abs(request.multiplier - 3) < 1e-9, `${request.multiplier}`);
+  // Live damage taken: Xeric's.
+  assert.equal(Combat.damageTakenFactor(p), 0.85);
+});
+
+test("idle boss supplies: the relics' cuts add to the stars' cut; Iron Will drops antifire and antivenom", (t) => {
+  const p = player(t);
+  own(p, "Quartermaster", "Arcane Conduit", "Hearty Meals", "Devotion", "Iron Will");
+  const supplies = {
+    factors: { food: 0.9, prayer: 0.9, potions: 0.9, ammo: 0.9, runes: 0.9 },
+    missing: ["antifire"], needs: ["antifire", "antivenom"], doses: { "Anti-venom+": 1, "Ranging potion": 1 },
+  };
+  Away.bossSupplies({ player: p, supplies });
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  assert.ok(near(supplies.factors.potions, 0.6) && near(supplies.factors.ammo, 0.55) && near(supplies.factors.runes, 0.55));
+  assert.ok(near(supplies.factors.food, 0.7) && near(supplies.factors.prayer, 0.6));
+  assert.deepEqual(supplies.missing, []);
+  assert.deepEqual(Object.keys(supplies.doses), ["Ranging potion"]);
+});
+
+test("Second Self: a spot worked by hand, half speed beside another run, paused on the same skill", (t) => {
+  const p = player(t);
+  own(p, "Second Self");
+  p.getInventory().adds(303, 1);
+  setLevel(p, core.Skill.FISHING, 40);
+  const spot = { kind: "spot", npcId: 1530, clickType: 1 };
+  SecondSelf.remember({ player: p, name: "Shrimps", target: spot });
+  const listed = SecondSelf.spots(p);
+  assert.equal(listed.length, 1);
+  assert.equal(listed[0].skill, "Fishing");
+  SecondSelf.pick(p, listed[0]);
+  const HOUR = 60 * 60 * 1000;
+  const full = GatherAway.perHour(p, spot, true);
+  const xpBefore = p.getSkillManager().getExperience(core.Skill.FISHING);
+  const lines = { player: p, task: { gather: null }, away: 2 * HOUR, lines: [] };
+  SecondSelf.away(lines);
+  const gained = p.getSkillManager().getExperience(core.Skill.FISHING) - xpBefore;
+  // Two hours away is one hour of fishing (the level may rise on the way: a little more).
+  assert.ok(gained >= Math.floor(full.xp) - 1 && gained < full.xp * 1.3, `${gained} vs ${full.xp}`);
+  assert.match(lines.lines[0], /^Second Self \(Shrimps\): [\d,]+ Fishing XP, /);
+  const banked = p.getBank(0).getAmount(317) + p.getBank(0).getAmount(321);
+  assert.ok(banked > 0, "the catch is in the bank");
+  // The main run fishing too: paused.
+  const paused = { player: p, task: { gather: { skill: "Fishing" } }, away: HOUR, lines: [] };
+  SecondSelf.away(paused);
+  assert.match(paused.lines[0], /paused/);
+});
+
+test("talents are replaced: the points spent are refunded once, and no rank counts", (t) => {
+  const p = player(t);
+  const T = require("../plugins/talents/talents/Common.Talents");
+  const talent = T.TALENTS.find((entry) => entry.tree === "pvm");
+  p.setAttribute(T.RANKS_ATTRIBUTE, { [talent.key]: 1 });
+  const spent = T.spent(p, "pvm");
+  assert.ok(spent > 0);
+  assert.equal(T.value(p, talent.key), 0, "no talent applies in the Idle World");
+  const credit = Talents.refund(p);
+  assert.equal(credit, spent * Common.DATA.talentCredit.perPoint);
+  assert.equal(Common.talentCredit(p), credit);
+  assert.equal(Talents.refund(p), 0, "once");
+  assert.equal(Common.talentCredit(p), credit);
+  earn(p, 0);
+  assert.equal(Common.unspent(p), credit, "spendable");
+  assert.deepEqual(Common.openTiers(p), [1], "but no tier opens by it");
+});

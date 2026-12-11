@@ -7,6 +7,14 @@
     "collection": { "every": 10, "dropRate": 1, "cap": 10 },
     "shinyMultiplier": 2
   },
+  "idleWorldValues": {
+    "$comment": "The Idle World's pet perks, resized to the plan's budget (bonuses add together there, no caps): boss pets +10% damage (added to the other damage bonuses), skilling pets +20% XP and +25% resources, activity pets +50%; drop rates and tokens as before. Shiny still doubles.",
+    "boss": { "damage": 10, "dropRate": 15, "tokens": 20 },
+    "skilling": { "xp": 20, "extra": 25 },
+    "activity": { "reward": 50 },
+    "collection": { "every": 10, "dropRate": 1, "cap": 10 },
+    "shinyMultiplier": 2
+  },
   "boss": {
     "WISP": [], "BUTCH": [], "BARON": [], "LILVIATHAN": [], "NID": [], "SCURRY": [], "NEXLING": [], "VORKI": [], "MUPHIN": [],
     "JAL_NIB_REK": [], "ABYSSAL_ORPHAN": [], "DARK_CORE": [], "VENENATIS_SPIDERLING": [], "CALLISTO_CUB": [], "HELLPUPPY": [],
