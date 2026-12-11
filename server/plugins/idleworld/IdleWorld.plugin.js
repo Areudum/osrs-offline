@@ -10,6 +10,9 @@ const Autopilot = require("./Autopilot.IdleWorld");
 
 const SWEPT = (id) => id >= 50005 && id <= 50009;
 const SWEEP_TICKS = 5;
+/** A move longer than this in one tick is a teleport (running covers 2 tiles a tick). */
+const JUMP_TILES = 12;
+const JUMP_SAVE_GAP_MS = 3000;
 
 function sweep(player) {
   let removed = 0;
@@ -40,6 +43,27 @@ module.exports = {
     api.onPlayerLogin(({ player }) => {
       if (player?.isPlayerBot?.() === true || typeof globalThis.__idleWorldFlush !== "function") return;
       setTimeout(() => { try { globalThis.__idleWorldFlush(); } catch { /* the minute save still runs */ } }, 3000);
+    });
+    // A teleport loads a new part of the map, the moment an iPhone is most likely to run out of
+    // memory: save as soon as the character has moved, so a crash then reloads at the destination
+    // instead of before the trip (the page also saves every 10 s).
+    const lastSpot = new WeakMap();
+    let lastJumpSave = 0;
+    api.onPlayerProcess(({ player }) => {
+      if (player?.isPlayerBot?.() === true || typeof globalThis.__idleWorldFlush !== "function") return;
+      const here = player.getLocation();
+      const before = lastSpot.get(player);
+      lastSpot.set(player, { x: here.getX(), y: here.getY(), z: here.getZ() });
+      if (!before) return;
+      const jumped = before.z !== here.getZ() || Math.max(Math.abs(before.x - here.getX()), Math.abs(before.y - here.getY())) > JUMP_TILES;
+      if (!jumped || Date.now() - lastJumpSave < JUMP_SAVE_GAP_MS) return;
+      lastJumpSave = Date.now();
+      try { globalThis.__idleWorldFlush(); } catch { /* the 10-second save still runs */ }
+    });
+    // Safe mode (two crashes within a few minutes): the save was moved to the hub before loading.
+    api.onCustomEvent("gameframe:ready", ({ player }) => {
+      if (globalThis.__idleWorldSafeMode !== true || player?.isPlayerBot?.() === true) return;
+      player.sendMessage("<col=ff981f>The game closed twice in a few minutes, so you're starting at the hub. Your progress is saved; teleport back when you like.</col>");
     });
     let tick = 0;
     const task = new (class extends core.Task {

@@ -28,6 +28,9 @@ const Skills = () => ({
 const OFF_ATTRIBUTE = "autopilot:off";
 const SETUP_ATTRIBUTE = "autopilot:setup"; // [[itemId, amount], ...]
 const SKIP_ATTRIBUTE = "autopilot:skip"; // item ids it leaves on the ground
+const RESUME_ATTRIBUTE = "autopilot:resume"; // the run, as saved: picked up again after the page reloads
+/** How far from where the run was the character can be for it to pick back up (a payout may have moved you). */
+const RESUME_RADIUS = 30;
 const RADIUS = 12; // tiles from where the run started
 const EAT_BELOW = 0.5; // of max hitpoints
 const FLEE_BELOW = 0.3;
@@ -78,6 +81,7 @@ function begin(player, run) {
     phase: "run",
     issuing: false,
   });
+  player.setAttribute(RESUME_ATTRIBUTE, describe(run));
   const doing = run.kind === "boss" ? "fighting (simulated)" : run.kind === "combat" ? "fighting" : run.kind === "craft" ? "training"
     : run.kind === "hunt" ? "hunting with" : run.kind === "course" ? "running" : "gathering";
   if (!previous || previous.name !== run.name) message(player, `Autopilot: ${doing} ${run.name}. Walk or click elsewhere to take over.`);
@@ -87,8 +91,88 @@ function stop(player, why) {
   const run = runs.get(player);
   if (!run) return;
   runs.delete(player);
+  player.setAttribute(RESUME_ATTRIBUTE, null);
   if (run.kind === "boss") BossFight.stopPraying(player, run.fight);
   if (why) message(player, `Autopilot stopped: ${why}`);
+  api.emitCustomEvent("autopilot:stopped", { player });
+}
+
+// ---------------------------------------------------------------- after a crash
+
+/**
+ * The run as plain data for the save: what it was doing and where, never live objects. A crafting
+ * run (its own chain of clicks) isn't kept; one click starts it again.
+ */
+function describe(run) {
+  if (!["combat", "boss", "object", "spot", "hunt", "course"].includes(run.kind) || !run.anchor) return null;
+  const kept = { kind: run.kind, name: run.name, anchor: run.anchor };
+  for (const key of ["npcId", "objectName", "option", "trapKind", "stuckTicks", "courseStart", "lapTicks"]) {
+    if (run[key] !== undefined && run[key] !== null) kept[key] = run[key];
+  }
+  if (run.kind === "course") {
+    kept.steps = run.steps.map((step) => ({ id: step.object.getId(), ...where(step.object.getLocation()), clickType: step.clickType }));
+  }
+  return kept;
+}
+
+/**
+ * Picks the saved run back up (the page reloaded after a crash, or the app restarted): the same
+ * monster, tree, spot, trap line or course, if the character is still where it was.
+ */
+function resume(player) {
+  const saved = player.getAttribute(RESUME_ATTRIBUTE);
+  if (!saved || typeof saved !== "object" || runs.has(player) || !enabled(player)) return false;
+  const here = player.getLocation();
+  const { anchor } = saved;
+  if (!anchor || here.getZ() !== anchor.z || Math.max(Math.abs(here.getX() - anchor.x), Math.abs(here.getY() - anchor.y)) > RESUME_RADIUS) {
+    player.setAttribute(RESUME_ATTRIBUTE, null);
+    return false;
+  }
+  const area = player.getPrivateArea?.() ?? null;
+  const busy = () => {
+    const query = { player, busy: false };
+    api.emitCustomEvent("idle:busy", query);
+    return query.busy;
+  };
+  if (saved.kind === "combat") {
+    begin(player, { kind: "combat", npcId: saved.npcId, name: saved.name, anchor, hold: busy });
+  } else if (saved.kind === "boss") {
+    const npc = core.World.getNpcsNear(here, RADIUS * 2, area).find((n) => live(n) && n.getId() === saved.npcId);
+    if (!npc) return false;
+    begin(player, { kind: "boss", npcId: saved.npcId, name: saved.name, anchor, fight: BossFight.start(player, npc) });
+  } else if (saved.kind === "object" || saved.kind === "spot") {
+    begin(player, { kind: saved.kind, npcId: saved.npcId, objectName: saved.objectName, name: saved.name, option: saved.option,
+      anchor, target: null, stuckTicks: saved.stuckTicks });
+  } else if (saved.kind === "hunt") {
+    begin(player, { kind: "hunt", trapKind: saved.trapKind, name: saved.name, anchor });
+  } else if (saved.kind === "course") {
+    const steps = [];
+    for (const step of saved.steps ?? []) {
+      const object = core.MapObjects.get(step.id, new core.Location(step.x, step.y, step.z), area);
+      if (!object) return false;
+      steps.push({ object, clickType: step.clickType, tick });
+    }
+    if (steps.length < 2) return false;
+    begin(player, { kind: "course", name: saved.name, steps, index: 0, awaiting: false, anchor,
+      courseStart: saved.courseStart, lapStart: tick, lapTicks: saved.lapTicks });
+  } else {
+    return false;
+  }
+  message(player, "Autopilot picked up where you left off.");
+  return true;
+}
+
+/** Once per login, a few ticks after the game is on screen (or after the login if Play never comes). */
+const resumeDue = new Set();
+function scheduleResume(player, ticks) {
+  if (!resumeDue.has(player)) return;
+  const task = new core.Task(ticks, `autopilot-resume-${player.getIndex()}`, false);
+  task.execute = () => {
+    task.stop();
+    if (!resumeDue.delete(player) || !player.isRegistered()) return;
+    try { resume(player); } catch (e) { console.warn("[autopilot] resume", e?.message); }
+  };
+  api.getTaskManager().submit(task);
 }
 
 /** What the inventory holds, by item id. */
@@ -739,6 +823,18 @@ function attach(pluginApi) {
   api.persistAttribute(OFF_ATTRIBUTE, false);
   api.persistAttribute(SETUP_ATTRIBUTE, []);
   api.persistAttribute(SKIP_ATTRIBUTE, []);
+  api.persistAttribute(RESUME_ATTRIBUTE, null);
+  api.onPlayerLogin(({ player }) => {
+    if (!isReal(player)) return;
+    // Safe mode (two crashes in a few minutes, web/idle/host/idle-host.js): the save put you in the hub; start fresh.
+    if (globalThis.__idleWorldSafeMode === true) {
+      player.setAttribute(RESUME_ATTRIBUTE, null);
+      return;
+    }
+    resumeDue.add(player);
+    scheduleResume(player, 60); // no Play click within ~36 s: pick it up anyway
+  });
+  api.onCustomEvent("gameframe:ready", ({ player }) => player && scheduleResume(player, 3));
   api.onItemDropPolicy(dropped);
   api.onGroundItemPickup(pickedUp);
   api.registerCommand("loot", lootCommand, undefined, "What the Idle World autopilot leaves on the ground (::loot clear)");
@@ -769,7 +865,7 @@ function attach(pluginApi) {
     const name = core.NpcDefinition.forId(npcId)?.getName?.() ?? "monster";
     begin(player, { kind: "combat", npcId, name, anchor: where(player.getLocation()), hold });
   });
-  api.onPlayerLogout(({ player }) => runs.delete(player));
+  api.onPlayerLogout(({ player }) => { runs.delete(player); resumeDue.delete(player); });
   // "autopilot:gather-target" { player, target }: the tree, rock or spot option the autopilot was
   // last gathering ({ kind: "object", objectName } or { kind: "spot", npcId, clickType }), for idle mode.
   api.onCustomEvent("autopilot:gather-target", (request) => {
@@ -784,4 +880,4 @@ function attach(pluginApi) {
   });
 }
 
-module.exports = { attach, _test: { runs, bank, defaultSetup, saveSetup, nextNpc, loot, skipped, drink, attackClicked, canAttack, process } };
+module.exports = { attach, _test: { describe, resume, RESUME_ATTRIBUTE, runs, bank, defaultSetup, saveSetup, nextNpc, loot, skipped, drink, attackClicked, canAttack, process } };

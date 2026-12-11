@@ -94,10 +94,13 @@ async function download(url, label, base, span) {
   return out.buffer.slice(0, received);
 }
 
-async function boot({ serverUrl, cacheUrl, cacheDat2Url, env, pending }) {
+async function boot({ serverUrl, cacheUrl, cacheDat2Url, env, pending, crashed, safeMode }) {
   // The away task the page kept when the app was last put away: paid at login if the save that was
   // being written then never reached storage (Idle.plugin.js pendingTask).
   globalThis.__idleWorldPending = pending?.task ? pending : null;
+  // The page restarted after iOS closed it (idle-host.js Crash): the server picks the run back up.
+  globalThis.__idleWorldCrashed = crashed === true;
+  globalThis.__idleWorldSafeMode = safeMode === true;
   status("Downloading the world", { progress: 0 });
   const [serverPack, cachePack] = await Promise.all([
     download(serverUrl, "the world", 0, 0.5),
@@ -108,6 +111,7 @@ async function boot({ serverUrl, cacheUrl, cacheDat2Url, env, pending }) {
   cachestore.mountCachePack(cachePack, cacheDat2Url);
   const restored = await vfs.restorePersisted();
   console.info(`[worker] mounted ${vfs.files.size} files; restored ${restored} saved files`);
+  if (safeMode === true) moveSavesToHub();
 
   loader.override("/srv/dist/game/cache/codec/rs/cache/store/FileStore.js", () => ({ FileStore: cachestore.FileStore }));
 
@@ -136,6 +140,30 @@ async function boot({ serverUrl, cacheUrl, cacheDat2Url, env, pending }) {
   for (const message of queued.splice(0)) net.handleMessage(message);
   status("Ready", { progress: 1, ready: true });
   console.info(`[worker] ready; heap ${Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1e6)} MB`);
+}
+
+/**
+ * Safe mode (two crashes in a few minutes): every character starts at the hub. Done in the save
+ * itself, before the server loads it, so the place that kept crashing is never loaded at all.
+ */
+function moveSavesToHub() {
+  const fs = require("./fs");
+  try {
+    const hub = JSON.parse(fs.readFileSync("/srv/plugins/world/data/edgeville-hub.json", "utf8"));
+    const spot = hub.spawn ?? hub.anchor;
+    const dir = "/srv/data/saves/characters";
+    for (const name of fs.readdirSync(dir)) {
+      if (!name.endsWith(".json")) continue;
+      const file = `${dir}/${name}`;
+      const save = JSON.parse(fs.readFileSync(file, "utf8"));
+      if (!save || typeof save !== "object" || !save.position) continue;
+      save.position = { x: spot.x, y: spot.y, z: spot.z ?? 0 };
+      fs.writeFileSync(file, JSON.stringify(save));
+    }
+    console.info("[worker] safe mode: characters start at the hub");
+  } catch (e) {
+    console.warn("[worker] safe mode", e?.message);
+  }
 }
 
 function waitForGameServer() {
@@ -175,6 +203,11 @@ async function saveAll(suspending = false) {
   if (suspending) {
     for (const player of players()) {
       try { globalThis.__idleWorldHooks?.suspend?.(player); } catch (e) { console.warn("[worker] suspend", e?.message); }
+    }
+  } else {
+    // Every save while in front: what you're doing now, so a crash pays it like closing the app would.
+    for (const player of players()) {
+      try { globalThis.__idleWorldHooks?.checkpoint?.(player); } catch (e) { console.warn("[worker] checkpoint", e?.message); }
     }
   }
   try {

@@ -42,6 +42,8 @@ const skillingTokensPerMinute = () => (IdleWorld.active() ? 0 : DATA.skillingTok
 const TASK_ATTRIBUTE = "idle:task";
 const PAID_ATTRIBUTE = "idle:paid-tasks";
 const PAID_UNTIL_ATTRIBUTE = "idle:paid-until";
+/** The run as of the last save (the Idle World saves every 10 s): what a crash pays out instead of a logout's task. */
+const CHECKPOINT_ATTRIBUTE = "idle:checkpoint";
 const REPORT_ATTRIBUTE = "idle:last-report"; // { at, lines }: the last Welcome back scroll, for ::inbox
 const LAST_ATTRIBUTE = "idle:last-payout"; // { at, xp: { skill name: amount } }, for ::idleundo
 const MINUTE = 60_000;
@@ -344,6 +346,7 @@ function loggedOut({ player }) {
   player.setAttribute(TASK_ATTRIBUTE, task ?? undefined);
   postCheckin(player, task);
   sessions.delete(player);
+  carried.delete(player);
 }
 
 /** What runs while you're away: the current activity (the Idle World's autopilot run, or what you were training). */
@@ -377,7 +380,42 @@ function updateBadge(player, force = false) {
 }
 
 function leavingTask(player) {
-  return taskFrom(player, sessions.get(player));
+  const own = taskFrom(player, sessions.get(player));
+  if (own) {
+    carried.delete(player);
+    return own;
+  }
+  const carry = carried.get(player);
+  return carry ? { ...carry, id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, logoutAt: Date.now() } : null;
+}
+
+/**
+ * After a crash the page reloads within seconds: too soon to pay anything, but the run it was
+ * measuring is gone with the old page. The autopilot picks the same run back up, and until it has
+ * measured itself again, the run from before the crash is what logging out would keep doing.
+ * Dropped once the new run measures itself, or when the autopilot stops.
+ */
+const carried = new Map();
+
+/** Each save while the app is in front (web/idle/runtime/worker.js): the run now, for a crash to pay. */
+function checkpoint(player) {
+  if (!isTrackable(player) || player.getAttribute(TASK_ATTRIBUTE)) return;
+  const task = leavingTask(player);
+  player.setAttribute(CHECKPOINT_ATTRIBUTE, task ?? undefined);
+}
+
+/**
+ * The task a crash left: the last checkpoint, unless a logout or the app going away saved a task
+ * after it, or it was paid already. Back within the minimum time away, nothing is paid and the
+ * run carries on (carried) instead.
+ */
+function crashTask(player, checkpointed) {
+  if (!checkpointed || typeof checkpointed !== "object" || !Number.isFinite(checkpointed.logoutAt)) return null;
+  const paidUntil = Number(player.getAttribute(PAID_UNTIL_ATTRIBUTE)) || 0;
+  if (checkpointed.logoutAt <= paidUntil || paidIds(player).includes(checkpointed.id)) return null;
+  if (Date.now() - checkpointed.logoutAt >= DATA.minimumAwayMinutes * MINUTE) return checkpointed;
+  carried.set(player, checkpointed);
+  return null;
 }
 
 function take(player, id, amount) {
@@ -1116,8 +1154,10 @@ function pendingTask(player, saved) {
 
 function loggedIn({ player }) {
   if (!isTrackable(player)) return;
+  const checkpointed = player.getAttribute(CHECKPOINT_ATTRIBUTE);
+  player.setAttribute(CHECKPOINT_ATTRIBUTE, undefined);
   const saved = player.getAttribute(TASK_ATTRIBUTE);
-  const task = pendingTask(player, saved) ?? saved;
+  const task = pendingTask(player, saved) ?? saved ?? crashTask(player, checkpointed);
   if (!task || typeof task !== "object") return;
   player.setAttribute(TASK_ATTRIBUTE, undefined);
   if (task.id) player.setAttribute(PAID_ATTRIBUTE, [...paidIds(player).filter((id) => id !== task.id), task.id].slice(-10));
@@ -1253,6 +1293,12 @@ module.exports = {
     pluginApi.persistAttribute(PAID_UNTIL_ATTRIBUTE);
     pluginApi.persistAttribute(LAST_ATTRIBUTE);
     pluginApi.persistAttribute(REPORT_ATTRIBUTE);
+    pluginApi.persistAttribute(CHECKPOINT_ATTRIBUTE);
+    pluginApi.onCustomEvent("autopilot:stopped", ({ player }) => player && carried.delete(player));
+    // "idle:busy" { player, busy }: a Welcome back recap is waiting or up (the autopilot holds its fight).
+    pluginApi.onCustomEvent("idle:busy", (query) => {
+      if (query?.player && (waiting.has(query.player) || Recap.isShowing(query.player))) query.busy = true;
+    });
     pluginApi.registerCommand("inbox", inbox, undefined, "Reopen your last idle payout report");
     pluginApi.onCustomEvent("idle:inbox", inbox);
     pluginApi.registerCommand("idleundo", undoLast, undefined, "Take back the XP of your last idle payout");
@@ -1293,7 +1339,7 @@ module.exports = {
     if (IdleWorld.active()) {
       // The browser build (web/idle) has no logout when the app is closed or put away: the page
       // tells the server, which saves what runs while you're away and pays it when you're back.
-      globalThis.__idleWorldHooks = { suspend, resume };
+      globalThis.__idleWorldHooks = { suspend, resume, checkpoint };
       // The page's "safe to leave" badge: checked every few ticks, sent when it changes.
       pluginApi.onPlayerProcess(({ player }) => { if (core.World.getProcessCycle() % 3 === 0) updateBadge(player); });
       pluginApi.onPlayerLogin(({ player }) => updateBadge(player, true));
@@ -1301,5 +1347,5 @@ module.exports = {
     }
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },
-  _test: { isOutlierDrop, loggedIn, pendingTask, payOut, leavingTask, awayStatus, updateBadge, checkinOf, postCheckin, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
+  _test: { checkpoint, crashTask, carried, CHECKPOINT_ATTRIBUTE, isOutlierDrop, loggedIn, pendingTask, payOut, leavingTask, awayStatus, updateBadge, checkinOf, postCheckin, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
 };
