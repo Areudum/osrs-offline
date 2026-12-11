@@ -181,7 +181,7 @@ function bankHasRoom(player, id) {
 /** Why it is paused now (live), or null when it runs. */
 function pausedWhy(player, spot) {
   const run = Common.ask("autopilot:running", { player, run: null }).run;
-  if (!run) return "it runs while your autopilot or an away run works on something else";
+  if (!run) return "autopilot is off";
   const doing = rate(player, { target: run.target ?? null })?.skill ?? null;
   if (doing === spot.skill) return `you're training ${spot.skill} yourself`;
   if (Date.now() - (ownXp.get(player)?.get(spot.skill) ?? 0) < PAUSE_MS) return `you're training ${spot.skill} yourself`;

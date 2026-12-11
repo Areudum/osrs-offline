@@ -118,7 +118,7 @@
    {"name":"Specialist","sprite":5981,"text":"Every special attack costs 20%"}
   ] },
   { "tier": 12, "opens": 58000, "name": "Legendary", "price": 3800, "relics": [
-   {"name":"Second Self","sprite":8156,"text":"A second skilling activity runs at half speed beside your main idle run (how it works below)","legendary":true},
+   {"name":"Second Self","sprite":8156,"text":"A second skilling activity runs at half speed beside your main idle run, into the bank. It pauses while you train that skill yourself","legendary":true},
    {"name":"The Collector","sprite":8166,"text":"+50% drop rate on uniques you don't own yet","legendary":true},
    {"name":"Time Dilation","sprite":8157,"text":"Every hour away pays as 1 hour 10 minutes","legendary":true},
    {"name":"Endless Expedition","sprite":8162,"text":"Away Slayer chains never stop, boss tasks included","legendary":true}
