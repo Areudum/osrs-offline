@@ -91,10 +91,11 @@ async function download(url, label, base, span) {
       status(`Downloading ${label}`, { progress: base + span * Math.min(1, received / total) });
     }
   }
-  return out.buffer.slice(0, received);
+  // The whole file (the usual case) without a second copy of it.
+  return received === out.length ? out.buffer : out.buffer.slice(0, received);
 }
 
-async function boot({ serverUrl, cacheUrl, cacheDat2Url, env, pending, crashed, safeMode, testHooks }) {
+async function boot({ serverUrl, cacheUrl, cacheDat2Url, env, pending, crashed, safeMode, testHooks, rangeReads }) {
   // scripts/memcheck.mjs sets window.__IDLE_TEST_HOOKS__ to reach the server's modules (moving the
   // player along its route); a normal page never does.
   if (testHooks === true) self.__idleWorldLoad = (p) => loader.Module._load(p, null, false);
@@ -111,7 +112,7 @@ async function boot({ serverUrl, cacheUrl, cacheDat2Url, env, pending, crashed, 
   ]);
   status("Unpacking", { progress: 0.82 });
   vfs.mountPack(serverPack);
-  cachestore.mountCachePack(cachePack, cacheDat2Url);
+  cachestore.mountCachePack(cachePack, cacheDat2Url, cacheUrl);
   const restored = await vfs.restorePersisted();
   console.info(`[worker] mounted ${vfs.files.size} files; restored ${restored} saved files`);
   if (safeMode === true) moveSavesToHub();
@@ -137,12 +138,24 @@ async function boot({ serverUrl, cacheUrl, cacheDat2Url, env, pending, crashed, 
   const { Server } = loader.Module._load("/srv/dist/Server.js", null, false);
   // The game port listens before Server.main resolves; queued page messages wait for it.
   const ready = waitForGameServer();
-  Server.main(["1"]).catch(fail);
+  const main = Server.main(["1"]);
+  main.catch(fail);
+  // The iPhone app: once the world is up, the two packs (about 65 MB) leave memory; what is read
+  // later (a map square, a dialogue) is read from the app's copy (vfs.js, cachestore.js).
+  if (rangeReads === true) main.then(() => setTimeout(() => releasePacks(serverUrl), RELEASE_AFTER_MS), () => {});
   await ready;
   started = true;
   for (const message of queued.splice(0)) net.handleMessage(message);
   status("Ready", { progress: 1, ready: true });
   console.info(`[worker] ready; heap ${Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1e6)} MB`);
+}
+
+const RELEASE_AFTER_MS = 10_000;
+
+function releasePacks(serverUrl) {
+  const server = vfs.releasePack(serverUrl);
+  const cache = cachestore.releaseCachePack();
+  console.info(`[worker] packs read from the app's copy: server ${server}, cache ${cache}`);
 }
 
 /**

@@ -4,12 +4,16 @@
  *   server.pack  the server folder as the worker's file system: dist, plugins, data (no saves),
  *                production node_modules, cache metadata (idx files, keys) - each file deflated.
  *   cache.pack   every archive of the cache indexes the server reads, stored as is.
+ * The server's JavaScript goes in without comments and spacing (names kept): the browser keeps the
+ * text of every script it compiled for good, about 50 MB as written. Stack traces then point at
+ * line 1; IDLE_PACK_SOURCE=1 packs the files as written.
  * Usage: node scripts/pack.mjs <out dir>   (after `yarn --cwd server build`)
  */
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
+import { transformSync } from "esbuild";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SERVER = path.resolve(HERE, "../../../server");
@@ -80,7 +84,20 @@ const bodies = [];
 const header = { files: [], dirs: [...dirs].sort() };
 let offset = 0;
 let raw = 0;
+const KEEP_SOURCE = process.env.IDLE_PACK_SOURCE === "1";
+let minified = 0;
+const compact = (rel, data) => {
+  if (KEEP_SOURCE || !/\.c?js$/.test(rel) || !/^(dist|plugins|node_modules)\//.test(rel)) return data;
+  try {
+    const out = Buffer.from(transformSync(data.toString("utf8"), { loader: "js", minifyWhitespace: true, legalComments: "none", charset: "utf8", logLevel: "silent" }).code);
+    minified += data.length - out.length;
+    return out.length < data.length ? out : data;
+  } catch {
+    return data; // what esbuild can't parse as a script goes in as written
+  }
+};
 const put = (rel, data) => {
+  data = compact(rel, data);
   const deflated = data.length > 64 ? zlib.deflateRawSync(data, { level: 9 }) : data;
   const stored = deflated.length < data.length ? deflated : data;
   header.files.push([rel, offset, stored.length, data.length]);
@@ -118,7 +135,7 @@ const headerBytes = Buffer.from(JSON.stringify(header));
 const lengthBytes = Buffer.alloc(4);
 lengthBytes.writeUInt32LE(headerBytes.length);
 fs.writeFileSync(path.join(OUT, "server.pack"), Buffer.concat([lengthBytes, headerBytes, ...bodies]));
-console.log(`server.pack: ${header.files.length} files, ${(raw / 1e6).toFixed(1)} MB -> ${((offset + headerBytes.length) / 1e6).toFixed(1)} MB`);
+console.log(`server.pack: ${header.files.length} files, ${(raw / 1e6).toFixed(1)} MB -> ${((offset + headerBytes.length) / 1e6).toFixed(1)} MB (${(minified / 1e6).toFixed(1)} MB of script spacing and comments left out)`);
 
 // --- cache.pack ----------------------------------------------------------------------------
 // Indexes the server reads. Left out (read on demand): 4 music, 6 music, 7 models, 14 sound

@@ -85,8 +85,12 @@ function lazyObject(bytes, entries, extra = null, shared = null) {
 /** The whole file as JSON text, for a reader that goes through fs instead of require. */
 function lazyText(bytes, entries) {
   const parts = [];
+  // One read of the span the values lie in (a released pack reads each range from the page).
+  let from = Infinity, to = 0;
+  for (const [offset, length] of entries.values()) { from = Math.min(from, offset); to = Math.max(to, offset + length); }
+  const span = entries.size ? bytes.subarray(from, to) : new Uint8Array(0);
   for (const [key, [offset, length, size]] of entries) {
-    const body = bytes.subarray(offset, offset + length);
+    const body = span.subarray(offset - from, offset - from + length);
     parts.push(`${JSON.stringify(key)}:${decoder.decode(length === size ? body : inflateSync(body))}`);
   }
   return `{${parts.join(",")}}`;
