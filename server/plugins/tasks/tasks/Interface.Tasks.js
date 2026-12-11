@@ -63,7 +63,8 @@ function dbRows(tasks) {
     tableId: table,
     columns: {
       [columns.name]: [task.name],
-      [columns.description]: [task.description],
+      // The list's script adds the full stop itself.
+      [columns.description]: [String(task.description ?? "").replace(/\.+$/, "")],
       [columns.difficulty]: [task.tier],
       [columns.inCurrentLeague]: [1],
       [columns.category]: [task.category],
@@ -177,6 +178,12 @@ function pointsChanged({ player }) {
   if (viewing.has(player)) sendState(player, Catalog.tasks(player));
 }
 
+/** The list is an overlay: a window opened in the main modal over it (::menu, ::relics) closes it. */
+const MAIN_MODAL_UID = uid(161, 16);
+function otherOpened({ player, groupId, targetUid }) {
+  if (player && viewing.has(player) && targetUid === MAIN_MODAL_UID && groupId !== LIST.interface.group) close({ player });
+}
+
 function logout({ player }) {
   viewing.delete(player);
   searching.delete(player);
@@ -192,6 +199,7 @@ function attach(api) {
   api.onInterfaceActionButton(uid(group, search.component), searchClick);
   api.onInterfaceActionButton(uid(group, closeChild), close);
   api.onCustomEvent("tasks:points-changed", pointsChanged);
+  api.onCustomEvent("interface:opened", otherOpened);
   api.onPlayerLogout?.(logout);
 }
 

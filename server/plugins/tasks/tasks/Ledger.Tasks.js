@@ -87,7 +87,7 @@ function announce(player, paid) {
     }
   } else {
     const rewards = paid.filter((task) => rewardsOf(task).length).length;
-    player.sendMessage(`<col=ff981f>${paid.length} tasks complete: +${Common.fmt(total)} relic points.${rewards ? ` ${rewards} rewards sent to you.` : ""}</col>`);
+    player.sendMessage(`<col=ff981f>${paid.length} tasks complete: +${Common.fmt(total)} relic points.${rewards ? ` ${rewards === 1 ? "1 reward" : `${rewards} rewards`} sent to you.` : ""}</col>`);
   }
   celebrate(Common.api, player, paid.length === 1
     ? { title: "Task complete!", text: `${paid[0].name}<br>+${paid[0].points} relic points` }
