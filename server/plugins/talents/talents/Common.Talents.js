@@ -51,6 +51,9 @@ function ranks(player) {
 }
 
 function rank(player, key) {
+  // The Idle World replaced talents with relics (plugins/relics): no rank counts there (the
+  // ranks are kept, and were refunded once as relic points).
+  if (IdleWorld.active()) return 0;
   const value = Number(ranks(player)[key]);
   return Number.isInteger(value) && value > 0 ? value : 0;
 }

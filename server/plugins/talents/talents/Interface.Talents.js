@@ -3,6 +3,9 @@
  * layout go out as JSON; buying or resetting sends them again so labels and points stay current.
  */
 const T = require("./Common.Talents");
+const IdleWorld = require("../../idleworld/IdleWorld");
+
+let api = null;
 const { fitLines } = require("../../interface/textFit");
 const Layout = require("./Layout.Talents");
 
@@ -178,11 +181,18 @@ function clickReset({ player }) {
 }
 
 function openCommand({ player }) {
+  if (IdleWorld.active()) {
+    // Relics replaced talents here (plugins/relics): the points spent were refunded as relic points.
+    player.sendMessage("Talents are gone from this world: relics took their place. Your talent points were refunded as relic points.");
+    api.emitCustomEvent("relics:open", { player });
+    return true;
+  }
   open(player);
   return true;
 }
 
-module.exports = function attachInterface(api) {
+module.exports = function attachInterface(pluginApi) {
+  api = pluginApi;
   api.registerCustomInterface(INTERFACE_DEFINITION);
   api.persistAttribute(TAB_ATTRIBUTE, TREES[0].key);
   api.registerCommand("talents", openCommand, undefined, "Open your talent trees");
