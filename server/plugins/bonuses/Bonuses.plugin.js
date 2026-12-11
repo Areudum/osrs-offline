@@ -122,7 +122,7 @@ function reductionRow(player) {
   const r = row("Damage taken", entries, 0, ICONS.reduction);
   const total = round(entries.reduce((sum, entry) => sum + pct(entry.multiplier), 0));
   r.about = `${sourcesLine(entries, "-") || "Nothing yet"}`;
-  r.barText = `-${total}% damage taken (all added together)`;
+  r.barText = `${total > 0 ? "-" : ""}${total}% damage taken (all added together)`;
   return r;
 }
 
@@ -130,8 +130,10 @@ function suppliesRow(player) {
   const request = ask("bonuses:supplies", { player, entries: [] });
   const entries = request.entries.filter((entry) => entry.percent > 0);
   const r = row("Idle supplies saved", entries.map((entry) => ({ name: entry.name, multiplier: 1 + entry.percent / 100 })), 0, ICONS.supplies);
-  r.about = entries.map((entry) => `${entry.name} -${round(entry.percent)}% ${entry.pool}`).join(", ") || "Nothing yet";
-  r.barText = "Idle boss supplies; boss mastery stars cut more per boss";
+  // Each cut is to its own pool (food, potions...), so the bar names them rather than a total;
+  // the note on boss mastery stars goes on the line above, where it fits.
+  r.about = entries.map((entry) => `${entry.name} -${round(entry.percent)}% ${entry.pool}`).join(", ") || "Nothing yet  -  boss mastery stars cut more per boss";
+  r.barText = entries.length ? "Idle boss supplies: cuts above" : "No cut to idle boss supplies";
   return r;
 }
 
