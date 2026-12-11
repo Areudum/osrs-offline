@@ -459,7 +459,7 @@ function progressMenu(player) {
   api.sendMultiChatboxPrompt(player, "Progress",
     "Talents", () => api.emitCustomEvent("talents:open", { player }),
     "Achievements, feats and tasks", () => api.emitCustomEvent("progress:open", { player }),
-    "Item sacrifice perks", () => api.emitCustomEvent("sacrifice:open", { player }),
+    "Sacrifice altar", () => api.emitCustomEvent("sacrifice:open", { player }),
     "Prestige", () => api.emitCustomEvent("prestige:open", { player }),
     "More...", () => moreProgressMenu(player));
 }

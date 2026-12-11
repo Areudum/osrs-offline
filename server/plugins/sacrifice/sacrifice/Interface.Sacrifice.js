@@ -1,48 +1,45 @@
 /**
- * The item sacrifice window (custom, in the talent window's August style), three screens in one
- * widget group:
- * - Sacrifice: the item you offer (used on the druid) or your whole inventory, what it's worth
- *   (points per item, today's promotion, total), your points, and today's promotion items (2x).
- * - Categories: a card per perk category.
- * - Perks: a category's perks, four a page: name, rank, next rank's cost, what it does now and a
- *   dot per rank (green owned, gold next, red still to buy). Click a row to rank it up.
+ * The Sacrifice window (custom, in the style of the other custom windows): altar rank, lifetime
+ * favour and balance on top, then five tabs.
+ * - Altar: the item picked (used on the altar druid, or tapped in the grid of inventory items the
+ *   altar takes), what it's worth, Offer / Offer all / Auto-offer. Offering plays the altar's
+ *   flame burst and counts the favour up.
+ * - Boons: a page per rank group (open or locked), a row per boon: Buy, Refund (once a week), and
+ *   Choose for the patron boons.
+ * - Auto-offer: the ticked items (idle drops of them go straight to the altar). Tap to untick.
+ * - Tray: swept items and the hours before they burn. Tap to take one back.
+ * - Souls: your souls per boss; tap a boss for its soul shop, tap a unique to buy it.
  */
-const { FLAG_OP1, TYPE_GRAPHIC, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("../../interface/widgetGroup");
-const Perks = require("./Perks.Sacrifice");
+const { FLAG_OP1, FLAG_OP2, TYPE_GRAPHIC, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("../../interface/widgetGroup");
+const Favour = require("./Favour.Sacrifice");
+const Hunt = require("./Hunt.Sacrifice");
+const Souls = require("./Souls.Sacrifice");
 
 const GROUP_ID = 30043;
 const MAIN_MODAL_UID = (161 << 16) | 16;
 const WIDTH = 512;
 const HEIGHT = 334;
-const CATEGORIES = Perks.DATA.categories;
-const INFO = Perks.DATA.categoryInfo ?? {};
-const PROMO_SLOTS = 12;
-const ROWS = 4;
-const DOTS = 20;
+const TABS = ["Altar", "Boons", "Auto-offer", "Tray", "Souls"];
+const ROWS = 5;
+const GRID = 28;
 const COLOR = {
-  panel: 0x2e2b27, bar: 0x352f28, back: 0x24211e, cell: 0x4a3b22, cellEdge: 0x7a6030, orange: 0xff981f, gold: 0xffd27a,
-  text: 0xe6d6b0, muted: 0xb8ab94, green: 0x3c9a3c, next: 0xc8a030, locked: 0x5a2626,
-  button: 0x5a4a2e, buttonHover: 0x6e5a36, buttonEdge: 0x8a7040, row: 0x3a332b, rowHover: 0x463d33,
+  panel: 0x2e2b27, back: 0x24211e, cellEdge: 0x7a6030, orange: 0xff981f, gold: 0xffd27a,
+  text: 0xe6d6b0, muted: 0xb8ab94, green: 0x3c9a3c, locked: 0x5a2626,
+  button: 0x5a4a2e, buttonHover: 0x6e5a36, buttonEdge: 0x8a7040, row: 0x3a332b, rowHover: 0x463d33, tabOn: 0x7a6030,
 };
 
 const C = {
-  ROOT: 0, FRAME: 1,
-  // Sacrifice screen
-  S_LAYER: 2, S_SLOT_EDGE: 3, S_SLOT: 4, S_ICON: 5, S_NAME: 6, S_HELP: 7, S_STATS: 8,
-  S_PROMO_TITLE: 9, S_PROMO_BACK: 10, S_PROMO_NOTE: 11,
-  S_SAC_EDGE: 12, S_SAC: 13, S_SAC_LABEL: 14, S_VIEW_EDGE: 15, S_VIEW: 16, S_VIEW_LABEL: 17,
-  S_PROMO_START: 20,
-  // Categories screen
-  K_LAYER: 40, K_POINTS: 41, K_BACK_EDGE: 42, K_BACK: 43, K_BACK_LABEL: 44,
-  K_EDGE_START: 50, K_FACE_START: 65, K_ICON_START: 80, K_NAME_START: 95, K_HIT_START: 110,
-  // Perks screen
-  P_LAYER: 130, P_TITLE: 131, P_ABOUT: 132, P_POINTS: 133,
-  P_BACK_EDGE: 134, P_BACK: 135, P_BACK_LABEL: 136, P_PREV: 137, P_PREV_LABEL: 138, P_NEXT: 139, P_NEXT_LABEL: 140, P_PAGE: 141,
-  P_ROW_START: 150, P_NAME_START: 160, P_RANK_START: 170, P_COST_START: 180, P_DESC_START: 190, P_HIT_START: 200,
-  P_DOT_START: 300, // ROWS x DOTS
+  ROOT: 0, FRAME: 1, HEADER_LEFT: 2, HEADER_RIGHT: 3, STATUS: 4,
+  PREV: 5, PREV_LABEL: 6, NEXT: 7, NEXT_LABEL: 8, PAGE: 9,
+  TAB_START: 10, TAB_LABEL_START: 20,
+  // Altar
+  A_LAYER: 30, A_SLOT_EDGE: 31, A_SLOT: 32, A_ICON: 33, A_NAME: 34, A_INFO: 35, A_COUNT: 36,
+  A_OFFER: 37, A_OFFER_LABEL: 38, A_ALL: 39, A_ALL_LABEL: 40, A_AUTO: 41, A_AUTO_LABEL: 42, A_GRID_BACK: 43, A_GRID_NOTE: 44,
+  A_GRID_START: 50, // GRID
+  // Rows (every other tab)
+  R_LAYER: 100, R_BOX_START: 110, R_ICON_START: 120, R_TITLE_START: 130, R_SUB_START: 140, R_RIGHT_START: 150, R_HIT_START: 160,
 };
 const uid = (component) => (GROUP_ID << 16) | component;
-/** IF_SETCOLOUR takes 15-bit colour (5 bits a channel). */
 const rgb15 = (rgb) => (((rgb >> 19) & 31) << 10) | (((rgb >> 11) & 31) << 5) | ((rgb >> 3) & 31);
 
 const text = (x, y, width, height, overrides = {}) => ({
@@ -53,247 +50,424 @@ const box = (x, y, width, height, overrides = {}) => ({
   type: TYPE_RECTANGLE, rawX: x, rawY: y, rawWidth: width, rawHeight: height, width, height,
   filled: true, color: COLOR.panel, opacity: 0, ...overrides,
 });
-const icon = (x, y) => ({ type: TYPE_GRAPHIC, rawX: x, rawY: y, rawWidth: 36, rawHeight: 32, width: 36, height: 32, itemQuantityMode: 0 });
+const icon = (x, y, overrides = {}) => ({ type: TYPE_GRAPHIC, rawX: x, rawY: y, rawWidth: 36, rawHeight: 32, width: 36, height: 32, itemQuantityMode: 0, ...overrides });
 const screen = () => ({ rawX: 0, rawY: 0, rawWidth: WIDTH, rawHeight: HEIGHT, width: WIDTH, height: HEIGHT });
 
 function button(add, parent, ids, x, y, width, height, caption) {
-  add(ids[0], parent, box(x, y, width, height, { color: COLOR.buttonEdge }));
-  add(ids[1], parent, box(x + 1, y + 1, width - 2, height - 2, { color: COLOR.button, mouseOverColor: COLOR.buttonHover, actions: [caption], flags: FLAG_OP1 }));
-  add(ids[2], parent, text(x, y, width, height, { text: caption, textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1 }));
+  add(ids[0], parent, box(x, y, width, height, { color: COLOR.button, mouseOverColor: COLOR.buttonHover, actions: [caption], flags: FLAG_OP1 }));
+  add(ids[1], parent, text(x, y, width, height, { text: caption, textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1 }));
 }
 
-const CARD = { width: 112, height: 72, gap: 8, x: 20, y: 38, columns: 4 };
-const cardX = (index) => CARD.x + (index % CARD.columns) * (CARD.width + CARD.gap);
-const cardY = (index) => CARD.y + Math.floor(index / CARD.columns) * (CARD.height + CARD.gap);
-const ROW = { x: 16, y: 58, width: 480, height: 54, gap: 4 };
+const ROW = { x: 16, y: 72, width: 480, height: 44, gap: 2 };
 const rowY = (index) => ROW.y + index * (ROW.height + ROW.gap);
+const gridX = (slot) => 220 + (slot % 7) * 40;
+const gridY = (slot) => 104 + Math.floor(slot / 7) * 36;
 
 function definition() {
   const { widgets, add } = createWidgetGroup(GROUP_ID);
   const root = add(C.ROOT, -1, { rawWidth: 0, rawHeight: 0, widthMode: 1, heightMode: 1, width: WIDTH, height: HEIGHT, xPositionMode: 1, yPositionMode: 1 });
   add(C.FRAME, root, { widthMode: 1, heightMode: 1, width: WIDTH, height: HEIGHT });
-
-  // Sacrifice
-  const s = add(C.S_LAYER, root, screen());
-  add(C.S_SLOT_EDGE, s, box(130, 40, 60, 52, { color: COLOR.cellEdge }));
-  add(C.S_SLOT, s, box(131, 41, 58, 50, { color: COLOR.back }));
-  add(C.S_ICON, s, icon(142, 50));
-  add(C.S_NAME, s, text(16, 96, 288, 18, { fontId: 495, textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1 }));
-  add(C.S_HELP, s, text(16, 114, 288, 30, { textColor: COLOR.muted, xTextAlignment: 1, yTextAlignment: 1 }));
-  add(C.S_STATS, s, text(28, 152, 276, 96, { textColor: COLOR.orange }));
-  add(C.S_PROMO_TITLE, s, text(326, 38, 170, 18, { fontId: 495, textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1, text: "Promotion" }));
-  add(C.S_PROMO_BACK, s, box(326, 58, 170, 116, { color: COLOR.back }));
-  for (let slot = 0; slot < PROMO_SLOTS; slot++) add(C.S_PROMO_START + slot, s, icon(330 + (slot % 4) * 41, 62 + Math.floor(slot / 4) * 37));
-  add(C.S_PROMO_NOTE, s, text(326, 178, 170, 44, { textColor: COLOR.muted, xTextAlignment: 1 }));
-  button(add, s, [C.S_SAC_EDGE, C.S_SAC, C.S_SAC_LABEL], 130, 290, 120, 28, "Sacrifice");
-  button(add, s, [C.S_VIEW_EDGE, C.S_VIEW, C.S_VIEW_LABEL], 262, 290, 120, 28, "View Perks");
-
-  // Categories
-  const k = add(C.K_LAYER, root, { ...screen(), hidden: true, isHidden: true });
-  add(C.K_POINTS, k, text(300, 296, 196, 20, { textColor: COLOR.gold, xTextAlignment: 2, yTextAlignment: 1 }));
-  CATEGORIES.forEach((name, index) => {
-    const x = cardX(index);
-    const y = cardY(index);
-    add(C.K_EDGE_START + index, k, box(x, y, CARD.width, CARD.height, { color: COLOR.cellEdge }));
-    add(C.K_FACE_START + index, k, box(x + 1, y + 1, CARD.width - 2, CARD.height - 2, { color: COLOR.cell }));
-    add(C.K_ICON_START + index, k, icon(x + (CARD.width - 36) / 2, y + 6));
-    add(C.K_NAME_START + index, k, text(x, y + 44, CARD.width, 22, { fontId: 495, textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1, text: name }));
-    add(C.K_HIT_START + index, k, text(x, y, CARD.width, CARD.height, { actions: [`Select ${name}`], flags: FLAG_OP1 }));
+  add(C.HEADER_LEFT, root, text(16, 28, 240, 16, { fontId: 495, textColor: COLOR.orange }));
+  add(C.HEADER_RIGHT, root, text(256, 28, 240, 16, { textColor: COLOR.gold, xTextAlignment: 2 }));
+  TABS.forEach((name, index) => {
+    const x = 16 + index * 97;
+    add(C.TAB_START + index, root, box(x, 48, 91, 20, { color: COLOR.button, mouseOverColor: COLOR.buttonHover, actions: [name], flags: FLAG_OP1 }));
+    add(C.TAB_LABEL_START + index, root, text(x, 48, 91, 20, { text: name, textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1 }));
   });
-  button(add, k, [C.K_BACK_EDGE, C.K_BACK, C.K_BACK_LABEL], 16, 294, 150, 24, "Back to Sacrifice");
+  add(C.STATUS, root, text(16, 304, 300, 24, { textColor: COLOR.muted, yTextAlignment: 1 }));
+  add(C.PREV, root, box(330, 304, 50, 22, { color: COLOR.button, mouseOverColor: COLOR.buttonHover, actions: ["Previous"], flags: FLAG_OP1 }));
+  add(C.PREV_LABEL, root, text(330, 304, 50, 22, { text: "Prev", textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1 }));
+  add(C.PAGE, root, text(380, 304, 66, 22, { textColor: COLOR.muted, xTextAlignment: 1, yTextAlignment: 1 }));
+  add(C.NEXT, root, box(446, 304, 50, 22, { color: COLOR.button, mouseOverColor: COLOR.buttonHover, actions: ["Next"], flags: FLAG_OP1 }));
+  add(C.NEXT_LABEL, root, text(446, 304, 50, 22, { text: "Next", textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1 }));
 
-  // Perks
-  const p = add(C.P_LAYER, root, { ...screen(), hidden: true, isHidden: true });
-  add(C.P_TITLE, p, text(16, 32, 300, 18, { fontId: 496, textColor: COLOR.orange }));
-  add(C.P_ABOUT, p, text(16, 40, 360, 16, { textColor: COLOR.muted, hidden: true, isHidden: true }));
-  add(C.P_POINTS, p, text(316, 32, 180, 18, { textColor: COLOR.gold, xTextAlignment: 2, yTextAlignment: 1 }));
+  const a = add(C.A_LAYER, root, screen());
+  add(C.A_SLOT_EDGE, a, box(80, 76, 60, 52, { color: COLOR.cellEdge }));
+  add(C.A_SLOT, a, box(81, 77, 58, 50, { color: COLOR.back }));
+  add(C.A_ICON, a, icon(92, 86));
+  add(C.A_COUNT, a, text(16, 132, 188, 20, { fontId: 496, textColor: COLOR.gold, xTextAlignment: 1, yTextAlignment: 1 }));
+  add(C.A_NAME, a, text(16, 154, 188, 18, { fontId: 495, textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1 }));
+  add(C.A_INFO, a, text(16, 174, 188, 60, { textColor: COLOR.text, xTextAlignment: 1 }));
+  button(add, a, [C.A_OFFER, C.A_OFFER_LABEL], 16, 240, 90, 24, "Offer");
+  button(add, a, [C.A_ALL, C.A_ALL_LABEL], 114, 240, 90, 24, "Offer all");
+  button(add, a, [C.A_AUTO, C.A_AUTO_LABEL], 16, 270, 188, 24, "Auto-offer");
+  add(C.A_GRID_NOTE, a, text(216, 74, 284, 28, { textColor: COLOR.muted, xTextAlignment: 1, yTextAlignment: 1 }));
+  add(C.A_GRID_BACK, a, box(216, 102, 284, 196, { color: COLOR.back }));
+  for (let slot = 0; slot < GRID; slot++) add(C.A_GRID_START + slot, a, icon(gridX(slot), gridY(slot), { actions: ["Select"], flags: FLAG_OP1 }));
+
+  const r = add(C.R_LAYER, root, { ...screen(), hidden: true, isHidden: true });
   for (let row = 0; row < ROWS; row++) {
     const y = rowY(row);
-    add(C.P_ROW_START + row, p, box(ROW.x, y, ROW.width, ROW.height, { color: COLOR.row, mouseOverColor: COLOR.rowHover }));
-    add(C.P_NAME_START + row, p, text(ROW.x + 8, y + 2, 300, 16, { fontId: 495, textColor: COLOR.orange }));
-    add(C.P_RANK_START + row, p, text(ROW.x + ROW.width - 108, y + 2, 100, 16, { fontId: 495, textColor: COLOR.text, xTextAlignment: 2 }));
-    add(C.P_COST_START + row, p, text(ROW.x + 8, y + 19, 220, 14, { textColor: COLOR.orange }));
-    add(C.P_DESC_START + row, p, text(ROW.x + 8, y + 35, 270, 16, { textColor: COLOR.text }));
-    for (let dot = 0; dot < DOTS; dot++) {
-      add(C.P_DOT_START + row * DOTS + dot, p, box(ROW.x + ROW.width - 186 + dot * 9, y + 38, 7, 7, { color: COLOR.locked }));
-    }
-    add(C.P_HIT_START + row, p, text(ROW.x, y, ROW.width, ROW.height, { actions: ["Rank-up"], flags: FLAG_OP1 }));
+    add(C.R_BOX_START + row, r, box(ROW.x, y, ROW.width, ROW.height, { color: COLOR.row, mouseOverColor: COLOR.rowHover }));
+    add(C.R_ICON_START + row, r, icon(ROW.x + 4, y + 6));
+    add(C.R_TITLE_START + row, r, text(ROW.x + 46, y + 2, 290, 16, { fontId: 495, textColor: COLOR.orange }));
+    add(C.R_SUB_START + row, r, text(ROW.x + 46, y + 18, 330, 26, { textColor: COLOR.text }));
+    add(C.R_RIGHT_START + row, r, text(ROW.x + ROW.width - 150, y + 2, 144, 40, { textColor: COLOR.gold, xTextAlignment: 2 }));
+    add(C.R_HIT_START + row, r, text(ROW.x, y, ROW.width, ROW.height, { actions: ["Select"], flags: FLAG_OP1 | FLAG_OP2 }));
   }
-  button(add, p, [C.P_BACK_EDGE, C.P_BACK, C.P_BACK_LABEL], 16, 294, 150, 24, "Back to Categories");
-  add(C.P_PREV, p, box(330, 294, 50, 24, { color: COLOR.button, mouseOverColor: COLOR.buttonHover, actions: ["Previous"], flags: FLAG_OP1 }));
-  add(C.P_PREV_LABEL, p, text(330, 294, 50, 24, { text: "Prev", textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1 }));
-  add(C.P_NEXT, p, box(446, 294, 50, 24, { color: COLOR.button, mouseOverColor: COLOR.buttonHover, actions: ["Next"], flags: FLAG_OP1 }));
-  add(C.P_NEXT_LABEL, p, text(446, 294, 50, 24, { text: "Next", textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1 }));
-  add(C.P_PAGE, p, text(380, 294, 66, 24, { textColor: COLOR.muted, xTextAlignment: 1, yTextAlignment: 1 }));
   return { groupId: GROUP_ID, widgets };
 }
 
 let api;
-const state = new WeakMap(); // player -> { screen, offer: { slot, id, amount } | null, category, page }
+let core;
+const state = new WeakMap(); // player -> { tab, page, offer: { slot, id } | null, boss: name | null, rows: [] }
 const isOpen = (player) => player.getInterfaceId?.() === GROUP_ID;
-const fmt = (value) => Math.floor(value).toLocaleString("en-US");
+const fmt = Favour.fmt;
 const stateOf = (player) => {
-  if (!state.has(player)) state.set(player, { screen: "sacrifice", offer: null, category: 0, page: 0 });
+  if (!state.has(player)) state.set(player, { tab: 0, page: 0, offer: null, boss: null, rows: [], grid: [] });
   return state.get(player);
 };
+const hours = (ms) => (ms >= 3_600_000 ? `${Math.ceil(ms / 3_600_000)}h` : `${Math.max(1, Math.ceil(ms / 60_000))}m`);
 
-function showScreen(player, name) {
+function header(player) {
   const sender = player.getPacketSender();
-  stateOf(player).screen = name;
-  sender.sendInterfaceDisplayState(uid(C.S_LAYER), name !== "sacrifice");
-  sender.sendInterfaceDisplayState(uid(C.K_LAYER), name !== "categories");
-  sender.sendInterfaceDisplayState(uid(C.P_LAYER), name !== "perks");
+  const rank = Favour.rank(player);
+  const next = Favour.nextRankAt(player);
+  sender.sendString(next === null ? `Altar rank ${rank} (the highest)` : `Altar rank ${rank}  <col=b8ab94>(rank ${rank + 1} at ${fmt(next)})</col>`, uid(C.HEADER_LEFT));
+  sender.sendString(`Balance ${fmt(Favour.balance(player))}  -  Lifetime ${fmt(Favour.lifetime(player))}`, uid(C.HEADER_RIGHT));
 }
 
-/** The selected stack if it's still in its slot, else null. */
+function setStatus(player, line) {
+  player.getPacketSender().sendString(line ?? "", uid(C.STATUS));
+}
+
+function pager(player, page, pages) {
+  const sender = player.getPacketSender();
+  const show = pages > 1;
+  for (const component of [C.PREV, C.PREV_LABEL, C.NEXT, C.NEXT_LABEL, C.PAGE]) sender.sendInterfaceDisplayState(uid(component), !show);
+  sender.sendString(`${page + 1} / ${pages}`, uid(C.PAGE));
+}
+
+// ---------------------------------------------------------------- Altar tab
+
 function currentOffer(player) {
   const offer = stateOf(player).offer;
   if (!offer) return null;
   const item = player.getInventory().getItems()[offer.slot];
-  return item && item.getId() === offer.id ? { ...offer, amount: item.getAmount() } : null;
+  return item && item.getId() === offer.id ? { slot: offer.slot, id: offer.id, amount: item.getAmount() } : null;
 }
 
-function drawSacrifice(player) {
-  const sender = player.getPacketSender();
-  const offer = currentOffer(player);
-  const promoted = new Set(Perks.promotions());
-  Perks.promotions().forEach((itemId, slot) => sender.sendItemOnInterfaces(uid(C.S_PROMO_START + slot), itemId, 1));
-  sender.sendString(`Promotion items give ${Perks.promotionMultiplier()}x points. They change every day.`, uid(C.S_PROMO_NOTE));
-  const lines = [];
-  if (offer) {
-    const definition = api.core.ItemDefinition.forId(offer.id);
-    const base = Perks.baseValueOf(offer.id);
-    const isPromo = promoted.has(definition.unNote());
-    sender.sendItemOnInterfaces(uid(C.S_ICON), offer.id, offer.amount);
-    sender.sendString(definition.getName(), uid(C.S_NAME));
-    sender.sendString(base > 0 ? `x${fmt(offer.amount)}` : "This can't be sacrificed.", uid(C.S_HELP));
-    lines.push(`Points per item: <col=ffffff>${base > 0 ? fmt(base) : "-"}</col>`);
-    lines.push(`Promotion: <col=ffffff>${isPromo ? `${Perks.promotionMultiplier()}x` : "-"}</col>`);
-    lines.push(`Total: <col=ffffff>${base > 0 ? fmt(Perks.valueOf(offer.id) * offer.amount) : "-"}</col>`);
-  } else {
-    const stacks = Perks.inventoryOffer(player);
-    const worth = stacks.reduce((sum, stack) => sum + stack.points, 0);
-    sender.clearItemOnInterface(uid(C.S_ICON));
-    sender.sendString("Select an item to sacrifice", uid(C.S_NAME));
-    sender.sendString("Use an item on the sacrifice druid to pick it, or press Sacrifice to offer your whole inventory.", uid(C.S_HELP));
-    lines.push(`Inventory stacks worth points: <col=ffffff>${stacks.length}</col>`);
-    lines.push(`Promotion items among them: <col=ffffff>${stacks.filter((stack) => promoted.has(api.core.ItemDefinition.forId(stack.id).unNote())).length}</col>`);
-    lines.push(`Total: <col=ffffff>${worth > 0 ? fmt(worth) : "-"}</col>`);
-  }
-  lines.push("");
-  lines.push(`Current points: <col=ffffff>${fmt(Perks.points(player))}</col>`);
-  sender.sendString(lines.join("<br>"), uid(C.S_STATS));
-}
-
-function drawCategories(player) {
-  const sender = player.getPacketSender();
-  CATEGORIES.forEach((name, index) => {
-    const iconId = INFO[name]?.icon;
-    if (iconId) sender.sendItemOnInterfaces(uid(C.K_ICON_START + index), iconId, 1);
-  });
-  sender.sendString(`Points: ${fmt(Perks.points(player))}`, uid(C.K_POINTS));
-}
-
-const perksOf = (category) => Perks.PERKS.filter((perk) => perk.category === category);
-
-function drawPerks(player) {
+function drawAltar(player) {
   const sender = player.getPacketSender();
   const st = stateOf(player);
-  const category = CATEGORIES[st.category];
-  const list = perksOf(category);
-  const pages = Math.max(1, Math.ceil(list.length / ROWS));
-  st.page = Math.min(st.page, pages - 1);
-  sender.sendString(`${category}  <col=b8ab94>- ${INFO[category]?.about ?? ""}</col>`, uid(C.P_TITLE));
-  sender.sendString(`Points: ${fmt(Perks.points(player))}`, uid(C.P_POINTS));
-  sender.sendString(`${st.page + 1} / ${pages}`, uid(C.P_PAGE));
-  for (let row = 0; row < ROWS; row++) {
-    const perk = list[st.page * ROWS + row];
-    const hidden = !perk;
-    for (const start of [C.P_ROW_START, C.P_NAME_START, C.P_RANK_START, C.P_COST_START, C.P_DESC_START, C.P_HIT_START]) {
-      sender.sendInterfaceDisplayState(uid(start + row), hidden);
-    }
-    for (let dot = 0; dot < DOTS; dot++) {
-      const component = uid(C.P_DOT_START + row * DOTS + dot);
-      if (!perk || dot >= perk.max) {
-        sender.sendInterfaceDisplayState(component, true);
-        continue;
-      }
-      const at = Perks.level(player, perk);
-      sender.sendInterfaceDisplayState(component, false);
-      sender.sendInterfaceColour(component, rgb15(dot < at ? COLOR.green : dot === at ? COLOR.next : COLOR.locked));
-    }
-    if (!perk) continue;
-    const at = Perks.level(player, perk);
-    const maxed = at >= perk.max;
-    sender.sendString(perk.name, uid(C.P_NAME_START + row));
-    sender.sendString(`${at} / ${perk.max}`, uid(C.P_RANK_START + row));
-    sender.sendString(maxed ? "<col=3c9a3c>Maxed</col>" : `Next rank: <col=ffd27a>${fmt(Perks.costOf(perk, at))} pts</col>`, uid(C.P_COST_START + row));
-    sender.sendString(at > 0 ? `Now: ${Perks.describe(perk, at)}` : Perks.describe(perk, 1), uid(C.P_DESC_START + row));
+  const offer = currentOffer(player);
+  const stacks = Favour.inventoryOffer(player);
+  st.grid = stacks.slice(0, GRID);
+  for (let slot = 0; slot < GRID; slot++) {
+    const stack = st.grid[slot];
+    if (stack) sender.sendItemOnInterfaces(uid(C.A_GRID_START + slot), stack.id, stack.amount);
+    else sender.clearItemOnInterface(uid(C.A_GRID_START + slot));
   }
+  sender.sendString(stacks.length ? "What the altar takes from your inventory. Tap one to pick it." : "Nothing in your inventory is fit for the altar.", uid(C.A_GRID_NOTE));
+  if (offer) {
+    const why = Favour.refusal(offer.id);
+    sender.sendItemOnInterfaces(uid(C.A_ICON), offer.id, offer.amount);
+    sender.sendString(Favour.nameOf(offer.id), uid(C.A_NAME));
+    if (why) sender.sendString(why, uid(C.A_INFO));
+    else {
+      const worth = Favour.favourFor(player, offer.id, offer.amount);
+      const notes = [worth.first ? "First offering: +50%" : `Offered before: ${fmt(Favour.offeredCount(player, offer.id))}`];
+      if (worth.bulked) notes.push("Bulk Rites: +20%");
+      const ticked = Favour.autoOfferList(player).includes(Favour.baseIdOf(offer.id));
+      sender.sendString(`x${fmt(offer.amount)} for <col=ffd27a>${fmt(worth.total)} favour</col><br>${notes.join("<br>")}${ticked ? "<br>On your auto-offer list" : ""}`, uid(C.A_INFO));
+    }
+  } else {
+    sender.clearItemOnInterface(uid(C.A_ICON));
+    sender.sendString("Pick an item", uid(C.A_NAME));
+    sender.sendString("Gear and unique drops worth 50k or more. 1 favour per 1,000 coins.", uid(C.A_INFO));
+  }
+  const total = stacks.reduce((sum, stack) => sum + stack.favour, 0);
+  setStatus(player, total > 0 ? `Offer all: ${fmt(total)} favour for ${stacks.length} item${stacks.length === 1 ? "" : "s"}.` : "Use an item on the altar druid, or tap one here.");
+  pager(player, 0, 1);
 }
 
-function draw(player) {
-  const name = stateOf(player).screen;
-  showScreen(player, name);
-  if (name === "sacrifice") drawSacrifice(player);
-  if (name === "categories") drawCategories(player);
-  if (name === "perks") drawPerks(player);
+/** The flame burst and the favour counting up, a tick at a time. */
+function celebrate(player, gained) {
+  const sender = player.getPacketSender();
+  const seq = core.CacheDefinitions.getSeqId?.("human_bone_sacrifice");
+  const flame = core.CacheDefinitions.getSpotanimId?.("poh_bone_sacrifice");
+  if (Number.isInteger(seq)) player.performAnimation(new core.Animation(seq));
+  if (Number.isInteger(flame)) player.performGraphic(new core.Graphic(flame));
+  const steps = 6;
+  let step = 0;
+  const task = new core.Task(1, player.getIndex(), false);
+  task.execute = () => {
+    step += 1;
+    if (!isOpen(player) || step > steps) {
+      task.stop();
+      return;
+    }
+    sender.sendString(`+${fmt((gained * step) / steps)} favour`, uid(C.A_COUNT));
+    if (step === steps) header(player);
+  };
+  api.getTaskManager().submit(task);
 }
 
-function open(player, screenName = "sacrifice") {
-  player.setInterfaceId(GROUP_ID);
-  player.getPacketSender().sendSubInterface(MAIN_MODAL_UID, GROUP_ID, 0, {
-    postScripts: [{ scriptId: 227, args: [uid(C.FRAME), "Item Sacrifice"] }],
-  });
-  stateOf(player).screen = screenName;
+function offer(player, stacks) {
+  if (!stacks.length) {
+    player.sendMessage("There's nothing the altar would take.");
+    return;
+  }
+  const result = Favour.offerFromInventory(player, stacks);
+  stateOf(player).offer = null;
+  draw(player);
+  if (result.favour > 0) celebrate(player, result.favour);
+}
+
+function clickOffer(player) {
+  const picked = currentOffer(player);
+  if (!picked) {
+    player.sendMessage("Pick an item first: tap one, or use it on the altar druid.");
+    return;
+  }
+  const why = Favour.refusal(picked.id);
+  if (why) {
+    player.sendMessage(why);
+    return;
+  }
+  offer(player, Favour.inventoryOffer(player).filter((stack) => stack.slot === picked.slot));
+}
+
+function clickOfferAll(player) {
+  const stacks = Favour.inventoryOffer(player);
+  const total = stacks.reduce((sum, stack) => sum + stack.favour, 0);
+  if (!stacks.length) {
+    player.sendMessage("Nothing in your inventory is fit for the altar.");
+    return;
+  }
+  api.sendMultiChatboxPrompt(player, `Offer ${stacks.length} item${stacks.length === 1 ? "" : "s"} for ${fmt(total)} favour?`,
+    "Yes, offer them.", () => { open(player, 0); offer(player, Favour.inventoryOffer(player)); },
+    "No.", () => open(player, 0));
+}
+
+function clickAutoOffer(player) {
+  const picked = currentOffer(player);
+  if (!picked) {
+    stateOf(player).tab = 2;
+    draw(player);
+    return;
+  }
+  const why = Favour.toggleAutoOffer(player, picked.id);
+  player.sendMessage(why ?? (Favour.autoOfferList(player).includes(Favour.baseIdOf(picked.id))
+    ? `${Favour.nameOf(picked.id)} is on your auto-offer list: idle drops of it go straight to the altar.`
+    : `${Favour.nameOf(picked.id)} is off your auto-offer list.`));
   draw(player);
 }
 
-/** Asks before taking the stacks, naming what goes and the points it gives. */
-function confirm(player, stacks) {
-  const total = stacks.reduce((sum, stack) => sum + stack.points, 0);
-  if (total <= 0) {
-    player.sendMessage("None of that is worth anything to sacrifice (only tradeable items worth 1,000 coins or more count).");
-    return;
+// ---------------------------------------------------------------- Row tabs
+
+const GROUPS = Favour.DATA.groups;
+
+function boonRows(player, page) {
+  const group = GROUPS[page];
+  const open = Favour.rank(player) >= group.rank;
+  const rows = [{
+    title: `Rank ${group.rank}: ${group.name}`, sub: open ? "Open: buy these in any order." : `Locked: opens at altar rank ${group.rank} (${group.about}).`,
+    right: open ? "<col=3c9a3c>Open</col>" : "<col=ff5050>Locked</col>", icon: 22124, color: open ? COLOR.green : COLOR.locked,
+  }];
+  for (const boon of Favour.BOONS.filter((entry) => entry.rank === group.rank)) {
+    const at = Favour.level(player, boon.key);
+    const max = boon.levels;
+    let right;
+    if (boon.free) right = at > 0 ? "<col=3c9a3c>Open</col>" : "Free at rank 15";
+    else if (at >= max) right = `<col=3c9a3c>Owned${max > 1 ? ` ${at}/${max}` : ""}</col>`;
+    else right = `${fmt(boon.costs[at])} favour${max > 1 ? `<br><col=b8ab94>level ${at + 1}/${max}</col>` : ""}`;
+    let sub = boon.short;
+    if (boon.key === "patron-boss" || boon.key === "second-patron") {
+      const slot = boon.key === "patron-boss" ? 0 : 1;
+      const chosen = Hunt.patrons(player)[slot];
+      if (at > 0) sub = chosen ? `Patron: ${chosen}. Tap Choose to change.` : "No patron yet: tap Choose.";
+    }
+    if (boon.key === "golden-hour" && at > 0) sub = Hunt.goldenActive(player) ? `Running: ${hours(Hunt.goldenLeftMs(player))} of play left today.` : "Used up today. Back tomorrow.";
+    if (boon.key === "ghost-raid" && at > 0) sub = GhostRaid()?.readyLine?.(player) ?? sub;
+    const actions = [];
+    if (!boon.free && at < max) actions.push("Buy");
+    if (!boon.free && at > 0) actions.push("Refund");
+    if ((boon.key === "patron-boss" || boon.key === "second-patron") && at > 0) actions.unshift("Choose");
+    if (boon.key === "ghost-raid" && at > 0) actions.unshift("Start");
+    rows.push({ title: boon.name, sub, right, icon: boon.icon, color: at > 0 ? COLOR.green : null, actions, boon: boon.key });
   }
-  const what = stacks.length === 1 ? "this item" : `${stacks.length} item stacks`;
-  api.sendMultiChatboxPrompt(player, `Sacrifice ${what} for ${fmt(total)} points?`,
-    "Yes, sacrifice them.", () => {
-      Perks.sacrifice(player, stacks);
-      stateOf(player).offer = null;
-      open(player);
-    },
-    "No.", () => open(player));
+  return rows;
 }
 
-function clickSacrifice({ player }) {
-  if (!isOpen(player)) return false;
-  const offer = currentOffer(player);
-  const stacks = offer
-    ? Perks.inventoryOffer(player).filter((stack) => stack.slot === offer.slot && stack.id === offer.id)
-    : Perks.inventoryOffer(player);
-  if (offer && stacks.length === 0) {
-    player.sendMessage("That can't be sacrificed (only tradeable items worth 1,000 coins or more count).");
-    return true;
-  }
-  confirm(player, stacks);
-  return true;
+function autoRows(player) {
+  const list = Favour.autoOfferList(player);
+  const rows = list.map((id) => ({ title: Favour.nameOf(id), sub: `${fmt(Favour.geValue(id) / Favour.DATA.coinsPerFavour)} favour each`, right: "", icon: id, actions: ["Remove"], itemId: id }));
+  return { rows, note: `${list.length} / ${Favour.autoOfferSlots(player)} slots. Pick an item on the Altar tab, then Auto-offer.` };
 }
 
-function rankUp(player, row) {
+function trayRows(player) {
+  const now = Date.now();
+  const rows = Favour.tray(player).map((entry, index) => ({
+    title: `${entry.amount > 1 ? `${fmt(entry.amount)} x ` : ""}${Favour.nameOf(entry.id)}`,
+    sub: `Burns in ${hours(Favour.trayLeftMs(entry, now))} for ${fmt(Favour.favourFor(player, entry.id, entry.amount).total)} favour`,
+    right: "", icon: entry.id, amount: entry.amount, actions: ["Take back"], trayIndex: index,
+  }));
+  const note = Favour.has(player, "sweep") ? "Swept items wait here 24 hours, then burn. Tap one to take it back." : "Sweep (rank 1) puts cheap gear drops here.";
+  return { rows, note };
+}
+
+function soulRows(player) {
   const st = stateOf(player);
-  const perk = perksOf(CATEGORIES[st.category])[st.page * ROWS + row];
-  if (!perk) return;
-  const reason = Perks.buy(player, perk);
-  player.sendMessage(reason ?? `<col=ff981f>${perk.name} is now rank ${Perks.level(player, perk)}.</col>`);
-  drawPerks(player);
+  const souls = Souls.souls(player);
+  if (st.boss && souls[st.boss]) {
+    const entry = souls[st.boss];
+    const rows = [{ title: `${st.boss}: ${fmt(entry.count)} souls`, sub: "Each unique costs 3x its drop rate in souls.", right: "Back", icon: 22118, actions: ["Back"], back: true }];
+    for (const item of Souls.shopOf(entry.npcId)) {
+      rows.push({ title: item.name, sub: `1/${fmt(item.outOf)} drop`, right: `${fmt(item.price)} souls`, icon: item.itemId, actions: ["Buy"], buy: item.itemId, color: entry.count >= item.price ? COLOR.green : null });
+    }
+    return { rows, note: "Bought items go to your bank." };
+  }
+  const rows = Object.entries(souls).map(([name, entry]) => ({ title: name, sub: `${fmt(entry.count)} souls`, right: "Shop", icon: 22118, actions: ["Shop"], boss: name }));
+  const note = Favour.has(player, "soul-harvest") ? (rows.length ? "Tap a boss for its soul shop." : "Kill a boss to harvest its souls.") : "Soul Harvest (rank 20) gives souls for boss kills.";
+  return { rows, note };
 }
 
-/** "sacrifice:item-on" { player, slot, itemId }: an item used on the sacrifice NPC picks it. */
+function drawRows(player) {
+  const sender = player.getPacketSender();
+  const st = stateOf(player);
+  let all;
+  let note = "";
+  let pages;
+  if (st.tab === 1) {
+    pages = GROUPS.length;
+    st.page = Math.max(0, Math.min(st.page, pages - 1));
+    all = boonRows(player, st.page);
+    const ready = Favour.refundReadyAt(player);
+    note = ready ? `Weekly refund: in ${hours(ready - Date.now())}.` : "Weekly refund: ready.";
+    st.rows = all;
+  } else {
+    const { rows, note: line } = st.tab === 2 ? autoRows(player) : st.tab === 3 ? trayRows(player) : soulRows(player);
+    note = line;
+    pages = Math.max(1, Math.ceil(rows.length / ROWS));
+    st.page = Math.max(0, Math.min(st.page, pages - 1));
+    st.rows = rows.slice(st.page * ROWS, st.page * ROWS + ROWS);
+    all = st.rows;
+  }
+  for (let row = 0; row < ROWS; row++) {
+    const entry = all[row];
+    for (const start of [C.R_BOX_START, C.R_ICON_START, C.R_TITLE_START, C.R_SUB_START, C.R_RIGHT_START, C.R_HIT_START]) {
+      sender.sendInterfaceDisplayState(uid(start + row), !entry);
+    }
+    if (!entry) continue;
+    sender.sendItemOnInterfaces(uid(C.R_ICON_START + row), entry.icon, entry.amount ?? 1);
+    sender.sendString(entry.title, uid(C.R_TITLE_START + row));
+    sender.sendString(entry.sub ?? "", uid(C.R_SUB_START + row));
+    sender.sendString(entry.right ?? "", uid(C.R_RIGHT_START + row));
+    sender.sendInterfaceColour(uid(C.R_BOX_START + row), rgb15(entry.color === COLOR.locked ? 0x4a2a26 : entry.color === COLOR.green ? 0x34402c : COLOR.row));
+    sender.sendInterfaceActions(uid(C.R_HIT_START + row), entry.actions ?? []);
+  }
+  setStatus(player, note);
+  pager(player, st.page, pages);
+}
+
+function draw(player) {
+  const sender = player.getPacketSender();
+  const st = stateOf(player);
+  header(player);
+  TABS.forEach((_, index) => sender.sendInterfaceColour(uid(C.TAB_START + index), rgb15(index === st.tab ? COLOR.tabOn : COLOR.button)));
+  sender.sendInterfaceDisplayState(uid(C.A_LAYER), st.tab !== 0);
+  sender.sendInterfaceDisplayState(uid(C.R_LAYER), st.tab === 0);
+  if (st.tab === 0) {
+    sender.sendString("", uid(C.A_COUNT));
+    drawAltar(player);
+  } else drawRows(player);
+}
+
+function open(player, tab = null) {
+  const st = stateOf(player);
+  if (tab !== null) {
+    st.tab = tab;
+    st.page = 0;
+  }
+  Favour.burnTray(player);
+  player.setInterfaceId(GROUP_ID);
+  player.getPacketSender().sendSubInterface(MAIN_MODAL_UID, GROUP_ID, 0, {
+    postScripts: [{ scriptId: 227, args: [uid(C.FRAME), "Sacrifice"] }],
+  });
+  draw(player);
+}
+
+// ---------------------------------------------------------------- Patron choice
+
+/** The bosses (and raids) of the collection log, to pick a patron from. */
+function bossNames() {
+  const request = { categories: [] };
+  api.emitCustomEvent("collection-log:all-categories", request);
+  return (request.categories ?? []).filter((category) => category.tab === "Bosses" || category.tab === "Raids").map((category) => category.name);
+}
+
+function choosePatron(player, slot, page = 0) {
+  const names = bossNames();
+  const per = 4;
+  const pages = Math.max(1, Math.ceil(names.length / per));
+  const shown = names.slice(page * per, page * per + per);
+  const options = [];
+  for (const name of shown) {
+    options.push(name, () => {
+      const why = Hunt.setPatron(player, slot, name);
+      player.sendMessage(why ?? `<col=ff981f>${name} is now your patron boss.</col>`);
+      open(player, 1);
+      stateOf(player).page = GROUPS.findIndex((group) => group.rank === Favour.boon(slot === 0 ? "patron-boss" : "second-patron").rank);
+      draw(player);
+    });
+  }
+  options.push(pages > 1 ? "More..." : "Cancel", () => (pages > 1 ? choosePatron(player, slot, (page + 1) % pages) : open(player)));
+  const current = Hunt.patrons(player)[slot];
+  const ready = Hunt.patronReadyAt(player);
+  const title = current ? `Change patron (${fmt(Favour.boon("patron-boss").switchCost)} coins${ready ? `, in ${hours(ready - Date.now())}` : ""})` : "Choose your patron boss";
+  api.sendMultiChatboxPrompt(player, title, ...options);
+}
+
+// ---------------------------------------------------------------- Clicks
+
+let ghostRaid = null;
+const GhostRaid = () => ghostRaid;
+
+function clickRow(player, row, option) {
+  const st = stateOf(player);
+  const entry = st.rows[row];
+  if (!entry) return;
+  const action = option ?? entry.actions?.[0];
+  if (st.tab === 1 && entry.boon) {
+    if (action === "Refund") {
+      const name = Favour.boon(entry.boon).name;
+      api.sendMultiChatboxPrompt(player, `Refund ${name} for ${fmt(Favour.spentOn(player, entry.boon))} favour? (once a week)`,
+        "Yes, refund it.", () => { const why = Favour.refund(player, entry.boon); if (why) player.sendMessage(why); open(player); },
+        "No.", () => open(player));
+      return;
+    }
+    if (action === "Choose") return choosePatron(player, entry.boon === "patron-boss" ? 0 : 1);
+    if (action === "Start") {
+      player.getPacketSender().closeInterface(GROUP_ID);
+      api.emitCustomEvent("sacrifice:ghost-raid", { player });
+      return;
+    }
+    if (action === "Buy") {
+      const why = Favour.buy(player, entry.boon);
+      player.sendMessage(why ?? `<col=ff981f>You gain the boon ${Favour.boon(entry.boon).name}${Favour.boon(entry.boon).levels > 1 ? ` (level ${Favour.level(player, entry.boon)})` : ""}.</col>`);
+    } else player.sendMessage(Favour.boon(entry.boon).text);
+  } else if (st.tab === 2 && entry.itemId) {
+    Favour.toggleAutoOffer(player, entry.itemId);
+  } else if (st.tab === 3 && Number.isInteger(entry.trayIndex)) {
+    const why = Favour.takeFromTray(player, entry.trayIndex);
+    if (why) player.sendMessage(why);
+  } else if (st.tab === 4) {
+    if (entry.back) st.boss = null;
+    else if (entry.boss) { st.boss = entry.boss; st.page = 0; }
+    else if (entry.buy) {
+      const why = Souls.buy(player, st.boss, entry.buy);
+      if (why) player.sendMessage(why);
+    }
+  }
+  draw(player);
+}
+
+/** "sacrifice:item-on" { player, slot, itemId }: an item used on the altar druid is picked. */
 function itemOn({ player, slot, itemId }) {
   const item = player.getInventory().getItems()[slot];
-  stateOf(player).offer = item && item.getId() === itemId ? { slot, id: itemId, amount: item.getAmount() } : null;
-  open(player, "sacrifice");
+  stateOf(player).offer = item && item.getId() === itemId ? { slot, id: itemId } : null;
+  open(player, 0);
 }
 
 function openCommand({ player }) {
@@ -302,10 +476,12 @@ function openCommand({ player }) {
   return true;
 }
 
-function attach(pluginApi) {
+function attach(pluginApi, ghost) {
   api = pluginApi;
+  core = pluginApi.core;
+  ghostRaid = ghost ?? null;
   pluginApi.registerCustomInterface(definition());
-  pluginApi.registerCommand("sacrifice", openCommand, undefined, "Open item sacrifice");
+  pluginApi.registerCommand("sacrifice", openCommand, undefined, "Open the Sacrifice window");
   pluginApi.onCustomEvent("sacrifice:open", openCommand);
   pluginApi.onCustomEvent("sacrifice:item-on", itemOn);
   const guard = (fn) => (event) => {
@@ -313,22 +489,32 @@ function attach(pluginApi) {
     fn(event);
     return true;
   };
-  pluginApi.onInterfaceActionButton([uid(C.S_SAC)], clickSacrifice);
-  pluginApi.onInterfaceActionButton([uid(C.S_VIEW)], guard(({ player }) => { stateOf(player).screen = "categories"; draw(player); }));
-  pluginApi.onInterfaceActionButton([uid(C.K_BACK)], guard(({ player }) => { stateOf(player).screen = "sacrifice"; draw(player); }));
-  pluginApi.onInterfaceActionButton([uid(C.P_BACK)], guard(({ player }) => { stateOf(player).screen = "categories"; draw(player); }));
-  const cardUids = CATEGORIES.map((_, index) => uid(C.K_HIT_START + index));
-  pluginApi.onInterfaceActionButton(cardUids, guard(({ player, buttonId }) => {
+  const tabUids = TABS.map((_, index) => uid(C.TAB_START + index));
+  pluginApi.onInterfaceActionButton(tabUids, guard(({ player, buttonId }) => {
     const st = stateOf(player);
-    st.category = cardUids.indexOf(buttonId);
+    st.tab = tabUids.indexOf(buttonId);
     st.page = 0;
-    st.screen = "perks";
+    st.boss = null;
     draw(player);
   }));
-  const rowUids = Array.from({ length: ROWS }, (_, row) => uid(C.P_HIT_START + row));
-  pluginApi.onInterfaceActionButton(rowUids, guard(({ player, buttonId }) => rankUp(player, rowUids.indexOf(buttonId))));
-  pluginApi.onInterfaceActionButton([uid(C.P_PREV)], guard(({ player }) => { const st = stateOf(player); st.page = Math.max(0, st.page - 1); drawPerks(player); }));
-  pluginApi.onInterfaceActionButton([uid(C.P_NEXT)], guard(({ player }) => { stateOf(player).page += 1; drawPerks(player); }));
+  pluginApi.onInterfaceActionButton([uid(C.PREV)], guard(({ player }) => { const st = stateOf(player); st.page = Math.max(0, st.page - 1); draw(player); }));
+  pluginApi.onInterfaceActionButton([uid(C.NEXT)], guard(({ player }) => { stateOf(player).page += 1; draw(player); }));
+  pluginApi.onInterfaceActionButton([uid(C.A_OFFER)], guard(({ player }) => clickOffer(player)));
+  pluginApi.onInterfaceActionButton([uid(C.A_ALL)], guard(({ player }) => clickOfferAll(player)));
+  pluginApi.onInterfaceActionButton([uid(C.A_AUTO)], guard(({ player }) => clickAutoOffer(player)));
+  const gridUids = Array.from({ length: GRID }, (_, slot) => uid(C.A_GRID_START + slot));
+  pluginApi.onInterfaceActionButton(gridUids, guard(({ player, buttonId }) => {
+    const st = stateOf(player);
+    const stack = st.grid[gridUids.indexOf(buttonId)];
+    st.offer = stack ? { slot: stack.slot, id: stack.id } : null;
+    draw(player);
+  }));
+  const rowUids = Array.from({ length: ROWS }, (_, row) => uid(C.R_HIT_START + row));
+  pluginApi.onInterfaceActionButton(rowUids, guard(({ player, buttonId, option, opId }) => {
+    const entry = stateOf(player).rows[rowUids.indexOf(buttonId)];
+    const picked = option && entry?.actions?.includes(option) ? option : entry?.actions?.[(Number(opId) || 1) - 1];
+    clickRow(player, rowUids.indexOf(buttonId), picked);
+  }));
 }
 
-module.exports = { attach, GROUP_ID, _test: { stateOf, open, perksOf } };
+module.exports = { attach, GROUP_ID, open, _test: { stateOf, boonRows, autoRows, trayRows, soulRows, clickRow, bossNames } };

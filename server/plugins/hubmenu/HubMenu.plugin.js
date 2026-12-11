@@ -40,8 +40,19 @@ function statusLine(player) {
 
 const isOpen = (player) => player.getInterfaceId?.() === GROUP_ID;
 
-function rows() {
-  return ITEMS.map((panel) => ({
+/**
+ * A panel with a `statusEvent` may change for the player: the event is asked { player, panel } and
+ * may answer `name`, `text` and `event` (Sacrifice's "Ghost Raid ready").
+ */
+function panelFor(player, panel) {
+  if (!player || !panel.statusEvent) return panel;
+  const request = { player, panel, name: null, text: null, event: null };
+  api.emitCustomEvent(panel.statusEvent, request);
+  return { ...panel, name: request.name ?? panel.name, text: request.text ?? panel.text, event: request.event ?? panel.event };
+}
+
+function rows(player = null) {
+  return ITEMS.map((item) => panelFor(player, item)).map((panel) => ({
     id: panel.key, name: panel.name, icon: panel.icon, terms: panel.name.toLowerCase(),
     panel: { title: panel.name, info: "", description: panel.text, favourite: "Text menu", rank: "", hit: "" },
     colors: COLOR.open,
@@ -53,7 +64,7 @@ function open({ player }) {
   player.getPacketSender().sendSubInterface(WINDOW.MAIN_MODAL_UID, GROUP_ID, 0, {
     postScripts: [{ scriptId: 227, args: [uid(COMPONENT.FRAME), "Edgeville hub"] }],
   });
-  WINDOW.sendRows(player, rows());
+  WINDOW.sendRows(player, rows(player));
   player.getPacketSender()
     .sendString(JSON.stringify({ tabs: [ITEMS.map((panel) => panel.key)], active: 0 }), uid(COMPONENT.LAYOUT))
     .sendString(statusLine(player), uid(COMPONENT.POINTS))
@@ -68,8 +79,9 @@ function open({ player }) {
 /** One click opens the panel's system (its window replaces this one). */
 function clickRow({ player, slot }) {
   if (!isOpen(player)) return false;
-  const panel = ITEMS.find((entry) => entry.key === slot);
-  if (!panel) return true;
+  const item = ITEMS.find((entry) => entry.key === slot);
+  if (!item) return true;
+  const panel = panelFor(player, item);
   player.getPacketSender().closeInterface(GROUP_ID);
   api.emitCustomEvent(panel.event, { ...(panel.args ?? {}), player });
   return true;
