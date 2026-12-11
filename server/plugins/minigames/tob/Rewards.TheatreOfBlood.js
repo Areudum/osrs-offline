@@ -521,4 +521,4 @@ module.exports = function registerTheatreRewards(api) {
   api.onInterfaceActionButton(ITEMS_UID, whileOpen(clickLootItem));
 };
 
-Object.assign(module.exports, { RewardsRoom, rollRaid, standing, lootOf, setLoot, loseLoot, logLoot, openLoot, CHESTS, ATTR_LOOT, LOOT_BY_MODE });
+Object.assign(module.exports, { RewardsRoom, rollRaid, standing, lootOf, setLoot, loseLoot, logLoot, openLoot, CHESTS, CHEST_STATE, OPENED, OPEN_ANIMATION, INTERFACE, ATTR_LOOT, LOOT_BY_MODE });

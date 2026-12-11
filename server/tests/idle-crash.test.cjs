@@ -64,6 +64,18 @@ test("after a reload the run picks back up where it was; somewhere else it doesn
   assert.equal(q.getAttribute(RESUME_ATTRIBUTE), null);
 });
 
+test("content that took the character away hands the run back with \"autopilot:resume\"", (t) => {
+  const p = player(t);
+  PM.emitCustomEvent("autopilot:fight", { player: p, npcId: CHICKEN });
+  const saved = p.getAttribute(RESUME_ATTRIBUTE);
+  PM.emitCustomEvent("autopilot:stop", { player: p, why: null }); // the Ghost Raid's trip
+  assert.equal(Autopilot._test.runs.has(p), false);
+  const event = { player: p, run: saved, resumed: false };
+  PM.emitCustomEvent("autopilot:resume", event);
+  assert.equal(event.resumed, true);
+  assert.equal(Autopilot._test.runs.get(p)?.npcId, CHICKEN);
+});
+
 test("a gathering run picks back up without its old target and finds the next one itself", (t) => {
   const p = player(t);
   p.setAttribute(RESUME_ATTRIBUTE, { kind: "object", objectName: "Tree", name: "Tree", option: 1, anchor: { x: 3233, y: 3295, z: 0 } });

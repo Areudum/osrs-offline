@@ -860,6 +860,13 @@ function attach(pluginApi) {
   api.onCustomEvent("hunter:trap-laid", trapLaid);
   api.onPlayerDeath(({ player }) => stop(player, null));
   api.onCustomEvent("autopilot:stop", ({ player, why }) => player && stop(player, why ?? null));
+  // "autopilot:resume" { player, run, resumed }: picks a run back up (`run`, as "autopilot:resume" saved it, else the
+  // saved one) once content that took the character away (the Ghost Raid) brings it back; `resumed` says if it did.
+  api.onCustomEvent("autopilot:resume", (event) => {
+    if (!event?.player) return;
+    if (event.run && typeof event.run === "object") event.player.setAttribute(RESUME_ATTRIBUTE, event.run);
+    try { event.resumed = resume(event.player); } catch (e) { event.resumed = false; console.warn("[autopilot] resume", e?.message); }
+  });
   // "autopilot:fight" { player, npcId, hold? }: fight this monster where the player stands (idle mode's
   // return from a Slayer run away); `hold()` true keeps it waiting.
   api.onCustomEvent("autopilot:fight", ({ player, npcId, hold }) => {
