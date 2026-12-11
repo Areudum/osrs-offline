@@ -22,6 +22,20 @@ function bind(pluginApi) {
 const npcName = (npcId) => core.NpcDefinition.forId(Number(npcId))?.getName?.() ?? null;
 
 /**
+ * The boss log monster an NPC's kills count for: its kill-count NPCs, or, for a boss whose plugin
+ * counts its kills itself (Zulrah, Cerberus, Vet'ion: one death is one kill), the monster of its
+ * own name. A chest or a wave (Barrows, raids) has no NPC of its name, so its NPCs never count.
+ */
+function monsterOf(player, name) {
+  const ask = { npcName: name, monster: null };
+  api.emitCustomEvent("combat-achievements:monster-for-npc", ask);
+  if (ask.monster) return ask.monster;
+  const named = { player, monster: name, total: null };
+  api.emitCustomEvent("combat-achievements:count", named);
+  return Number.isInteger(named.total) ? name : null;
+}
+
+/**
  * Credits `killed` ({ npcId: kills }) and the banked `loot` (Map itemId -> amount) to the player.
  * Returns [{ npcId, name, monster, kills, previous, total }], one per monster credited.
  */
@@ -31,10 +45,7 @@ function credit(player, killed, loot = new Map()) {
     const kills = Math.floor(Number(amount));
     const name = kills > 0 ? npcName(id) : null;
     if (!name) continue;
-    const ask = { npcName: name, monster: null, byEvent: false };
-    api.emitCustomEvent("combat-achievements:monster-for-npc", ask);
-    // A monster whose count is an event (a chest, a wave: Barrows, raids) isn't counted by its NPCs.
-    const monster = ask.monster && !ask.byEvent ? ask.monster : null;
+    const monster = monsterOf(player, name);
     let previous = null;
     let total = null;
     if (monster) {
@@ -63,4 +74,4 @@ function lines(credited) {
     .map((entry) => `${entry.monster} kill count: ${entry.total.toLocaleString("en-US")} (+${entry.kills.toLocaleString("en-US")})`);
 }
 
-module.exports = { bind, credit, lines };
+module.exports = { bind, credit, lines, monsterOf };

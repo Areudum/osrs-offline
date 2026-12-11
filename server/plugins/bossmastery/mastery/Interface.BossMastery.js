@@ -31,8 +31,8 @@ function variantLine(player, boss, kills) {
   const unlocked = Kills.unlockedFor(player, boss.name);
   const next = Data.VARIANTS.find((entry) => !unlocked.includes(entry));
   const unlock = !next ? " (every variant unlocked)"
-    : next.prestigeSet ? ` (${next.name}: ${fmt(next.unlockKills)} kills and Combat prestige set ${next.prestigeSet})`
-    : ` (${next.name} at ${fmt(next.unlockKills)} kills)`;
+    : next.prestigeSet ? ` (${next.name}: ${fmt(Data.unlockKillsOf(next, boss.name))} kills and Combat prestige set ${next.prestigeSet})`
+    : ` (${next.name} at ${fmt(Data.unlockKillsOf(next, boss.name))} kills)`;
   if (variant.unlockKills === 0) return `<col=b8ab94>Variant:</col> Normal${unlock}`;
   const lasts = Math.round((1 / variant.damageDealt) * 10) / 10;
   return `<col=b8ab94>Variant:</col> <col=ff7a5c>${variant.name}</col>: ${lasts}x HP, ${variant.damageTaken}x hits, ${variant.tokens}x tokens, ${variant.coreChance}x cores, +${variant.dropRate}% drops`;
@@ -42,12 +42,13 @@ const fmt = (value) => value.toLocaleString("en-US");
 
 function panelOf(player, boss) {
   const kills = Kills.killsOf(player, boss.name);
-  const count = Data.reached(kills);
-  const next = Data.nextMilestone(kills);
+  const count = Data.reached(kills, boss.name);
+  const next = Data.nextMilestone(kills, boss.name);
   const now = Data.bonuses(count);
   const after = Data.bonuses(count + 1);
+  const veteran = Data.veteranMark(kills, boss.name);
   const description = [
-    count > 0 ? `<col=b8ab94>Bonuses:</col> +${now.damage}% damage, +${now.dropRate}% drop rate against it` : "<col=b8ab94>Bonuses:</col> none yet",
+    count > 0 ? `<col=b8ab94>Bonuses:</col> +${now.damage}% damage, +${now.dropRate + veteran}% drop rate against it${veteran ? ` (Veteran's Mark +${veteran}%)` : ""}` : "<col=b8ab94>Bonuses:</col> none yet",
     next === null ? "Every milestone reached."
       : `<col=b8ab94>Next:</col> ${fmt(next)} kills (${fmt(next - kills)} to go) for +${after.damage}% damage, +${after.dropRate}% drop rate`,
     variantLine(player, boss, kills),
@@ -58,14 +59,14 @@ function panelOf(player, boss) {
     info: `${fmt(kills)} kill${kills === 1 ? "" : "s"}${best ? `  -  best ${Times.format(best)}` : ""}`,
     description,
     favourite: "Teleport",
-    rank: `${count}/${Data.MILESTONES.length}`,
+    rank: `${count}/${Data.milestonesOf(boss.name).length}`,
     hit: "",
   };
 }
 
 function colorsOf(player, boss) {
   const kills = Kills.killsOf(player, boss.name);
-  if (Data.reached(kills) >= Data.MILESTONES.length) return COLOR.maxed;
+  if (Data.reached(kills, boss.name) >= Data.milestonesOf(boss.name).length) return COLOR.maxed;
   return kills > 0 ? COLOR.open : COLOR.locked;
 }
 
@@ -99,16 +100,17 @@ function totals(player) {
   let milestones = 0;
   let mastered = 0;
   for (const boss of BOSSES) {
-    const count = Data.reached(Kills.killsOf(player, boss.name));
+    const count = Data.reached(Kills.killsOf(player, boss.name), boss.name);
     milestones += count;
-    if (count >= Data.MILESTONES.length) mastered++;
+    if (count >= Data.milestonesOf(boss.name).length) mastered++;
   }
   return { milestones, mastered };
 }
 
 function titleLine(player) {
   const { milestones, mastered } = totals(player);
-  return `Boss mastery  -  Milestones: ${milestones} / ${BOSSES.length * Data.MILESTONES.length}  -  Mastered: ${mastered} / ${BOSSES.length}`;
+  const total = BOSSES.reduce((sum, boss) => sum + Data.milestonesOf(boss.name).length, 0);
+  return `Boss mastery  -  Milestones: ${milestones} / ${total}  -  Mastered: ${mastered} / ${BOSSES.length}`;
 }
 
 function send(player, activeTab = undefined) {
@@ -119,14 +121,18 @@ function send(player, activeTab = undefined) {
   player.getPacketSender().sendString(titleLine(player), uid(COMPONENT.POINTS));
 }
 
+function introText() {
+  const milestones = Data.milestonesOf();
+  const { damage, dropRate } = Data.bonuses(1);
+  const [hard, elite] = Data.VARIANTS.slice(1, 3).map((variant) => fmt(Data.unlockKillsOf(variant)));
+  return `Milestones at ${milestones.map(fmt).join("/")} kills${Data.milestonesOf("Chambers of Xeric") !== milestones ? ` (${Data.milestonesOf("Chambers of Xeric").map(fmt).join("/")} for raids and slow bosses)` : ""}: +${damage}% damage, +${dropRate}% drops each, against that boss. Pick a boss to teleport there or change its variant (Hard at ${hard} kills, Elite at ${elite}).`;
+}
+
 function showIntro(player) {
-  const { milestones: [first, ...rest] } = Data.DATA;
-  const { damage, dropRate } = Data.DATA.perMilestone;
   player.getPacketSender()
     .sendString("Boss mastery", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString(fitLines(`Milestones at ${[first, ...rest].join("/")} kills: +${damage}% damage, +${dropRate}% drops each, against that boss. Pick a boss to teleport there or change its variant (Hard at 100 kills, Elite at 250).`, 358, 3),
-      uid(COMPONENT.PANEL_DESCRIPTION))
+    .sendString(fitLines(introText(), 358, 3), uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Teleport", uid(COMPONENT.ADD_LABEL))
     .sendString("Variant", uid(COMPONENT.RESET_LABEL));
 }
@@ -186,7 +192,7 @@ function clickVariant({ player }) {
     return true;
   }
   const variant = Kills.cycleVariant(player, boss.name);
-  if (Kills.unlockedFor(player, boss.name).length === 1) player.sendMessage(`${boss.name}: Hard unlocks at ${Data.VARIANTS[1].unlockKills} kills.`);
+  if (Kills.unlockedFor(player, boss.name).length === 1) player.sendMessage(`${boss.name}: Hard unlocks at ${fmt(Data.unlockKillsOf(Data.VARIANTS[1], boss.name))} kills.`);
   else player.sendMessage(`${boss.name}: you'll now fight the ${variant.name} variant.`);
   showPanel(player, boss);
   return true;
@@ -205,7 +211,7 @@ function attach(pluginApi) {
   pluginApi.onCustomEvent("boss-mastery:open", openCommand);
   pluginApi.onCustomEvent("boss-mastery:progress", (request) => {
     request.milestones = totals(request.player).milestones;
-    request.total = BOSSES.length * Data.MILESTONES.length;
+    request.total = BOSSES.reduce((sum, boss) => sum + Data.milestonesOf(boss.name).length, 0);
   });
   pluginApi.onInterfaceActionButton(TAB_UIDS, clickTab);
   pluginApi.onInterfaceActionButton(ROW_UIDS, clickRow);

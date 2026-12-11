@@ -82,10 +82,10 @@ function mastery(player) {
   let best = null;
   for (const boss of BOSSES) {
     const kills = Kills.killsOf(player, boss.name);
-    const next = Data.nextMilestone(kills);
+    const next = Data.nextMilestone(kills, boss.name);
     if (kills <= 0 || next === null) continue;
     const fraction = kills / next;
-    if (!best || fraction > best.fraction) best = { boss, kills, next, fraction, reached: Data.reached(kills) };
+    if (!best || fraction > best.fraction) best = { boss, kills, next, fraction, reached: Data.reached(kills, boss.name) };
   }
   if (!best) return null;
   const numeral = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"][best.reached] ?? String(best.reached + 1);

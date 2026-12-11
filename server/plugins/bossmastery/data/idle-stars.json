@@ -1,0 +1,18 @@
+{
+  "$comment": "Mastery stars in the Idle World (custom, IDLE_WORLD=1 only; the normal game keeps boss-mastery.json's milestones). Away kills count in full, so the star lines sit higher: `stars` kills for most bosses, `slowStars` for raids and slow bosses (`raids` and `slow`, boss log names). Each star gives +`perStar.damage`% damage and +`perStar.dropRate`% drop rate against that boss (+10%/+10% at four stars). A harder variant unlocks at its star (`variantStars`: Hard at 2, Elite and Ascended at 3). `suppliesSavedStar`: from this star, idling the boss uses `suppliesSaved` fewer supplies. Veteran's Mark: past the last star, every `veteran.everyKills` more kills add +`veteran.dropRate`% drop rate against the boss, up to +`veteran.maxDropRate`%.",
+  "stars": [50, 250, 1000, 2500],
+  "slowStars": [25, 100, 400, 1000],
+  "perStar": { "damage": 2.5, "dropRate": 2.5 },
+  "variantStars": { "Hard": 2, "Elite": 3, "Ascended": 3 },
+  "suppliesSavedStar": 2,
+  "suppliesSaved": 0.1,
+  "veteran": { "everyKills": 1000, "dropRate": 1, "maxDropRate": 10 },
+  "raids": [
+    "Chambers of Xeric", "CM: Chambers of Xeric", "Theatre of Blood", "HM: Theatre of Blood", "EM: Theatre of Blood",
+    "Tombs of Amascut", "XM: Tombs of Amascut", "EM: Tombs of Amascut", "TzKal-Zuk", "Fortis Colosseum"
+  ],
+  "slow": [
+    "TzTok-Jad", "Crystalline Hunllef", "Corrupted Hunllef", "Corporeal Beast", "Nex", "Nightmare, The",
+    "Phosani's Nightmare", "Yama", "Doom of Mokhaiotl", "Moons of Peril", "Royal Titans"
+  ]
+}

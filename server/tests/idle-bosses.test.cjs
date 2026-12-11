@@ -67,5 +67,50 @@ test("away kills count in full: kill count, collection log slots and one idle:ki
   assert.equal(heard.filter((event) => event.player === p).length, 1, "one event for 300 kills");
   // Boss mastery heard it: 300 kills crosses two star lines (50, 250) in one message each, not 300.
   const starMessages = p.messages.filter((m) => /King Black Dragon mastery/.test(m));
-  assert.ok(starMessages.length >= 1 && starMessages.length <= 4, starMessages.join("\n"));
+  assert.equal(starMessages.length, 2, starMessages.join("\n"));
+  assert.match(starMessages[1], /250 kills \(star 2 of 4\)/);
+});
+
+test("a boss whose plugin counts its own kills (Zulrah) still counts away kills", (t) => {
+  const p = player(t);
+  const KillCredit = require("../plugins/idle/KillCredit.Idle");
+  const credited = KillCredit.credit(p, { 2042: 7 });
+  assert.equal(credited[0].monster, "Zulrah");
+  assert.equal(count(p, "Zulrah"), 7);
+  assert.deepEqual(KillCredit.lines(credited), ["Zulrah kill count: 7 (+7)"]);
+});
+
+test("Idle World star lines: 50/250/1,000/2,500, and 25/100/400/1,000 for raids and slow bosses", () => {
+  const Data = require("../plugins/bossmastery/mastery/Data.BossMastery");
+  assert.deepEqual(Data.milestonesOf("Vorkath"), [50, 250, 1000, 2500]);
+  assert.deepEqual(Data.milestonesOf("Theatre of Blood"), [25, 100, 400, 1000]);
+  assert.deepEqual(Data.milestonesOf("Corporeal Beast"), [25, 100, 400, 1000]);
+  assert.equal(Data.reached(999, "Vorkath"), 2);
+  assert.equal(Data.nextMilestone(999, "Vorkath"), 1000);
+  assert.deepEqual(Data.bonuses(4), { damage: 10, dropRate: 10 });
+  const [, hard, elite] = Data.VARIANTS;
+  assert.equal(Data.unlockKillsOf(hard, "Vorkath"), 250);
+  assert.equal(Data.unlockKillsOf(elite, "Vorkath"), 1000);
+  assert.equal(Data.unlockKillsOf(hard, "Theatre of Blood"), 100);
+  assert.equal(Data.suppliesFactor(249, "Vorkath"), 1);
+  assert.equal(Data.suppliesFactor(250, "Vorkath"), 0.9);
+  for (const boss of [...Data.STARS.raids, ...Data.STARS.slow]) assert.ok(Data.tierOf(boss), `${boss} is a tiered boss`);
+});
+
+test("Veteran's Mark: +1% drop rate per 1,000 kills past the last star, up to +10%", (t) => {
+  const Data = require("../plugins/bossmastery/mastery/Data.BossMastery");
+  assert.equal(Data.veteranMark(2500, "Vorkath"), 0);
+  assert.equal(Data.veteranMark(3499, "Vorkath"), 0);
+  assert.equal(Data.veteranMark(3500, "Vorkath"), 1);
+  assert.equal(Data.veteranMark(7600, "Vorkath"), 5);
+  assert.equal(Data.veteranMark(99999, "Vorkath"), 10);
+  assert.equal(Data.veteranMark(2000, "Theatre of Blood"), 1);
+  // An away roll has no NPC: its source names the boss, and the stars and mark apply.
+  const p = player(t);
+  p.setAttribute("combat-achievements:kills", { Vorkath: 3500 });
+  const request = { player: p, npc: null, npcId: null, source: "Vorkath", rules: [] };
+  PM.emitCustomEvent("npc-drops:chance", request);
+  const mastery = request.rules.find((rule) => rule.bonus === "Boss mastery");
+  assert.ok(mastery, "mastery boosts away rolls");
+  assert.ok(Math.abs(mastery.multiplier - 1.11) < 1e-9, `${mastery.multiplier}`);
 });

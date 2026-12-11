@@ -6,6 +6,7 @@
  * for a boss (Hard, Elite) makes it last longer and hit harder, and pays more tokens, cores and drops.
  */
 const Data = require("./Data.BossMastery");
+const IdleWorld = require("../../idleworld/IdleWorld");
 const { celebrate } = require("../../interface/celebrate");
 
 let api;
@@ -22,11 +23,22 @@ function killsOf(player, boss) {
 
 /** The boss log name an NPC counts for, or null. */
 function bossOfNpc(npc) {
-  const npcName = npc?.getCurrentDefinition?.()?.getName?.() ?? npc?.getDefinition?.()?.getName?.();
+  return bossOfName(npc?.getCurrentDefinition?.()?.getName?.() ?? npc?.getDefinition?.()?.getName?.());
+}
+
+/**
+ * The boss log name an NPC name counts for, or null. In the Idle World a tiered boss whose plugin
+ * counts its own kills (Zulrah, Cerberus: no kill-count NPCs) is also found by its own name, so
+ * its stars count against it.
+ */
+function bossOfName(npcName) {
   if (!npcName) return null;
   const request = { npcName, monster: null };
   api.emitCustomEvent("combat-achievements:monster-for-npc", request);
-  return request.monster;
+  if (request.monster || !IdleWorld.active()) return request.monster;
+  const name = String(npcName);
+  const swapped = /^The /.test(name) ? `${name.slice(4)}, The` : name;
+  return [name, swapped].find((boss) => Data.tierOf(boss)) ?? null;
 }
 
 const VARIANT_ATTRIBUTE = "boss-mastery:variants"; // { boss log name: variant index }
@@ -40,7 +52,7 @@ function combatSetRank(player) {
 
 /** The variants this player has unlocked for `boss`: kills, and the prestige set for Ascended. */
 function unlockedFor(player, boss) {
-  return Data.unlockedVariants(killsOf(player, boss), combatSetRank(player));
+  return Data.unlockedVariants(killsOf(player, boss), combatSetRank(player), boss);
 }
 
 /** The variant this player has picked for `boss`, held to what they have unlocked. */
@@ -60,9 +72,19 @@ function cycleVariant(player, boss) {
 
 /** What fighting the boss an NPC belongs to means for this player: milestone bonuses and the variant. */
 function against(player, npc) {
-  const boss = bossOfNpc(npc);
+  return againstBoss(player, bossOfNpc(npc));
+}
+
+/**
+ * What fighting `boss` (a boss log name) means for this player: { boss, damage, dropRate, veteran,
+ * variant }. `dropRate` includes Veteran's Mark (`veteran`, Idle World).
+ */
+function againstBoss(player, boss) {
   if (!boss || !Data.tierOf(boss)) return null;
-  return { boss, ...Data.bonuses(Data.reached(killsOf(player, boss))), variant: variantOf(player, boss) };
+  const kills = killsOf(player, boss);
+  const { damage, dropRate } = Data.bonuses(Data.reached(kills, boss));
+  const veteran = Data.veteranMark(kills, boss);
+  return { boss, damage, dropRate: dropRate + veteran, veteran, variant: variantOf(player, boss) };
 }
 
 /** Into the inventory, or the bank when it's full. */
@@ -94,7 +116,8 @@ function rollCore(player, tier, multiplier = 1, kills = 1) {
 
 function announceVariants(player, boss, previous, total) {
   for (const variant of Data.VARIANTS) {
-    if (variant.unlockKills === 0 || previous >= variant.unlockKills || total < variant.unlockKills) continue;
+    const unlockKills = Data.unlockKillsOf(variant, boss);
+    if (unlockKills === 0 || previous >= unlockKills || total < unlockKills) continue;
     if ((variant.prestigeSet ?? 0) > combatSetRank(player)) continue; // Ascended: the prestige set announces it
     player.sendMessage(`<col=ef1020>${boss}: the ${variant.name} variant is unlocked! Pick it in Boss mastery (Variant button) to fight it.</col>`);
     celebrate(api, player, { title: `${variant.name} variant unlocked!`, text: `${boss}: pick it in Boss mastery`, big: true });
@@ -102,12 +125,18 @@ function announceVariants(player, boss, previous, total) {
 }
 
 function announceMilestones(player, boss, previous, total) {
-  for (const milestone of Data.MILESTONES) {
-    if (previous >= milestone || total < milestone) continue;
-    const { damage, dropRate } = Data.bonuses(Data.reached(total));
-    player.sendMessage(`<col=ff981f>${boss} mastery: ${milestone} kills! Against it you now deal +${damage}% damage and have +${dropRate}% drop rate, and you gain a PvM talent point.</col>`);
-    celebrate(api, player, { title: `${boss} mastery: ${milestone} kills`, text: `+${damage}% damage, +${dropRate}% drop rate<br>+1 PvM talent point`, big: true });
-  }
+  // Away kills can cross several lines at once: one message each, the celebration for the last.
+  const crossed = Data.milestonesOf(boss).filter((milestone) => previous < milestone && total >= milestone);
+  crossed.forEach((milestone, index) => {
+    const { damage, dropRate } = Data.bonuses(Data.reached(milestone, boss));
+    const count = Data.reached(milestone, boss);
+    const star = IdleWorld.active() ? ` (star ${count} of ${Data.milestonesOf(boss).length})` : "";
+    player.sendMessage(`<col=ff981f>${boss} mastery: ${milestone.toLocaleString("en-US")} kills${star}! Against it you now deal +${damage}% damage and have +${dropRate}% drop rate, and you gain a PvM talent point.</col>`);
+    if (index === crossed.length - 1) celebrate(api, player, { title: `${boss} mastery: ${milestone.toLocaleString("en-US")} kills`, text: `+${damage}% damage, +${dropRate}% drop rate<br>+1 PvM talent point`, big: true });
+  });
+  const before = Data.veteranMark(previous, boss);
+  const after = Data.veteranMark(total, boss);
+  if (after > before) player.sendMessage(`<col=ff981f>${boss}: Veteran's Mark +${after}% drop rate against it.</col>`);
 }
 
 /** "combat-achievements:kill-added" { player, monster, previous, total }. */
@@ -156,8 +185,10 @@ function tokenMultiplier(request) {
 
 /** Its drops ("npc-drops:chance"): every roll a little likelier. */
 function dropChance(request) {
-  if (!isRealPlayer(request.player) || !request.npc || !Array.isArray(request.rules)) return;
-  const fight = against(request.player, request.npc);
+  if (!isRealPlayer(request.player) || !Array.isArray(request.rules)) return;
+  // Away kills roll without an NPC (Idle World): the roll's source names the boss.
+  const fight = request.npc ? against(request.player, request.npc)
+    : IdleWorld.active() && request.source ? againstBoss(request.player, bossOfName(request.source)) : null;
   const rate = fight ? fight.dropRate + fight.variant.dropRate : 0;
   if (rate > 0) request.rules.push({ pattern: /./, multiplier: 1 + rate / 100, bonus: "Boss mastery" });
 }
@@ -169,7 +200,8 @@ function luckReport({ player, sources }) {
   let bosses = 0;
   for (const tier of Data.TIERS) {
     for (const boss of tier.bosses) {
-      const { dropRate } = Data.bonuses(Data.reached(killsOf(player, boss)));
+      const kills = killsOf(player, boss);
+      const dropRate = Data.bonuses(Data.reached(kills, boss)).dropRate + Data.veteranMark(kills, boss);
       if (dropRate > 0) bosses++;
       best = Math.max(best, dropRate);
     }
@@ -201,7 +233,7 @@ function milestonesReached(request) {
   if (!player?.getAttribute) return;
   const counts = player.getAttribute("combat-achievements:kills") ?? {};
   let reached = 0;
-  for (const tier of Data.TIERS) for (const boss of tier.bosses) reached += Data.reached(Number(counts[boss]) || 0);
+  for (const tier of Data.TIERS) for (const boss of tier.bosses) reached += Data.reached(Number(counts[boss]) || 0, boss);
   request.reached = reached;
 }
 
@@ -240,4 +272,4 @@ function attach(pluginApi) {
 }
 
 module.exports = {
-  milestonesReached, attach, killsOf, variantOf, cycleVariant, unlockedFor, combatSetRank };
+  milestonesReached, attach, killsOf, variantOf, cycleVariant, unlockedFor, combatSetRank, againstBoss, bossOfName };
