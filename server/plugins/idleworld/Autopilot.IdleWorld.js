@@ -841,8 +841,10 @@ function attach(pluginApi) {
   api.registerCommand("setup", setupCommand, undefined, "Save your inventory as the autopilot's restock setup (::setup clear)");
   api.onCustomEvent("idleworld:setup", ({ player }) => setupCommand({ player, parts: ["setup"] }));
   BossFight.bind(pluginApi);
-  // Rocks never run out in the Idle World.
+  // While you play, rocks and stalls never run out in the Idle World, anywhere (away they do:
+  // GatherAway.IdleWorld.js counts their respawn).
   api.onCustomEvent("mining:deplete-rock", (event) => { if (!event.water) event.handled = true; });
+  api.onCustomEvent("thieving:deplete-stall", (event) => { event.handled = true; });
   api.onNpcAttackOption(attackClicked);
   api.onCanAttack(canAttack);
   api.onPlayerHitModify(simulatedOnly);

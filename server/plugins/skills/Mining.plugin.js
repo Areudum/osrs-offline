@@ -859,9 +859,11 @@ function rollAttempt(player, rock) {
 /**
  * Idle World away maths (plugins/idle): one ore roll at a rock of this name with the player's level
  * and best pickaxe now, sampled from rollAttempt itself (gem table, chart, weighted outcomes).
+ * Away, rocks run out as in OSRS: `count` rocks of this kind where the player was mining, each empty
+ * for `respawnTicks` once mined out, stretch the time between rolls (awayShare).
  * { skill, intervalTicks, perRoll, xpPerRoll } or null.
  */
-function awayRate(player, { objectName }) {
+function awayRate(player, { objectName, count, respawnTicks }) {
   const { sampled, SAMPLES } = require("../idleworld/Sampling.IdleWorld");
   const rock = ROCK_BY_NAME.get(objectName);
   if (!rock || requirementLevel(player) < (rock.level ?? 1)) return null;
@@ -869,6 +871,7 @@ function awayRate(player, { objectName }) {
   if (!pickaxe) return null;
   const items = new Map();
   let xp = 0;
+  let ores = 0; // successes that use the rock up (a gem leaves it standing)
   sampled(SAMPLES, () => {
     const result = rollAttempt(player, rock);
     if (!result) return;
@@ -879,20 +882,55 @@ function awayRate(player, { objectName }) {
     const outcome = result.outcome;
     const id = outcome?.itemId ?? rock.oreId;
     if (id == null) return;
+    ores += 1;
     const amount = outcome ? (outcome.min ?? 1) + Math.floor(Math.random() * ((outcome.max ?? 1) - (outcome.min ?? 1) + 1)) : 1;
     items.set(id, (items.get(id) ?? 0) + amount);
     xp += outcome?.xp ?? rock.xp ?? 0;
   });
+  // A dragon-tier pickaxe's chance of a roll one tick sooner, as an average.
+  const intervalTicks = Math.max(rock.rollTicks ?? 0, pickaxe.attemptIntervalTicks
+    - (pickaxe.fastRollChance && pluginApi.core.WorldDefinition.isMembersWorld() ? pickaxe.fastRollChance : 0));
+  const share = awayShare(player, rock, intervalTicks, ores / SAMPLES, count, respawnTicks);
   return {
     skill: "Mining",
-    // A dragon-tier pickaxe's chance of a roll one tick sooner, as an average.
-    intervalTicks: Math.max(rock.rollTicks ?? 0, pickaxe.attemptIntervalTicks
-      - (pickaxe.fastRollChance && pluginApi.core.WorldDefinition.isMembersWorld() ? pickaxe.fastRollChance : 0)),
+    intervalTicks: intervalTicks / share,
     perRoll: [...items].map(([id, amount]) => [id, amount / SAMPLES]),
     xpPerRoll: xp / SAMPLES,
     bait: [],
     baitPerRoll: 0,
   };
+}
+
+/** Ores a rock gives before it goes: its `yield` on average, a staged rock's stages, and the gloves' saves. */
+function oresPerRock(player, rock) {
+  const { yield: rockYield } = rock;
+  const base = rock.stages ? rock.stages.length
+    : !rockYield ? 1
+      : rockYield.max !== undefined ? (rockYield.min + rockYield.max) / 2
+        : rockYield.min - 1 + 1 / rockYield.chance;
+  return base + gloveSaves(player, rock);
+}
+
+/**
+ * The share of the time away spent mining (custom, Idle World): mining a rock out takes `mineTicks`,
+ * then it's empty for its respawn time; with `count` such rocks the miner waits whenever all are
+ * empty. Runite (12-minute respawn) at 99 with a dragon pickaxe is about 5 ore an hour from one rock
+ * and 15 from three. Essence never runs out.
+ */
+function awayShare(player, rock, intervalTicks, oresPerRoll, count, respawnTicks) {
+  const respawn = Number.isFinite(respawnTicks) ? respawnTicks : rock.respawnTicks;
+  if (rock.infinite || !(respawn > 0)) return 1;
+  const mineTicks = rock.depletionTicks
+    ?? (oresPerRoll > 0 ? (intervalTicks * oresPerRock(player, rock)) / oresPerRoll : Infinity);
+  if (!Number.isFinite(mineTicks)) return 1;
+  const rocks = Math.max(1, Math.floor(Number(count) || 1));
+  return Math.min(1, (rocks * mineTicks) / (mineTicks + respawn));
+}
+
+/** How long this standing rock stays empty once mined out (content's changes included), or null for anything else. */
+function respawnTicksAt(rockObject) {
+  const rock = ROCK_BY_NAME.get(rockObject?.getDefinition?.()?.getName?.());
+  return rock && !rock.infinite ? respawnTicksFor(rockObject, rock) : null;
 }
 
 /**
@@ -1315,6 +1353,7 @@ module.exports = {
   ORE_VEINS,
   findBestPickaxe,
   awayRate,
+  respawnTicksAt,
   FIRST_ROLL_DELAY_TICKS,
   swingAnimation,
   wearsBreathingFilter,

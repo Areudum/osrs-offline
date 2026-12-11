@@ -545,11 +545,13 @@ function attach(api) {
 
 /**
  * Stall thieving while away (Idle World, custom; plugins/idleworld/GatherAway): a theft every 2
- * ticks where stalls never empty (the AFK zone, `stocked`), else once the stall restocks; the
- * stall's own success chance and loot table. Null for an unknown stall or one above the level.
+ * ticks, waiting for the stall to restock as in OSRS: `count` stalls of this kind where the player
+ * was stealing, each empty for `respawnTicks` after a theft, so a cake stall pays about 1,000 cakes
+ * an hour from one stall, not 3,000. The stall's own success chance and loot table. Null for an
+ * unknown stall or one above the level.
  */
 const AWAY_THEFT_TICKS = 2;
-function awayRate(player, { objectName, stocked = false }) {
+function awayRate(player, { objectName, count, respawnTicks }) {
   const stall = STALLS.get(objectName);
   const level = player.getSkillManager().getCurrentLevel(core.Skill.THIEVING);
   if (!stall || !stall.rewards || level < (stall.level ?? 1)) return null;
@@ -560,15 +562,27 @@ function awayRate(player, { objectName, stocked = false }) {
     const { item } = rollStall(stall);
     loot.set(item.getId(), (loot.get(item.getId()) ?? 0) + item.getAmount());
   });
-  const restock = stocked || stall.depletes === false ? 0 : (stall.respawnTicks ?? 0) + 1;
+  // A stall is stolen from until a theft lands (empties it), then waits out its restock.
+  const restock = stall.depletes === false ? 0 : Number.isFinite(respawnTicks) ? respawnTicks : (stall.respawnTicks ?? 0);
+  const stealTicks = AWAY_THEFT_TICKS / Math.max(chance, 0.01);
+  const stalls = Math.max(1, Math.floor(Number(count) || 1));
+  const share = restock > 0 ? Math.min(1, (stalls * stealTicks) / (stealTicks + restock)) : 1;
   return {
     skill: "Thieving",
-    intervalTicks: Math.max(AWAY_THEFT_TICKS, restock),
+    intervalTicks: AWAY_THEFT_TICKS / share,
     perRoll: [...loot].map(([id, amount]) => [id, (amount / SAMPLES) * chance]),
     xpPerRoll: chance * stall.xp,
   };
 }
 
+/** How long this stall stays empty after a theft, or null for anything that isn't a stall. */
+function respawnTicksAt(object) {
+  const stall = STALLS.get(object?.getDefinition?.()?.getName?.());
+  if (!stall || stall.depletes === false) return null;
+  return object.getId() === core.ObjectIdentifiers.BAKERY_STALL_2 ? 16 : stall.respawnTicks;
+}
+
 module.exports = attach;
 module.exports.awayRate = awayRate;
+module.exports.respawnTicksAt = respawnTicksAt;
 module.exports._test = { handleStealFromStall, stealFromClothesStall, stealLine, successChance, STALLS, PORT_ROBERTS_STALLS, MOR_UL_REK_STALLS, depleted, emptyStallId, merchantInteraction, login, logout, THEFT_ATTRIBUTE };

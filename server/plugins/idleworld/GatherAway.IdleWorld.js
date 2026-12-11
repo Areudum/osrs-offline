@@ -12,6 +12,10 @@
  *
  * Outside the AFK zone the autopilot banks each full inventory with a teleport to the hub and
  * back; that time comes off the rate. In the zone gathering goes straight to the bank.
+ *
+ * While you play, Idle World rocks and stalls never run out (Autopilot.IdleWorld.js). Away they do,
+ * everywhere, the AFK zone too: the rocks or stalls of that kind near where you logged out are
+ * counted with their OSRS respawn time (targetFor), and the time spent waiting on them comes off.
  */
 const HOUR = 60 * 60 * 1000;
 const TICKS_PER_HOUR = HOUR / 600;
@@ -32,17 +36,14 @@ const skills = () => ({
 });
 const Food = () => require("../items/Food.plugin");
 
-/**
- * The skill's per-roll rate for a target, or null (no tool, the level's too low, unknown target).
- * `stocked`: stalls never empty here (the AFK zone).
- */
-function perRoll(player, target, stocked = false) {
+/** The skill's per-roll rate for a target, or null (no tool, the level's too low, unknown target). */
+function perRoll(player, target) {
   if (!target) return null;
   const s = skills();
   switch (target.kind) {
     case "spot": return s.Fishing.awayRate?.(player, target) ?? s.Pickpocket.awayRate?.(player, target) ?? null;
     case "object": return s.Woodcutting.awayRate?.(player, target) ?? s.Mining.awayRate?.(player, target)
-      ?? s.Stalls.awayRate?.(player, { ...target, stocked }) ?? null;
+      ?? s.Stalls.awayRate?.(player, target) ?? null;
     case "cook": return s.Cooking.awayRate?.(player, target) ?? null;
     case "course": return s.Agility.awayRate?.(player, target) ?? null;
     case "hunt": return s.Hunter.awayRate?.(player, target) ?? null;
@@ -50,9 +51,39 @@ function perRoll(player, target, stocked = false) {
   }
 }
 
+const SPOT_RADIUS = 12; // the autopilot's: it moves between same-named rocks and stalls this far from its start
+
+/**
+ * The rocks or stalls named `objectName` around the player, as { count, respawnTicks } (the
+ * respawn of the first, content's changes included: the Mining Guild's halved times), or {} for
+ * none or for trees, which keep OSRS's own depletion away.
+ */
+function spotOf(player, objectName) {
+  const { MapObjects } = require("../../src/main/typescript/elvarg/game/entity/impl/object/MapObjects");
+  const { Location } = require("../../src/main/typescript/elvarg/game/model/Location");
+  const at = player.getLocation?.();
+  if (!at || !objectName) return {};
+  const area = player.getPrivateArea?.() ?? null;
+  const found = new Set();
+  for (let dx = -SPOT_RADIUS; dx <= SPOT_RADIUS; dx += 1) {
+    for (let dy = -SPOT_RADIUS; dy <= SPOT_RADIUS; dy += 1) {
+      for (const object of MapObjects.getObjectsAt(new Location(at.getX() + dx, at.getY() + dy, at.getZ()), area) ?? []) {
+        const definition = object?.getDefinition?.();
+        if ((definition?.getName?.() ?? definition?.name) === objectName) found.add(object);
+      }
+    }
+  }
+  const first = found.values().next().value;
+  if (!first) return {};
+  const s = skills();
+  const respawnTicks = s.Mining.respawnTicksAt?.(first) ?? s.Stalls.respawnTicksAt?.(first) ?? null;
+  return respawnTicks == null ? {} : { count: found.size, respawnTicks };
+}
+
 /**
  * The away target for a skill that isn't the autopilot's tree, rock or spot, with what was
- * measured while playing: the food last cooked, the trap line's attempts per trap.
+ * measured while playing: the food last cooked, the trap line's attempts per trap. A rock or
+ * stall also gets how many of it stand around the player and how long each stays empty (spotOf).
  */
 function targetFor(player, skill, autopilotTarget) {
   if (skill === "Cooking") {
@@ -62,6 +93,9 @@ function targetFor(player, skill, autopilotTarget) {
   if (skill === "Hunter" && autopilotTarget?.kind === "hunt") {
     const stats = skills().Hunter.huntStats?.(player, autopilotTarget.trapKind);
     return stats ? { ...autopilotTarget, ...stats } : null;
+  }
+  if (autopilotTarget?.kind === "object" && autopilotTarget.count === undefined) {
+    return { ...autopilotTarget, ...spotOf(player, autopilotTarget.objectName) };
   }
   return autopilotTarget ?? null;
 }
@@ -92,7 +126,7 @@ function foodFor(player) {
  * `toBank`: gathering goes to the bank (the AFK zone), so no bank trips.
  */
 function perHour(player, target, toBank = false) {
-  const roll = perRoll(player, target, toBank);
+  const roll = perRoll(player, target);
   if (!roll || !(roll.intervalTicks > 0)) return null;
   const rolls = TICKS_PER_HOUR / roll.intervalTicks;
   const gathered = roll.perRoll.reduce((sum, [, amount]) => sum + amount, 0) * rolls;
@@ -121,4 +155,4 @@ function perHour(player, target, toBank = false) {
   };
 }
 
-module.exports = { perHour, perRoll, targetFor, HOUR, BANK_TRIP_MS };
+module.exports = { perHour, perRoll, targetFor, spotOf, HOUR, BANK_TRIP_MS };
