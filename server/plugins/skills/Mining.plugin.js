@@ -3,6 +3,7 @@ const { Equipment } = require("../../src/main/typescript/elvarg/game/model/conta
 const { Animation } = require("../../src/main/typescript/elvarg/game/model/Animation");
 const { Task } = require("../../src/main/typescript/elvarg/game/task/Task");
 const { MapObjects } = require("../../src/main/typescript/elvarg/game/entity/impl/object/MapObjects");
+const { RegionManager } = require("../../src/main/typescript/elvarg/game/collision/RegionManager");
 const { GameObject } = require("../../src/main/typescript/elvarg/game/entity/impl/object/GameObject");
 const WorldDefinition = require("../../src/main/typescript/elvarg/game/definition/WorldDefinition");
 const { CacheDefinitions } = require("../../src/main/typescript/elvarg/game/cache/CacheDefinitions");
@@ -439,6 +440,10 @@ class RockRespawnTask extends Task {
   }
 
   execute() {
+    // Pocket mode: a rock in a square nobody is near respawns when the square loads again
+    // (looking it up now would load the square for nothing).
+    const at = this.originalRockObject.getLocation();
+    if (!this.originalRockObject.getPrivateArea?.() && RegionManager?.isFreedAt?.(at.getX(), at.getY()) === true) return;
     const existingDepleted = MapObjects.get(
       this.depletedObject.getId(),
       this.depletedObject.getLocation(),

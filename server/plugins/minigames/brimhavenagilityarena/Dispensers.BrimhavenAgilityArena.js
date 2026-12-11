@@ -253,6 +253,9 @@ function startCycle() {
     }
     execute() {
       Shared.tick();
+      // Pocket mode: the planks and blades wait while nobody is near the arena; each change
+      // would load its map square again.
+      if (Shared.core().RegionManager?.isActiveAt?.(Shared.ARENA.minX, Shared.ARENA.minY) === false) return;
       if (Shared.cycle.index !== plankCycle) {
         plankCycle = Shared.cycle.index;
         Obstacles.advancePlanks();

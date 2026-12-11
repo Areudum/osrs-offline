@@ -1410,7 +1410,11 @@ module.exports = function registerSinsOfTheFatherQuest(api) {
     ObjectManager.deregister(existing, true);
   }
 
+  /** The square whose load is being synced (handleRegionLoaded), or -1 for every anchor. */
+  let syncRegion = -1;
+
   function syncPersonalObject(player, tile, objectId, type = 10, rotation = tile.rotation ?? 0) {
+    if (syncRegion >= 0 && ((tile.x >> 6) << 8) + (tile.y >> 6) !== syncRegion) return;
     const objects = personalObjectsFor(player);
     const key = personalKey(tile);
     const existing = objects.get(key);
@@ -3898,13 +3902,22 @@ module.exports = function registerSinsOfTheFatherQuest(api) {
     markSchema(player);
   }
 
-  /** Re-sync personal anchors after a real map load (login may precede it). */
-  function handleRegionLoaded() {
-    for (const player of api.core.World?.getPlayers?.() ?? []) {
-      if (!player || player.isPlayerBot?.() === true) continue;
-      if (quest.getStage(player) > STAGE_UNSTARTED || personalObjects.has(player)) {
-        syncQuestObjects(player);
+  /**
+   * Re-sync personal anchors after a real map load (login may precede it): only those in the
+   * square that loaded. Looking at the others would load their squares too, on every load.
+   */
+  function handleRegionLoaded(event) {
+    const previous = syncRegion;
+    syncRegion = Number.isInteger(event?.regionId) ? event.regionId : -1;
+    try {
+      for (const player of api.core.World?.getPlayers?.() ?? []) {
+        if (!player || player.isPlayerBot?.() === true) continue;
+        if (quest.getStage(player) > STAGE_UNSTARTED || personalObjects.has(player)) {
+          syncQuestObjects(player);
+        }
       }
+    } finally {
+      syncRegion = previous;
     }
   }
 

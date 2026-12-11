@@ -805,6 +805,12 @@ export class MovementQueue {
         if (this.character.hasFlag?.(MovementQueue.IGNORE_CLIPPING_FLAG)) {
             return source.transform(signX, signY);
         }
+        // Pocket mode: an NPC doesn't walk into (or within) a freed map square; the clipping
+        // check would load it again, with nobody near to see the step.
+        if (this.character.isNpc() && this.character.getPrivateArea() == null
+            && RegionManager.isFreedAt(source.getX() + signX, source.getY() + signY)) {
+            return null;
+        }
         const candidates: number[][] = [];
         if (signX !== 0 && signY !== 0) {
             candidates.push([signX, signY]);
