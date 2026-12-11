@@ -82,7 +82,7 @@ function giveTrophy(player, boss) {
   const itemId = trophyOf(boss);
   if (itemId === null) return false;
   give(player, itemId);
-  player.sendMessage(`<col=ff981f>${displayName(boss)}: you earn its trophy for ${TROPHY.star} mastery stars.</col>`);
+  player.sendMessage(`<col=a35400>${displayName(boss)}: you earn its trophy for ${TROPHY.star} mastery stars.</col>`);
   return true;
 }
 
@@ -91,10 +91,10 @@ function giveShiny(player, boss) {
   const request = { player, itemId: pet, done: false };
   if (pet !== null) api.emitCustomEvent("shiny-pets:make-shiny", request);
   if (request.done) {
-    player.sendMessage(`<col=ffd700>${displayName(boss)}: ${SHINY_STAR} mastery stars make its pet shiny for good!</col>`);
+    player.sendMessage(`<col=8a6400>${displayName(boss)}: ${SHINY_STAR} mastery stars make its pet shiny for good!</col>`);
   } else {
     give(player, SHINY_DYE);
-    player.sendMessage(`<col=ffd700>${displayName(boss)}: ${SHINY_STAR} mastery stars earn you a free Shiny pet dye.</col>`);
+    player.sendMessage(`<col=8a6400>${displayName(boss)}: ${SHINY_STAR} mastery stars earn you a free Shiny pet dye.</col>`);
   }
   return true;
 }

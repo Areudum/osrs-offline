@@ -63,7 +63,7 @@ module.exports = {
     // Safe mode (two crashes within a few minutes): the save was moved to the hub before loading.
     api.onCustomEvent("gameframe:ready", ({ player }) => {
       if (globalThis.__idleWorldSafeMode !== true || player?.isPlayerBot?.() === true) return;
-      player.sendMessage("<col=ff981f>The game closed twice in a few minutes, so you're starting at the hub. Your progress is saved; teleport back when you like.</col>");
+      player.sendMessage("<col=a35400>The game closed twice in a few minutes, so you're starting at the hub. Your progress is saved; teleport back when you like.</col>");
     });
     let tick = 0;
     const task = new (class extends core.Task {

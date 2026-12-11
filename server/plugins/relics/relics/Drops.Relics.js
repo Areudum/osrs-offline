@@ -114,7 +114,7 @@ function doubleLoot(event) {
   if (!Array.isArray(drops) || !drops.length || !Common.has(player, "Sharp Eye")) return;
   if (Math.random() * 100 >= NUMBERS.sharpEye) return;
   drops.push(...drops.map((drop) => ({ ...drop })));
-  player.sendMessage("<col=ff981f>Sharp Eye: this kill's loot comes twice.</col>");
+  player.sendMessage("<col=a35400>Sharp Eye: this kill's loot comes twice.</col>");
 }
 
 /** Away: 5% of kills come twice, as 5% more of everything rolled. */

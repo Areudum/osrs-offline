@@ -49,7 +49,7 @@ function harvest(player, npcId, name, kills) {
 function bossKilled({ player, npcId, name, kills }) {
   if (harvest(player, npcId, name, kills) > 0) {
     const count = souls(player)[name]?.count ?? 0;
-    player.sendMessage(`<col=b8c8ff>You harvest ${kills > 1 ? `${kills} souls` : "a soul"} of ${name} (${Favour.fmt(count)}).</col>`);
+    player.sendMessage(`<col=5a2ca0>You harvest ${kills > 1 ? `${kills} souls` : "a soul"} of ${name} (${Favour.fmt(count)}).</col>`);
   }
 }
 
@@ -73,7 +73,7 @@ function buy(player, bossName, itemId) {
   list[bossName] = entry;
   player.setAttribute(SOULS_ATTRIBUTE, list);
   bank.add(new core.Item(itemId, 1), true);
-  player.sendMessage(`<col=ff981f>The souls of ${bossName} give you ${item.name}. It's in your bank.</col>`);
+  player.sendMessage(`<col=a35400>The souls of ${bossName} give you ${item.name}. It's in your bank.</col>`);
   return null;
 }
 

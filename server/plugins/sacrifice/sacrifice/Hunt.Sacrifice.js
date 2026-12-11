@@ -129,7 +129,7 @@ function countLivePlay(player, now = Date.now()) {
   if (last && now - last > 0) state.ms += Math.min(LIVE_GAP_MS, now - last);
   player.setAttribute(GOLDEN_ATTRIBUTE, state);
   if (wasActive) aura(player);
-  if (wasActive && state.ms >= boon("golden-hour").minutes * 60_000) player.sendMessage("<col=ffd27a>Golden Hour is over for today.</col>");
+  if (wasActive && state.ms >= boon("golden-hour").minutes * 60_000) player.sendMessage("<col=8a6400>Golden Hour is over for today.</col>");
 }
 
 function aura(player) {
@@ -280,7 +280,7 @@ function gild(player, drops, location) {
     if (gilded === null || Favour.geValue(drop.itemId) < entry.minimumValue || Math.random() >= 1 / entry.chance) continue;
     const name = Favour.nameOf(drop.itemId);
     drop.itemId = gilded;
-    player.sendMessage(`<col=ffd27a>Gilded Drops! Your ${name.toLowerCase()} lands gilded.</col>`);
+    player.sendMessage(`<col=8a6400>Gilded Drops! Your ${name.toLowerCase()} lands gilded.</col>`);
     const beam = core.CacheDefinitions.getSpotanimId?.("vfx_huey_loot_beam");
     if (Number.isInteger(beam) && location) player.getPacketSender().sendGraphic(new core.Graphic(beam), location);
   }
@@ -319,7 +319,7 @@ function twinKill(player, npc, npcId) {
   if (counts.counts) api.emitCustomEvent("slayer:idle-kills", { player, kills: 1, pointsMultiplier: 1 });
   const ghost = core.CacheDefinitions.getSpotanimId?.("resurrect_ghost_impact_spotanim");
   if (Number.isInteger(ghost) && location) player.getPacketSender().sendGraphic(new core.Graphic(ghost), location);
-  player.sendMessage("<col=b8c8ff>Twin Kill! Its ghost falls too: the kill counts twice.</col>");
+  player.sendMessage("<col=5a2ca0>Twin Kill! Its ghost falls too: the kill counts twice.</col>");
 }
 
 /** "slayer:idle-kills" for away kills: Twin Kill counts some of them twice. Loaded before Slayer, so the task sees the twins. */
@@ -351,7 +351,7 @@ function runEnded({ player }) {
 function loggedIn({ player }) {
   if (!Favour.isReal(player) || !goldenActive(player)) return;
   const minutes = Math.ceil(goldenLeftMs(player) / 60_000);
-  player.sendMessage(`<col=ffd27a>Golden Hour: your own kills get +50% drop rate for ${minutes} more minute${minutes === 1 ? "" : "s"} of play today.</col>`);
+  player.sendMessage(`<col=8a6400>Golden Hour: your own kills get +50% drop rate for ${minutes} more minute${minutes === 1 ? "" : "s"} of play today.</col>`);
 }
 
 function attach(pluginApi, gilded) {

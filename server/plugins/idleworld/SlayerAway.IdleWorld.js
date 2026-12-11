@@ -199,13 +199,13 @@ function openContracts(player) {
   const next = (settings().contracts ?? []).find((contract) => contract.tasks > chain);
   const line = `Away Slayer: ${chain} tasks a trip. You have ${points.toLocaleString("en-US")} Slayer points.`;
   if (!next) {
-    player.sendMessage(`<col=ff981f>${line} You hold the best contract.</col>`);
+    player.sendMessage(`<col=a35400>${line} You hold the best contract.</col>`);
     return;
   }
   api.sendMultiChatboxPrompt(player, `${next.tasks} tasks a trip for ${next.cost} points?`,
     `Buy (${next.cost} points)`, () => buyContract(player, next),
     "Not now", () => {});
-  player.sendMessage(`<col=ff981f>${line}</col>`);
+  player.sendMessage(`<col=a35400>${line}</col>`);
 }
 
 function buyContract(player, contract) {

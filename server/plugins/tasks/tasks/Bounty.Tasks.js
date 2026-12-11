@@ -88,7 +88,7 @@ function killAdded({ player, monster, previous, total }) {
     entry.kills += used;
     kills -= used;
     changed = true;
-    if (entry.kills >= entry.need) player.sendMessage(`<col=ff981f>Rested bounty done: ${Catalog.bossName(entry.boss)}. Cash it in from the hub menu.</col>`);
+    if (entry.kills >= entry.need) player.sendMessage(`<col=a35400>Rested bounty done: ${Catalog.bossName(entry.boss)}. Cash it in from the hub menu.</col>`);
   }
   if (changed) save(player, value);
 }
@@ -128,7 +128,7 @@ function summary(player) {
 function cashInClick(player) {
   const tokens = cashIn(player);
   player.sendMessage(tokens > 0
-    ? `<col=ff981f>You cash in your Rested bounties for ${Common.fmt(tokens)} boss tokens.</col>`
+    ? `<col=a35400>You cash in your Rested bounties for ${Common.fmt(tokens)} boss tokens.</col>`
     : "Finish a bounty first: kill its boss.");
 }
 

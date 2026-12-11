@@ -16,7 +16,7 @@ const nextTier = (itemId) => {
   return Number.isInteger(next) ? next : null;
 };
 const rollsTierUp = (player) => Math.random() < Favour.valueOf(player, "tier-up");
-const tierUpLine = (player, from, to) => player.sendMessage(`<col=ff981f>Tier Up! Your ${Favour.nameOf(from).toLowerCase()} came as ${Favour.nameOf(to).toLowerCase()}.</col>`);
+const tierUpLine = (player, from, to) => player.sendMessage(`<col=a35400>Tier Up! Your ${Favour.nameOf(from).toLowerCase()} came as ${Favour.nameOf(to).toLowerCase()}.</col>`);
 
 /** "mining:ore-yield": the ore itself changes before it's kept. */
 function oreYield(event) {
@@ -69,7 +69,7 @@ function gemFound({ player, itemId }) {
     const inventory = player.getInventory();
     if (inventory.getAddableAmount(extra) >= extra.getAmount()) inventory.add(extra, true);
     else player.getBank(core.Bank.getTabForItem(player, itemId)).add(extra, true);
-    player.sendMessage(`<col=ff981f>Lucky Nests: you find ${multiplier - 1} more!</col>`);
+    player.sendMessage(`<col=a35400>Lucky Nests: you find ${multiplier - 1} more!</col>`);
   });
 }
 

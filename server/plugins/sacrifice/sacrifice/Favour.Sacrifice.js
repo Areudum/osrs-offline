@@ -170,7 +170,7 @@ function earn(player, favour) {
   player.setAttribute(LIFETIME_ATTRIBUTE, lifetime(player) + gained);
   const after = rank(player);
   if (after > before) {
-    player.sendMessage(`<col=ff981f>Your altar rank is now ${after}.</col>`);
+    player.sendMessage(`<col=a35400>Your altar rank is now ${after}.</col>`);
     const reached = Number(player.getAttribute(RANK_REACHED_ATTRIBUTE)) || 1;
     for (const taskRank of DATA.taskRanks) {
       if (taskRank > reached && taskRank <= after) api.emitCustomEvent("sacrifice:rank", { player, rank: taskRank });
@@ -230,7 +230,7 @@ function offerFromInventory(player, stacks) {
   const result = burn(player, taken, "altar");
   if (result.favour > 0) {
     const first = result.lines.some((line) => line.first) ? " (a first offering: +50%)" : "";
-    player.sendMessage(`<col=ff981f>The altar takes your offering: +${fmt(result.favour)} favour${first}.</col>`);
+    player.sendMessage(`<col=a35400>The altar takes your offering: +${fmt(result.favour)} favour${first}.</col>`);
   }
   return result;
 }
@@ -295,7 +295,7 @@ function refund(player, key) {
   player.setAttribute(BALANCE_ATTRIBUTE, balance(player) + back);
   player.setAttribute(REFUND_AT_ATTRIBUTE, Date.now());
   api.emitCustomEvent("sacrifice:boon", { player, key, level: 0 });
-  player.sendMessage(`<col=ff981f>${entry.name} is refunded: +${fmt(back)} favour.</col>`);
+  player.sendMessage(`<col=a35400>${entry.name} is refunded: +${fmt(back)} favour.</col>`);
   return null;
 }
 
@@ -340,7 +340,7 @@ function burnTray(player, now = Date.now()) {
   if (!due.length) return 0;
   player.setAttribute(TRAY_ATTRIBUTE, list.filter((entry) => now - entry.at < TRAY_MS));
   const { favour } = burn(player, due, "tray");
-  if (favour > 0 && player.isRegistered?.()) player.sendMessage(`<col=ff981f>Your altar tray burned ${due.length} swept item${due.length === 1 ? "" : "s"}: +${fmt(favour)} favour.</col>`);
+  if (favour > 0 && player.isRegistered?.()) player.sendMessage(`<col=a35400>Your altar tray burned ${due.length} swept item${due.length === 1 ? "" : "s"}: +${fmt(favour)} favour.</col>`);
   return favour;
 }
 

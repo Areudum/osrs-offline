@@ -145,8 +145,8 @@ function begin(player, npc, boss) {
   trials.set(player, attempt);
   readied.delete(player);
   api.emitCustomEvent("autopilot:stop", { player, why: null });
-  player.sendMessage(`<col=ff981f>${boss} - Boss trial: you fight it yourself. At 0 HP you're knocked out at the entrance and keep everything, food and potions included.</col>`);
-  if (damage > 0) player.sendMessage(`<col=ff981f>Your earlier attempts left it ${damage.toLocaleString("en-US")} HP down.</col>`);
+  player.sendMessage(`<col=a35400>${boss} - Boss trial: you fight it yourself. At 0 HP you're knocked out at the entrance and keep everything, food and potions included.</col>`);
+  if (damage > 0) player.sendMessage(`<col=a35400>Your earlier attempts left it ${damage.toLocaleString("en-US")} HP down.</col>`);
   if (attempt.hints) player.sendMessage("<col=7f7f7f>Attack hints are on: the prayer to use shows over the boss before each attack. Switch them off in the Boss log for the Hard trial.</col>");
   return attempt;
 }
@@ -220,7 +220,7 @@ function knockedOut(event) {
   const returned = giveBack(player, attempt.snapshot);
   player.moveTo(attempt.entrance);
   const total = attempt.carried + attempt.dealt;
-  player.sendMessage(`<col=ff981f>You're knocked out and wake at the entrance${returned > 0 ? ", with your food and potions back" : ""}.${total > 0 ? ` ${attempt.boss} stays ${total.toLocaleString("en-US")} HP down for ${DATA.stickyMinutes} minutes.` : ""}</col>`);
+  player.sendMessage(`<col=a35400>You're knocked out and wake at the entrance${returned > 0 ? ", with your food and potions back" : ""}.${total > 0 ? ` ${attempt.boss} stays ${total.toLocaleString("en-US")} HP down for ${DATA.stickyMinutes} minutes.` : ""}</col>`);
 }
 
 /** A trial boss killed in an attempt: the trial is won. */
@@ -292,7 +292,7 @@ function ready({ player, boss }) {
     return;
   }
   readied.set(player, boss);
-  player.sendMessage(`<col=ff981f>${boss} trial ready: attack it to begin. Attack hints are ${hintsOn(player) ? "on" : "off (Hard trial)"}.</col>`);
+  player.sendMessage(`<col=a35400>${boss} trial ready: attack it to begin. Attack hints are ${hintsOn(player) ? "on" : "off (Hard trial)"}.</col>`);
 }
 
 /** "boss-trial:toggle-hints" { player } -> on. */

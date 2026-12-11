@@ -38,7 +38,7 @@ function toggle({ player }) {
   }
   const on = !auraOn(player);
   player.setAttribute(AURA_ATTRIBUTE, on);
-  player.sendMessage(on ? "<col=ffd700>Your Legend's aura shines again.</col>" : "Your Legend's aura is hidden.");
+  player.sendMessage(on ? "<col=8a6400>Your Legend's aura shines again.</col>" : "Your Legend's aura is hidden.");
   return true;
 }
 

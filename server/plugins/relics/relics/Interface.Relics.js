@@ -198,7 +198,7 @@ function clickUnlock({ player }) {
     return true;
   }
   const relic = Common.BY_NAME.get(name);
-  player.sendMessage(`<col=ff981f>Relic unlocked: ${name}. ${relic.text}.</col>`);
+  player.sendMessage(`<col=a35400>Relic unlocked: ${name}. ${relic.text}.</col>`);
   celebrate(Common.api, player, { title: "Relic unlocked!", text: name });
   draw(player);
   return true;

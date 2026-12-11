@@ -30,7 +30,7 @@ function refund(player) {
   // Spent in full, so the old shop's balance reads zero from here on.
   player.setAttribute("achievements:points-spent", (Number(player.getAttribute("achievements:points-spent")) || 0) + points);
   Common.give(player, Common.DATA.refund.token, tokens);
-  player.sendMessage(`<col=ff981f>The progress shop is gone: your ${Common.fmt(points)} unspent progress points are refunded as ${Common.fmt(tokens)} boss tokens.</col>`);
+  player.sendMessage(`<col=a35400>The progress shop is gone: your ${Common.fmt(points)} unspent progress points are refunded as ${Common.fmt(tokens)} boss tokens.</col>`);
   return tokens;
 }
 

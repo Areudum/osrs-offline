@@ -20,7 +20,7 @@ const Common = require("./relics/Common.Relics");
 function legendUnlocked({ player, tier }) {
   if (tier !== Common.LAST_TIER || !Common.legend(player)) return;
   const title = Common.DATA.legendTitle;
-  player.sendMessage(`<col=ffd700>You own every Legendary relic: you are ${title}.</col>`);
+  player.sendMessage(`<col=8a6400>You own every Legendary relic: you are ${title}.</col>`);
   Common.api.core.World?.sendMessage?.(`<shad=15536940>News: ${player.getDisplayName?.() ?? player.getUsername()} is now ${title}!`);
 }
 

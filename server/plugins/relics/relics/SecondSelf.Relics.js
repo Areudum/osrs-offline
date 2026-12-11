@@ -242,7 +242,7 @@ function process({ player }) {
   const result = pay(player, MINUTE_TICKS * 600 * SPEED, spot);
   if (result.stopped) {
     player.setAttribute(CHOICE_ATTRIBUTE, null);
-    player.sendMessage(`<col=ff981f>${result.stopped} Choose its activity again in the Relics window.</col>`);
+    player.sendMessage(`<col=a35400>${result.stopped} Choose its activity again in the Relics window.</col>`);
   }
 }
 

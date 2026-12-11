@@ -406,7 +406,7 @@ function choosePatron(player, slot, page = 0) {
   for (const name of shown) {
     options.push(name, () => {
       const why = Hunt.setPatron(player, slot, name);
-      player.sendMessage(why ?? `<col=ff981f>${name} is now your patron boss.</col>`);
+      player.sendMessage(why ?? `<col=a35400>${name} is now your patron boss.</col>`);
       open(player, 1);
       stateOf(player).page = GROUPS.findIndex((group) => group.rank === Favour.boon(slot === 0 ? "patron-boss" : "second-patron").rank);
       draw(player);
@@ -445,7 +445,7 @@ function clickRow(player, row, option) {
     }
     if (action === "Buy") {
       const why = Favour.buy(player, entry.boon);
-      player.sendMessage(why ?? `<col=ff981f>You gain the boon ${Favour.boon(entry.boon).name}${Favour.boon(entry.boon).levels > 1 ? ` (level ${Favour.level(player, entry.boon)})` : ""}.</col>`);
+      player.sendMessage(why ?? `<col=a35400>You gain the boon ${Favour.boon(entry.boon).name}${Favour.boon(entry.boon).levels > 1 ? ` (level ${Favour.level(player, entry.boon)})` : ""}.</col>`);
     } else player.sendMessage(Favour.boon(entry.boon).text);
   } else if (st.tab === 2 && entry.itemId) {
     Favour.toggleAutoOffer(player, entry.itemId);

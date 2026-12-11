@@ -150,7 +150,7 @@ function announceMilestones(player, boss, previous, total) {
   });
   const before = Data.veteranMark(previous, boss);
   const after = Data.veteranMark(total, boss);
-  if (after > before) player.sendMessage(`<col=ff981f>${boss}: Veteran's Mark +${after}% drop rate against it.</col>`);
+  if (after > before) player.sendMessage(`<col=a35400>${boss}: Veteran's Mark +${after}% drop rate against it.</col>`);
 }
 
 /** "combat-achievements:kill-added" { player, monster, previous, total }. */

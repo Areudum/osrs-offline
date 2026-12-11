@@ -88,11 +88,11 @@ function announce(player, paid) {
   if (paid.length <= SUMMARY_AFTER) {
     for (const task of paid) {
       const reward = rewardsOf(task).length ? " Reward sent to you." : "";
-      player.sendMessage(`<col=ff981f>Task complete (${tierLabel(task)}): ${task.name}. +${task.points} relic points.${reward}</col>`);
+      player.sendMessage(`<col=a35400>Task complete (${tierLabel(task)}): ${task.name}. +${task.points} relic points.${reward}</col>`);
     }
   } else {
     const rewards = paid.filter((task) => rewardsOf(task).length).length;
-    player.sendMessage(`<col=ff981f>${paid.length} tasks complete: +${Common.fmt(total)} relic points.${rewards ? ` ${rewards === 1 ? "1 reward" : `${rewards} rewards`} sent to you.` : ""}</col>`);
+    player.sendMessage(`<col=a35400>${paid.length} tasks complete: +${Common.fmt(total)} relic points.${rewards ? ` ${rewards === 1 ? "1 reward" : `${rewards} rewards`} sent to you.` : ""}</col>`);
   }
   celebrate(Common.api, player, paid.length === 1
     ? { title: "Task complete!", text: `${paid[0].name}<br>+${paid[0].points} relic points` }
@@ -111,7 +111,7 @@ function paySlot(player, itemId, { silent = false } = {}) {
   player.setAttribute(Common.CLOG_PAID_ATTRIBUTE, [...paid]);
   addPoints(player, amount);
   if (!silent) {
-    player.sendMessage(`<col=ff981f>New collection log slot: +${amount} relic point${amount === 1 ? "" : "s"}.</col>`);
+    player.sendMessage(`<col=a35400>New collection log slot: +${amount} relic point${amount === 1 ? "" : "s"}.</col>`);
     Common.api.emitCustomEvent("tasks:points-changed", { player, points: points(player) });
   }
   return amount;
@@ -165,7 +165,7 @@ function start(player) {
   }
   player.setAttribute(Common.STARTED_ATTRIBUTE, true);
   const total = tasks.reduce((sum, task) => sum + task.points, 0) + slotPointsTotal;
-  player.sendMessage(`<col=ff981f>Tasks are here: ${tasks.length} tasks you had already done and ${slots} collection log slots are credited, `
+  player.sendMessage(`<col=a35400>Tasks are here: ${tasks.length} tasks you had already done and ${slots} collection log slots are credited, `
     + `+${Common.fmt(total)} relic points. Open Tasks in the hub menu to see them all.</col>`);
   Common.api.emitCustomEvent("tasks:points-changed", { player, points: points(player) });
   return { tasks: tasks.length, slots, points: total };

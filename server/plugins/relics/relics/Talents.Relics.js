@@ -24,7 +24,7 @@ function refund(player) {
   player.setAttribute(Common.TALENT_REFUNDED_ATTRIBUTE, true);
   if (credit <= 0) return 0;
   player.setAttribute(Common.TALENT_CREDIT_ATTRIBUTE, Common.talentCredit(player) + credit);
-  player.sendMessage(`<col=ff981f>Relics replace talents here: your ${Common.fmt(points)} talent points spent are refunded as ${Common.fmt(credit)} relic points to spend (::relics).</col>`);
+  player.sendMessage(`<col=a35400>Relics replace talents here: your ${Common.fmt(points)} talent points spent are refunded as ${Common.fmt(credit)} relic points to spend (::relics).</col>`);
   return credit;
 }
 

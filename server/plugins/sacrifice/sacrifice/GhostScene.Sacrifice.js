@@ -48,7 +48,7 @@ const sameLoot = (a, b) => JSON.stringify(clone(a)) === JSON.stringify(clone(b))
 const loc = (x, y, z = 0) => new core.Location(x, y, z);
 
 function message(player, text) {
-  player.sendMessage(`<col=b8c8ff>${text}</col>`);
+  player.sendMessage(`<col=5a2ca0>${text}</col>`);
 }
 
 function pendingOf(player) {
