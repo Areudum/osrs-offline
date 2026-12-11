@@ -275,6 +275,22 @@ test("a trial attempt: knocked out at the entrance with food back, and the damag
   assert.equal(p.getAttribute(Trial.STICKY_ATTRIBUTE) ?? null, null, "the damage is spent");
 });
 
+test("a locked boss attacking first is a trial attempt; a knock-out ends the boss's fight too", (t) => {
+  const p = vorkathSetup(t);
+  const npc = vorkathNpc();
+  Trial._test.attackStarting({ attacker: npc, target: p, combatType: core.CombatType.MELEE });
+  assert.equal(Trial._test.trials.get(p)?.npc, npc, "its first attack starts the attempt");
+  let reset = 0;
+  npc.getCombat = () => ({ getTarget: () => p, reset: () => { reset += 1; } });
+  const death = { player: p, preventDeath: false };
+  Trial._test.knockedOut(death);
+  assert.equal(death.preventDeath, true);
+  assert.equal(reset, 1, "the boss stops attacking the knocked-out player");
+  Trial._test.attackStarting({ attacker: npc, target: p, combatType: core.CombatType.MELEE });
+  assert.equal(Trial._test.trials.get(p)?.npc, npc, "attacked again: a new attempt, not a real death");
+  Trial._test.trials.delete(p);
+});
+
 test("hints off in one attempt wins the Hard and Master trials; hints show the prayer over the boss", (t) => {
   const p = vorkathSetup(t);
   const npc = vorkathNpc();

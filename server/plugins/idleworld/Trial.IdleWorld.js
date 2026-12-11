@@ -210,6 +210,9 @@ function knockedOut(event) {
   event.preventDeath = true;
   end(player, attempt);
   player.getCombat().reset();
+  // The boss stops its fight too: the entrance is often within its reach.
+  const bossCombat = attempt.npc?.getCombat?.();
+  if (bossCombat && bossCombat.getTarget?.() === player) bossCombat.reset();
   const skills = player.getSkillManager();
   skills.setCurrentLevel(core.Skill.HITPOINTS, skills.getMaxLevel(core.Skill.HITPOINTS), true);
   skills.setCurrentLevel(core.Skill.PRAYER, skills.getMaxLevel(core.Skill.PRAYER), true);
@@ -275,6 +278,9 @@ function hint(player, npc, style) {
 
 function attackStarting({ attacker, target, combatType }) {
   if (!attacker?.isNpc?.() || !isRealPlayer(target)) return;
+  // A locked boss attacking first (an aggressive one, or again after a knock-out) is a trial
+  // attempt as well, so its hits never kill you for real.
+  if (!current(target, attacker)) attack({ player: target, npc: attacker, claimed: false });
   hint(target, attacker, STYLE_OF().get(combatType));
 }
 
@@ -355,5 +361,5 @@ function attach(pluginApi) {
 
 module.exports = {
   attach, isUnlocked, winsOf, migrate, DIFFICULTIES, WINS_ATTRIBUTE, UNLOCKED_ATTRIBUTE, STICKY_ATTRIBUTE,
-  _test: { trials, begin, attack, dealt, knockedOut, npcDied, giveBack, consumables, hint, record },
+  _test: { trials, begin, attack, dealt, knockedOut, npcDied, giveBack, consumables, hint, record, attackStarting },
 };
