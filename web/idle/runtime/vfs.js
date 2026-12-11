@@ -7,6 +7,7 @@
  * (the server folder, the process's working directory).
  */
 const { inflateSync } = require("fflate");
+const lazyjson = require("./lazyjson");
 
 const ROOT = "/srv";
 const PERSISTED = ["/srv/data/saves", "/srv/data/map-edits", "/srv/data/world.local.json", "/srv/logs-persist"];
@@ -59,7 +60,10 @@ function mountPack(buffer) {
   const now = Date.now();
   for (const [path, offset, length, size] of header.files) {
     const p = normalize(path);
-    files.set(p, { packed: [offset, length, size], size, mtimeMs: now });
+    const lazy = header.lazy?.[path];
+    files.set(p, lazy
+      ? { lazy: new Map(lazy.map(([key, ...at]) => [key, at])), size, mtimeMs: now }
+      : { packed: [offset, length, size], size, mtimeMs: now });
     linkFile(p);
   }
   for (const dir of header.dirs ?? []) ensureDir(normalize(dir));
@@ -96,6 +100,7 @@ function contents(entry) {
     }
     return data;
   }
+  if (entry.lazy) return new TextEncoder().encode(lazyjson.lazyText(packBytes, entry.lazy)); // fs readers: the whole text, not kept
   if (entry.virtual) throw Object.assign(new Error(`EVIRTUAL: ${entry.virtual.name} is read through its store`), { code: "EVIRTUAL" });
   return new Uint8Array(0);
 }
@@ -196,7 +201,12 @@ async function flush() {
   return writes.length + removals.length;
 }
 
+/** A JSON file packed key by key: an object that parses each key when read (runtime/lazyjson.js). */
+function lazyJson(entry) {
+  return entry?.lazy ? lazyjson.lazyObject(packBytes, entry.lazy) : null;
+}
+
 module.exports = {
-  ROOT, files, dirs, normalize, parent, ensureDir, linkFile, mountPack, contents,
+  ROOT, files, dirs, normalize, parent, ensureDir, linkFile, mountPack, contents, lazyJson,
   markDirty, markDeleted, restorePersisted, flush, isPersisted,
 };

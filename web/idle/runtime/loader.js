@@ -142,7 +142,7 @@ Module._load = function load(request, parentModule, isMain) {
   let ok = false;
   try {
     if (overrides.has(filename)) module.exports = overrides.get(filename)(module);
-    else if (filename.endsWith(".json")) module.exports = JSON.parse(decoder.decode(vfs.contents(vfs.files.get(filename))));
+    else if (filename.endsWith(".json")) module.exports = vfs.lazyJson(vfs.files.get(filename)) ?? JSON.parse(decoder.decode(vfs.contents(vfs.files.get(filename))));
     else if (filename.endsWith(".node")) throw new Error(`Native addon ${filename} is not available in the browser`);
     else compile(module, decoder.decode(vfs.contents(vfs.files.get(filename))));
     ok = true;
