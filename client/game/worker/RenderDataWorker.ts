@@ -191,6 +191,7 @@ async function initWorker(cache: LoadedCache, npcInstances: NpcInstance[]): Prom
     if (cache.sparse) {
         const store = cacheSystem.getStore();
         if (store instanceof SparseMemoryStore) {
+            if (cache.sparse.looseChunks) store.limitLooseChunks(cache.sparse.looseChunks.budget, cache.sparse.looseChunks.indexIds);
             const sharedPresence =
                 typeof SharedArrayBuffer !== "undefined" &&
                 cache.sparse.presenceBits.buffer instanceof SharedArrayBuffer;

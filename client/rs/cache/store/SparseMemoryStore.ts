@@ -84,6 +84,62 @@ export class SparseMemoryStore extends MemoryStore {
     /** Assembled data for (rare) fragmented groups that can't live in the sparse buffer. */
     private readonly overrides = new Map<string, Int8Array>();
 
+    /** A droppable chunk read within this long stays, whatever the budget. */
+    static readonly LOOSE_CHUNK_IDLE_MS = 8_000;
+    /** limitLooseChunks: at most this many droppable chunks are kept (0 keeps every chunk). */
+    private looseChunkBudget = 0;
+    /** Chunks that hold only data read on demand (models, animations...), which may be dropped. */
+    private looseChunks?: Set<number>;
+
+    /**
+     * Phones: keeps at most `budget` chunks (about 1 MB each) of the on-demand indexes `indexIds`
+     * (models, animations, sounds), dropping the least recently read beyond it; a later read of
+     * one is a miss that fetches it again (the app reads its own copy of the cache). A chunk that
+     * also holds data of any other index is never dropped: those are read without a miss path
+     * at startup. Not with shared memory, where the chunks belong to every context.
+     */
+    limitLooseChunks(budget: number, indexIds: readonly number[]): void {
+        this.looseChunkBudget = 0;
+        this.looseChunks = undefined;
+        if (!(budget > 0) || this.dat2.shared) return;
+        const loose: { startSector: number; endSector: number }[] = [];
+        const kept: { startSector: number; endSector: number }[] = [];
+        const ids = new Set(indexIds);
+        for (let id = 0; id <= 255; id++) {
+            const file = this.getIndexFile(id);
+            const region = file ? computeIndexRegion(file) : undefined;
+            if (region) (ids.has(id) ? loose : kept).push(region);
+        }
+        const sectorsPerChunk = SparseDat2.CHUNK_BYTES / Sector.SIZE;
+        const chunks = new Set<number>();
+        for (const region of loose) {
+            for (let c = Math.floor(region.startSector / sectorsPerChunk); c * sectorsPerChunk < region.endSector; c++) chunks.add(c);
+        }
+        for (const region of kept) {
+            for (let c = Math.floor(region.startSector / sectorsPerChunk); c * sectorsPerChunk < region.endSector; c++) chunks.delete(c);
+        }
+        this.looseChunks = chunks;
+        this.looseChunkBudget = budget;
+    }
+
+    private trimLooseChunks(): void {
+        const loose = this.looseChunks;
+        if (!loose || this.looseChunkBudget <= 0) return;
+        const held: number[] = [];
+        for (const index of loose) if (this.dat2.chunks[index]) held.push(index);
+        if (held.length <= this.looseChunkBudget) return;
+        held.sort((a, b) => this.dat2.lastUse(a) - this.dat2.lastUse(b));
+        const sectorsPerChunk = SparseDat2.CHUNK_BYTES / Sector.SIZE;
+        // Only chunks nothing read lately: a build that misses retries soon and must find the
+        // chunks it already read, or a scene needing more than the budget would never finish.
+        const idleBefore = Date.now() - SparseMemoryStore.LOOSE_CHUNK_IDLE_MS;
+        for (let i = 0; i < held.length - this.looseChunkBudget; i++) {
+            if (this.dat2.lastUse(held[i]) > idleBefore) break;
+            this.presence.clearSectors(held[i] * sectorsPerChunk, sectorsPerChunk);
+            this.dat2.dropChunk(held[i]);
+        }
+    }
+
     static fromSparseFiles(
         cacheFiles: CacheFiles,
         presence: PresenceBitset,
@@ -187,6 +243,7 @@ export class SparseMemoryStore extends MemoryStore {
                 ? Math.ceil((end - byteOffset) / Sector.SIZE)
                 : Math.floor((end - byteOffset) / Sector.SIZE);
         this.presence.markSectors(byteOffset / Sector.SIZE, sectorCount);
+        this.trimLooseChunks();
     }
 
     override read(indexId: number, archiveId: number): Int8Array {

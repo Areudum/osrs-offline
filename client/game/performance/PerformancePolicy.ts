@@ -48,6 +48,11 @@ export interface PerformancePolicy {
     cacheFullDat2: boolean;
     cacheRestore: boolean;
     cachePrefetch: boolean;
+    /**
+     * On-demand cache chunks (models, animations; about 1 MB each) each context keeps; older
+     * ones are dropped and fetched again when read. 0 keeps all. Handhelds and Idle World safe mode.
+     */
+    looseCacheChunks: number;
     /** Build only squares within render distance + margin. */
     nearbyOnlyMaps: boolean;
     /** Apply one map square per frame instead of a 4 ms budget. */
@@ -69,6 +74,21 @@ export interface PerformancePolicy {
 
 const AUTO_KEY = "osrs.performance.autoTier";
 const LOW_END_PLUGIN_KEY = "lowenddeviceplugin";
+
+/** Loose chunks kept once idle (a scene reads a few dozen, kept while in use); the rest of the models, animations and sounds go. */
+const HANDHELD_LOOSE_CACHE_CHUNKS = 16;
+
+/** Safe mode (idleWorldSafeMode): draw distance in tiles and on-demand cache chunks kept. */
+const SAFE_MODE_DRAW_DISTANCE = 8;
+const SAFE_MODE_LOOSE_CACHE_CHUNKS = 8;
+
+/**
+ * The Idle World app restarted after two crashes in a few minutes: it starts at the hub and,
+ * until the app is next opened, draws less of the world (idle-host.js sets the flag).
+ */
+function idleWorldSafeMode(): boolean {
+    return typeof window !== "undefined" && (window as unknown as { __IDLE_SAFE_MODE__?: boolean }).__IDLE_SAFE_MODE__ === true;
+}
 
 const handheldCaps = {
     workerCount: 1,
@@ -394,7 +414,11 @@ function buildPolicy(
     const preset: PerformancePreset = auto && facts.handheld ? "auto-mobile" : tier;
     const base = presetValues(preset, facts);
 
-    const explicitDrawDistance = overrides.drawDistance > 0 ? overrides.drawDistance : null;
+    // The Idle World app after two quick crashes (web/idle/host/idle-host.js): less of the world.
+    const safeMode = idleWorldSafeMode();
+    const explicitDrawDistance = overrides.drawDistance > 0
+        ? (safeMode ? Math.min(overrides.drawDistance, SAFE_MODE_DRAW_DISTANCE) : overrides.drawDistance)
+        : null;
     const explicitSceneResolution =
         overrides.sceneResolution >= 50 && overrides.sceneResolution <= 100
             ? overrides.sceneResolution / 100
@@ -422,8 +446,8 @@ function buildPolicy(
         auto,
         facts,
         sceneResolution: explicitSceneResolution ?? base.sceneResolution,
-        drawDistanceCap: explicitDrawDistance ?? base.drawDistanceCap,
-        lodThresholdCap: base.lodThresholdCap,
+        drawDistanceCap: explicitDrawDistance ?? (safeMode ? Math.min(base.drawDistanceCap, SAFE_MODE_DRAW_DISTANCE) : base.drawDistanceCap),
+        lodThresholdCap: safeMode ? Math.min(base.lodThresholdCap, SAFE_MODE_DRAW_DISTANCE / 2) : base.lodThresholdCap,
         fpsLimit: explicitFps ?? base.fpsLimit,
         sceneMsaaSamples: base.sceneMsaaSamples,
         workerCount,
@@ -433,6 +457,7 @@ function buildPolicy(
         cacheFullDat2: handheld ? false : base.cacheFullDat2,
         cacheRestore: handheld ? false : base.cacheRestore,
         cachePrefetch: handheld ? false : base.cachePrefetch,
+        looseCacheChunks: handheld || safeMode ? (safeMode ? SAFE_MODE_LOOSE_CACHE_CHUNKS : HANDHELD_LOOSE_CACHE_CHUNKS) : 0,
         nearbyOnlyMaps: handheld ? true : base.nearbyOnlyMaps,
         oneMapSquarePerFrame: base.oneMapSquarePerFrame,
         hudMaxHz: base.hudMaxHz,

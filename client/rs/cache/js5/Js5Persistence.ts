@@ -58,7 +58,7 @@ export class Js5Persistence {
     constructor(
         private readonly cacheName: string,
         private readonly dat2Path: string,
-        private readonly buffer: Pick<SparseDat2, "byteLength" | "read">,
+        private readonly buffer: Pick<SparseDat2, "byteLength" | "read"> & Partial<Pick<SparseDat2, "hasRange">>,
     ) {
         this.cachePromise = openCache(cacheName);
         const sectorCount = Math.ceil(buffer.byteLength / Sector.SIZE);
@@ -292,6 +292,9 @@ export class Js5Persistence {
         }
         const startByte = start * Sector.SIZE;
         const endByte = Math.min(end * Sector.SIZE, this.buffer.byteLength);
+        // A phone's store may have dropped the chunk since (SparseMemoryStore.limitLooseChunks):
+        // its bytes would read as zeros, so leave the range unpersisted.
+        if (this.buffer.hasRange && !this.buffer.hasRange(startByte, endByte - startByte)) return;
         const copy = this.buffer.read(startByte, endByte - startByte);
 
         const url = `${this.dat2Path}${RANGE_SEGMENT}?s=${start}&n=${end - start}`;

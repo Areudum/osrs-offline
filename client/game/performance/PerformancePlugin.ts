@@ -19,6 +19,7 @@ import {
 /** Applies the tier to the renderer/client state that can change without a reload. */
 function applyPolicyToClient(client: OsrsClient | undefined, policy: PerformancePolicy): void {
     MapManager.lowEnd = policy.nearbyOnlyMaps;
+    MapManager.dropOnJump = policy.facts.handheld;
     setMapSquareCacheLimit(policy.mapSquareCacheLimit);
     setSceneChunkCacheLimits(policy.sceneChunkMaxSquares, policy.sceneChunkMaxBytes);
     const renderer = client?.renderer as

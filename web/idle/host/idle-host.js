@@ -89,6 +89,8 @@
     mark(document.visibilityState !== "hidden");
     return { crashed, safeMode, mark };
   })();
+  // Safe mode also draws less of the world for this run (client PerformancePolicy.ts).
+  window.__IDLE_SAFE_MODE__ = Crash.safeMode;
   if (Crash.crashed) {
     const note = overlay.querySelector(".note");
     note.textContent = Crash.safeMode

@@ -17,6 +17,8 @@ export class SparseDat2 {
     static readonly CHUNK_BYTES = Sector.SIZE * 2048;
 
     readonly #listeners = new Set<ChunkListener>();
+    /** Per chunk: when it was last read or written (ms), for SparseMemoryStore's budget. */
+    readonly #lastUse: number[] = [];
 
     constructor(
         readonly byteLength: number,
@@ -59,6 +61,7 @@ export class SparseDat2 {
         const chunk = this.chunks[index];
         const local = offset - index * SparseDat2.CHUNK_BYTES;
         if (!chunk || local + length > chunk.byteLength) return undefined;
+        this.#lastUse[index] = Date.now();
         return new Int8Array(chunk, local, length);
     }
 
@@ -69,6 +72,7 @@ export class SparseDat2 {
             const position = offset + written;
             const index = Math.floor(position / SparseDat2.CHUNK_BYTES);
             const chunk = this.chunk(index);
+            this.#lastUse[index] = Date.now();
             const local = position - index * SparseDat2.CHUNK_BYTES;
             const take = Math.min(bytes.byteLength - written, chunk.byteLength - local);
             new Uint8Array(chunk).set(bytes.subarray(written, written + take), local);
@@ -91,6 +95,17 @@ export class SparseDat2 {
             copied += take;
         }
         return out;
+    }
+
+    /** When chunk `index` was last read or written here (Date.now(); 0: never). */
+    lastUse(index: number): number {
+        return this.#lastUse[index] ?? 0;
+    }
+
+    /** Forgets a chunk this context holds (its sectors must be unmarked by the caller). */
+    dropChunk(index: number): void {
+        this.chunks[index] = undefined;
+        this.#lastUse[index] = 0;
     }
 
     private chunk(index: number): ArrayBuffer {
