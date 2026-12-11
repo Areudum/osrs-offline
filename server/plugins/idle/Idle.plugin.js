@@ -34,6 +34,7 @@ const SlayerAway = require("../idleworld/SlayerAway.IdleWorld");
 const GatherAway = require("../idleworld/GatherAway.IdleWorld");
 const KillCredit = require("./KillCredit.Idle");
 const BossAway = require("../idleworld/BossAway.IdleWorld");
+const ProductionAway = require("../idleworld/ProductionAway.IdleWorld");
 // The Idle World pays every minute in full ("watching" and "sending idle" match), for up to a day,
 // keeps all of a fight's kill tokens and adds no idle bonus.
 const IDLE_WORLD_CAP_HOURS = 24;
@@ -290,6 +291,8 @@ function taskFrom(player, session) {
       delete xp.Slayer;
     }
   }
+  // The Idle World pays a production relic's luck as a steady rate, not as measured (ProductionAway).
+  const production = taskKills > 0 || session.kills > 0 ? null : ProductionAway.measure(session, items, xp);
   const measured = span + bankTime(session, items);
   // The Idle World idles a boss by the maths and its supplies (BossAway.IdleWorld.js).
   const boss = IdleWorld.active() && session.kills > 0 && !(taskKills > 0) ? BossAway.target(player, Object.fromEntries(session.killed ?? [])) : null;
@@ -298,7 +301,7 @@ function taskFrom(player, session) {
     id: `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
     logoutAt: now, span: measured, xp, items, activity,
     kills: session.kills, taskKills, slayerTask, damageTaken: session.damageTaken, tokens,
-    killed: Object.fromEntries(session.killed ?? []), ...(boss ? { boss } : {}),
+    killed: Object.fromEntries(session.killed ?? []), ...(boss ? { boss } : {}), ...(production ? { production } : {}),
   };
 }
 
@@ -613,6 +616,8 @@ function payRun(player, task, budget, away) {
     else taskXp = Object.fromEntries(Object.entries(taskXp).filter(([name]) => name !== "Slayer"));
   }
   const { inputs, outputs, rollsLoot } = activityItems(task, needsFood);
+  // The production relics' extra products and saved secondaries, as a rate (ProductionAway.IdleWorld.js).
+  if (task.production) taskXp = ProductionAway.apply(player, task, inputs, outputs, taskXp);
   const owedIn = new Map();
   const owedOut = new Map();
   const used = new Map();
@@ -786,6 +791,9 @@ function gatherPayOut(player, task, away, limit) {
   let owedXp = 0;
   let gainedXp = 0;
   let owedBait = 0;
+  // XP in other skills (a relic's processing or finds: Cooking, Smithing, Firemaking, Herblore).
+  const otherOwed = new Map();
+  const otherGained = new Map();
   let elapsed = 0;
   let stopped = null;
   paying.add(player);
@@ -832,6 +840,17 @@ function gatherPayOut(player, task, away, limit) {
         gainedXp += wholeXp;
         owedXp -= wholeXp;
       }
+      for (const [otherName, perHourXp] of rate.otherXp ?? []) {
+        const other = skillByName(otherName);
+        if (!other) continue;
+        const owedOther = (otherOwed.get(otherName) ?? 0) + perHourXp * stepHours * share;
+        const whole = Math.floor(owedOther);
+        otherOwed.set(otherName, owedOther - whole);
+        if (whole <= 0) continue;
+        if (!otherGained.has(otherName)) otherGained.set(otherName, { xp: 0, before: skills.getMaxLevel(other) });
+        skills.addExperience(other, whole, false);
+        otherGained.get(otherName).xp += whole;
+      }
       elapsed += step * share;
       if (share < 1) break;
     }
@@ -839,6 +858,7 @@ function gatherPayOut(player, task, away, limit) {
     paying.delete(player);
   }
   const levels = gainedXp > 0 ? [[name, gainedXp, before, skills.getMaxLevel(skill)]] : [];
+  for (const [otherName, { xp: amount, before: from }] of otherGained) levels.push([otherName, amount, from, skills.getMaxLevel(skillByName(otherName))]);
   player.setAttribute(LAST_ATTRIBUTE, { at: Date.now(), xp: Object.fromEntries(levels.map(([n, amount]) => [n, amount])) });
   const stop = task.stop ?? null;
   let planDone = false;
@@ -883,18 +903,29 @@ function slayerPayOut(player, task, away, limit, killStop) {
     .filter(([id, , heal]) => heal > 0 && isConsumable(id))
     .sort((a, b) => b[2] - a[2]);
   let owedHp = 0;
+  let lastFood = null; // the best food eaten so far: what Auto-Restock buys
   /** Food for `kills` kills of this fight (the damage taken, less regeneration): the kills it covers. */
   const eat = (fight, kills) => {
     const hpPerKill = Math.max(0, fight.damagePerHour - REGEN_PER_HOUR_AWAY) / fight.killsPerHour;
     if (!(hpPerKill > 0) || !(kills > 0)) return kills;
     const need = owedHp + hpPerKill * kills;
     let healed = 0;
-    for (const [id, amount, heal] of foods()) {
-      if (healed >= need) break;
-      const bites = Math.min(amount, Math.ceil((need - healed) / heal));
-      const taken = take(player, id, bites);
-      used.set(id, (used.get(id) ?? 0) + taken);
-      healed += taken * heal;
+    const bite = () => {
+      for (const [id, amount, heal] of foods()) {
+        if (healed >= need) break;
+        const bites = Math.min(amount, Math.ceil((need - healed) / heal));
+        const taken = take(player, id, bites);
+        used.set(id, (used.get(id) ?? 0) + taken);
+        if (taken > 0 && !(lastFood?.heal >= heal)) lastFood = { id, heal };
+        healed += taken * heal;
+      }
+    };
+    bite();
+    // Short of food: "idle-boss:restock" may buy more of the best food eaten into the bank (Auto-Restock).
+    if (healed < need && lastFood) {
+      const request = { player, pool: { key: "food", label: itemName(lastFood.id), itemId: lastFood.id, perUnit: lastFood.heal }, missing: need - healed, bought: 0 };
+      api.emitCustomEvent("idle-boss:restock", request);
+      if (request.bought > 0) bite();
     }
     if (healed < need) {
       // Out of food partway: the kills the food covered, then stop.
@@ -1406,6 +1437,7 @@ module.exports = {
     GatherAway.bind(pluginApi);
     KillCredit.bind(pluginApi);
     BossAway.bind(pluginApi);
+    ProductionAway.attach(pluginApi, sessions);
     // Rested and the task board ask the same question of their XP.
     pluginApi.onCustomEvent("rewards:lamp-xp", (request) => { if (request?.player && RewardScope.active()) request.lamp = true; });
     // Items a reward hands over (quest items, coins, lamps) count as already held when the run measures what it made.

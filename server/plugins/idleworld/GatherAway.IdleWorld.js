@@ -44,13 +44,19 @@ function bind(pluginApi) {
 
 /**
  * What other systems change about gathering away: "idle-world:gather-modifiers" { player, skill
- * (core Skill), skillName, target, extra: [{ name, percent }], bankTripFactor, healFactor, tickCut }. Extra
- * resources ADD together (Endless Harvest +100%, a golden tool +50%, a skilling pet +25%: x2.75);
- * bank trips take `bankTripFactor` of their time (Packrat, Tireless); food heals `healFactor` more;
- * each roll comes `tickCut` ticks sooner.
+ * (core Skill), skillName, target, extra: [{ name, percent }], bankTripFactor, healFactor, tickCut,
+ * successRate, finds, process }. Extra resources ADD together (Endless Harvest +100%, a golden tool
+ * +50%, a skilling pet +25%: x2.75); bank trips take `bankTripFactor` of their time (Packrat,
+ * Tireless); food heals `healFactor` more; each roll comes `tickCut` ticks sooner.
+ * - finds: [{ name, everyTicks, items: [[itemId, share]], xp: [[skillName, xp]] }]: something found
+ *   on a successful gather, at most once every `everyTicks` (Friendly Forager's herbs), each find
+ *   one item split by `share`, with its XP.
+ * - process(itemId) -> { itemId (null: used up), skillName, xp } | null: what a gathered item is
+ *   turned into as it's gathered (Infernal Gathering, Hotfoot), XP for the gather itself, not the
+ *   extra resources; `keepsExtra`: the extra resources stay as they came (logs burnt, extras banked).
  */
 function modifiers(player, skillName, target = null) {
-  const request = { player, skill: null, skillName, target, extra: [], bankTripFactor: 1, healFactor: 1, tickCut: 0 };
+  const request = { player, skill: null, skillName, target, extra: [], bankTripFactor: 1, healFactor: 1, tickCut: 0, finds: [], process: null };
   if (!api) return request;
   request.skill = api.core.Skill.values().find((skill) => skill.getName() === skillName) ?? null;
   api.emitCustomEvent("idle-world:gather-modifiers", request);
@@ -169,10 +175,37 @@ function perHour(player, target, toBank = false) {
     const food = foodFor(player, mods.healFactor);
     if (food) { bait = [food.id]; baitUsed = hurt / food.heal; } else noFood = true;
   }
+  let items = roll.perRoll.map(([id, amount]) => [id, amount * scale * extra]);
+  const otherXp = new Map();
+  const addXp = (name, amount) => { if (name && amount > 0) otherXp.set(name, (otherXp.get(name) ?? 0) + amount); };
+  // Finds on a successful gather (one a gather, at most one every `everyTicks`).
+  const successes = (roll.caughtPerRoll ?? roll.perRoll.reduce((sum, [, amount]) => sum + amount, 0)) * rolls;
+  for (const find of mods.finds) {
+    const perHour = Math.min(successes, find.everyTicks > 0 ? TICKS_PER_HOUR / find.everyTicks : Infinity) * working;
+    if (!(perHour > 0)) continue;
+    for (const [id, share] of find.items ?? []) items.push([id, perHour * share]);
+    for (const [name, amount] of find.xp ?? []) addXp(name, perHour * amount);
+  }
+  // Processed as gathered: the product for each gathered item, the processing XP for the gather.
+  if (typeof mods.process === "function") {
+    const made = [];
+    for (const [id, amount] of items) {
+      const done = mods.process(id);
+      if (!done) { made.push([id, amount]); continue; }
+      const base = amount / extra;
+      addXp(done.skillName, base * (Number(done.xp) || 0));
+      if (done.keepsExtra) {
+        if (amount - base > 0) made.push([id, amount - base]);
+        if (done.itemId != null) made.push([done.itemId, base]);
+      } else if (done.itemId != null) made.push([done.itemId, amount]);
+    }
+    items = made;
+  }
   return {
     skill: roll.skill,
     xp: roll.xpPerRoll * scale,
-    items: roll.perRoll.map(([id, amount]) => [id, amount * scale * extra]),
+    items,
+    otherXp: [...otherXp],
     extra: mods.extra,
     bait,
     baitUsed,

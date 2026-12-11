@@ -336,6 +336,8 @@ function mix(request) {
       if (item.count <= 0) return;
       const secondary = index > 0 && (alsoSaved.has(item.id) || !Common.isPotion(item.id));
       if (!secondary || neverSaved.has(item.id) || Math.random() >= effect.secondarySaveChance) return;
+      // "skills:secondary-saved" { player, itemId, amount }: the idle measure counts it as luck.
+      api.emitCustomEvent("skills:secondary-saved", { player: request.player, itemId: item.id, amount: item.count });
       item.count = 0;
       // A kept ingredient that came in a vial (the torstol potion (unf)) keeps its vial too.
       if (Common.isPotion(item.id)) {

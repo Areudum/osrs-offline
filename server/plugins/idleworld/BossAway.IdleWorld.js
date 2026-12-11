@@ -20,7 +20,8 @@
  * Hook for anything that cuts supplies (relics): "idle-boss:supplies" { player, npcId, boss, fight,
  * supplies } is emitted once per estimate before the cuts are applied; lower
  * supplies.factors.{food, prayer, potions, ammo, runes} (1 = full use; the relics subtract their cut
- * from the stars', so cuts add) and drop `missing` needs. Before a supply would run out,
+ * from the stars', so cuts add), add to supplies.prayerRestore (prayer points a kill restores
+ * without potions: Divine Restoration) and drop `missing` needs. Before a supply would run out,
  * "idle-boss:restock" { player, pool: { key, label, itemId, perUnit }, missing, bought } may buy more
  * into the bank (Auto-Restock); bank trips take `bankTripFactor` of their time (Packrat, Tireless).
  */
@@ -138,7 +139,7 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId)) {
   const style = styleOf(player);
   const supplies = {
     prayerPoints: 0, hitpoints: 0, doses: {}, items: {}, prayers: [], restores: [], needs: [], missing: [],
-    factors: { food: 1, prayer: 1, potions: 1, ammo: 1, runes: 1 },
+    factors: { food: 1, prayer: 1, potions: 1, ammo: 1, runes: 1 }, prayerRestore: 0,
   };
   if (!(fight.killsPerHour > 0)) return supplies;
   // Prayer, when there's anything to restore it with.
@@ -204,7 +205,8 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId)) {
   for (const key of Object.keys(supplies.factors)) supplies.factors[key] = starFactor;
   api.emitCustomEvent("idle-boss:supplies", { player, npcId, boss: fight.boss, fight, supplies });
   const { factors } = supplies;
-  supplies.prayerPoints *= factors.prayer;
+  // Prayer points restored over a kill by other means (Divine Restoration) come off what potions restore.
+  supplies.prayerPoints = Math.max(0, supplies.prayerPoints * factors.prayer - Math.max(0, Number(supplies.prayerRestore) || 0));
   supplies.hitpoints *= factors.food;
   for (const family of Object.keys(supplies.doses)) supplies.doses[family] *= factors.potions;
   for (const entry of Object.values(supplies.items)) entry.amount *= entry.kind === "runes" ? factors.runes : factors.ammo;

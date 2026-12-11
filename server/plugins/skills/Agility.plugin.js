@@ -947,10 +947,15 @@ buildIndex();
 /**
  * Lapping a course while away (Idle World, custom; plugins/idleworld/GatherAway): the lap time
  * the autopilot measured (`lapTicks`; it doesn't change with level), and each obstacle's XP for
- * the player as it is now (the AFK zone track pays by level), plus the lap bonus. Falls aren't
- * counted. Null for an object that isn't a course obstacle, or a course above the level.
+ * the player as it is now (the AFK zone track pays by level), plus the lap bonus. The lap time
+ * measured has the falls in it; a lapper who never falls ("agility:roll" away: Trickster) laps at
+ * the pace of the laps measured without one (`cleanLapTicks`). Null for an object that isn't a
+ * course obstacle, or a course above the level.
  */
-function awayRate(player, { objectId, location, lapTicks }) {
+function awayRate(player, { objectId, location, lapTicks: measuredTicks, cleanLapTicks }) {
+  const sure = { player, objectId, success: false, away: true };
+  if (cleanLapTicks > 0 && cleanLapTicks < measuredTicks) pluginApi.emitCustomEvent("agility:roll", sure);
+  const lapTicks = sure.success ? cleanLapTicks : measuredTicks;
   const entries = (OBSTACLES_BY_OBJECT.get(objectId) ?? []).filter((obstacle) => obstacle.course);
   const here = (at) => Array.isArray(at) && location && at[0] === location.x && at[1] === location.y;
   const course = (entries.find((obstacle) => here(obstacle.at)) ?? entries.find((obstacle) => !obstacle.at) ?? entries[0])?.course;

@@ -555,7 +555,10 @@ function awayRate(player, { objectName, count, respawnTicks }) {
   const stall = STALLS.get(objectName);
   const level = player.getSkillManager().getCurrentLevel(core.Skill.THIEVING);
   if (!stall || !stall.rewards || level < (stall.level ?? 1)) return null;
-  const chance = stall.success ? successChance(stall.success, level) : 1;
+  // Content may make every theft land, away as live ("thieving:stall-roll", a relic).
+  const sure = { player, object: null, success: false, away: true };
+  if (stall.success) pluginApi.emitCustomEvent("thieving:stall-roll", sure);
+  const chance = stall.success && !sure.success ? successChance(stall.success, level) : 1;
   const { sampled, SAMPLES } = require("../../idleworld/Sampling.IdleWorld");
   const loot = new Map();
   sampled(SAMPLES, () => {

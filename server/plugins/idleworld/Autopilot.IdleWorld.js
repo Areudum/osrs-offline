@@ -112,7 +112,7 @@ function stop(player, why) {
 function describe(run) {
   if (!["combat", "boss", "object", "spot", "hunt", "course"].includes(run.kind) || !run.anchor) return null;
   const kept = { kind: run.kind, name: run.name, anchor: run.anchor };
-  for (const key of ["npcId", "objectName", "option", "trapKind", "stuckTicks", "courseStart", "lapTicks"]) {
+  for (const key of ["npcId", "objectName", "option", "trapKind", "stuckTicks", "courseStart", "lapTicks", "cleanLapTicks"]) {
     if (run[key] !== undefined && run[key] !== null) kept[key] = run[key];
   }
   if (run.kind === "course") {
@@ -166,7 +166,7 @@ function resume(player) {
     }
     if (steps.length < 2) return false;
     begin(player, { kind: "course", name: saved.name, steps, index: 0, awaiting: false, anchor,
-      courseStart: saved.courseStart, lapStart: tick, lapTicks: saved.lapTicks });
+      courseStart: saved.courseStart, lapStart: tick, lapTicks: saved.lapTicks, cleanLapTicks: saved.cleanLapTicks });
   } else {
     return false;
   }
@@ -583,7 +583,13 @@ function agilityXp(player) {
     run.awaiting = false;
     if (run.index === 0) {
       // A lap from the first obstacle's XP to the next: what lapping pays by while you're away.
-      if (run.lapStart != null) run.lapTicks = Math.round(run.lapTicks ? run.lapTicks * 0.7 + (tick - run.lapStart) * 0.3 : tick - run.lapStart);
+      if (run.lapStart != null) {
+        const lap = tick - run.lapStart;
+        run.lapTicks = Math.round(run.lapTicks ? run.lapTicks * 0.7 + lap * 0.3 : lap);
+        // Laps without a fall, apart: the pace of a lapper who never falls (Trickster away).
+        if (!run.fell) run.cleanLapTicks = Math.round(run.cleanLapTicks ? run.cleanLapTicks * 0.7 + lap * 0.3 : lap);
+      }
+      run.fell = false;
       run.lapStart = tick;
       gathering.set(player, courseTarget(run));
     }
@@ -610,7 +616,7 @@ function agilityXp(player) {
 /** The course for idle mode: its first obstacle (which course it is) and the lap time measured. */
 function courseTarget(run) {
   const first = run.steps[0].object;
-  return { kind: "course", objectId: first.getId(), location: where(first.getLocation()), lapTicks: run.lapTicks };
+  return { kind: "course", objectId: first.getId(), location: where(first.getLocation()), lapTicks: run.lapTicks, ...(run.cleanLapTicks > 0 ? { cleanLapTicks: run.cleanLapTicks } : {}) };
 }
 
 function course(player, run) {
@@ -890,6 +896,11 @@ function attach(pluginApi) {
     if ((skill?.getName?.() ?? String(skill)) === "Agility") agilityXp(player);
   });
   api.onCustomEvent("hunter:trap-laid", trapLaid);
+  // A fall on the course: that lap isn't a clean one.
+  api.onCustomEvent("agility:obstacle-start", ({ player, success }) => {
+    const run = success === false ? runs.get(player) : null;
+    if (run?.kind === "course") run.fell = true;
+  });
   api.onPlayerDeath(({ player }) => stop(player, null));
   api.onCustomEvent("autopilot:stop", ({ player, why }) => player && stop(player, why ?? null));
   // "autopilot:resume" { player, run, resumed }: picks a run back up (`run`, as "autopilot:resume" saved it, else the
