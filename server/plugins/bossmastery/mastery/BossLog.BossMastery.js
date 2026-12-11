@@ -66,8 +66,8 @@ function definition() {
   const { widgets, add } = createWidgetGroup(GROUP_ID);
   const root = add(C.ROOT, -1, { rawWidth: 0, rawHeight: 0, widthMode: 1, heightMode: 1, width: WIDTH, height: HEIGHT, xPositionMode: 1, yPositionMode: 1 });
   add(C.FRAME, root, { widthMode: 1, heightMode: 1, width: WIDTH, height: HEIGHT });
-  add(C.HEADER, root, text(16, 28, 300, 16, { fontId: 495, textColor: COLOR.orange }));
-  add(C.HINTS, root, text(316, 28, 180, 16, { textColor: COLOR.gold, xTextAlignment: 2 }));
+  add(C.HEADER, root, text(16, 28, 300, 16, { fontId: 495, textColor: COLOR.orange, yTextAlignment: 1 }));
+  add(C.HINTS, root, text(316, 28, 180, 16, { textColor: COLOR.gold, xTextAlignment: 2, yTextAlignment: 1 }));
   const tabWidth = Math.floor((DETAILS.width - (TAB_NAMES.length - 1) * 4) / TAB_NAMES.length);
   TAB_NAMES.forEach((name, index) => {
     const x = 16 + index * (tabWidth + 4);
@@ -84,9 +84,9 @@ function definition() {
       type: TYPE_MODEL, rawX: x + MODEL_BOX.dx, rawY: y + MODEL_BOX.dy, rawWidth: MODEL_BOX.width, rawHeight: MODEL_BOX.height,
       width: MODEL_BOX.width, height: MODEL_BOX.height, modelId: -1, npcFullBody: true, rotationX: 160, rotationY: 256,
     });
-    add(part(slot, "NAME"), root, text(x + 2, y + 86, width - 4, 24, { textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1 }));
-    add(part(slot, "STARS"), root, text(x + 2, y + 110, width - 4, 13, { textColor: COLOR.gold, xTextAlignment: 1 }));
-    add(part(slot, "KILLS"), root, text(x + 2, y + 123, width - 4, 13, { xTextAlignment: 1 }));
+    add(part(slot, "NAME"), root, text(x + 2, y + 84, width - 4, 26, { textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1 }));
+    add(part(slot, "STARS"), root, text(x + 2, y + 111, width - 4, 13, { textColor: COLOR.gold, xTextAlignment: 1 }));
+    add(part(slot, "KILLS"), root, text(x + 2, y + 124, width - 4, 13, { xTextAlignment: 1 }));
     add(part(slot, "STATE"), root, text(x + 2, y + 138, width - 4, 16, { textColor: COLOR.muted, xTextAlignment: 1 }));
     add(part(slot, "HIT"), root, text(x, y, width, height, { actions: ["Select", "Attack hints"], flags: FLAG_OP1 | FLAG_OP2 }));
   }
