@@ -59,6 +59,7 @@ import { SpriteLoader } from "../../rs/sprite/SpriteLoader";
 import { TextureLoader } from "../../rs/texture/TextureLoader";
 import { Hasher } from "../../common/utils/Hasher";
 import { LoadedCache } from "../Caches";
+import { renderWorkerIndexIds } from "./RenderWorkerIndexes";
 import { NpcGeometryData } from "../../render/loader/NpcGeometryData";
 import { SdMapDataLoader } from "../../render/loader/SdMapDataLoader";
 import type { NpcInstance } from "../../render/npc/NpcRenderTemplate";
@@ -124,32 +125,7 @@ export type WorkerState = {
 let workerStatePromise: Promise<WorkerState> | undefined;
 
 function requiredIndexIds(cache: LoadedCache): number[] {
-    const ids: number[] = [];
-    // Always-needed core indices
-    ids.push(
-        IndexType.DAT2.configs,
-        IndexType.DAT2.sprites,
-        IndexType.DAT2.textures,
-        IndexType.DAT2.models,
-        IndexType.DAT2.maps,
-        IndexType.DAT2.animations,
-        IndexType.DAT2.skeletons,
-    );
-    // OSRS skeletal keyframes
-    if (cache.info.game === "oldschool" && cache.info.revision >= 229) {
-        ids.push(IndexType.OSRS.animKeyFrames);
-    }
-    // RS2 content tables used in newer RS caches
-    if (cache.info.game === "runescape" && cache.info.revision >= 488) {
-        ids.push(
-            IndexType.RS2.locs,
-            IndexType.RS2.npcs,
-            IndexType.RS2.objs,
-            IndexType.RS2.varbits,
-            IndexType.RS2.materials,
-        );
-    }
-    return ids;
+    return renderWorkerIndexIds(cache.info);
 }
 
 /**

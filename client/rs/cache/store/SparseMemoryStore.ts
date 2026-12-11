@@ -69,6 +69,25 @@ export function computeIndexRegion(
 }
 
 /**
+ * The dat2 chunks (SparseDat2.CHUNK_BYTES each) that the groups of `indexIds` lie in (255: the
+ * reference tables), from their idx files.
+ */
+export function chunksOfIndexes(
+    indexFile: (indexId: number) => ArrayBuffer | undefined,
+    indexIds: Iterable<number>,
+): Set<number> {
+    const sectorsPerChunk = SparseDat2.CHUNK_BYTES / Sector.SIZE;
+    const chunks = new Set<number>();
+    for (const id of indexIds) {
+        const file = indexFile(id);
+        const region = file ? computeIndexRegion(file) : undefined;
+        if (!region) continue;
+        for (let c = Math.floor(region.startSector / sectorsPerChunk); c * sectorsPerChunk < region.endSector; c++) chunks.add(c);
+    }
+    return chunks;
+}
+
+/**
  * A MemoryStore over a sparsely-populated dat2, held as chunks allocated as data
  * lands in them (SparseDat2); a presence bitset tracks which sectors are valid. Reading a group whose sectors are absent
  * notifies the miss listener (which queues a network fetch) and throws
@@ -102,24 +121,35 @@ export class SparseMemoryStore extends MemoryStore {
         this.looseChunkBudget = 0;
         this.looseChunks = undefined;
         if (!(budget > 0) || this.dat2.shared) return;
-        const loose: { startSector: number; endSector: number }[] = [];
-        const kept: { startSector: number; endSector: number }[] = [];
         const ids = new Set(indexIds);
-        for (let id = 0; id <= 255; id++) {
-            const file = this.getIndexFile(id);
-            const region = file ? computeIndexRegion(file) : undefined;
-            if (region) (ids.has(id) ? loose : kept).push(region);
-        }
-        const sectorsPerChunk = SparseDat2.CHUNK_BYTES / Sector.SIZE;
-        const chunks = new Set<number>();
-        for (const region of loose) {
-            for (let c = Math.floor(region.startSector / sectorsPerChunk); c * sectorsPerChunk < region.endSector; c++) chunks.add(c);
-        }
-        for (const region of kept) {
-            for (let c = Math.floor(region.startSector / sectorsPerChunk); c * sectorsPerChunk < region.endSector; c++) chunks.delete(c);
-        }
+        const all = Array.from({ length: 256 }, (_, id) => id);
+        const chunks = chunksOfIndexes((id) => this.getIndexFile(id), ids);
+        for (const c of chunksOfIndexes((id) => this.getIndexFile(id), all.filter((id) => !ids.has(id)))) chunks.delete(c);
         this.looseChunks = chunks;
         this.looseChunkBudget = budget;
+    }
+
+    /**
+     * Phones without shared memory: forgets the chunks holding `indexIds` that hold nothing of the
+     * other indexes this context reads at once (outside `onDemandIds`), and unmarks their sectors,
+     * so a later read fetches the group again. The page drops the map squares only its render
+     * worker reads, which keeps its own copy. Returns how many chunks went.
+     */
+    releaseIndexes(indexIds: readonly number[], onDemandIds: readonly number[]): number {
+        if (this.dat2.shared) return 0;
+        const skip = new Set([...indexIds, ...onDemandIds]);
+        const all = Array.from({ length: 256 }, (_, id) => id);
+        const chunks = chunksOfIndexes((id) => this.getIndexFile(id), indexIds);
+        for (const c of chunksOfIndexes((id) => this.getIndexFile(id), all.filter((id) => !skip.has(id)))) chunks.delete(c);
+        const sectorsPerChunk = SparseDat2.CHUNK_BYTES / Sector.SIZE;
+        let released = 0;
+        for (const index of chunks) {
+            if (!this.dat2.chunks[index]) continue;
+            this.presence.clearSectors(index * sectorsPerChunk, sectorsPerChunk);
+            this.dat2.dropChunk(index);
+            released++;
+        }
+        return released;
     }
 
     private trimLooseChunks(): void {

@@ -85,4 +85,56 @@ assert.deepEqual(Array.from(workerStore.read(0, 0)), [1, 2, 3, 4, 5, 6, 7, 8, 9,
         Date.now = realNow;
     }
 }
+// Without shared memory the page lets go of chunks only its render worker reads (the map squares),
+// keeping any chunk that also holds an index the page reads at once.
+{
+    const perChunk = CHUNK / Sector.SIZE;
+    const idx = (sectors: number[]) => {
+        const file = new ArrayBuffer(sectors.length * 6);
+        const view = new DataView(file);
+        sectors.forEach((sector, i) => {
+            view.setUint8(i * 6 + 2, 10);
+            view.setUint8(i * 6 + 3, sector >> 16);
+            view.setUint16(i * 6 + 4, sector & 0xffff);
+        });
+        return file;
+    };
+    // Index 0 (page) in chunks 0-1; index 1 (worker only) in chunks 1-3; index 2 (on demand) in chunk 3-4.
+    const files = [idx([1, perChunk + 1]), idx([perChunk + 2, 2 * perChunk, 3 * perChunk]), idx([3 * perChunk + 5, 4 * perChunk])];
+    const store = new SparseMemoryStore(new SparseDat2(CHUNK * 5, false), files, PresenceBitset.forSectorCount(perChunk * 5, false));
+    for (let c = 0; c < 5; c++) store.applyRange(c * CHUNK, new Uint8Array(CHUNK));
+    assert.equal(store.releaseIndexes([1], [2]), 2, "chunks 2 and 3 hold only the worker's index and on-demand data");
+    assert.deepEqual(store.dat2.chunks.map((chunk, i) => (chunk ? i : -1)).filter((i) => i >= 0), [0, 1, 4]);
+    assert.equal(store.isGroupPresent(1, 1), false, "a released group is a miss again");
+    assert.equal(store.isGroupPresent(1, 0), true, "chunk 1 also holds index 0 and stays");
+    const shared = new SparseMemoryStore(new SparseDat2(CHUNK * 5, true), files, PresenceBitset.forSectorCount(perChunk * 5, true));
+    assert.equal(shared.releaseIndexes([1], [2]), 0, "shared chunks belong to every context");
+}
 console.log("sparse dat2 ok");
+
+// A render worker is sent only the chunks of the indexes it loads (and the reference tables).
+void (async () => {
+    const { RenderDataWorkerPool } = await import("../game/worker/RenderDataWorkerPool");
+    const { CacheFiles } = await import("../rs/cache/CacheFiles");
+    const perChunk = CHUNK / Sector.SIZE;
+    const at = (sector: number) => {
+        const file = new ArrayBuffer(6);
+        new DataView(file).setUint8(2, 10);
+        new DataView(file).setUint8(5, 0);
+        new DataView(file).setUint16(4, sector);
+        return file;
+    };
+    // 255 in chunk 0, interfaces (3) in chunk 1, maps (5) in chunk 2.
+    const files = new Map([[CacheFiles.INDEX_FILE_PREFIX + 255, at(1)], [CacheFiles.INDEX_FILE_PREFIX + 3, at(perChunk + 1)],
+        [CacheFiles.INDEX_FILE_PREFIX + 5, at(2 * perChunk + 1)]]);
+    const page = new SparseDat2(CHUNK * 3, false);
+    for (let c = 0; c < 3; c++) page.write(c * CHUNK, new Uint8Array(1));
+    const cache = { info: { game: "oldschool", revision: 230 }, files: new CacheFiles(files),
+        sparse: { dat2: page, presenceBits: new Uint8Array(0), dat2Url: "" } } as any;
+    const copy = RenderDataWorkerPool.workerCopy(cache);
+    assert.deepEqual(copy.sparse!.dat2.chunks.map((c, i) => (c ? i : -1)).filter((i) => i >= 0), [0, 2], "no interface chunk for the worker");
+    assert.equal(page.chunks[1] !== undefined, true, "the page keeps its own");
+    const sharedCache = { ...cache, sparse: { ...cache.sparse, dat2: new SparseDat2(CHUNK * 3, true) } };
+    assert.equal(RenderDataWorkerPool.workerCopy(sharedCache), sharedCache, "shared memory is sent whole");
+    console.log("worker cache copy ok");
+})();
