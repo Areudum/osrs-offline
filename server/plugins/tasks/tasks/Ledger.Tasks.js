@@ -32,7 +32,12 @@ function completed(player) {
   return new Set(Array.isArray(saved) ? saved : []);
 }
 
-const points = (player) => Math.max(0, Math.floor(Number(player.getAttribute(Common.POINTS_ATTRIBUTE)) || 0));
+/** The saved points: a number of 0 or more, anything else (a list, a word, Infinity) is 0. */
+function points(player) {
+  const saved = player.getAttribute(Common.POINTS_ATTRIBUTE);
+  const number = typeof saved === "number" || (typeof saved === "string" && /^\s*\d+\s*$/.test(saved)) ? Math.floor(Number(saved)) : 0;
+  return Number.isFinite(number) && number > 0 ? number : 0;
+}
 
 function clogPaid(player) {
   const saved = player.getAttribute(Common.CLOG_PAID_ATTRIBUTE);

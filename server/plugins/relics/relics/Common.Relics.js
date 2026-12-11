@@ -63,11 +63,17 @@ function ask(event, request) {
   return request;
 }
 
+/** A whole count of 0 or more: anything else saved or answered (a word, a list, NaN, Infinity, below 0) counts as 0. */
+const count = (value) => {
+  if (typeof value !== "number" && !(typeof value === "string" && /^\s*\d+(\.\d+)?\s*$/.test(value))) return 0;
+  const number = Math.floor(Number(value));
+  return Number.isFinite(number) && number > 0 ? number : 0;
+};
 /** Relic points earned in Tasks. */
-const earned = (player) => Math.max(0, Math.floor(Number(ask("tasks:points-earned", { player, points: 0 }).points) || 0));
-const hardTrialWins = (player) => Math.max(0, Math.floor(Number(ask("tasks:hard-trial-wins", { player, wins: 0 }).wins) || 0));
-const spent = (player) => Math.max(0, Math.floor(Number(player.getAttribute(SPENT_ATTRIBUTE)) || 0));
-const talentCredit = (player) => Math.max(0, Math.floor(Number(player.getAttribute(TALENT_CREDIT_ATTRIBUTE)) || 0));
+const earned = (player) => count(ask("tasks:points-earned", { player, points: 0 }).points);
+const hardTrialWins = (player) => count(ask("tasks:hard-trial-wins", { player, wins: 0 }).wins);
+const spent = (player) => count(player.getAttribute(SPENT_ATTRIBUTE));
+const talentCredit = (player) => count(player.getAttribute(TALENT_CREDIT_ATTRIBUTE));
 /** Points left to spend: earned, plus the talents' credit, less what relics cost. */
 const unspent = (player) => Math.max(0, earned(player) + talentCredit(player) - spent(player));
 
@@ -121,6 +127,11 @@ function buy(player, name) {
   const why = buyRefusal(player, name);
   if (why) return why;
   const relic = BY_NAME.get(name);
+  // The tier is checked again here, on its own: whatever the saved points, credit or window say,
+  // a relic is only ever bought from a tier that is open now.
+  if (!Number.isInteger(relic.tier) || !tierRow(relic.tier) || !openTiers(player).includes(relic.tier)) {
+    return tierRefusal(player, relic.tier) ?? `Tier ${relic.tier} is not open.`;
+  }
   player.setAttribute(SPENT_ATTRIBUTE, spent(player) + relic.price);
   player.setAttribute(OWNED_ATTRIBUTE, [...owned(player), name]);
   state.api?.emitCustomEvent("relics:unlocked", { player, relic: name, tier: relic.tier });

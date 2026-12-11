@@ -290,3 +290,28 @@ test("Second Self's copy at the shrine holds the activity's tool: the best owned
   assert.equal(net.itemId, 303, "a small fishing net for the net spot");
   assert.equal(Shrine.toolFor(p, { skill: "Thieving", target: { kind: "spot", npcId: 3086 } }), null, "no tool to pick a pocket");
 });
+
+test("a relic of a shut tier is refused whatever the saved numbers say", (t) => {
+  const p = player(t);
+  p.setAttribute(Common.TALENT_CREDIT_ATTRIBUTE, 1e9); // plenty to spend, nothing earned
+  for (const odd of [0, -5000, "lots", NaN, Infinity, "Infinity", null, { points: 99999 }, [99999]]) {
+    earn(p, odd);
+    assert.match(String(Common.buy(p, "Contract Killer")), /Tier 3 opens/, `earned ${String(odd)}`);
+  }
+  p.setAttribute(Common.SPENT_ATTRIBUTE, -1e9);
+  earn(p, 1499);
+  assert.match(Common.buy(p, "Contract Killer"), /Tier 3 opens at 1,500/);
+  assert.equal(Common.owned(p).size, 0, "nothing bought");
+  // The window's Unlock goes through the same check, even with the tier shown set to a shut one.
+  p.setAttribute(Common.TIER_ATTRIBUTE, 3);
+  Interface.open({ player: p });
+  const view = Interface.views.get(p);
+  assert.ok(view, "the window is open");
+  view.tier = 3;
+  view.relic = "Contract Killer";
+  Interface.clickUnlock({ player: p });
+  assert.equal(Common.owned(p).has("Contract Killer"), false);
+  assert.match(p.messages.at(-1), /Tier 3 opens/);
+  earn(p, 1500);
+  assert.equal(Common.buy(p, "Contract Killer"), null, "open at 1,500 earned");
+});
