@@ -10,6 +10,8 @@ const { celebrate } = require("../../interface/celebrate");
 
 const { C, COLOR, uid } = Layout;
 const INDEX = new Map(Common.RELICS.map((relic, index) => [relic.name, index]));
+/** if_setcolour takes 15-bit RGB. */
+const rgb15 = (rgb) => (((rgb >> 19) & 31) << 10) | (((rgb >> 11) & 31) << 5) | ((rgb >> 3) & 31);
 
 /** Per open window: the tier shown, the relic selected (name or null) and what is drawn. */
 const views = new WeakMap();
@@ -57,7 +59,7 @@ function drawTiers(player, view) {
     const open = Common.tierOpen(player, row.tier, points);
     const have = row.relics.filter((relic) => owned.has(relic.name)).length;
     const selected = row.tier === view.tier;
-    sender.sendInterfaceColour(uid(C.TIER_BG_START + index), selected ? COLOR.rowSelected : open ? COLOR.rowOpen : COLOR.row);
+    sender.sendInterfaceColour(uid(C.TIER_BG_START + index), rgb15(selected ? COLOR.rowSelected : open ? COLOR.rowOpen : COLOR.row));
     sender.sendInterfaceDisplayState(uid(C.TIER_OPEN_START + index), !open);
     sender.sendInterfaceDisplayState(uid(C.TIER_SHUT_START + index), open);
     const colour = selected ? "ffd27a" : open ? "ff981f" : "9a8f7c";
@@ -96,7 +98,7 @@ function drawRelics(player, view) {
   for (let slot = 0; slot < Layout.SLOTS; slot++) {
     const relic = row.relics[slot];
     const selected = relic && relic.name === view.relic;
-    if (selected) sender.sendInterfacePosition(uid(C.SLOT_SELECT_START + slot), Layout.slotX(slot, row.relics.length) + 1, 78);
+    if (selected) sender.sendInterfacePosition(uid(C.SLOT_SELECT_START + slot), Layout.slotX(slot, row.relics.length) + 1, Layout.SELECT.y);
     sender.sendInterfaceDisplayState(uid(C.SLOT_SELECT_START + slot), !selected);
   }
   sender.sendString(`Tier ${row.tier}  -  ${row.name}`, uid(C.TIER_TITLE));
@@ -110,7 +112,7 @@ function drawDetails(player, view) {
   const relic = view.relic ? Common.BY_NAME.get(view.relic) : null;
   const unlock = (caption, enabled) => {
     sender.sendString(caption, uid(C.UNLOCK_LABEL));
-    sender.sendInterfaceColour(uid(C.UNLOCK_BUTTON), enabled ? COLOR.button : COLOR.buttonOff);
+    sender.sendInterfaceColour(uid(C.UNLOCK_BUTTON), rgb15(enabled ? COLOR.button : COLOR.buttonOff));
   };
   const SecondSelf = require("./SecondSelf.Relics");
   const choose = relic?.name === SecondSelf.NAME && Common.owned(player).has(relic.name);

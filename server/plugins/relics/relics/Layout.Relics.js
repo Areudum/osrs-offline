@@ -26,15 +26,19 @@ const RIGHT = { x: 186, y: 62, width: 316 };
 const SLOT_WIDTH = Math.floor(RIGHT.width / SLOTS);
 const ICON = { size: 58, y: 86, glow: 70 };
 const DETAILS = { x: RIGHT.x, y: 178, width: RIGHT.width, height: 148 };
+/** The gold box round the selected relic: below the tier's state line, above the details. */
+const SELECT = { y: RIGHT.y + 31, height: DETAILS.y - RIGHT.y - 32 };
 
 const C = {
   ROOT: 0, FRAME: 1, BACK_LEFT: 2, BACK_RIGHT: 3, HEADER: 4, HEADER_RIGHT: 5, SUBHEADER: 6, DIVIDER: 7,
-  TIER_TITLE: 8, TIER_STATE: 9, DETAILS_BACK: 10, DETAIL_NAME: 11, DETAIL_STATUS: 12, DETAIL_TEXT: 13,
+  DETAILS_BACK: 10, DETAIL_NAME: 11, DETAIL_STATUS: 12, DETAIL_TEXT: 13,
   UNLOCK_BORDER: 14, UNLOCK_BUTTON: 15, UNLOCK_LABEL: 16, CHOOSE_BORDER: 17, CHOOSE_BUTTON: 18, CHOOSE_LABEL: 19,
   DETAIL_PRICE: 20,
   TIER_BG_START: 40, TIER_OPEN_START: 60, TIER_SHUT_START: 80, TIER_TEXT_START: 100, TIER_COUNT_START: 120, TIER_HIT_START: 140,
   SLOT_SELECT_START: 160,
   RELIC_GLOW_START: 200, RELIC_ICON_START: 260, RELIC_SHADE_START: 320, RELIC_NAME_START: 380, RELIC_HIT_START: 440,
+  // Past the relics, so the tier's title and state draw over an owned relic's glow.
+  TIER_TITLE: 500, TIER_STATE: 501,
 };
 
 const text = (x, y, width, height, overrides = {}) => ({
@@ -88,7 +92,7 @@ function build() {
   add(C.TIER_TITLE, root, text(RIGHT.x, RIGHT.y, RIGHT.width, 18, { fontId: 496, textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1 }));
   add(C.TIER_STATE, root, text(RIGHT.x, RIGHT.y + 16, RIGHT.width, 14, { textColor: COLOR.muted, xTextAlignment: 1, yTextAlignment: 1 }));
   for (let slot = 0; slot < SLOTS; slot++) {
-    add(C.SLOT_SELECT_START + slot, root, box(0, ICON.y - 8, SLOT_WIDTH - 2, ICON.glow + 16 + 18, { color: COLOR.gold, filled: false, ...hidden }));
+    add(C.SLOT_SELECT_START + slot, root, box(0, SELECT.y, SLOT_WIDTH - 2, SELECT.height, { color: COLOR.gold, filled: false, ...hidden }));
   }
   for (const [index, relic] of RELICS.entries()) {
     const count = TIERS[relic.tier - 1].relics.length;
@@ -117,4 +121,4 @@ function build() {
   };
 }
 
-module.exports = { GROUP_ID, MAIN_MODAL_UID, C, COLOR, SPRITE, SLOTS, uid, build, slotX, SLOT_WIDTH };
+module.exports = { GROUP_ID, MAIN_MODAL_UID, C, COLOR, SPRITE, SLOTS, SELECT, uid, build, slotX, SLOT_WIDTH };
