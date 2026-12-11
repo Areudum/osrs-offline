@@ -13,7 +13,8 @@
  *   { player, npc, style: "melee" | "ranged" | "magic" }.
  * Difficulties: Normal (any win), Hard (no hints on any attempt that counted), Master (Hard and no
  * carried damage: one attempt). Each newly won one is saved and announced with
- * "bosstrial:won" { player, boss, difficulty, first }.
+ * "bosstrial:won" { player, boss, difficulty, first }; "bosstrial:wins" { player, wins } is filled with
+ * each boss's best difficulty won.
  *
  * Attacking a boss you haven't unlocked starts its trial; "boss-trial:start" { player, boss } (the
  * Boss log's Trial button) readies a trial on an unlocked boss, for Hard and Master. Bosses you
@@ -304,6 +305,16 @@ function status(request) {
   });
 }
 
+/** "bosstrial:wins" { player, wins } -> wins[boss] = the best difficulty won ("normal", "hard", "master"). */
+function winsQuery(request) {
+  if (!request?.player) return;
+  request.wins ??= {};
+  for (const [boss, won] of Object.entries(wins(request.player))) {
+    const best = [...DIFFICULTIES].reverse().find((difficulty) => won?.[difficulty]);
+    if (best) request.wins[boss] = best;
+  }
+}
+
 /** "boss-trial:can-idle" { player, boss } -> allowed, reason. */
 function canIdle(request) {
   const { player, boss } = request ?? {};
@@ -335,6 +346,7 @@ function attach(pluginApi) {
   pluginApi.onCustomEvent("boss-trial:toggle-hints", toggleHints);
   pluginApi.onCustomEvent("boss-trial:status", status);
   pluginApi.onCustomEvent("boss-trial:can-idle", canIdle);
+  pluginApi.onCustomEvent("bosstrial:wins", winsQuery);
 }
 
 module.exports = {

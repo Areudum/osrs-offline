@@ -297,6 +297,9 @@ test("hints off in one attempt wins the Hard and Master trials; hints show the p
   Trial._test.npcDied({ killer: p, npc: hard });
   assert.deepEqual(won.map((e) => e.difficulty), ["normal", "hard", "master"]);
   assert.deepEqual(Object.keys(Trial.winsOf(p, "Vorkath")).sort(), ["hard", "master", "normal"]);
+  const query = { player: p, wins: {} };
+  PM.emitCustomEvent("bosstrial:wins", query);
+  assert.deepEqual(query.wins, { Vorkath: "master" });
   // An unlocked boss not readied is idled as before (no trial).
   const plain = { player: p, npc: vorkathNpc(), claimed: false };
   PM.emitCustomEvent("boss-trial:attack", plain);
