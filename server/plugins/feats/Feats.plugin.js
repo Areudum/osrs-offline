@@ -22,6 +22,7 @@
 const DATA = require("./data/feats.json");
 const { celebrate } = require("../interface/celebrate");
 const { createProgressWindow } = require("../interface/progressWindow");
+const IdleWorld = require("../idleworld/IdleWorld");
 
 const COUNTERS_ATTRIBUTE = "feats:counters"; // { counter or task key: amount }
 const DONE_ATTRIBUTE = "feats:done"; // ["<set>:<step>"]
@@ -114,7 +115,8 @@ function currentStep(player, set, done = doneSet(player)) {
 
 /** Unlocks every step whose tasks are all done (in order). */
 function check(player) {
-  if (!isRealPlayer(player)) return;
+  // Idle World: feat tasks are General tasks (plugins/tasks), which read these counters; no steps or perks here.
+  if (!isRealPlayer(player) || IdleWorld.active()) return;
   const done = doneSet(player);
   let changed = false;
   for (const set of DATA.sets) {
@@ -137,6 +139,8 @@ function check(player) {
 const effectCache = new WeakMap(); // player -> [effect] of unlocked steps
 
 function effects(player) {
+  // Idle World: no feat perks (they return as relics).
+  if (IdleWorld.active()) return [];
   if (effectCache.has(player)) return effectCache.get(player);
   const done = doneSet(player);
   const list = [];
@@ -469,6 +473,10 @@ function openSet(player, key) {
 }
 
 function openCommand({ player }) {
+  if (IdleWorld.active()) {
+    api.emitCustomEvent("tasks:open", { player });
+    return true;
+  }
   check(player);
   SET_WINDOW.open(player, 0);
   return true;
@@ -500,7 +508,7 @@ function nextTask(request) {
 module.exports = {
   name: "Feats",
   description: "Themed task sets (Bronze, Silver, Gold) that unlock permanent perks (::feats).",
-  DATA, setRow, currentStep,
+  DATA, setRow, currentStep, progress,
   _test: { progress, check, effects, currentStep, setRow, counters, COUNTERS_ATTRIBUTE, DONE_ATTRIBUTE },
   register(pluginApi) {
     api = pluginApi;

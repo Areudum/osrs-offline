@@ -196,12 +196,20 @@ function milestonesReached(request) {
   request.reached = reached;
 }
 
+/** "boss-mastery:stars" { player, boss } -> stars: the milestones (stars) reached on one boss. */
+function starsOf(request) {
+  const boss = String(request?.boss ?? "");
+  if (!request?.player || !Data.tierOf(boss)) return;
+  request.stars = Data.reached(killsOf(request.player, boss), boss);
+}
+
 function attach(pluginApi) {
   api = pluginApi;
   core = pluginApi.core;
   pluginApi.registerDefinitionSource("custom-items", { name: "boss-mastery", load: Data.coreRows });
   pluginApi.onCustomEvent("combat-achievements:kill-added", killAdded);
   pluginApi.onCustomEvent("boss-mastery:milestones", milestonesReached);
+  pluginApi.onCustomEvent("boss-mastery:stars", starsOf);
   pluginApi.onCombatHitDamage(damageDealt);
   pluginApi.onPlayerHitModify(damageTaken);
   pluginApi.onCustomEvent("rewards:token-multiplier", tokenMultiplier);
