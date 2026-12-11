@@ -271,3 +271,22 @@ test("talents are replaced: the points spent are refunded once, and no rank coun
   assert.equal(Common.unspent(p), credit, "spendable");
   assert.deepEqual(Common.openTiers(p), [1], "but no tier opens by it");
 });
+
+test("Second Self's copy at the shrine holds the activity's tool: the best owned, else a standard one for the level", (t) => {
+  const Shrine = require("../plugins/relics/relics/Shrine.Relics");
+  const p = player(t);
+  const wc = { skill: "Woodcutting", name: "Willow", target: { kind: "object", objectName: "Willow tree" } };
+  setLevel(p, core.Skill.WOODCUTTING, 1);
+  assert.equal(Shrine.toolFor(p, wc).itemId, 1349, "an iron axe (level 1) with no axe owned");
+  setLevel(p, core.Skill.WOODCUTTING, 70);
+  assert.equal(Shrine.toolFor(p, wc).itemId, 6739, "the dragon axe a level 70 could use, owned or not");
+  p.getBank(0).add(new core.Item(1359, 1), true); // rune axe, banked
+  const rune = Shrine.toolFor(p, wc);
+  assert.equal(rune.itemId, 1359, "the best owned axe, from the bank");
+  assert.equal(rune.animation, 867, "chopping with the rune axe's own animation");
+  setLevel(p, core.Skill.MINING, 40);
+  assert.equal(Shrine.toolFor(p, { skill: "Mining", target: { kind: "object", objectName: "Iron rocks" } }).itemId, 1271, "an adamant pickaxe at level 40");
+  const net = Shrine.toolFor(p, { skill: "Fishing", target: { kind: "spot", npcId: 1530, clickType: 1 } });
+  assert.equal(net.itemId, 303, "a small fishing net for the net spot");
+  assert.equal(Shrine.toolFor(p, { skill: "Thieving", target: { kind: "spot", npcId: 3086 } }), null, "no tool to pick a pocket");
+});
