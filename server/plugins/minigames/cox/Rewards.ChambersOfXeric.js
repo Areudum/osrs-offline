@@ -154,6 +154,19 @@ function notedId(id) {
   return Number.isInteger(note) && note >= 0 && ItemDefinition.forId(note)?.isNoted?.() ? note : id;
 }
 
+/**
+ * Whose chest the player is looting: their raid, or what answers "cox:reward-holder" { player, holder }
+ * (an object with a `rewards` map, username to loot) - another chest using this one's loot and
+ * interface (Sacrifice's Ghost Raid).
+ */
+function rewardHolder(player) {
+  const raid = Raid.raidOf(player);
+  if (raid) return raid;
+  const request = { player, holder: null };
+  Shared.api()?.emitCustomEvent?.("cox:reward-holder", request);
+  return request.holder ?? null;
+}
+
 function rewardsOf(raid) {
   raid.rewards ??= new Map();
   return raid.rewards;
@@ -357,7 +370,7 @@ function logRewards(player, raid) {
 
 function openChest(event) {
   const { player } = event;
-  const raid = Raid.raidOf(player);
+  const raid = rewardHolder(player);
   if (!raid) return false;
   claimPetLoot(player, raid);
   logRewards(player, raid);
@@ -416,7 +429,7 @@ function takeItem(player, raid, index) {
 
 function clickReward(event) {
   const { player } = event;
-  const raid = Raid.raidOf(player);
+  const raid = rewardHolder(player);
   if (!raid) return true;
   const items = rewardsOf(raid).get(player.getUsername()) ?? [];
   const entry = items[event.slot ?? -1];
@@ -431,7 +444,7 @@ function clickReward(event) {
 }
 
 function takeAll({ player }) {
-  const raid = Raid.raidOf(player);
+  const raid = rewardHolder(player);
   if (!raid) return true;
   const items = rewardsOf(raid).get(player.getUsername()) ?? [];
   for (let index = items.length - 1; index >= 0; index--) takeItem(player, raid, index);
@@ -440,7 +453,7 @@ function takeAll({ player }) {
 }
 
 function bankAll({ player }) {
-  const raid = Raid.raidOf(player);
+  const raid = rewardHolder(player);
   if (!raid) return true;
   claimPetLoot(player, raid);
   const { Item, Bank } = Shared.core();
@@ -461,7 +474,7 @@ function bankAll({ player }) {
 }
 
 function discardAll({ player }) {
-  const raid = Raid.raidOf(player);
+  const raid = rewardHolder(player);
   if (!raid) return true;
   claimPetLoot(player, raid);
   Shared.options(player, "Discard all the remaining loot?",
@@ -550,4 +563,4 @@ module.exports = function registerCoxRewards(api) {
   api.onNpcInteraction("Captain Rimor", { "Claim-cape": claimCape });
 };
 
-Object.assign(module.exports, { uniqueRolls, uniqueBoosts, commonLoot, targetTicks, teamSize, collectionLogCount, generate, completed, openChest, logRewards, chestClosed, clickReward, unclaimedLoot, claimCape, UNIQUES, COMMONS });
+Object.assign(module.exports, { rewardHolder, LIGHT, VARBIT_NEEDS_REWARD_BOOK, INTERFACE, uniqueRolls, uniqueBoosts, commonLoot, targetTicks, teamSize, collectionLogCount, generate, completed, openChest, logRewards, chestClosed, clickReward, unclaimedLoot, claimCape, UNIQUES, COMMONS });

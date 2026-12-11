@@ -1,17 +1,18 @@
 /**
  * Ghost Raid (custom, not OSRS; the rank 20 boon): once a day a ghost team clears a raid you've
- * unlocked, and you open its chest with the whole team's unique chance. The chest is rolled by the
- * raid's own reward code:
+ * unlocked, and you open its chest with the whole team's unique chance. Tapping it takes you to the
+ * raid's loot room with four ghosts (GhostScene.Sacrifice.js). The chest is rolled as the trip
+ * starts, by the raid's own reward code, and kept on the player until it's opened:
  * - Theatre of Blood: the monumental chest's roll for a deathless Normal raid (a unique 1 in 9.1).
  * - Tombs of Amascut: the burial chamber's roll at raid level 300 with a full team's points.
  * - Chambers of Xeric: the ancient chest's unique rolls on a five-man team's points, else its
  *   commons on one raider's points.
- * The loot goes to the bank (the collection log counts it) and a purple chest is announced.
  *
  * A raid is unlocked when its completion count is above 0, or when a plugin answers
  * "boss-trial:unlocked" { player, boss, unlocked } for it (the Boss trials).
  */
 const Favour = require("./Favour.Sacrifice");
+const GhostScene = require("./GhostScene.Sacrifice");
 
 const DAY_ATTRIBUTE = "sacrifice:ghost-raid-day"; // "YYYY-MM-DD" of the last Ghost Raid
 const COX_TEAM_POINTS = 150_000;
@@ -24,7 +25,9 @@ let core;
 const today = () => new Date().toISOString().slice(0, 10);
 
 const ready = (player) => Favour.has(player, "ghost-raid") && player.getAttribute(DAY_ATTRIBUTE) !== today();
-const readyLine = (player) => (ready(player) ? "Ghost Raid ready! Tap Start." : "Done today. Ready again tomorrow.");
+const waiting = (player) => GhostScene.pendingOf(player) !== null;
+const readyLine = (player) => (waiting(player) ? "Your Ghost Raid chest is waiting. Tap Start."
+  : ready(player) ? "Ghost Raid ready! Tap Start." : "Done today. Ready again tomorrow.");
 
 function unlocked(player, raid) {
   const trial = { player, boss: raid.name, unlocked: null };
@@ -49,16 +52,19 @@ function rollTheatre(player) {
 
 function rollTombs(player) {
   const Loot = require("../../minigames/toa/Loot.TombsOfAmascut");
-  const before = Loot.lootOf(player);
+  // The roll writes the Tombs' own chest and sarcophagus; what a real raid left there is put back after.
+  const before = { loot: player.getAttribute(Loot.ATTR_LOOT), sealed: player.getAttribute(Loot.ATTR_SARCOPHAGUS) };
+  Loot.setLoot(player, []);
+  player.setAttribute(Loot.ATTR_SARCOPHAGUS, null);
   const raid = {
     players: [player], raidLevel: TOA_RAID_LEVEL, departedPoints: 0, totalDeaths: 1,
     lootPoints: () => TOA_TEAM_POINTS, settings: { isActive: () => false }, pathLevels: [],
   };
   const result = Loot.rollRaidLoot(raid);
   Loot.unsealUnique(player);
-  const loot = Loot.lootOf(player);
-  // The roll writes the Tombs' own chest; the ghosts' loot is taken back out of it (what was there stays).
-  Loot.setLoot(player, before);
+  const loot = Loot.lootOf(player).map((entry) => ({ id: entry.id, amount: entry.amount }));
+  player.setAttribute(Loot.ATTR_LOOT, before.loot ?? null);
+  player.setAttribute(Loot.ATTR_SARCOPHAGUS, before.sealed ?? null);
   return { loot, unique: result.uniqueWinner === player ? result.uniqueId : null };
 }
 
@@ -76,25 +82,28 @@ function rollChambers() {
 
 const ROLLS = { tob: rollTheatre, toa: rollTombs, cox: rollChambers };
 
-/** Opens the raid's chest for the player; the reason it can't, or null. */
+/** Rolls today's chest for an unlocked raid and starts the trip to it; the reason it can't, or null. */
 function run(player, key) {
+  if (waiting(player)) return GhostScene.begin(player);
   if (!ready(player)) return Favour.has(player, "ghost-raid") ? "The ghosts rest until tomorrow." : "You need the Ghost Raid boon.";
   const raid = raids(player).find((entry) => entry.key === key);
   if (!raid) return "You haven't unlocked that raid.";
+  if (player.getArea?.() instanceof core.PrivateArea) return "The ghosts can't reach you in here.";
   const { loot, unique } = ROLLS[key](player);
   player.setAttribute(DAY_ATTRIBUTE, today());
-  const drops = loot.filter((entry) => entry.id >= 0 && entry.amount > 0).map((entry) => ({ itemId: entry.id, amount: entry.amount }));
-  api.emitCustomEvent("npc-drops:roll", { player, drops });
-  for (const drop of drops) player.getBank(core.Bank.getTabForItem(player, drop.itemId)).add(new core.Item(drop.itemId, drop.amount), true);
-  const names = drops.map((drop) => `${drop.amount > 1 ? `${Favour.fmt(drop.amount)} x ` : ""}${Favour.nameOf(drop.itemId)}`);
-  player.sendMessage(`<col=b8c8ff>The ghosts of your ${raid.name} team fade away. Your chest held: ${names.join(", ") || "nothing"} (sent to your bank).</col>`);
-  if (unique !== null) player.sendMessage(`<col=ef20ff>Your chest glows purple: ${Favour.nameOf(unique)}!</col>`);
-  api.emitCustomEvent("sacrifice:ghost-raid-done", { player, raid: raid.key, drops, unique });
-  return null;
+  GhostScene.savePending(player, { raid: raid.key, name: raid.name, loot, unique: unique ?? null });
+  api.emitCustomEvent("persistence:save", { player, reason: "ghost-raid" });
+  return GhostScene.begin(player);
 }
 
-/** "sacrifice:ghost-raid" { player }: pick which unlocked raid the ghosts cleared. */
+/** "sacrifice:ghost-raid" { player }: the waiting chest, or pick which unlocked raid the ghosts cleared. */
 function choose({ player }) {
+  if (GhostScene.active(player)) return player.sendMessage("You're already with the ghosts.");
+  if (waiting(player)) {
+    const why = GhostScene.begin(player);
+    if (why) player.sendMessage(why);
+    return;
+  }
   if (!ready(player)) {
     player.sendMessage(Favour.has(player, "ghost-raid") ? "The ghosts rest until tomorrow." : "You need the Ghost Raid boon (altar rank 20).");
     return;
@@ -113,8 +122,12 @@ function choose({ player }) {
 /** "sacrifice:hub-status" { player, name, text }: the hub menu says when a Ghost Raid is ready. */
 function hubStatus(request) {
   const player = request?.player;
-  if (!Favour.isReal(player) || !Favour.has(player, "ghost-raid")) return;
-  if (ready(player)) {
+  if (!Favour.isReal(player)) return;
+  if (waiting(player)) {
+    request.name = "Ghost Raid chest";
+    request.text = "Your Ghost Raid chest is still waiting. Open it.";
+    request.event = "sacrifice:ghost-raid";
+  } else if (Favour.has(player, "ghost-raid") && ready(player)) {
     request.name = "Ghost Raid ready";
     request.text = "A ghost team cleared a raid for you. Open its chest.";
     request.event = "sacrifice:ghost-raid";
@@ -125,8 +138,9 @@ function attach(pluginApi) {
   api = pluginApi;
   core = pluginApi.core;
   pluginApi.persistAttribute(DAY_ATTRIBUTE, "");
+  GhostScene.attach(pluginApi);
   pluginApi.onCustomEvent("sacrifice:ghost-raid", choose);
   pluginApi.onCustomEvent("sacrifice:hub-status", hubStatus);
 }
 
-module.exports = { attach, ready, readyLine, raids, run, _test: { rollTheatre, rollTombs, rollChambers } };
+module.exports = { attach, ready, readyLine, waiting, raids, run, _test: { rollTheatre, rollTombs, rollChambers } };

@@ -437,3 +437,8 @@ module.exports = function registerTombsRewards(api) {
   api.persistAttribute(ATTR_MET_OSMUMTEN, 0);
   api.onPlayerLogin(sendMetOsmumten);
 };
+
+Object.assign(module.exports, {
+  openLoot, announceUnique, SLOT_CHESTS, CHEST_IDS, CHEST_STATE, SARCOPHAGUS, SARCOPHAGUS_IDS, SARCOPHAGUS_STATE,
+  VARBIT_SARCOPHAGUS, VARBIT_CHEST_FULL,
+});
