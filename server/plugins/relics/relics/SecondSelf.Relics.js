@@ -21,10 +21,12 @@ const NAME = "Second Self";
 const SPOTS_ATTRIBUTE = "relics:second-self-spots";
 const CHOICE_ATTRIBUTE = "relics:second-self";
 const SKILLS = new Set(["Fishing", "Woodcutting", "Mining", "Thieving", "Agility", "Hunter"]);
-const MAX_SPOTS = 40;
-const SPEED = 0.5;
-const MINUTE_TICKS = 100;
-const PAUSE_MS = 2 * 60 * 1000;
+/** Its numbers (data effects): half speed, paid every 100 ticks, paused 2 minutes after your own XP. */
+const NUMBERS = Common.effect(NAME);
+const MAX_SPOTS = NUMBERS.maxSpots;
+const SPEED = NUMBERS.speed;
+const MINUTE_TICKS = NUMBERS.minuteTicks;
+const PAUSE_MS = NUMBERS.pauseMinutes * 60 * 1000;
 const PAGE = 4;
 
 let api;
@@ -97,7 +99,7 @@ const heldOf = (player, ids) => ids.reduce((sum, id) => sum + containers(player)
  * Items into the bank, XP to the skill, bait from the bank; stops at the bait or the bank's end.
  */
 function pay(player, ms, spot = choice(player)) {
-  const result = { xp: 0, made: new Map(), used: new Map(), stopped: null, skill: spot?.skill ?? null };
+  const result = { xp: 0, otherXp: new Map(), made: new Map(), used: new Map(), stopped: null, skill: spot?.skill ?? null };
   if (!spot || !(ms > 0)) return result;
   const perHour = rate(player, spot);
   if (!perHour) { result.stopped = `Second Self can't work ${spot.name} now.`; return result; }
@@ -141,6 +143,18 @@ function pay(player, ms, spot = choice(player)) {
       player.getSkillManager().addExperience(skill, wholeXp, false);
       state.xp -= wholeXp;
       result.xp += wholeXp;
+    }
+    // XP in other skills (a relic's processing or finds), as the away pay gives it.
+    state.other ??= new Map();
+    for (const [name, perHourXp] of perHour.otherXp ?? []) {
+      const other = skillByName(name);
+      if (!other) continue;
+      const amount = (state.other.get(name) ?? 0) + perHourXp * hours * share;
+      const whole = Math.floor(amount);
+      state.other.set(name, amount - whole);
+      if (whole <= 0) continue;
+      player.getSkillManager().addExperience(other, whole, false);
+      result.otherXp.set(name, (result.otherXp.get(name) ?? 0) + whole);
     }
   };
   paying = true;

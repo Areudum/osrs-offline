@@ -172,6 +172,29 @@ function idleWorldRelic(player, key) {
   return request.active === true;
 }
 
+/**
+ * The Idle World's numbers for a Leagues effect (plugins/relics sets them by effect key): a main
+ * character in the Idle World reads `effectFor(player, effect)`, a copy with them set over the
+ * Leagues numbers; a league character reads the effect itself. The shared data is never written.
+ */
+const idleWorldFields = new Map();
+const idleWorldCopies = new WeakMap();
+
+function setIdleWorldFields(key, fields) {
+  if (fields && typeof fields === "object") idleWorldFields.set(key, fields);
+  else idleWorldFields.delete(key);
+}
+
+function effectFor(player, effect) {
+  const fields = effect && idleWorldFields.get(effect.key);
+  if (!fields || process.env.IDLE_WORLD !== "1" || !api || player?.isPlayer?.() !== true || leagueOf(player) !== null) return effect;
+  const cached = idleWorldCopies.get(effect);
+  if (cached?.fields === fields) return cached.copy;
+  const copy = { ...effect, ...fields };
+  idleWorldCopies.set(effect, { fields, copy });
+  return copy;
+}
+
 /** Virtual struct and enum ids for a league's catalog: the client reads them as if from the cache. */
 function ids(type) {
   const base = data.virtualIdBase + Number(type) * 1000;
@@ -291,7 +314,7 @@ function message(key, values = {}, type = null) {
 }
 
 module.exports = {
-  init, leagueOf, catalog, league, relic, chosen, points, highestTier, hasRelic, effectActive, idleWorldRelic, reloadedPick,
+  init, leagueOf, effectFor, setIdleWorldFields, catalog, league, relic, chosen, points, highestTier, hasRelic, effectActive, idleWorldRelic, reloadedPick,
   RELOADED_ATTRIBUTE, reloadedTiers, cacheLeague, slug, ids, message, maxHitFor, restoreSpecial, bankHasRoom, bank, noted, multipliable,
   multipliedLoot, isPotion, hasStackableSecondary, batchActions, derivedHit, isBuildingDerivedHit,
   RELICS_ATTRIBUTE, structIds,

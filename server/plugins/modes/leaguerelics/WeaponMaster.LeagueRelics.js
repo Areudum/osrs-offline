@@ -24,7 +24,7 @@ function landsOnNpcs(roll) {
 
 function minimumHit({ attacker, target, combatType, damage, accurate }) {
   if (Common.isBuildingDerivedHit() || !accurate || !attacker.isSpecialActivated() || !active(attacker)) return;
-  const minimum = Math.floor(Common.maxHitFor(attacker, target, combatType) * effect.minimumHitFraction);
+  const minimum = Math.floor(Common.maxHitFor(attacker, target, combatType) * Common.effectFor(attacker, effect).minimumHitFraction);
   if (damage.getDamage() < minimum) damage.setDamage(minimum);
 }
 
@@ -40,13 +40,13 @@ function cost(request) {
   const { player } = request;
   if (request.available >= request.cost || !active(player)) return;
   if (request.phase === "check") {
-    if (player.getHitpoints() > effect.sacrificeHitpoints) request.allow = true;
+    if (player.getHitpoints() > Common.effectFor(player, effect).sacrificeHitpoints) request.allow = true;
     return;
   }
   const hitpoints = player.getHitpoints();
   if (hitpoints <= 1) return;
   request.cost = 0;
-  player.setHitpoints(hitpoints - Math.min(effect.sacrificeHitpoints, hitpoints - 1));
+  player.setHitpoints(hitpoints - Math.min(Common.effectFor(player, effect).sacrificeHitpoints, hitpoints - 1));
 }
 
 module.exports = function attach(api) {

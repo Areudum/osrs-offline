@@ -42,7 +42,8 @@ function active(player) {
 
 function wearsBoots(player) {
   // The Idle World's relic needs no boots (`tool: null`).
-  return active(player) && (effect.tool === null || player.getEquipment().contains(core.ItemIdentifiers[effect.tool]));
+  const { tool } = Common.effectFor(player, effect);
+  return active(player) && (tool === null || player.getEquipment().contains(core.ItemIdentifiers[tool]));
 }
 
 /** The Idle World's Infernal Gathering (plugins/relics): fish cooked, ore smelted and logs burnt as gathered, no boots. */
@@ -80,7 +81,7 @@ function process(request) {
     }
     return;
   }
-  const result = processed(request.skill, request.itemId, burning || effect.smelt !== false);
+  const result = processed(request.skill, request.itemId, burning || Common.effectFor(player, effect).smelt !== false);
   if (!result) return;
   processing.set(request, request.itemId);
   request.itemId = result.itemId;
@@ -107,30 +108,31 @@ function neverBurns(request) {
 
 function lapReward(request) {
   if (!active(request.player)) return;
-  request.count = Math.max(request.count, effect.lapCount);
-  request.xp *= effect.lapXpMultiplier;
+  const { lapCount, lapXpMultiplier } = Common.effectFor(request.player, effect);
+  request.count = Math.max(request.count, lapCount);
+  request.xp *= lapXpMultiplier;
 }
 
 function markChance(request) {
-  if (active(request.player) && effect.markCourses.includes(request.course)) request.chance = effect.markChance;
+  if (active(request.player) && Common.effectFor(request.player, effect).markCourses.includes(request.course)) request.chance = effect.markChance;
 }
 
 function markTaken(request) {
-  if (!active(request.player) || effect.markLaps === false) return;
+  if (!active(request.player) || Common.effectFor(request.player, effect).markLaps === false) return;
   request.completesLap = true;
   request.items.push([core.ItemIdentifiers.COINS, effect.markLapCoins]);
 }
 
 /** Prifddinas's portal shards, tenfold. */
 function courseItem(request) {
-  const items = effect.courseItems[request.course];
+  const items = Common.effectFor(request.player, effect).courseItems[request.course];
   const name = items && Object.keys(items).find((key) => core.ItemIdentifiers[key] === request.itemId);
   if (name && active(request.player)) request.amount *= items[name];
 }
 
 /** The Brimhaven Agility Arena's tickets and vouchers, twofold. */
 function minigamePoints(request) {
-  const multiplier = effect.minigamePoints?.[request.minigame];
+  const multiplier = Common.effectFor(request.player, effect).minigamePoints?.[request.minigame];
   if (multiplier && active(request.player)) request.points *= multiplier;
 }
 
@@ -194,7 +196,23 @@ module.exports = function attach(pluginApi) {
 module.exports.product = (player, skill, itemId) => {
   const burning = infernal(player);
   if (!burning && !wearsBoots(player)) return null;
-  return processed(skill, itemId, burning || effect.smelt !== false)?.itemId ?? null;
+  return processed(skill, itemId, burning || Common.effectFor(player, effect).smelt !== false)?.itemId ?? null;
+};
+/**
+ * Away (plugins/idleworld GatherAway): what one gathered `itemId` becomes, as `process` does it live,
+ * with no side effects: { itemId (null: burnt), skill, xp, keepsExtra } or null. Logs burnt by
+ * Infernal Gathering leave a relic's extra logs as they are (as live: only the gather is burnt).
+ */
+module.exports.processing = (player, skill, itemId) => {
+  const burning = infernal(player);
+  if (!burning && !wearsBoots(player)) return null;
+  if (burning && skill === core.Skill.WOODCUTTING) {
+    const fire = { logId: itemId, xp: null };
+    api.emitCustomEvent("firemaking:log-xp", fire);
+    return fire.xp > 0 ? { itemId: null, skill: core.Skill.FIREMAKING, xp: fire.xp / 2, keepsExtra: true } : null;
+  }
+  const result = processed(skill, itemId, burning || Common.effectFor(player, effect).smelt !== false);
+  return result ? { ...result, keepsExtra: false } : null;
 };
 module.exports.runTick = runTick;
 module.exports.watchRuns = watchRuns;

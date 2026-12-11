@@ -21,7 +21,7 @@ function active(player) {
 function planting(rules) {
   if (!active(rules.player)) return;
   rules.undying = true;
-  if (!rules.keepSeed && Math.random() < effect.seedSaveChance) {
+  if (!rules.keepSeed && Math.random() < Common.effectFor(rules.player, effect).seedSaveChance) {
     rules.keepSeed = true;
     const seed = core.ItemDefinition.forId(rules.seedId)?.getName?.()?.toLowerCase?.() ?? "seed";
     rules.message = Common.message("seedKept", { seed });
@@ -30,9 +30,10 @@ function planting(rules) {
 
 function picked(pick) {
   if (!active(pick.player)) return;
-  pick.amount *= effect.yieldMultiplier;
+  const { yieldMultiplier } = Common.effectFor(pick.player, effect);
+  pick.amount *= yieldMultiplier;
   pick.itemId = Common.noted(pick.itemId);
-  if (Number.isFinite(pick.experience)) pick.experience *= effect.yieldMultiplier;
+  if (Number.isFinite(pick.experience)) pick.experience *= yieldMultiplier;
 }
 
 function levelRules(rules) {

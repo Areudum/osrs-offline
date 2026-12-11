@@ -10,7 +10,14 @@
  */
 const Common = require("./Common.Relics");
 
-const NUMBERS = { luckyFind: 10, taskTreasure: 15, collector: 50, petChaser: 25, sharpEye: 5 };
+/** The relics' percents (data effects). */
+const NUMBERS = {
+  get luckyFind() { return Common.effect("Lucky Find").dropRate; },
+  get taskTreasure() { return Common.effect("Task Treasure").dropRate; },
+  get collector() { return Common.effect("The Collector").dropRate; },
+  get petChaser() { return Common.effect("Pet Chaser").petChance; },
+  get sharpEye() { return Common.effect("Sharp Eye").chance; },
+};
 
 let api;
 let petPattern = null;

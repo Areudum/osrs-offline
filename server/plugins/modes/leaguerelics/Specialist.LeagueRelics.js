@@ -16,18 +16,18 @@ function cost(request) {
 }
 
 function specialAccuracy(entity, roll) {
-  return entity.isSpecialActivated?.() && active(entity) ? roll * effect.accuracyMultiplier : roll;
+  return entity.isSpecialActivated?.() && active(entity) ? roll * Common.effectFor(entity, effect).accuracyMultiplier : roll;
 }
 
 /** Each hitsplat of a special that fails its accuracy roll gives back a tenth of the bar (Wiki). */
 function missRefund({ player, hit }) {
   const failed = hit.getFailedAccuracyChecks?.() ?? 0;
   if (failed <= 0 || !player.isSpecialActivated() || !active(player)) return;
-  Common.restoreSpecial(player, effect.missRefundPercent * failed);
+  Common.restoreSpecial(player, Common.effectFor(player, effect).missRefundPercent * failed);
 }
 
 function killRestore({ killer }) {
-  if (killer?.isPlayer?.() && active(killer)) Common.restoreSpecial(killer, effect.killRestorePercent);
+  if (killer?.isPlayer?.() && active(killer)) Common.restoreSpecial(killer, Common.effectFor(killer, effect).killRestorePercent);
 }
 
 module.exports = function attach(api) {

@@ -7,6 +7,7 @@
  */
 const Common = require("./Common.LeagueRelics");
 
+let api;
 let core;
 let effect;
 let skills;
@@ -21,7 +22,7 @@ function boosted(skill) {
 }
 
 function levelBoost(request) {
-  if (boosted(request.skill) && active(request.player)) request.boost += effect.levelBoost;
+  if (boosted(request.skill) && active(request.player)) request.boost += Common.effectFor(request.player, effect).levelBoost;
 }
 
 function allAtOnce(request) {
@@ -30,14 +31,19 @@ function allAtOnce(request) {
   if (actions) request.actions = Math.max(request.actions, actions);
 }
 
-/** A 25% chance of the same product again, banked (only when the bank has room), with its XP. */
+/**
+ * A 25% chance of the same product again, banked (only when the bank has room), with its XP.
+ * "skills:extra-product" { player, skill, itemId, amount, xp } tells the idle measure it was luck.
+ */
 function extraProduct({ player, skill, itemId, amount, xp }) {
   if (!boosted(skill) || !active(player) || Math.random() >= effect.extraChance) return;
   if (!Common.bank(player, itemId, amount)) return;
   if (xp > 0) player.getSkillManager().addExperiences(skill, xp);
+  api.emitCustomEvent("skills:extra-product", { player, skill, itemId, amount, xp });
 }
 
-module.exports = function attach(api) {
+module.exports = function attach(pluginApi) {
+  api = pluginApi;
   core = api.core;
   effect = Common.data.effects.productionProdigy;
   api.onCustomEvent("skills:level-boost", levelBoost);

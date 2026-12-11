@@ -130,8 +130,8 @@ function buy(player, name) {
 /** The legendary tier's relics all owned. */
 const legend = (player) => tierRow(LAST_TIER).relics.every((relic) => owned(player).has(relic.name));
 
-/** Effect numbers of a relic (data `effects[name]`), with defaults. */
-const effect = (name, fallback = {}) => ({ ...fallback, ...(DATA.effects?.[name] ?? {}) });
+/** A relic's numbers (data `effects[name]`): the one place they are set. */
+const effect = (name) => DATA.effects?.[name] ?? {};
 
 module.exports = {
   DATA, TIERS, RELICS, BY_NAME, LAST_TIER, init, isRealPlayer, fmt, owned, has, ask, earned, hardTrialWins, spent,

@@ -27,7 +27,7 @@ function alchemy(policy) {
   if (!policy.allowed || !(policy.coins > 0)) return;
   // In hundredths, so 100 coins give 115 (1.15 itself is not exact in floating point).
   policy.coins = Math.floor((policy.coins * Math.round(effect.coinMultiplier * 100)) / 100);
-  policy.keepItem = Math.random() < effect.keepChance;
+  policy.keepItem = Math.random() < Common.effectFor(policy.player, effect).keepChance;
   policy.recast = true;
 }
 
