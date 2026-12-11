@@ -16,6 +16,9 @@ export class ObjType extends Type {
     /** Custom items only: an RGB outline drawn round the icon (a forged tier's glow). */
     iconOutline?: number;
 
+    /** Custom items only: every face drawn in gold, keeping its light (a gilded item, GoldRecolor.ts). */
+    gilded?: boolean;
+
     name: string;
     examine?: string;
 

@@ -210,6 +210,7 @@ export class CustomObjTypeLoader implements ObjTypeLoader {
 
         // Icon glow (custom field, no OSRS equivalent)
         if (props.iconOutline !== undefined) objType.iconOutline = props.iconOutline;
+        if (props.gilded !== undefined) objType.gilded = props.gilded === true;
 
         // Stack models (custom stack stages, e.g. recoloured coin piles)
         if (props.countObj !== undefined) objType.countObj = [...props.countObj];

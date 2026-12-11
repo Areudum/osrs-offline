@@ -1,4 +1,5 @@
 import { Model } from "../../model/Model";
+import { gildModel } from "../objtype/GoldRecolor";
 import { GearVisualRegistry } from "../../../custom/items/GearVisualRegistry";
 import { ModelData } from "../../model/ModelData";
 import { ModelLoader } from "../../model/ModelLoader";
@@ -176,6 +177,7 @@ export class PlayerModelLoader {
                             md.retexture(obj.retextureFrom[r], override?.textures?.[r] ?? obj.retextureTo[r]);
                         }
                     }
+                    if (obj.gilded) gildModel(md);
                     // Apply wearable offsets (male assumed for default appearance)
                     try {
                         const male = appearance.gender === (0 as any); // Gender.MALE = 0
