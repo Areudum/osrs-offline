@@ -88,7 +88,31 @@ const put = (rel, data) => {
   offset += stored.length;
   raw += data.length;
 };
-for (const [rel, abs] of files) put(rel, abs === EMPTY ? Buffer.alloc(0) : fs.readFileSync(abs));
+// Big JSON files keyed by name: each top-level value deflated on its own, so the worker parses
+// only the keys the server reads (runtime/lazyjson.js). npc-dialogues.json is 54 MB of text and
+// about 150 MB of objects parsed whole; a session reads a few of its 3,000 transcripts.
+const LAZY_JSON = new Set(["data/definitions/npc-dialogues.json"]);
+header.lazy = {};
+const putLazy = (rel, data) => {
+  const parsed = JSON.parse(data.toString("utf8"));
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error(`${rel}: expected an object keyed by name`);
+  const entries = [];
+  for (const [key, value] of Object.entries(parsed)) {
+    const text = Buffer.from(JSON.stringify(value));
+    const deflated = text.length > 64 ? zlib.deflateRawSync(text, { level: 9 }) : text;
+    const stored = deflated.length < text.length ? deflated : text;
+    entries.push([key, offset, stored.length, text.length]);
+    bodies.push(stored);
+    offset += stored.length;
+  }
+  header.lazy[rel] = entries;
+  header.files.push([rel, 0, 0, data.length]);
+  raw += data.length;
+};
+for (const [rel, abs] of files) {
+  if (LAZY_JSON.has(rel)) putLazy(rel, fs.readFileSync(abs));
+  else put(rel, abs === EMPTY ? Buffer.alloc(0) : fs.readFileSync(abs));
+}
 for (const [rel, data] of extra) put(rel, data);
 const headerBytes = Buffer.from(JSON.stringify(header));
 const lengthBytes = Buffer.alloc(4);

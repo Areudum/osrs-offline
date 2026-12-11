@@ -62,6 +62,12 @@ export class MapManager<T extends MapSquare> {
 
     /** The Low preset only builds squares within render distance + margin (tests flip this). */
     static lowEnd: boolean = false;
+    /**
+     * Phones: a jump to a place that shares no square with what is loaded (a teleport) drops the
+     * old squares before the new ones build, so the two places are never held at once. The view
+     * is empty until the new place is ready, as in OSRS's "Loading - please wait".
+     */
+    static dropOnJump: boolean = false;
     static readonly LOW_END_RANGE_MARGIN_TILES = 16;
     // Re-evaluate the in-range set once the player has walked this far since the last grid build.
     static readonly LOW_END_REBUILD_MOVE_TILES = 8;
@@ -799,6 +805,18 @@ export class MapManager<T extends MapSquare> {
                     this.gridMapIds[i] = tmp;
                     break;
                 }
+            }
+
+            if (MapManager.dropOnJump && this.mapSquares.size > 0 && !ClientState.inInstance) {
+                let overlaps = false;
+                for (const mapId of this.mapSquares.keys()) {
+                    if (this.worldEntityMapIds.has(mapId)) continue; // a boat deck goes with its entity
+                    if (this.gridMapIdSet.has(mapId)) {
+                        overlaps = true;
+                        break;
+                    }
+                }
+                if (!overlaps) this.pruneOutsideGrid(this.gridMapIdSet);
             }
 
             // Publish the near foreground together, including initial loads and teleports.

@@ -45,13 +45,16 @@ export class RegionManager {
     private static loadRemovals: Map<number, GameObject[]> = new Map<number, GameObject[]>();
     /**
      * Pocket mode frees regions nobody is near (unloadIdleRegions). A region stays loaded when
-     * its state can't be rebuilt from the cache and the world's replayed objects: loaded before
-     * the first sweep (startup plugins edit them directly), or changed at runtime outside a load
-     * and outside ObjectManager.
+     * its state can't be rebuilt from the cache, the world's replayed objects and its own
+     * region-loaded hooks: changed outside a load and outside ObjectManager (at startup or
+     * later), or changed by another square's region-loaded hook (that hook runs only when its
+     * own square loads). Startup plugins place their objects through ObjectManager or a
+     * region-loaded hook, so the squares startup merely looked at are freed like any other.
      */
     private static pinnedRegions: Set<number> = new Set<number>();
     private static idleSweeps: Map<number, number> = new Map<number, number>();
-    private static sweptOnce = false;
+    /** The square whose region-loaded hooks are running, or -1 (a load's own objects, or none). */
+    private static hookRegion = -1;
     /** Above zero while ObjectManager applies an object the region load replays. */
     public static replayableEdits = 0;
 
@@ -847,25 +850,36 @@ export class RegionManager {
     /** A runtime change to a shared tile that a fresh load would not rebuild keeps its region. */
     public static noteRuntimeEdit(x: number, y: number): void {
         if (RegionManager.replayableEdits > 0) return;
-        // A load (its objects spill clipping into the squares next to it) or a region-loaded hook.
-        if (RegionManager.loadingRegions.size > 0) return;
-        RegionManager.pinnedRegions.add(RegionManager.regionIdForTile(x, y));
+        const regionId = RegionManager.regionIdForTile(x, y);
+        if (RegionManager.loadingRegions.size > 0) {
+            // A region-loaded hook: the next load of its own square runs it again, but a load of
+            // another square it changed doesn't.
+            if (RegionManager.hookRegion >= 0) {
+                if (regionId === RegionManager.hookRegion) return;
+            } else if (RegionManager.nearLoadingRegion(regionId)) {
+                // A load's own objects, which also clip the squares beside it (unloadIdleRegions
+                // keeps a freed square's clipping while one beside it is loaded).
+                return;
+            }
+        }
+        RegionManager.pinnedRegions.add(regionId);
+    }
+
+    private static nearLoadingRegion(regionId: number): boolean {
+        const rx = regionId >> 8, ry = regionId & 0xff;
+        for (const loading of RegionManager.loadingRegions) {
+            if (Math.max(Math.abs((loading >> 8) - rx), Math.abs((loading & 0xff) - ry)) <= 1) return true;
+        }
+        return false;
     }
 
     /**
      * Pocket mode: unloads regions more than `radius` regions from every player for `sweeps`
      * sweeps in a row, dropping their objects and clipping. Any later lookup loads them again
      * (getRegion, MapObjects.get), replaying the world's objects and region-loaded hooks.
-     * Returns how many were unloaded.
+     * Returns how many were unloaded. `sweeps` 1 frees them at once (after a teleport).
      */
     public static unloadIdleRegions(players: { getLocation(): Location }[], radius = 2, sweeps = 4): number {
-        if (!RegionManager.sweptOnce) {
-            RegionManager.sweptOnce = true;
-            for (const [id, region] of RegionManager.regions) {
-                if (region.isLoaded()) RegionManager.pinnedRegions.add(id);
-            }
-            return 0;
-        }
         const near = players.map((p) => p.getLocation()).filter(Boolean)
             .map((l) => [l.getX() >> 6, l.getY() >> 6]);
         const ready = new Set<number>();
@@ -883,38 +897,35 @@ export class RegionManager {
             RegionManager.idleSweeps.set(id, count);
             if (count >= sweeps) ready.add(id);
         }
-        // Objects near a square's edge clip the squares beside it, and a load only adds its own
-        // objects' clipping. So a square goes only with every loaded neighbour: loading them again
-        // together puts all of that clipping back.
-        const keeps = (id: number) => {
-            const rx = id >> 8, ry = id & 0xff;
-            for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
-                if (dx === 0 && dy === 0) continue;
-                const nid = ((rx + dx) << 8) + (ry + dy);
-                if (RegionManager.regions.get(nid)?.isLoaded() && !ready.has(nid)) return true;
-            }
-            return false;
-        };
-        for (let changed = true; changed;) {
-            changed = false;
-            for (const id of ready) {
-                if (keeps(id)) { ready.delete(id); changed = true; }
-            }
-        }
         for (const id of ready) {
             RegionManager.idleSweeps.delete(id);
             RegionManager.unloadRegion(id);
         }
-        const unloaded = ready.size;
-        return unloaded;
+        // Objects near a square's edge clip the squares beside it, and a load only adds its own
+        // objects' clipping. So a freed square keeps its clipping (its own comes back the same on
+        // the next load) while a square beside it is loaded, which won't load again to put its
+        // part back; once none beside it is loaded, the clipping goes too.
+        for (const [id, region] of RegionManager.regions) {
+            if (region.clips && !region.isLoaded() && !RegionManager.loadingRegions.has(id)
+                && !RegionManager.hasLoadedNeighbour(id)) region.clips = undefined;
+        }
+        return ready.size;
     }
 
+    private static hasLoadedNeighbour(id: number): boolean {
+        const rx = id >> 8, ry = id & 0xff;
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+            if ((dx !== 0 || dy !== 0) && RegionManager.regions.get(((rx + dx) << 8) + (ry + dy))?.isLoaded()) return true;
+        }
+        return false;
+    }
+
+    /** Frees a square's objects (its clipping: see unloadIdleRegions). */
     private static unloadRegion(regionId: number): void {
         const region = RegionManager.getRegionid(regionId);
         if (!region) return;
         RegionManager.clearRegionMapObjects(regionId);
         RegionManager.loadRemovals.delete(regionId);
-        region.clips = undefined;
         region.roofTiles = undefined;
         region.waterTiles = undefined;
         region.setLoaded(false);
@@ -992,6 +1003,7 @@ export class RegionManager {
     }
 
     public static loadMapFiles(x: number, y: number, loadSurroundings = true) {
+        const outerHook = RegionManager.hookRegion;
         try {
             const regionId = RegionManager.regionIdForTile(x, y);
             const r: Region = RegionManager.getRegionid(regionId);
@@ -1020,6 +1032,7 @@ export class RegionManager {
                 RegionManager.loadingRegions.delete(regionId);
                 return;
             }
+            RegionManager.hookRegion = -1;
 
             // Read values using our streams..
             const groundStream = new Buffer(gFileData);
@@ -1113,11 +1126,13 @@ export class RegionManager {
             r.roofTiles = roofTiles;
             r.setLoaded(true);
             RegionManager.replayWorldObjects(regionId);
+            RegionManager.hookRegion = regionId;
             PluginManager.emitRegionLoaded({
                 regionId,
                 absX,
                 absY,
             });
+            RegionManager.hookRegion = outerHook;
             RegionManager.loadingRegions.delete(regionId);
             if (loadSurroundings) {
                 const mapX = regionId >> 8;
@@ -1136,6 +1151,7 @@ export class RegionManager {
             }
         } catch (e) {
             console.error(e);
+            RegionManager.hookRegion = outerHook;
             RegionManager.loadingRegions.delete(RegionManager.regionIdForTile(x, y));
         }
     }

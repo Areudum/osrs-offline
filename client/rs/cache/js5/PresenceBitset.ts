@@ -35,6 +35,16 @@ export class PresenceBitset {
         }
     }
 
+    /** Unmarks sectors (only for a bitset this context owns: shared bits are other contexts' too). */
+    clearSectors(startSector: number, count: number): void {
+        if (this.shared) return;
+        for (let s = Math.max(0, startSector); s < startSector + count; s++) {
+            const idx = s >> 3;
+            if (idx >= this.bits.length) break;
+            this.bits[idx] &= ~(1 << (s & 7));
+        }
+    }
+
     hasSectors(startSector: number, count: number): boolean {
         const end = startSector + count;
         let s = startSector;

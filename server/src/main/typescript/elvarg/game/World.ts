@@ -1272,20 +1272,49 @@ export class World {
 
     /** Pocket mode checks for idle map regions every 50 ticks (30 s); four checks unload one. */
     private static readonly REGION_SWEEP_TICKS = 50;
+    /** Pocket mode: the map square each player stood in last tick, to see a teleport. */
+    private static readonly lastRegionOf = new WeakMap<Player, number>();
+    /**
+     * Pocket mode: after a teleport the place left goes this many ticks later (6 s), once the
+     * NPCs there have finished the steps they had queued, which would load it again.
+     */
+    private static readonly JUMP_UNLOAD_TICKS = 10;
+    private static jumpUnloadCycle = -1;
+
+    /** Whether a player moved more than two map squares since the last tick (a teleport). */
+    private static anyPlayerJumped(players: Player[]): boolean {
+        let jumped = false;
+        for (const player of players) {
+            const location = player.getLocation();
+            if (!location) continue;
+            const region = ((location.getX() >> 6) << 8) | (location.getY() >> 6);
+            const last = World.lastRegionOf.get(player);
+            World.lastRegionOf.set(player, region);
+            if (last === undefined || last === region) continue;
+            if (Math.max(Math.abs((last >> 8) - (region >> 8)), Math.abs((last & 0xff) - (region & 0xff))) > 2) jumped = true;
+        }
+        return jumped;
+    }
 
     public static process() {
         World.processCycle = (World.processCycle + 1) & 0x7fffffff;
         const timed = <T>(phase: string, fn: () => T): T =>
             ServerPerf.measurePhase(`world.${phase}`, fn);
 
-        // Pocket mode: free the map regions no player is near (a phone has little memory).
-        // The first tick pins what startup loaded, before any player is in.
-        if ((World.processCycle === 1 || World.processCycle % World.REGION_SWEEP_TICKS === 0) && isPocketMode()) {
+        // Pocket mode: free the map regions no player is near (a phone has little memory). After
+        // a teleport the place left goes within seconds rather than two minutes later.
+        if (isPocketMode()) {
             timed("region_unload", () => {
                 try {
                     const players: Player[] = [];
                     World.players.forEach((p) => { if (p) players.push(p); });
-                    RegionManager.unloadIdleRegions(players);
+                    if (World.anyPlayerJumped(players)) World.jumpUnloadCycle = World.processCycle + World.JUMP_UNLOAD_TICKS;
+                    if (World.processCycle === World.jumpUnloadCycle) {
+                        World.jumpUnloadCycle = -1;
+                        RegionManager.unloadIdleRegions(players, 2, 1);
+                    } else if (World.processCycle % World.REGION_SWEEP_TICKS === 0) {
+                        RegionManager.unloadIdleRegions(players);
+                    }
                 } catch (e) {
                     console.error("[World] region unload failure", e);
                 }

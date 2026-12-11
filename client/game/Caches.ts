@@ -90,6 +90,8 @@ export type SparseCacheState = {
     dat2Url: string;
     /** Per-client channel used to centralise worker group misses in the main thread. */
     fetchChannel?: string;
+    /** Phones: how many on-demand chunks each context keeps (SparseMemoryStore.limitLooseChunks). */
+    looseChunks?: { budget: number; indexIds: number[] };
 };
 
 export type LoadedCache = {
@@ -594,6 +596,8 @@ async function loadCacheFilesSparse(
     }
     const cacheFiles = new CacheFiles(files);
     const store = SparseMemoryStore.fromSparseFiles(cacheFiles, presence, dat2);
+    const looseChunks = { budget: getPerformancePolicy().looseCacheChunks, indexIds: getDeferredIndexIds(info) };
+    store.limitLooseChunks(looseChunks.budget, looseChunks.indexIds);
     const persistence = new Js5Persistence(info.name, dat2Path, dat2);
 
     // Persisted ranges only apply to the exact dat2 they were fetched from; a
@@ -691,6 +695,7 @@ async function loadCacheFilesSparse(
             dat2,
             dat2Url: dat2Path,
             fetchChannel: `rsps-js5-${Math.random().toString(36).slice(2)}`,
+            looseChunks,
         },
     };
     sparsePersistenceByCache.set(loaded, persistence);

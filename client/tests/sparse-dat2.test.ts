@@ -43,4 +43,46 @@ assert.equal(workerStore.isGroupPresent(0, 0), false, "presence alone is not eno
 workerDat2.addChunk(0, mainStore.dat2.chunks[0]!);
 assert.equal(workerStore.isGroupPresent(0, 0), true, "the arriving chunk makes the group readable");
 assert.deepEqual(Array.from(workerStore.read(0, 0)), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+
+// Phones keep only a few chunks of the on-demand indexes: the least recently read go once idle,
+// and a chunk shared with any other index stays.
+{
+    const perChunk = CHUNK / Sector.SIZE;
+    const idx = (sectors: number[]) => {
+        const file = new ArrayBuffer(sectors.length * 6);
+        const view = new DataView(file);
+        sectors.forEach((sector, i) => {
+            view.setUint8(i * 6 + 2, 10);
+            view.setUint8(i * 6 + 3, sector >> 16);
+            view.setUint16(i * 6 + 4, sector & 0xffff);
+        });
+        return file;
+    };
+    // Index 0 (read at startup) ends in chunk 1; index 1 (on demand) spans chunks 1 to 5.
+    const files = [idx([1, perChunk + 1]), idx([perChunk + 2, 2 * perChunk, 3 * perChunk, 4 * perChunk, 5 * perChunk])];
+    const store = new SparseMemoryStore(
+        new SparseDat2(CHUNK * 6, false),
+        files,
+        PresenceBitset.forSectorCount(perChunk * 6, false),
+    );
+    store.limitLooseChunks(2, [1]);
+    const realNow = Date.now;
+    let now = 1_000_000;
+    Date.now = () => now;
+    try {
+        for (let c = 1; c <= 5; c++) {
+            store.applyRange(c * CHUNK, new Uint8Array(Sector.SIZE));
+            now += 1000;
+        }
+        const held = () => store.dat2.chunks.map((chunk, i) => (chunk ? i : -1)).filter((i) => i >= 0);
+        assert.deepEqual(held(), [1, 2, 3, 4, 5], "chunks read within the idle time all stay");
+        now += SparseMemoryStore.LOOSE_CHUNK_IDLE_MS;
+        store.dat2.view(5 * CHUNK, 4); // chunk 5 read just now
+        store.applyRange(5 * CHUNK + Sector.SIZE, new Uint8Array(Sector.SIZE));
+        assert.deepEqual(held(), [1, 4, 5], "the oldest loose chunks go; chunk 1 also holds index 0");
+        assert.equal(store.presence.hasSectors(2 * perChunk, 1), false, "a dropped chunk reads as missing again");
+    } finally {
+        Date.now = realNow;
+    }
+}
 console.log("sparse dat2 ok");

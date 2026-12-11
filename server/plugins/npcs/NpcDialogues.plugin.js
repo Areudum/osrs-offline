@@ -32,6 +32,8 @@
 const fs = require("fs");
 const path = require("path");
 const { isDeepStrictEqual } = require("node:util");
+/** The browser world's key-by-key view of a big JSON file can lay extra keys over itself. */
+const LAZY_EXTEND = Symbol.for("idle-world:lazy-json-extend");
 /** A paged menu's back option ("~ previous ~"), as the wiki labels it. */
 const PREVIOUS_PAGE_OPTION = /^~\s*previous\s*~$/i;
 /** successor id -> the retired id whose transcript it plays until it has its own (data/retired-npcs.json). */
@@ -1602,8 +1604,12 @@ module.exports = {
           throw new Error(`${eventFile}: ${name} conflicts with the ordinary dialogue catalogue`);
         }
       }
-      data = { ...data, ...events };
-      for (const [name, npc] of Object.entries(data)) {
+      // The browser world reads the dump one transcript at a time (web/idle/runtime/lazyjson.js):
+      // a copy would parse and keep all of it, and the dump itself is checked by the tests.
+      const extend = data[LAZY_EXTEND];
+      const checked = typeof extend === "function" ? events : null;
+      data = checked ? extend(events) : { ...data, ...events };
+      for (const [name, npc] of Object.entries(checked ?? data)) {
         if (npc.activation !== undefined && npc.activation !== "explicit") {
           throw new Error(`${dialogueFile}: ${name} has an unsupported activation`);
         }

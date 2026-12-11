@@ -2,6 +2,7 @@ import { CombatFactory } from "../../../content/combat/CombatFactory";
 import { PathFinder } from "../../../model/movement/path/PathFinder"
 import { NPC } from "./NPC";
 import { World } from "../../../World";
+import { isPocketMode } from "../../../definition/WorldDefinition";
 
 export class NPCMovementCoordinator {
     private static readonly RETREAT_REPATH_COOLDOWN_TICKS = 1;
@@ -77,6 +78,15 @@ export class NPCMovementCoordinator {
         }
 
         const movementQueue = this.npc.getMovementQueue();
+        // Pocket mode: a walk home nobody is near to see would load the map squares on the way
+        // back into memory (a phone has little); the NPC is home at once instead.
+        if (isPocketMode() && !World.isLocationActive(current) && !World.isLocationActive(spawn)) {
+            movementQueue.reset();
+            this.npc.moveTo(spawn.clone());
+            this.coordinateState = CoordinateState.HOME;
+            this.nextRetreatRepathCycle = 0;
+            return;
+        }
         const retreatRouteActive =
             movementQueue.lastDestX === spawn.getX()
             && movementQueue.lastDestY === spawn.getY()
