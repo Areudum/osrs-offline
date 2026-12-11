@@ -156,8 +156,20 @@ function reloadedPick(player, type = leagueOf(player), picks = chosen(player)) {
 function effectActive(player, effect) {
   if (player?.isPlayer?.() !== true) return false;
   const league = leagueOf(player);
-  if (league === null || ![].concat(effect.league).includes(league)) return false;
+  if (league === null) return idleWorldRelic(player, effect.key);
+  if (![].concat(effect.league).includes(league)) return false;
   return [effect.key, ...(effect.aliases ?? [])].some((key) => hasRelic(player, key));
+}
+
+/**
+ * The Idle World's relics (plugins/relics) run on this effect code too: a main character who owns
+ * the Idle World relic standing for this effect has it ("relics:league-effect" { player, key } -> active).
+ */
+function idleWorldRelic(player, key) {
+  if (process.env.IDLE_WORLD !== "1" || !api || player?.isPlayer?.() !== true) return false;
+  const request = { player, key, active: false };
+  api.emitCustomEvent("relics:league-effect", request);
+  return request.active === true;
 }
 
 /** Virtual struct and enum ids for a league's catalog: the client reads them as if from the cache. */
@@ -279,7 +291,7 @@ function message(key, values = {}, type = null) {
 }
 
 module.exports = {
-  init, leagueOf, catalog, league, relic, chosen, points, highestTier, hasRelic, effectActive, reloadedPick,
+  init, leagueOf, catalog, league, relic, chosen, points, highestTier, hasRelic, effectActive, idleWorldRelic, reloadedPick,
   RELOADED_ATTRIBUTE, reloadedTiers, cacheLeague, slug, ids, message, maxHitFor, restoreSpecial, bankHasRoom, bank, noted, multipliable,
   multipliedLoot, isPotion, hasStackableSecondary, batchActions, derivedHit, isBuildingDerivedHit,
   RELICS_ATTRIBUTE, structIds,

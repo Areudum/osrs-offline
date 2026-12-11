@@ -457,7 +457,8 @@ function guideMenu(player) {
 /** The custom progression windows (each plugin opens its own on "<feature>:open"). */
 function progressMenu(player) {
   api.sendMultiChatboxPrompt(player, "Progress",
-    "Talents", () => api.emitCustomEvent("talents:open", { player }),
+    // The Idle World's relics replaced talents (plugins/relics).
+    IdleWorld.active() ? "Relics" : "Talents", () => api.emitCustomEvent(IdleWorld.active() ? "relics:open" : "talents:open", { player }),
     "Achievements, feats and tasks", () => api.emitCustomEvent("progress:open", { player }),
     "Sacrifice altar", () => api.emitCustomEvent("sacrifice:open", { player }),
     "Prestige", () => api.emitCustomEvent("prestige:open", { player }),

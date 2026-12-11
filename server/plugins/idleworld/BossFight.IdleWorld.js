@@ -18,6 +18,8 @@
 let api;
 let core;
 const Talents = () => require("../talents/talents/Combat.Talents");
+// The Idle World's relics (plugins/relics) as in live combat: speed, added damage, minimum hits, Executioner, damage taken.
+const Relics = () => require("../relics/relics/Combat.Relics");
 
 const RESPAWN_TICKS = 8;
 const DAMAGE_SPLAT = { mine: 16, others: 17 };
@@ -159,10 +161,12 @@ function tick(player, fight, now) {
     const type = playerType(player);
     player.performAnimation(new core.Animation(player.getAttackAnim(npc)));
     const accurate = Math.random() < hitChance(player, npc, type);
-    const rolled = accurate ? random(playerMaxHit(player, type)) : 0;
-    // Your PvM talents as in live combat: damage %, Headshot, Consistency, Executioner.
+    const maxHit = playerMaxHit(player, type);
+    const rolled = accurate ? random(maxHit) : 0;
+    // Your PvM talents and relics as in live combat: damage %, Headshot, Consistency, minimum hits, Executioner.
     const style = Talents().styleOf(type);
-    const hit = style ? Talents().talentHit(player, style, npc, rolled, accurate, fight.bossHp, fight.bossMax) : rolled;
+    const talented = style ? Talents().talentHit(player, style, npc, rolled, accurate, fight.bossHp, fight.bossMax) : rolled;
+    const hit = Relics().relicHit(player, style, npc, talented, accurate, maxHit, fight.bossHp, fight.bossMax);
     const dealt = Math.min(hit, fight.bossHp);
     fight.bossHp -= dealt;
     npc.showHitsplat(dealt, dealt > 0 ? DAMAGE_SPLAT : BLOCK_SPLAT, { current: fight.bossHp, max: fight.bossMax });
@@ -170,7 +174,7 @@ function tick(player, fight, now) {
     payXp(player, type, dealt);
     // Attack speed talents and flurries, as in live combat.
     const base = Math.max(1, player.getBaseAttackSpeed?.() ?? 4);
-    fight.nextPlayerHit = now + (style ? Talents().nextAttackSpeed(player, style, base) : base);
+    fight.nextPlayerHit = now + Relics().speed(player, style, style ? Talents().nextAttackSpeed(player, style, base) : base);
     if (fight.bossHp <= 0) return kill(player, fight, now);
     npc.performAnimation(new core.Animation(npc.getBlockAnim?.() ?? -1));
   }
@@ -187,7 +191,7 @@ function tick(player, fight, now) {
       damage = random(fight.bossMaxHit);
     }
     // Resilience, Absolute Unit, Aggression, Pious Protection, as in live combat.
-    if (damage > 0) damage = Talents().reducedDamage(player, damage, Talents().styleOf(type));
+    if (damage > 0) damage = Math.round(Talents().reducedDamage(player, damage, Talents().styleOf(type)) * Relics().damageTakenFactor(player));
     damage = Math.min(damage, player.getHitpoints());
     player.getCombat().getHitQueue().addPendingDamage([new core.HitDamage(damage, damage > 0 ? core.HitMask.RED : core.HitMask.BLUE)]);
     if (damage > 0) api.emitCustomEvent("idle:damaged", { player, damage });

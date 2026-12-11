@@ -32,6 +32,10 @@ function statusLine(player) {
     const request = { player, points: null };
     api.emitCustomEvent("tasks:points-earned", request);
     if (Number.isFinite(request.points)) parts.push(`${request.points.toLocaleString("en-US")} relic points earned`);
+    // Relics (plugins/relics): what is left to spend.
+    const left = { player, points: null };
+    api.emitCustomEvent("relics:unspent", left);
+    if (Number.isFinite(left.points) && left.points > 0) parts.push(`${left.points.toLocaleString("en-US")} to spend`);
     return parts.join("  -  ") || "Pick a panel";
   }
   try {

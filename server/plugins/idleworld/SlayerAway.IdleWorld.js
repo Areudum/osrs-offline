@@ -26,6 +26,7 @@ const REGEN_PER_HOUR = 60;
 const CONTRACT_ATTRIBUTE = "slayer-away:contract";
 const FOODS = require("../items/data/food.json").foods;
 const CombatTalents = () => require("../talents/talents/Combat.Talents");
+const CombatRelics = () => require("../relics/relics/Combat.Relics");
 
 let api;
 let core;
@@ -38,6 +39,23 @@ function settings() {
 function chainSize(player) {
   const bought = Number(player.getAttribute(CONTRACT_ATTRIBUTE)) || 0;
   return Math.max(settings().chain, bought);
+}
+
+/**
+ * What other systems change about time away: "idle-world:away-modifiers" { player, timeFactor,
+ * bankTripFactor, chainExtra, endlessChain, slayerPointsFactor, healFactor } (relics: Time Dilation,
+ * Packrat, Tireless, Contract Killer, Endless Expedition, Slay 'n' Pay, Hearty Meals).
+ */
+function awayModifiers(player) {
+  const request = { player, timeFactor: 1, bankTripFactor: 1, chainExtra: 0, endlessChain: false, slayerPointsFactor: 1, healFactor: 1 };
+  if (api) api.emitCustomEvent("idle-world:away-modifiers", request);
+  return request;
+}
+
+/** The tasks a trip away really works through: the contract's, plus Contract Killer's; Endless Expedition: no end. */
+function tripChain(player) {
+  const mods = awayModifiers(player);
+  return mods.endlessChain ? Infinity : chainSize(player) + Math.max(0, Math.floor(Number(mods.chainExtra) || 0));
 }
 
 // ---------------------------------------------------------------- the maths
@@ -75,11 +93,13 @@ function estimate(player, npcId) {
   const chance = hitChance(player, npc, type);
   // Your PvM talents (Combat.Talents.js): attack speed and flurries, damage, minimum hits, Executioner.
   const talents = CombatTalents().expectedEffects(player, type, npc);
-  const perHit = maxHit > 0 ? talents.hit(maxHit / 2, chance) : 0;
+  // The Idle World's relics (Combat.Relics.js): speed, added damage, minimum hits, Executioner, Xeric's.
+  const relics = CombatRelics().expectedEffects(player, type, npc);
+  const speed = relics.ticksPerAttack(talents.ticksPerAttack(Math.max(1, Number(player.getBaseAttackSpeed?.()) || 4)));
+  const perHit = maxHit > 0 ? relics.scale(talents.hit(maxHit / 2, chance), speed) : 0;
   if (!(perHit > 0)) return { killsPerHour: 0, name, hitpoints };
-  const speed = talents.ticksPerAttack(Math.max(1, Number(player.getBaseAttackSpeed?.()) || 4));
   // Overkill wastes part of the last hit: at least one hit a kill.
-  const fightTicks = Math.max(1, talents.hitpointsToKill(hitpoints) / perHit) * speed;
+  const fightTicks = Math.max(1, relics.hitpointsToKill(talents.hitpointsToKill(hitpoints)) / perHit) * speed;
   const ticksPerKill = fightTicks + settings().killOverheadTicks;
   const killsPerHour = TICKS_PER_HOUR / ticksPerKill;
   // Its attacks, only while the fight lasts.
@@ -88,7 +108,7 @@ function estimate(player, npcId) {
   const npcSpeed = Math.max(1, Number(definition?.getAttackSpeed?.()) || 4);
   let npcChance = 0;
   try { npcChance = hitChance(npc, player, npcType); } catch { npcChance = 0.5; }
-  const damagePerHour = (npcChance * npcMax / 2 / npcSpeed) * fightTicks * killsPerHour * talents.damageTakenFactor;
+  const damagePerHour = (npcChance * npcMax / 2 / npcSpeed) * fightTicks * killsPerHour * talents.damageTakenFactor * relics.damageTakenFactor;
   // XP a kill pays.
   const xpPerKill = {};
   const all = core.Skill.values();
@@ -144,19 +164,26 @@ function nextTask(player, masterId) {
   const { Tasks, Data } = slayerModules();
   const master = Data.get().masters.get(masterId);
   if (!master) return { stop: "No Slayer master for the next task." };
-  const given = Tasks.assign(player, master);
-  if (given.refused) return { stop: given.refused };
-  const task = currentTask(player);
-  if (!task) return { stop: "No new Slayer task." };
-  const raw = Tasks.current(player);
-  if (raw?.taskId === Data.BOSS_TASK_ID) return { task, stop: `Your next task is a boss (${task.name}): go and fight it yourself.` };
-  return { task };
+  // Endless Expedition: a boss task is fought too, where the teleporter knows a place for it;
+  // one it can't be is swapped for another task (a few tries).
+  const endless = awayModifiers(player).endlessChain;
+  for (let attempt = 0; ; attempt++) {
+    const given = Tasks.assign(player, master);
+    if (given.refused) return { stop: given.refused };
+    const task = currentTask(player);
+    if (!task) return { stop: "No new Slayer task." };
+    const raw = Tasks.current(player);
+    if (raw?.taskId !== Data.BOSS_TASK_ID) return { task };
+    if (!endless) return { task, stop: `Your next task is a boss (${task.name}): go and fight it yourself.` };
+    if (monsterFor(player) || attempt >= 4) return { task };
+    if (typeof Tasks.clear === "function") Tasks.clear(player); else return { task };
+  }
 }
 
 module.exports = {
   CONTRACT_ATTRIBUTE,
   bind(pluginApi) { api = pluginApi; core = pluginApi.core; },
-  settings, chainSize, estimate, healOf, currentTask, monsterFor, nextTask,
+  settings, chainSize, tripChain, awayModifiers, estimate, healOf, currentTask, monsterFor, nextTask,
 };
 
 // ---------------------------------------------------------------- contracts

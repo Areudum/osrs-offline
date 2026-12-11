@@ -107,7 +107,7 @@ function estimate(player, npcId) {
   // Mastery damage and the variant picked change how long the boss lasts and how hard it hits.
   const damage = (1 + (Number(mastery?.damage) || 0) / 100) * (Number(mastery?.variant?.damageDealt) || 1);
   const fightTicks = Math.max(1, baseFight / damage);
-  const ticksPerKill = fightTicks + settings.respawnSeconds / TICK_SECONDS + settings.bankTripSeconds / TICK_SECONDS / settings.killsPerTrip;
+  const ticksPerKill = fightTicks + settings.respawnSeconds / TICK_SECONDS + (settings.bankTripSeconds * Math.max(0, SlayerAway.awayModifiers(player).bankTripFactor)) / TICK_SECONDS / settings.killsPerTrip;
   const damagePerKill = (fight.damagePerHour / fight.killsPerHour) * (fightTicks / baseFight) * (Number(mastery?.variant?.damageTaken) || 1);
   const xpPerKill = Object.fromEntries(Object.entries(fight.xpPerKill).filter(([skill]) => skill !== "Slayer"));
   return { npcId, name: fight.name, boss, mastery, killsPerHour: TICKS_PER_HOUR / ticksPerKill, fightTicks, ticksPerKill, damagePerKill, xpPerKill };
@@ -206,6 +206,25 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId)) {
   for (const family of Object.keys(supplies.doses)) supplies.doses[family] *= factors.potions;
   for (const entry of Object.values(supplies.items)) entry.amount *= entry.kind === "runes" ? factors.runes : factors.ammo;
   return supplies;
+}
+
+/**
+ * What more of a pool would be bought as (Auto-Restock): { itemId, perUnit } (pool units one item
+ * gives), the pool's best supply: the 4-dose potion, the best-healing food held, the item itself.
+ */
+function restockItem(player, pool, supplies, counts) {
+  if (pool.key === "prayer") {
+    const family = supplies.restores[0];
+    const id = familyItems(family)[0]?.id;
+    return id ? { itemId: id, perUnit: 4 * restoreOf(player, family) } : null;
+  }
+  if (pool.key === "food") {
+    const best = [...counts.keys()].map((id) => [id, SlayerAway.healOf(id)]).filter(([, heal]) => heal > 0).sort((a, b) => b[1] - a[1])[0];
+    return best ? { itemId: best[0], perUnit: best[1] } : null;
+  }
+  if (pool.key.startsWith("item-")) return { itemId: Number(pool.key.slice(5)), perUnit: 1 };
+  const id = familyItems(pool.key)[0]?.id;
+  return id ? { itemId: id, perUnit: 4 } : null;
 }
 
 /** What a dose of a restore family gives at this Prayer level. */
@@ -392,8 +411,20 @@ function payOut(player, task, away, limit, killStop, deps) {
   let kills = Math.floor(limit / msPerKill + 1e-9);
   if (killStop !== null) kills = Math.min(kills, killStop);
   // The first supply to run out caps the kills.
-  const counts = held(player);
+  let counts = held(player);
   const list = pools(player, supplies);
+  // A supply that would run out may be bought more of first (Auto-Restock, plugins/relics):
+  // "idle-boss:restock" { player, pool: { key, label, itemId, perUnit }, missing } adds it to the bank.
+  let restocked = false;
+  for (const pool of list) {
+    const missing = pool.perKill * kills - pool.have(counts);
+    const item = missing > 0 ? restockItem(player, pool, supplies, counts) : null;
+    if (!item) continue;
+    const request = { player, pool: { key: pool.key, label: pool.label, ...item }, missing, bought: 0 };
+    api.emitCustomEvent("idle-boss:restock", request);
+    if (request.bought > 0) restocked = true;
+  }
+  if (restocked) counts = held(player);
   let short = null;
   for (const pool of list) {
     const covers = Math.floor(pool.have(counts) / pool.perKill + 1e-9);

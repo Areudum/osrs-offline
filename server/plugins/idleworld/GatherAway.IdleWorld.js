@@ -36,6 +36,26 @@ const skills = () => ({
 });
 const Food = () => require("../items/Food.plugin");
 
+let api = null;
+/** Idle.plugin.js binds the plugin api, for the modifiers below. */
+function bind(pluginApi) {
+  api = pluginApi;
+}
+
+/**
+ * What other systems change about gathering away: "idle-world:gather-modifiers" { player, skill
+ * (core Skill), skillName, extra: [{ name, percent }], bankTripFactor, healFactor }. Extra
+ * resources ADD together (Endless Harvest +100%, a golden tool +50%, a skilling pet +25%: x2.75);
+ * bank trips take `bankTripFactor` of their time (Packrat, Tireless); food heals `healFactor` more.
+ */
+function modifiers(player, skillName) {
+  const request = { player, skill: null, skillName, extra: [], bankTripFactor: 1, healFactor: 1 };
+  if (!api) return request;
+  request.skill = api.core.Skill.values().find((skill) => skill.getName() === skillName) ?? null;
+  api.emitCustomEvent("idle-world:gather-modifiers", request);
+  return request;
+}
+
 /** The skill's per-roll rate for a target, or null (no tool, the level's too low, unknown target). */
 function perRoll(player, target) {
   if (!target) return null;
@@ -102,7 +122,7 @@ function targetFor(player, skill, autopilotTarget) {
 
 /** HP back an hour (1 every 100 ticks), and the food to cover the rest: the kind you hold most of. */
 const REGEN_PER_HOUR = TICKS_PER_HOUR / 100;
-function foodFor(player) {
+function foodFor(player, healFactor = 1) {
   const { isFoodItem, foodBite, _test } = Food();
   const counts = new Map();
   const count = (container) => {
@@ -118,7 +138,7 @@ function foodFor(player) {
   const { Skill } = require("../../src/main/typescript/elvarg/game/model/Skill");
   const maxHp = player.getSkillManager().getMaxLevel(Skill.HITPOINTS);
   const heal = _test.healAmount(foodBite(best[0])?.food?.heal, maxHp, () => 0.5);
-  return heal > 0 ? { id: best[0], heal } : null;
+  return heal > 0 ? { id: best[0], heal: heal * healFactor } : null;
 }
 
 /**
@@ -129,11 +149,13 @@ function perHour(player, target, toBank = false) {
   const roll = perRoll(player, target);
   if (!roll || !(roll.intervalTicks > 0)) return null;
   const rolls = TICKS_PER_HOUR / roll.intervalTicks;
+  const mods = modifiers(player, roll.skill);
+  const extra = 1 + mods.extra.reduce((sum, entry) => sum + (Number(entry.percent) || 0), 0) / 100;
   const gathered = roll.perRoll.reduce((sum, [, amount]) => sum + amount, 0) * rolls;
   // Inputs used up (cooking): a bank trip in place every inventory of them. Gathering: one per
   // load to the hub bank and back, none in the AFK zone.
   const trips = roll.perTrip ? rolls / roll.perTrip : toBank ? 0 : gathered / INVENTORY_LOAD;
-  const tripMs = roll.perTrip ? INPUT_TRIP_MS : BANK_TRIP_MS;
+  const tripMs = (roll.perTrip ? INPUT_TRIP_MS : BANK_TRIP_MS) * Math.max(0, mods.bankTripFactor);
   const working = HOUR / (HOUR + trips * tripMs);
   const scale = rolls * working;
   let bait = roll.bait ?? [];
@@ -142,17 +164,18 @@ function perHour(player, target, toBank = false) {
   // Damage taken (a pickpocket's stuns): food to cover what doesn't heal back by itself.
   const hurt = (roll.damagePerRoll ?? 0) * scale - REGEN_PER_HOUR;
   if (hurt > 0) {
-    const food = foodFor(player);
+    const food = foodFor(player, mods.healFactor);
     if (food) { bait = [food.id]; baitUsed = hurt / food.heal; } else noFood = true;
   }
   return {
     skill: roll.skill,
     xp: roll.xpPerRoll * scale,
-    items: roll.perRoll.map(([id, amount]) => [id, amount * scale]),
+    items: roll.perRoll.map(([id, amount]) => [id, amount * scale * extra]),
+    extra: mods.extra,
     bait,
     baitUsed,
     noFood,
   };
 }
 
-module.exports = { perHour, perRoll, targetFor, spotOf, HOUR, BANK_TRIP_MS };
+module.exports = { bind, modifiers, perHour, perRoll, targetFor, spotOf, HOUR, BANK_TRIP_MS };

@@ -49,7 +49,8 @@ function gather(request) {
     placed = Math.max(0, Math.min(extra, player.getInventory().getAddableAmount(new core.Item(itemId, left + extra)) - left));
     if (placed > 0) player.getInventory().adds(itemId, placed);
   }
-  if (placed > 0 && xp > 0) player.getSkillManager().addExperiences(skill, (xp * placed) / amount);
+  // The Idle World's relic pays XP for one (`extraXp: false`).
+  if (placed > 0 && xp > 0 && effect.extraXp !== false) player.getSkillManager().addExperiences(skill, (xp * placed) / amount);
 }
 
 /** `storage:room`: the bank's room counts for the relic's own skills, so a full inventory keeps gathering. */

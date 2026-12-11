@@ -41,17 +41,23 @@ function active(player) {
 }
 
 function wearsBoots(player) {
-  return active(player) && player.getEquipment().contains(core.ItemIdentifiers[effect.tool]);
+  // The Idle World's relic needs no boots (`tool: null`).
+  return active(player) && (effect.tool === null || player.getEquipment().contains(core.ItemIdentifiers[effect.tool]));
+}
+
+/** The Idle World's Infernal Gathering (plugins/relics): fish cooked, ore smelted and logs burnt as gathered, no boots. */
+function infernal(player) {
+  return Common.idleWorldRelic(player, "infernal-gathering");
 }
 
 /** The cooked fish or the bar, with its skill and XP; null when the item has none. */
-function processed(skill, itemId) {
+function processed(skill, itemId, smelt = effect.smelt !== false) {
   if (skill === core.Skill.FISHING) {
     const cooked = { rawId: itemId, cookedId: null, xp: null };
     api.emitCustomEvent("cooking:cooked", cooked);
     return cooked.cookedId ? { itemId: cooked.cookedId, skill: core.Skill.COOKING, xp: cooked.xp } : null;
   }
-  if (skill === core.Skill.MINING) {
+  if (skill === core.Skill.MINING && smelt) {
     const bar = { oreId: itemId, outputId: oreBars.get(itemId) ?? null, barId: null, xp: null };
     api.emitCustomEvent("smithing:bar-for-ore", bar);
     return bar.barId ? { itemId: bar.barId, skill: core.Skill.SMITHING, xp: bar.xp } : null;
@@ -61,8 +67,20 @@ function processed(skill, itemId) {
 
 function process(request) {
   const { player, amount } = request;
-  if (request.stored >= amount || !wearsBoots(player)) return;
-  const result = processed(request.skill, request.itemId);
+  if (request.stored >= amount) return;
+  const burning = infernal(player);
+  if (!burning && !wearsBoots(player)) return;
+  if (burning && request.skill === core.Skill.WOODCUTTING) {
+    // Infernal Gathering burns the logs for their Firemaking XP (nothing is kept, as the infernal axe).
+    const fire = { logId: request.itemId, xp: null };
+    api.emitCustomEvent("firemaking:log-xp", fire);
+    if (fire.xp > 0) {
+      player.getSkillManager().addExperiences(core.Skill.FIREMAKING, (fire.xp / 2) * (amount - request.stored));
+      request.stored = amount;
+    }
+    return;
+  }
+  const result = processed(request.skill, request.itemId, burning || effect.smelt !== false);
   if (!result) return;
   processing.set(request, request.itemId);
   request.itemId = result.itemId;
@@ -98,7 +116,7 @@ function markChance(request) {
 }
 
 function markTaken(request) {
-  if (!active(request.player)) return;
+  if (!active(request.player) || effect.markLaps === false) return;
   request.completesLap = true;
   request.items.push([core.ItemIdentifiers.COINS, effect.markLapCoins]);
 }
@@ -173,7 +191,11 @@ module.exports = function attach(pluginApi) {
  * worn, otherwise null. No side effects: a container answering `storage:room` asks it, so its room
  * is judged on the item it will actually be handed (Knapsack.StorageItems).
  */
-module.exports.product = (player, skill, itemId) => (wearsBoots(player) ? processed(skill, itemId)?.itemId ?? null : null);
+module.exports.product = (player, skill, itemId) => {
+  const burning = infernal(player);
+  if (!burning && !wearsBoots(player)) return null;
+  return processed(skill, itemId, burning || effect.smelt !== false)?.itemId ?? null;
+};
 module.exports.runTick = runTick;
 module.exports.watchRuns = watchRuns;
 module.exports.runners = runners;

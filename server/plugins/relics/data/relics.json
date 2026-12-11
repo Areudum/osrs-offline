@@ -1,0 +1,78 @@
+{
+ "$comment": "Relics (custom, Idle World only; the Idle World plan, \"The relics\"): 46 relics in 12 tiers. A tier opens when the relic points earned in Tasks reach opens (spending never closes it; tier 12 also needs hardTrialWins Hard trial wins); any relic of an open tier is bought for the tier price from unspent points (earned + talent credit - spent), one at a time, and every relic can be owned. sprite: the relic icon (a League relic icon in the cache). effects: each relic effect numbers, read by the units that apply them (relics/*.Relics.js).",
+ "hardTrialWins": 10,
+ "legendTitle": "the Legend",
+ "talentCredit": { "$comment": "Talents are replaced in the Idle World: the talent points spent are refunded once as relic points to spend (not earned: they open no tier). 4 a talent point: all three trees (1,461 points) refund 5,844, about every relic of tiers 1-5.", "perPoint": 4 },
+ "tiers": [
+  { "tier": 1, "opens": 0, "name": "First steps", "price": 75, "relics": [
+   {"name":"Endless Harvest","sprite":8155,"text":"2x logs, ore and fish (XP for one), straight to the bank, away too"},
+   {"name":"Production Prodigy","sprite":5283,"text":"Whole inventory at once; 25% chance of an extra product"},
+   {"name":"Trickster","sprite":5969,"text":"100% Thieving, Agility and Hunter success; 2x pickpocket loot"},
+   {"name":"Hearty Meals","sprite":2329,"text":"Food heals 25% more, so idle runs eat less","new":true}
+  ] },
+  { "tier": 2, "opens": 500, "name": "Supplies", "price": 200, "relics": [
+   {"name":"Konar's Blessing","sprite":2347,"text":"+5% accuracy and damage; +15% on a Slayer task"},
+   {"name":"Devotion","sprite":2612,"text":"Prayer drains 30% slower"},
+   {"name":"Arcane Conduit","sprite":5974,"text":"35% of runes and ammo saved"},
+   {"name":"Packrat","sprite":5965,"text":"Bank trips twice as fast: more kills per hour","new":true}
+  ] },
+  { "tier": 3, "opens": 1500, "name": "Slayer", "price": 300, "relics": [
+   {"name":"Contract Killer","sprite":5292,"text":"+2 tasks in each away Slayer chain","new":true},
+   {"name":"Superior Tracking","sprite":8163,"text":"Superiors 1/50, also while away"},
+   {"name":"Slay 'n' Pay","sprite":5287,"text":"+50% Slayer points"},
+   {"name":"Task Treasure","sprite":8172,"text":"+15% drop rate on task"}
+  ] },
+  { "tier": 4, "opens": 3000, "name": "Craft", "price": 450, "relics": [
+   {"name":"Infernal Gathering","sprite":5293,"text":"Gathered resources processed as you go, 1 tick faster"},
+   {"name":"Friendly Forager","sprite":5968,"text":"Herbs while gathering; 90% secondaries saved; 4-dose potions"},
+   {"name":"Hotfoot","sprite":8158,"text":"Never burn food; fish cooked as caught"},
+   {"name":"Nature's Accord","sprite":8167,"text":"3x farming yield; crops never die"}
+  ] },
+  { "tier": 5, "opens": 5000, "name": "Style", "price": 600, "relics": [
+   {"name":"Archer's Embrace","sprite":5289,"text":"Ranged attack speed halved, +50% accuracy"},
+   {"name":"Brawler's Resolve","sprite":5288,"text":"Melee attack speed halved, +50% accuracy"},
+   {"name":"Superior Sorcerer","sprite":5290,"text":"Spells 40% faster, +50% accuracy"}
+  ] },
+  { "tier": 6, "opens": 7500, "name": "Fortune", "price": 750, "relics": [
+   {"name":"Treasure Seeker","sprite":5291,"text":"Clue drop rate 1/15; 2 rolls per casket"},
+   {"name":"Golden God","sprite":5977,"text":"Free alchemy, +15% coins, auto-repeat"},
+   {"name":"Pet Chaser","sprite":2610,"text":"+25% pet chance"},
+   {"name":"Lucky Find","sprite":5978,"text":"+10% drop rate"}
+  ] },
+  { "tier": 7, "opens": 12000, "name": "Away", "price": 1050, "relics": [
+   {"name":"Quartermaster","sprite":8165,"text":"Idle bossing uses 30% fewer potions","new":true},
+   {"name":"Auto-Restock","sprite":5976,"text":"When an away run runs out of food, potions or ammo, it buys more at the GE price and carries on","new":true},
+   {"name":"Tireless","sprite":5967,"text":"Bank trips while away cost no time","new":true},
+   {"name":"Sharp Eye","sprite":5971,"text":"5% chance of double loot","new":true}
+  ] },
+  { "tier": 8, "opens": 17000, "name": "Resilience", "price": 1350, "relics": [
+   {"name":"Xeric's Resilience","sprite":5302,"text":"−15% damage taken"},
+   {"name":"Divine Restoration","sprite":8177,"text":"+1 prayer point every 9 seconds"},
+   {"name":"Drakan's Touch","sprite":5298,"text":"Heal 5% of damage dealt"},
+   {"name":"Iron Will","sprite":2349,"text":"Immune to dragonfire, poison and venom","new":true}
+  ] },
+  { "tier": 9, "opens": 24000, "name": "Power", "price": 1650, "relics": [
+   {"name":"Berserker","sprite":5300,"text":"Up to +10% damage as your HP drops"},
+   {"name":"Soul Stealer","sprite":5299,"text":"Hits never roll below 10% of max"},
+   {"name":"Weapon Master","sprite":5297,"text":"Specials always hit; +30% energy every 30 s"},
+   {"name":"Giant Slayer","sprite":2339,"text":"+10% damage against large targets"}
+  ] },
+  { "tier": 10, "opens": 33000, "name": "Mastery", "price": 2100, "relics": [
+   {"name":"Melee echoes","sprite":6127,"text":"10% chance of an extra hit at half damage"},
+   {"name":"Ranged floor","sprite":6133,"text":"Hits never roll below 30% of max"},
+   {"name":"Magic surge","sprite":6139,"text":"High rolls deal +50% damage"},
+   {"name":"Guardian","sprite":5983,"text":"A thrall fights beside you"}
+  ] },
+  { "tier": 11, "opens": 44000, "name": "Execute", "price": 2650, "relics": [
+   {"name":"Executioner","sprite":8176,"text":"Targets below 10% HP die instantly"},
+   {"name":"Exploding Attacks","sprite":8159,"text":"Hits splash to nearby enemies in multi"},
+   {"name":"Specialist","sprite":5981,"text":"Every special attack costs 20%"}
+  ] },
+  { "tier": 12, "opens": 58000, "name": "Legendary", "price": 3800, "relics": [
+   {"name":"Second Self","sprite":8156,"text":"A second skilling activity runs at half speed beside your main idle run (how it works below)","legendary":true},
+   {"name":"The Collector","sprite":8166,"text":"+50% drop rate on uniques you don't own yet","legendary":true},
+   {"name":"Time Dilation","sprite":8157,"text":"Every hour away pays as 1 hour 10 minutes","legendary":true},
+   {"name":"Endless Expedition","sprite":8162,"text":"Away Slayer chains never stop, boss tasks included","legendary":true}
+  ] }
+ ]
+}

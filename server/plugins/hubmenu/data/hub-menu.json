@@ -40,6 +40,14 @@
       "text": "Every task pays relic points once: skills, quests, bosses, combat, collection and more."
     },
     {
+      "name": "Relics",
+      "icon": 23962,
+      "event": "relics:open",
+      "idleWorldOnly": true,
+      "statusEvent": "relics:hub-status",
+      "text": "Spend relic points on relics: tiers open as you earn points."
+    },
+    {
       "name": "Rested bounty",
       "icon": 50014,
       "event": "tasks:bounty-open",

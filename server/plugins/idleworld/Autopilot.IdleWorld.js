@@ -85,7 +85,12 @@ function begin(player, run) {
   player.setAttribute(RESUME_ATTRIBUTE, describe(run));
   const doing = run.kind === "boss" ? "fighting (simulated)" : run.kind === "combat" ? "fighting" : run.kind === "craft" ? "training"
     : run.kind === "hunt" ? "hunting with" : run.kind === "course" ? "running" : "gathering";
-  if (!previous || previous.name !== run.name) message(player, `Autopilot: ${doing} ${run.name}. Walk or click elsewhere to take over.`);
+  if (!previous || previous.name !== run.name) {
+    message(player, `Autopilot: ${doing} ${run.name}. Walk or click elsewhere to take over.`);
+    // "autopilot:began" { player, kind, name, target }: a run started from the player's own click
+    // (a tree, rock, spot, trap or course worked by hand), with its away target (Second Self's list).
+    api.emitCustomEvent("autopilot:began", { player, kind: run.kind, name: run.name, target: gathering.get(player) ?? null });
+  }
 }
 
 function stop(player, why) {
@@ -906,6 +911,11 @@ function attach(pluginApi) {
   // last gathering ({ kind: "object", objectName } or { kind: "spot", npcId, clickType }), for idle mode.
   api.onCustomEvent("autopilot:gather-target", (request) => {
     if (request?.player) request.target = gathering.get(request.player) ?? null;
+  });
+  // "autopilot:running" { player } -> run: { kind, name, target } of the autopilot's run now, or null.
+  api.onCustomEvent("autopilot:running", (request) => {
+    const run = request?.player ? runs.get(request.player) : null;
+    if (run) request.run = { kind: run.kind, name: run.name, target: gathering.get(request.player) ?? null };
   });
   const ticker = new core.Task(1, "idle-world-autopilot", false);
   ticker.execute = () => { tick += 1; };

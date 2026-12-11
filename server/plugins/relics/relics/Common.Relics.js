@@ -1,0 +1,141 @@
+/**
+ * Shared by the Relics units: the plugin data (data/relics.json), the saved attributes, and the
+ * points and tiers: a tier opens by the relic points EARNED in Tasks (spending never closes one;
+ * the last tier also needs Hard trial wins), and relics are bought from the UNSPENT points
+ * (earned + the talents' one-time credit - spent).
+ *
+ *   ask "tasks:points-earned" { player } -> points      (plugins/tasks)
+ *   ask "tasks:hard-trial-wins" { player } -> wins       (plugins/tasks)
+ */
+const DATA = require("../data/relics.json");
+const IdleWorld = require("../../idleworld/IdleWorld");
+
+/** The relics owned, by name. */
+const OWNED_ATTRIBUTE = "relics:owned";
+/** Relic points spent on relics. */
+const SPENT_ATTRIBUTE = "relics:spent";
+/** Relic points refunded once for the talents (spendable, not earned). */
+const TALENT_CREDIT_ATTRIBUTE = "relics:talent-credit";
+/** True once the talent refund was paid. */
+const TALENT_REFUNDED_ATTRIBUTE = "relics:talent-refunded";
+/** The tier the window last showed (1-12). */
+const TIER_ATTRIBUTE = "relics:tier";
+
+const TIERS = DATA.tiers;
+const RELICS = TIERS.flatMap((tier) => tier.relics.map((relic, slot) => ({ ...relic, tier: tier.tier, slot, price: tier.price })));
+const BY_NAME = new Map(RELICS.map((relic) => [relic.name, relic]));
+const LAST_TIER = TIERS.length;
+
+const state = { api: null };
+// Per player: the owned set as last read, rebuilt when the saved list changes (has() runs per hit).
+const ownedCache = new WeakMap();
+
+const isRealPlayer = (player) => player?.isPlayer?.() === true && player.isPlayerBot?.() !== true;
+const fmt = (value) => Math.floor(Number(value) || 0).toLocaleString("en-US");
+
+function init(api) {
+  state.api = api;
+}
+
+/** The relic names a player owns. */
+function owned(player) {
+  const saved = player?.getAttribute?.(OWNED_ATTRIBUTE);
+  const list = Array.isArray(saved) ? saved : [];
+  const cached = ownedCache.get(player);
+  if (cached && cached.list === list) return cached.set;
+  const set = new Set(list.filter((name) => BY_NAME.has(name)));
+  if (player && typeof player === "object") ownedCache.set(player, { list, set });
+  return set;
+}
+
+/** Whether the player owns relic `name` (Idle World only; nobody owns one anywhere else). */
+function has(player, name) {
+  if (!IdleWorld.active() || player?.isPlayer?.() !== true) return false;
+  return owned(player).has(name);
+}
+
+function ask(event, request) {
+  try {
+    state.api?.emitCustomEvent(event, request);
+  } catch {
+    // a plugin that isn't loaded answers nothing
+  }
+  return request;
+}
+
+/** Relic points earned in Tasks. */
+const earned = (player) => Math.max(0, Math.floor(Number(ask("tasks:points-earned", { player, points: 0 }).points) || 0));
+const hardTrialWins = (player) => Math.max(0, Math.floor(Number(ask("tasks:hard-trial-wins", { player, wins: 0 }).wins) || 0));
+const spent = (player) => Math.max(0, Math.floor(Number(player.getAttribute(SPENT_ATTRIBUTE)) || 0));
+const talentCredit = (player) => Math.max(0, Math.floor(Number(player.getAttribute(TALENT_CREDIT_ATTRIBUTE)) || 0));
+/** Points left to spend: earned, plus the talents' credit, less what relics cost. */
+const unspent = (player) => Math.max(0, earned(player) + talentCredit(player) - spent(player));
+
+const tierRow = (tier) => TIERS[tier - 1] ?? null;
+
+/** Why tier `tier` is still shut, or null when it's open. */
+function tierRefusal(player, tier, points = earned(player)) {
+  const row = tierRow(tier);
+  if (!row) return "There is no such tier.";
+  if (points < row.opens) return `Tier ${tier} opens at ${fmt(row.opens)} relic points earned (${fmt(row.opens - points)} more).`;
+  if (tier === LAST_TIER) {
+    const wins = hardTrialWins(player);
+    if (wins < DATA.hardTrialWins) return `Tier ${tier} also needs ${DATA.hardTrialWins} Hard trial wins (you have ${wins}).`;
+  }
+  return null;
+}
+
+const tierOpen = (player, tier, points) => tierRefusal(player, tier, points) === null;
+
+/** The highest open tier (1 at least: tier 1 opens at 0). */
+function openTiers(player) {
+  const points = earned(player);
+  return TIERS.filter((row) => tierOpen(player, row.tier, points)).map((row) => row.tier);
+}
+
+/** The next tier still shut, as { tier, row, why }, or null when every tier is open. */
+function nextTier(player) {
+  const points = earned(player);
+  for (const row of TIERS) {
+    const why = tierRefusal(player, row.tier, points);
+    if (why) return { tier: row.tier, row, why };
+  }
+  return null;
+}
+
+/** Why the relic can't be bought now, or null. */
+function buyRefusal(player, name) {
+  const relic = BY_NAME.get(name);
+  if (!relic) return "There is no such relic.";
+  if (owned(player).has(name)) return `You already own ${name}.`;
+  const shut = tierRefusal(player, relic.tier);
+  if (shut) return shut;
+  const left = unspent(player);
+  if (left < relic.price) return `${name} costs ${fmt(relic.price)} relic points; you have ${fmt(left)} to spend.`;
+  return null;
+}
+
+/** Buys a relic; returns null on success or the reason it can't be bought. */
+function buy(player, name) {
+  if (!isRealPlayer(player)) return "Only players own relics.";
+  const why = buyRefusal(player, name);
+  if (why) return why;
+  const relic = BY_NAME.get(name);
+  player.setAttribute(SPENT_ATTRIBUTE, spent(player) + relic.price);
+  player.setAttribute(OWNED_ATTRIBUTE, [...owned(player), name]);
+  state.api?.emitCustomEvent("relics:unlocked", { player, relic: name, tier: relic.tier });
+  return null;
+}
+
+/** The legendary tier's relics all owned. */
+const legend = (player) => tierRow(LAST_TIER).relics.every((relic) => owned(player).has(relic.name));
+
+/** Effect numbers of a relic (data `effects[name]`), with defaults. */
+const effect = (name, fallback = {}) => ({ ...fallback, ...(DATA.effects?.[name] ?? {}) });
+
+module.exports = {
+  DATA, TIERS, RELICS, BY_NAME, LAST_TIER, init, isRealPlayer, fmt, owned, has, ask, earned, hardTrialWins, spent,
+  talentCredit, unspent, tierRow, tierRefusal, tierOpen, openTiers, nextTier, buyRefusal, buy, legend, effect,
+  OWNED_ATTRIBUTE, SPENT_ATTRIBUTE, TALENT_CREDIT_ATTRIBUTE, TALENT_REFUNDED_ATTRIBUTE, TIER_ATTRIBUTE,
+  get api() { return state.api; },
+};

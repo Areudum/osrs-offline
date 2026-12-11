@@ -502,7 +502,7 @@ function checkinOf(player, task) {
     const left = current.task?.count ?? 0;
     if (IdleWorld.active()) {
       // The Idle World chains tasks and then fights on off task: the task ending stops nothing.
-      if (left > 0) slayer = { task: current.task?.name ?? "your task", left, chain: SlayerAway.chainSize(player) };
+      if (left > 0) slayer = { task: current.task?.name ?? "your task", left, chain: SlayerAway.tripChain(player) };
     } else {
       const ms = left / (task.taskKills / task.span);
       if (left > 0 && ms < lastsMs) { lastsMs = ms; stopReason = "Slayer task done"; }
@@ -563,7 +563,16 @@ const isRewardItem = (id) => RewardScope.isRewardItemName(core.ItemDefinition.fo
  * the payout is worth (what the measured run's amounts are multiplied by).
  */
 function payOut(player, task, budget = null) {
-  const away = budget ?? Math.min(Date.now() - task.logoutAt, capHours() * 60 * MINUTE);
+  const real = budget ?? Math.min(Date.now() - task.logoutAt, capHours() * 60 * MINUTE);
+  // Time Dilation (plugins/relics): each hour away pays as more ("idle-world:away-modifiers" timeFactor).
+  const timeFactor = budget === null && IdleWorld.active() ? Math.max(1, Number(SlayerAway.awayModifiers(player).timeFactor) || 1) : 1;
+  const result = payRun(player, task, budget, real * timeFactor);
+  if (result && timeFactor > 1) result.dilated = real * timeFactor - real;
+  return result;
+}
+
+/** payOut for `away` of time away (Time Dilation's included). */
+function payRun(player, task, budget, away) {
   if ((budget === null && away < DATA.minimumAwayMinutes * MINUTE) || !(away > 0) || !(task.span > 0)) return null;
   // An optional stop rule on the task: a time or a number of kills ends the run early.
   const stop = task.stop ?? null;
@@ -855,7 +864,8 @@ function slayerPayOut(player, task, away, limit, killStop) {
   if (!Number.isInteger(npcId)) npcId = SlayerAway.monsterFor(player)?.npcId;
   if (!Number.isInteger(npcId)) return null;
   const masterId = current.master;
-  const chain = SlayerAway.chainSize(player);
+  const chain = SlayerAway.tripChain(player);
+  const mods = SlayerAway.awayModifiers(player);
   const xp = new Map();
   const used = new Map();
   const made = new Map();
@@ -869,7 +879,7 @@ function slayerPayOut(player, task, away, limit, killStop) {
   let last = { kills: 0, left: current.count, completed: false };
   // Food in hand and in the bank, best heal first.
   const foods = () => [...totals(player).entries()]
-    .map(([id, amount]) => [id, amount, SlayerAway.healOf(id)])
+    .map(([id, amount]) => [id, amount, SlayerAway.healOf(id) * Math.max(1, Number(mods.healFactor) || 1)])
     .filter(([id, , heal]) => heal > 0 && isConsumable(id))
     .sort((a, b) => b[2] - a[2]);
   let owedHp = 0;
@@ -898,6 +908,7 @@ function slayerPayOut(player, task, away, limit, killStop) {
     return kills;
   };
   let lastFought = null; // the monster of the last task with kills: fought on once the chain ends
+  const onTask = {}; // npc id -> kills on task
   const spots = {}; // npcId -> where its task sent the character (the first task's: where it already is)
   while (elapsed < limit && !stopped) {
     const fight = SlayerAway.estimate(player, npcId);
@@ -910,10 +921,11 @@ function slayerPayOut(player, task, away, limit, killStop) {
     if (kills > 0) {
       for (const [skillName, perKill] of Object.entries(fight.xpPerKill)) xp.set(skillName, (xp.get(skillName) ?? 0) + perKill * kills * S.xpShare);
       killed[npcId] = (killed[npcId] ?? 0) + kills;
+      onTask[npcId] = (onTask[npcId] ?? 0) + kills;
       lastFought = npcId;
       totalKills += kills;
       elapsed += kills * msPerKill;
-      const request = { player, kills, left: current.count, completed: false, pointsMultiplier: S.pointsShare };
+      const request = { player, kills, left: current.count, completed: false, pointsMultiplier: S.pointsShare * mods.slayerPointsFactor };
       api.emitCustomEvent("slayer:idle-kills", request);
       last = { kills, left: request.left ?? Math.max(0, current.count - kills), completed: request.completed === true };
     } else last = { kills: 0, left: current.count, completed: false };
@@ -924,7 +936,7 @@ function slayerPayOut(player, task, away, limit, killStop) {
       break; // time is up
     }
     if (tasks.length >= chain) { stopped = `Slayer chain done: ${tasks.length} task${tasks.length > 1 ? "s" : ""} (raise it with Slayer contracts).`; planDone = true; break; }
-    elapsed += S.swapMinutes * MINUTE;
+    elapsed += S.swapMinutes * Math.max(0, mods.bankTripFactor) * MINUTE;
     if (elapsed >= limit) break;
     const next = SlayerAway.nextTask(player, masterId);
     if (next.stop) { stopped = next.stop; break; }
@@ -980,6 +992,12 @@ function slayerPayOut(player, task, away, limit, killStop) {
     paying.delete(player);
   }
   const credited = [];
+  // "idle-world:away-task-kills" { player, onTask, killed }: a plugin may add kills (a relic's superiors) to `killed`.
+  if (totalKills > 0) {
+    const before = Object.values(killed).reduce((sum, n) => sum + n, 0);
+    api.emitCustomEvent("idle-world:away-task-kills", { player, onTask, killed });
+    totalKills += Object.values(killed).reduce((sum, n) => sum + n, 0) - before;
+  }
   if (totalKills > 0) {
     const why = rolledLoot(player, killed, totalKills, made, credited);
     if (why && !stopped) stopped = why;
@@ -1244,6 +1262,14 @@ function loggedIn({ player }) {
   if (!result) return;
   arrive(player, result);
   result.extras = [...KillCredit.lines(result.credited), ...differences(player, before, snapshot(player))];
+  if (result.dilated > 0) result.extras.push(`Time Dilation: your time away paid ${hours(result.dilated)} more.`);
+  // A second activity beside the run (Second Self, plugins/relics): "idle-world:second-self-away"
+  // { player, task, away, lines } pays it for the same time away and adds its own recap lines.
+  if (IdleWorld.active()) {
+    const second = { player, task, away: result.away, lines: [] };
+    api.emitCustomEvent("idle-world:second-self-away", second);
+    if (second.lines.length) result.extras.push(...second.lines);
+  }
   api.emitCustomEvent("idle:paid-out", { player, minutes: Math.floor(result.elapsed / MINUTE), result });
   waiting.set(player, result);
   showSoon(player, 2);
@@ -1377,6 +1403,7 @@ module.exports = {
     pluginApi.registerCommand("idleundo", undoLast, undefined, "Take back the XP of your last idle payout");
     pluginApi.onExperienceGained(experienceGained);
     SlayerAway.bind(pluginApi);
+    GatherAway.bind(pluginApi);
     KillCredit.bind(pluginApi);
     BossAway.bind(pluginApi);
     // Rested and the task board ask the same question of their XP.
