@@ -16,6 +16,7 @@
 const IdleWorld = require("./IdleWorld");
 const Food = require("../items/Food.plugin");
 const BossFight = require("./BossFight.IdleWorld");
+const BossAway = require("./BossAway.IdleWorld");
 const Potions = () => require("../items/Potions.plugin"); // loads with the server's path resolver
 const Production = require("./Production.IdleWorld");
 // Loaded on first use: the skill plugins load with the server's path resolver.
@@ -207,7 +208,21 @@ function attackClicked(event) {
   const run = runs.get(player);
   if (run?.issuing) return;
   const location = player.getLocation();
+  // A Boss trial (Trial.IdleWorld.js): you fight the real boss yourself, no autopilot.
+  const trial = { player, npc, claimed: false };
+  api.emitCustomEvent("boss-trial:attack", trial);
+  if (trial.claimed) {
+    stop(player, null);
+    return;
+  }
   if (BossFight.isBoss(npc)) {
+    const gate = { player, boss: BossAway.target(player, { [npc.getId()]: 1 })?.boss, allowed: true, reason: null };
+    if (gate.boss) api.emitCustomEvent("boss-trial:can-idle", gate);
+    if (!gate.allowed) {
+      stop(player, null);
+      message(player, gate.reason);
+      return;
+    }
     event.handled = true; // no real fight: the boss's script never runs against you
     player.getCombat().reset?.();
     npc.getCombat?.().reset?.();

@@ -1,0 +1,343 @@
+"use strict";
+
+/**
+ * The Boss trial (Idle World, custom): win it once and idling that boss unlocks. You fight the
+ * real boss yourself, with its real attacks and no autopilot, but losing costs nothing:
+ * - at 0 HP you're knocked out and wake at the entrance (where the attempt began) instead of
+ *   dying, with your items, and the food and potions you used that attempt are given back;
+ * - damage you deal stays on the boss for `stickyMinutes` across attempts: the next attempt's
+ *   boss starts with that much less HP;
+ * - attack hints (on unless switched off): before each of the boss's attacks the prayer that
+ *   blocks it shows over its head. Read from the attack being started (onCombatHitPrepare); a
+ *   boss script that attacks by itself can tell us with "boss-trial:attack-style"
+ *   { player, npc, style: "melee" | "ranged" | "magic" }.
+ * Difficulties: Normal (any win), Hard (no hints on any attempt that counted), Master (Hard and no
+ * carried damage: one attempt). Each newly won one is saved and announced with
+ * "bosstrial:won" { player, boss, difficulty, first }.
+ *
+ * Attacking a boss you haven't unlocked starts its trial; "boss-trial:start" { player, boss } (the
+ * Boss log's Trial button) readies a trial on an unlocked boss, for Hard and Master. Bosses you
+ * had already killed before trials stay unlocked (migrated once); bosses with no working trial yet
+ * (data/boss-trial.json `byKillCount`) unlock by kill count. Idling a boss, live or away, asks
+ * "boss-trial:can-idle" { player, boss } -> allowed, reason.
+ */
+const IdleWorld = require("./IdleWorld");
+const DATA = require("./data/boss-trial.json");
+
+const WINS_ATTRIBUTE = "boss-trial:wins"; // { boss: { normal, hard, master } } (when each was first won)
+const UNLOCKED_ATTRIBUTE = "boss-trial:unlocked"; // [boss]: unlocked without a trial (killed before trials)
+const MIGRATED_ATTRIBUTE = "boss-trial:migrated";
+const HINTS_ATTRIBUTE = "boss-trial:hints-off";
+const STICKY_ATTRIBUTE = "boss-trial:sticky"; // { boss, damage, until, hinted }
+const DIFFICULTIES = ["normal", "hard", "master"];
+const DIFFICULTY_NAMES = { normal: "Boss trial", hard: "Hard trial", master: "Master trial" };
+const HEAD_ICON = { melee: 0, ranged: 1, magic: 2 }; // headicons_prayer frames
+const PRAYER_NAMES = { melee: "Protect from Melee", ranged: "Protect from Missiles", magic: "Protect from Magic" };
+const MINUTE = 60_000;
+
+let api;
+let core;
+const trials = new WeakMap(); // player -> the attempt in progress
+const readied = new WeakMap(); // player -> boss log name readied from the Boss log
+
+const isRealPlayer = (player) => player?.isPlayer?.() === true && player.isPlayerBot?.() !== true;
+const npcName = (npc) => npc?.getCurrentDefinition?.()?.getName?.() ?? npc?.getDefinition?.()?.getName?.() ?? null;
+
+/** The tiered boss an NPC belongs to (boss mastery), or null. */
+function bossOf(player, npc) {
+  const request = { player, npcName: npcName(npc), boss: null };
+  api.emitCustomEvent("boss-mastery:against-npc", request);
+  return request.boss;
+}
+
+const wins = (player) => ({ ...(player.getAttribute(WINS_ATTRIBUTE) ?? {}) });
+const unlockedList = (player) => (Array.isArray(player.getAttribute(UNLOCKED_ATTRIBUTE)) ? player.getAttribute(UNLOCKED_ATTRIBUTE) : []);
+const hintsOn = (player) => player.getAttribute(HINTS_ATTRIBUTE) !== true;
+
+function killsOf(player, boss) {
+  const request = { player, monster: boss, total: null };
+  api.emitCustomEvent("combat-achievements:count", request);
+  return Number(request.total) || 0;
+}
+
+const hasTrial = (boss) => !DATA.byKillCount.includes(boss);
+
+/** Whether idling `boss` is unlocked: a trial won, killed before trials, or (no trial yet) enough kills. */
+function isUnlocked(player, boss) {
+  if (!IdleWorld.active()) return true;
+  if (wins(player)[boss] || unlockedList(player).includes(boss)) return true;
+  return !hasTrial(boss) && killsOf(player, boss) >= DATA.unlockKills;
+}
+
+/** The difficulties of `boss` won: { normal, hard, master } -> time first won. */
+const winsOf = (player, boss) => wins(player)[boss] ?? {};
+
+/** Once: every tiered boss already killed stays unlocked. */
+function migrate(player) {
+  if (player.getAttribute(MIGRATED_ATTRIBUTE) === true) return;
+  const request = { bosses: [] };
+  api.emitCustomEvent("boss-mastery:bosses", request);
+  const unlocked = new Set(unlockedList(player));
+  for (const boss of request.bosses) if (killsOf(player, boss) > 0) unlocked.add(boss);
+  player.setAttribute(UNLOCKED_ATTRIBUTE, [...unlocked]);
+  player.setAttribute(MIGRATED_ATTRIBUTE, true);
+}
+
+/** Food and potions in the inventory, by id (with empty vials, which drinking makes). */
+function consumables(player) {
+  const counts = new Map();
+  for (const item of player.getInventory().getItems?.() ?? []) {
+    const id = item?.getId?.() ?? -1;
+    if (id <= 0 || !isConsumable(id)) continue;
+    counts.set(id, (counts.get(id) ?? 0) + item.getAmount());
+  }
+  return counts;
+}
+
+const VIAL = 229;
+function isConsumable(id) {
+  if (id === VIAL) return true;
+  const actions = core.CacheDefinitions.getItem(Number(id))?.inventoryActions ?? [];
+  return actions.some((action) => /^(eat|drink)$/i.test(String(action ?? "")));
+}
+
+/** Puts the inventory's food and potions back as they were when the attempt began. */
+function giveBack(player, snapshot) {
+  const inventory = player.getInventory();
+  const now = consumables(player);
+  let returned = 0;
+  for (const [id, amount] of now) {
+    const extra = amount - (snapshot.get(id) ?? 0);
+    if (extra > 0) inventory.delete(id, extra);
+  }
+  for (const [id, amount] of snapshot) {
+    const missing = amount - (now.get(id) ?? 0);
+    if (missing <= 0) continue;
+    const room = Math.min(missing, inventory.getAddableAmount?.(new core.Item(id, missing)) ?? missing);
+    if (room > 0) inventory.adds(id, room);
+    if (missing > room) player.getBank(core.Bank.getTabForItem(player, id)).add(new core.Item(id, missing - room), true);
+    if (id !== VIAL) returned += missing;
+  }
+  inventory.refreshItems?.();
+  return returned;
+}
+
+/** The damage still on `boss` from earlier attempts (0 once `stickyMinutes` have passed). */
+function sticky(player, boss) {
+  const saved = player.getAttribute(STICKY_ATTRIBUTE);
+  if (!saved || saved.boss !== boss || !(saved.until > Date.now())) return { damage: 0, hinted: false };
+  return { damage: Math.max(0, Number(saved.damage) || 0), hinted: saved.hinted === true };
+}
+
+/** Starts an attempt on this boss NPC; returns the attempt. */
+function begin(player, npc, boss) {
+  const carried = sticky(player, boss);
+  const max = npc.getMaxHitpoints?.() ?? npc.getDefinition().getHitpoints();
+  const damage = Math.min(carried.damage, max - 1);
+  if (damage > 0) npc.setHitpoints(Math.max(1, max - damage));
+  const attempt = {
+    boss, npc, npcId: npc.getId(), entrance: player.getLocation().clone(), snapshot: consumables(player),
+    carried: damage, dealt: 0, hints: hintsOn(player), hinted: carried.hinted || hintsOn(player), lastHit: Date.now(),
+  };
+  trials.set(player, attempt);
+  readied.delete(player);
+  api.emitCustomEvent("autopilot:stop", { player, why: null });
+  player.sendMessage(`<col=ff981f>${boss} - Boss trial: you fight it yourself. At 0 HP you're knocked out at the entrance and keep everything, food and potions included.</col>`);
+  if (damage > 0) player.sendMessage(`<col=ff981f>Your earlier attempts left it ${damage.toLocaleString("en-US")} HP down.</col>`);
+  if (attempt.hints) player.sendMessage("<col=7f7f7f>Attack hints are on: the prayer to use shows over the boss before each attack. Switch them off in the Boss log for the Hard trial.</col>");
+  return attempt;
+}
+
+/** The attempt `player` has going on this NPC, ended once it went quiet too long. */
+function current(player, npc = null) {
+  const attempt = trials.get(player);
+  if (!attempt) return null;
+  if (Date.now() - attempt.lastHit > DATA.idleMinutes * MINUTE) {
+    end(player, attempt);
+    return null;
+  }
+  if (npc && attempt.npc !== npc) return null;
+  return attempt;
+}
+
+/** Ends an attempt without a win: its damage stays on the boss. */
+function end(player, attempt) {
+  trials.delete(player);
+  attempt.npc?.setHeadIcon?.(-1);
+  const total = attempt.carried + attempt.dealt;
+  if (total > 0) player.setAttribute(STICKY_ATTRIBUTE, { boss: attempt.boss, damage: total, until: Date.now() + DATA.stickyMinutes * MINUTE, hinted: attempt.hinted });
+}
+
+/**
+ * "boss-trial:attack" { player, npc } -> claimed: attacking this NPC is a trial attempt (a locked
+ * boss, or the boss readied from the Boss log). The autopilot then leaves the fight to you.
+ */
+function attack(request) {
+  const { player, npc } = request ?? {};
+  if (!IdleWorld.active() || !isRealPlayer(player) || !npc) return;
+  if (current(player, npc)) { request.claimed = true; return; }
+  const boss = bossOf(player, npc);
+  if (!boss || !hasTrial(boss)) return;
+  if (isUnlocked(player, boss) && readied.get(player) !== boss) return;
+  const previous = trials.get(player);
+  if (previous) end(player, previous);
+  begin(player, npc, boss);
+  request.claimed = true;
+}
+
+/** onNpcAttackOption: the same, with the autopilot off. Never handles the click: the fight is real. */
+function attackOption(event) {
+  attack({ player: event.player, npc: event.npc, claimed: false });
+}
+
+/** Damage you deal in an attempt. */
+function dealt({ player, target, hit }) {
+  const attempt = trials.get(player);
+  if (!attempt || target !== attempt.npc) return;
+  const damage = Number(hit?.getTotalDamage?.()) || 0;
+  if (damage > 0) attempt.dealt += damage;
+  attempt.lastHit = Date.now();
+}
+
+/** At 0 HP in an attempt: knocked out at the entrance, healed, with your food and potions back. */
+function knockedOut(event) {
+  const player = event.player;
+  const attempt = trials.get(player);
+  if (!attempt) return;
+  event.preventDeath = true;
+  end(player, attempt);
+  player.getCombat().reset();
+  const skills = player.getSkillManager();
+  skills.setCurrentLevel(core.Skill.HITPOINTS, skills.getMaxLevel(core.Skill.HITPOINTS), true);
+  skills.setCurrentLevel(core.Skill.PRAYER, skills.getMaxLevel(core.Skill.PRAYER), true);
+  api.emitCustomEvent("combat:clear-burn", { target: player });
+  const returned = giveBack(player, attempt.snapshot);
+  player.moveTo(attempt.entrance);
+  const total = attempt.carried + attempt.dealt;
+  player.sendMessage(`<col=ff981f>You're knocked out and wake at the entrance${returned > 0 ? ", with your food and potions back" : ""}.${total > 0 ? ` ${attempt.boss} stays ${total.toLocaleString("en-US")} HP down for ${DATA.stickyMinutes} minutes.` : ""}</col>`);
+}
+
+/** A trial boss killed in an attempt: the trial is won. */
+function npcDied({ killer, npc }) {
+  const attempt = isRealPlayer(killer) ? trials.get(killer) : null;
+  if (!attempt || npc !== attempt.npc) return;
+  trials.delete(killer);
+  npc.setHeadIcon?.(-1);
+  killer.setAttribute(STICKY_ATTRIBUTE, undefined);
+  const earned = ["normal"];
+  if (!attempt.hinted) earned.push("hard");
+  if (!attempt.hinted && attempt.carried === 0) earned.push("master");
+  record(killer, attempt.boss, earned);
+}
+
+/** Saves the difficulties won, announces the new ones and tells "bosstrial:won". */
+function record(player, boss, earned) {
+  const all = wins(player);
+  const before = { ...(all[boss] ?? {}) };
+  const now = Date.now();
+  all[boss] = { ...before };
+  for (const difficulty of earned) all[boss][difficulty] ??= now;
+  player.setAttribute(WINS_ATTRIBUTE, all);
+  for (const difficulty of earned) {
+    const first = !before[difficulty];
+    api.emitCustomEvent("bosstrial:won", { player, boss, difficulty, first });
+  }
+  const best = earned[earned.length - 1];
+  const fresh = earned.filter((difficulty) => !before[difficulty]);
+  if (!before.normal) {
+    player.sendMessage(`<col=2f8f2f>${boss} trial won! You can now idle ${boss}.</col>`);
+    celebrate(player, `${boss} unlocked`, "You can now idle it");
+  }
+  if (fresh.includes("hard") || fresh.includes("master")) {
+    player.sendMessage(`<col=2f8f2f>${boss}: ${DIFFICULTY_NAMES[best]} won!</col>`);
+    celebrate(player, `${boss}: ${DIFFICULTY_NAMES[best]} won`, best === "master" ? "No hints, one attempt" : "No hints");
+  }
+}
+
+function celebrate(player, title, text) {
+  require("../interface/celebrate").celebrate(api, player, { title, text, big: true });
+}
+
+const STYLE_OF = () => new Map([[core.CombatType.MELEE, "melee"], [core.CombatType.RANGED, "ranged"], [core.CombatType.MAGIC, "magic"]]);
+
+/** Before each of the boss's attacks: the prayer that blocks it, over its head. */
+function hint(player, npc, style) {
+  const attempt = trials.get(player);
+  if (!attempt || !attempt.hints || npc !== attempt.npc || HEAD_ICON[style] === undefined) return;
+  npc.setHeadIcon(HEAD_ICON[style]);
+  if (attempt.lastHint !== style) player.sendMessage(`<col=ef1020>${PRAYER_NAMES[style]}!</col>`);
+  attempt.lastHint = style;
+}
+
+function attackStarting({ attacker, target, combatType }) {
+  if (!attacker?.isNpc?.() || !isRealPlayer(target)) return;
+  hint(target, attacker, STYLE_OF().get(combatType));
+}
+
+/** "boss-trial:start" { player, boss }: ready a trial (Hard or Master) on a boss already unlocked. */
+function ready({ player, boss }) {
+  if (!player || !boss) return;
+  if (!hasTrial(boss)) {
+    player.sendMessage(`${boss} has no trial yet: it unlocks at ${DATA.unlockKills} kill${DATA.unlockKills === 1 ? "" : "s"}.`);
+    return;
+  }
+  readied.set(player, boss);
+  player.sendMessage(`<col=ff981f>${boss} trial ready: attack it to begin. Attack hints are ${hintsOn(player) ? "on" : "off (Hard trial)"}.</col>`);
+}
+
+/** "boss-trial:toggle-hints" { player } -> on. */
+function toggleHints(request) {
+  const player = request?.player;
+  if (!player) return;
+  player.setAttribute(HINTS_ATTRIBUTE, hintsOn(player) ? true : undefined);
+  request.on = hintsOn(player);
+  player.sendMessage(request.on ? "Attack hints on." : "Attack hints off: a win now counts as the Hard trial.");
+}
+
+/** "boss-trial:status" { player, boss } -> unlocked, hasTrial, wins, sticky, hints. */
+function status(request) {
+  const { player, boss } = request ?? {};
+  if (!player || !boss) return;
+  Object.assign(request, {
+    unlocked: isUnlocked(player, boss), hasTrial: hasTrial(boss), wins: winsOf(player, boss),
+    sticky: sticky(player, boss).damage, hints: hintsOn(player), unlockKills: DATA.unlockKills,
+  });
+}
+
+/** "boss-trial:can-idle" { player, boss } -> allowed, reason. */
+function canIdle(request) {
+  const { player, boss } = request ?? {};
+  if (!player || !boss || isUnlocked(player, boss)) return;
+  request.allowed = false;
+  request.reason = hasTrial(boss)
+    ? `You haven't unlocked idling ${boss} yet: win its Boss trial first (attack it yourself, or use the Boss log).`
+    : `You haven't unlocked idling ${boss} yet: it unlocks at ${DATA.unlockKills} kill${DATA.unlockKills === 1 ? "" : "s"}.`;
+}
+
+function attach(pluginApi) {
+  api = pluginApi;
+  core = pluginApi.core;
+  pluginApi.persistAttribute(WINS_ATTRIBUTE, {});
+  pluginApi.persistAttribute(UNLOCKED_ATTRIBUTE, []);
+  pluginApi.persistAttribute(MIGRATED_ATTRIBUTE, false);
+  pluginApi.persistAttribute(HINTS_ATTRIBUTE, false);
+  pluginApi.persistAttribute(STICKY_ATTRIBUTE);
+  pluginApi.onPlayerLogin(({ player }) => isRealPlayer(player) && migrate(player));
+  pluginApi.onPlayerLogout(({ player }) => { const attempt = trials.get(player); if (attempt) end(player, attempt); });
+  pluginApi.onCustomEvent("boss-trial:attack", attack);
+  pluginApi.onNpcAttackOption(attackOption);
+  pluginApi.onPlayerDealtDamage(dealt);
+  pluginApi.onPlayerBeforeDeath(knockedOut);
+  pluginApi.onNpcDeath(npcDied);
+  pluginApi.onCombatHitPrepare(attackStarting);
+  pluginApi.onCustomEvent("boss-trial:attack-style", ({ player, npc, style }) => player && hint(player, npc, style));
+  pluginApi.onCustomEvent("boss-trial:start", ready);
+  pluginApi.onCustomEvent("boss-trial:toggle-hints", toggleHints);
+  pluginApi.onCustomEvent("boss-trial:status", status);
+  pluginApi.onCustomEvent("boss-trial:can-idle", canIdle);
+}
+
+module.exports = {
+  attach, isUnlocked, winsOf, migrate, DIFFICULTIES, WINS_ATTRIBUTE, UNLOCKED_ATTRIBUTE, STICKY_ATTRIBUTE,
+  _test: { trials, begin, attack, dealt, knockedOut, npcDied, giveBack, consumables, hint, record },
+};

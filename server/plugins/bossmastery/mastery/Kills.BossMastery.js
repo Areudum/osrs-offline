@@ -279,6 +279,10 @@ function attach(pluginApi) {
   // "boss-mastery:against-npc" { player, npcName } -> boss, kills, stars, damage, dropRate, veteran,
   // variant, suppliesFactor: what this player's mastery of the boss an NPC name belongs to gives.
   pluginApi.onCustomEvent("boss-mastery:against-npc", againstNpc);
+  // "boss-mastery:bosses" -> bosses: every tiered boss's boss log name.
+  pluginApi.onCustomEvent("boss-mastery:bosses", (request) => {
+    if (request) request.bosses = Data.TIERS.flatMap((tier) => tier.bosses);
+  });
   // "boss-mastery:tier-of" { boss } -> tier (1-3) and numeral, for a boss log name.
   pluginApi.onCustomEvent("boss-mastery:tier-of", (request) => {
     const tier = Data.tierOf(String(request?.boss ?? ""));

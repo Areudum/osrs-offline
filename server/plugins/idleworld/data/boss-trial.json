@@ -1,0 +1,12 @@
+{
+  "$comment": "The Boss trial (Trial.IdleWorld.js, Idle World only). `stickyMinutes`: how long damage you dealt stays on a boss across attempts. `idleMinutes`: an attempt with no hits for this long ends (the sticky damage stays). `byKillCount`: bosses with no working trial yet (raids, waves, chests, multi-boss fights): they unlock for idling at `unlockKills` kills instead. Names are boss log names.",
+  "stickyMinutes": 30,
+  "idleMinutes": 10,
+  "unlockKills": 1,
+  "byKillCount": [
+    "Chambers of Xeric", "CM: Chambers of Xeric", "Theatre of Blood", "HM: Theatre of Blood", "EM: Theatre of Blood",
+    "Tombs of Amascut", "XM: Tombs of Amascut", "EM: Tombs of Amascut", "TzKal-Zuk", "TzTok-Jad", "Fortis Colosseum",
+    "Barrows", "Moons of Peril", "Royal Titans", "Crystalline Hunllef", "Corrupted Hunllef", "Nightmare, The",
+    "Phosani's Nightmare", "Mimic, The", "Doom of Mokhaiotl", "Grotesque Guardians", "DK: Prime", "DK: Rex", "DK: Supreme"
+  ]
+}

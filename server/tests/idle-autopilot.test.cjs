@@ -182,6 +182,10 @@ test("killing a simulated boss counts the kill and brings it back a few ticks la
 test("the sim boss never targets the autopilot player itself", (t) => {
   const p = player(t);
   const npc = boss();
+  // Idling a boss needs it unlocked (its Boss trial won, or killed before trials).
+  const which = { player: p, npcName: npc.getDefinition().getName(), boss: null };
+  PM.emitCustomEvent("boss-mastery:against-npc", which);
+  p.setAttribute("boss-trial:unlocked", [which.boss]);
   const event = { attacker: npc, target: p, allow: true };
   Autopilot._test.attackClicked?.({ player: p, npc, handled: false });
   Autopilot._test.canAttack(event);
