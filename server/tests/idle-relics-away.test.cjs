@@ -292,3 +292,81 @@ test("Auto-Restock away: a Slayer run short of food buys more of the best food e
   assert.ok(restocked.p.messages.some((line) => /Auto-Restock bought [\d,]+ x Lobster/.test(line)), restocked.p.messages.join(" | "));
   assert.ok(restocked.p.getInventory().getAmount(995) < 10_000_000, "paid in coins");
 });
+
+// ---------------------------------------------------------------- Second Self, seen
+
+const SecondSelf = require("../plugins/relics/relics/SecondSelf.Relics");
+const Shrine = require("../plugins/relics/relics/Shrine.Relics");
+const Recap = require("../plugins/idle/Recap.Idle");
+
+/** A Second Self owner fishing with bait (a rod at a sardine spot), beside an autopilot run of woodcutting. */
+function secondSelfOwner(t) {
+  const p = player(t);
+  own(p, "Second Self");
+  p.getInventory().adds(307, 1); // fishing rod
+  p.getBank(0).add(new core.Item(313, 300), true); // fishing bait
+  setLevel(p, core.Skill.FISHING, 40);
+  const spot = { kind: "spot", npcId: 1530, clickType: 3 }; // Bait
+  SecondSelf.remember({ player: p, name: "Sardines", target: spot });
+  SecondSelf.pick(p, SecondSelf.spots(p)[0]);
+  const running = (request) => { if (request.player === p) request.run = { target: { kind: "object", objectName: "Tree" } }; };
+  Common.api.onCustomEvent("autopilot:running", running);
+  return p;
+}
+
+test("Second Self's line under the idle badge: activity, rate, how long its bait lasts", (t) => {
+  const p = secondSelfOwner(t);
+  const line = SecondSelf.badgeLine(p);
+  assert.match(line, /^Second Self · Sardines · [\d,]+\/h · bait for [\d.]+ (h|min)$/, line);
+  // The badge sends it with the main line.
+  const sent = [];
+  const before = globalThis.__idleWorldStatus;
+  globalThis.__idleWorldStatus = (status) => sent.push(status);
+  t.after(() => { globalThis.__idleWorldStatus = before; });
+  Idle._test.sessions.set(p, { start: Date.now(), last: Date.now(), skill: "Woodcutting", xp: new Map(), drops: new Map(), announced: true, gathering: true });
+  Idle._test.updateBadge(p, true);
+  assert.equal(sent.at(-1).safe, true);
+  assert.equal(sent.at(-1).second, line);
+  // Not owned: no line.
+  p.setAttribute(Common.OWNED_ATTRIBUTE, []);
+  assert.equal(SecondSelf.badgeLine(p), null);
+});
+
+test("Second Self in the Welcome back recap: its own section and its own catch", (t) => {
+  const p = secondSelfOwner(t);
+  const request = { player: p, task: { gather: { skill: "Woodcutting" } }, away: 2 * HOUR, lines: [], second: null };
+  SecondSelf.away(request);
+  assert.equal(request.second.name, "Sardines");
+  assert.ok(request.second.xp > 0 && request.second.made.length > 0);
+  const data = Recap.toData({ away: 2 * HOUR, elapsed: 2 * HOUR, effective: 2 * HOUR, activity: "chopping", levels: [], made: new Map(), used: new Map(), second: request.second });
+  const rows = Recap.summaryRows(data);
+  const header = rows.find((row) => row.name === "Second Self: Sardines");
+  assert.ok(header, rows.map((row) => row.name).join(", "));
+  assert.match(header.about, /^\+[\d,]+ Fishing XP/);
+  const items = Recap.itemRows(data);
+  assert.ok(items.some((row) => row.name === "Second Self banked"), "its catch apart from the main run's");
+  assert.ok(items.some((row) => row.name === "Second Self used"), "and the bait it used");
+  const paused = Recap.summaryRows(Recap.toData({ away: HOUR, elapsed: HOUR, activity: "fishing", levels: [], second: { name: "Sardines", skill: "Fishing", paused: "your main run was Fishing" } }));
+  assert.match(paused.find((row) => row.name === "Second Self: Sardines").about, /^Paused: your main run was Fishing/);
+});
+
+test("Second Self's copy works at the hub shrine while you're in the hub", (t) => {
+  const p = secondSelfOwner(t);
+  const shrine = require("../plugins/world/data/edgeville-hub.json").secondSelfShrine;
+  assert.ok(shrine && Number.isInteger(shrine.x), "a shrine spot in the hub data");
+  p.setLocation(new core.Location(shrine.x + 3, shrine.y + 2, 0));
+  assert.equal(Shrine.wanted(p), true);
+  assert.equal(Shrine.animationFor(SecondSelf.choice(p)), 622, "a rod at a bait spot");
+  assert.equal(Shrine.animationFor({ skill: "Woodcutting", name: "Yew" }), 879);
+  p.setLocation(new core.Location(3222, 3218, 0));
+  assert.equal(Shrine.wanted(p), false, "not away from the hub");
+  p.setLocation(new core.Location(shrine.x, shrine.y + 3, 0));
+  p.getEquipment().setItem(core.Equipment.HEAD_SLOT ?? 0, new core.Item(1155, 1)); // bronze full helm
+  const copy = Shrine.spawn(p, SecondSelf.choice(p));
+  if (!copy) return; // bots may not spawn in this world's config
+  t.after(() => { Shrine.copies.set(p, copy); Shrine.remove(p); });
+  assert.equal(copy.bot.getUsername(), Shrine.BOT_NAME);
+  assert.equal(copy.bot.getAttribute(Shrine.COPY_ATTRIBUTE), true);
+  assert.deepEqual([...copy.bot.getAppearance().getLook()], [...p.getAppearance().getLook()], "your look");
+  assert.equal(copy.bot.getEquipment().getItems()[core.Equipment.HEAD_SLOT ?? 0]?.getId(), 1155, "your gear");
+});

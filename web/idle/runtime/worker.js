@@ -26,7 +26,7 @@ self.__idleWorldFlush = () => saveAll(false);
 // The "safe to leave" badge on the page: what keeps going while you're away (Idle.plugin.js).
 // The check-in screen: what keeps going, saved by the page so it shows the moment the app opens.
 self.__idleWorldCheckin = (checkin) => post({ type: "checkin", checkin: checkin ?? null });
-self.__idleWorldStatus = (status) => post({ type: "idle-status", safe: status?.safe === true, activity: status?.activity ?? null });
+self.__idleWorldStatus = (status) => post({ type: "idle-status", safe: status?.safe === true, activity: status?.activity ?? null, second: status?.second ?? null });
 
 // Logs to the page (the boot screen shows the tail) as well as the worker console.
 for (const level of ["log", "info", "warn", "error", "debug"]) {

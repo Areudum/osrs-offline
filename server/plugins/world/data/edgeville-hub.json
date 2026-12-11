@@ -1079,6 +1079,7 @@
       ]
     ]
   },
+  "secondSelfShrine": { "x": 4386, "y": 5016, "z": 0, "face": 6, "note": "Idle World only: where the Second Self relic's copy of the player works its chosen activity (plugins/relics/relics/Shrine.Relics.js), beside the gilded altar." },
   "anchor": {
     "x": 4383,
     "y": 5019,

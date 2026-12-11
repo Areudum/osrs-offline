@@ -7,12 +7,15 @@
  *   autopilot picked up from your click: "autopilot:began"), saved with the target the away maths
  *   needs, so you don't have to be there. Choose activity in the Relics window picks one.
  * - Live: every minute the autopilot is running something else, 30 seconds of it are paid.
- * - Away: "idle-world:second-self-away" { player, task, away, lines } pays half the time away and
- *   adds its lines to the Welcome back recap.
+ * - Away: "idle-world:second-self-away" { player, task, away, lines, second } pays half the time
+ *   away; `second` is its own section of the Welcome back recap ({ name, skill, xp, otherXp, made,
+ *   used, stopped, paused }), `lines` the same in words.
+ * - The idle badge's second line ("idle-world:second-self-status" { player, text }): "Second Self ·
+ *   Lobsters · 74/h · bait for 6 h".
  * - It pauses while you train that skill yourself (XP in it in the last 2 minutes, or the main run
  *   is that skill), so it never doubles itself. It stops, with a message, when the bait or the
  *   bank runs out.
- * Not here: the translucent copy at a hub shrine (a visual only).
+ * Its copy working at the hub shrine is Shrine.Relics.js.
  */
 const Common = require("./Common.Relics");
 const GatherAway = require("../../idleworld/GatherAway.IdleWorld");
@@ -185,6 +188,39 @@ function pausedWhy(player, spot) {
   return null;
 }
 
+const hoursText = (value) => (value >= 99 ? "99+ h" : value >= 10 ? `${Math.floor(value)} h` : value >= 1 ? `${Math.round(value * 10) / 10} h` : `${Math.max(1, Math.round(value * 60))} min`);
+
+/** How long its supplies last at half speed: "bait for 6 h", "food for 2 h", or nothing to use. */
+function limitText(player, perHour) {
+  if (perHour.noFood) return "no food left";
+  if (!(perHour.baitUsed > 0) || !perHour.bait?.length) return "no supplies needed";
+  const held = heldOf(player, perHour.bait);
+  const food = perHour.skill === "Thieving";
+  return `${food ? "food" : "bait"} for ${hoursText(held / (perHour.baitUsed * SPEED))}`;
+}
+
+/** The idle badge's second line, or null: worked out at most every 30 seconds (the rate rolls loot). */
+const BADGE_MS = 30_000;
+const badgeCache = new WeakMap();
+function badgeLine(player) {
+  if (!Common.has(player, NAME)) return null;
+  const spot = choice(player);
+  if (!spot) return null;
+  const cached = badgeCache.get(player);
+  if (cached && cached.key === spot.key && Date.now() - cached.at < BADGE_MS) return cached.text;
+  let text;
+  if (pausedWhy(player, spot)) text = `Second Self · ${spot.name} · paused`;
+  else {
+    const perHour = rate(player, spot);
+    const each = perHour?.items?.[0];
+    text = perHour
+      ? `Second Self · ${spot.name} · ${each ? `${Common.fmt(each[1] * SPEED)}/h` : `${Common.fmt(perHour.xp * SPEED)} XP/h`} · ${limitText(player, perHour)}`
+      : `Second Self · ${spot.name} · can't work it now`;
+  }
+  badgeCache.set(player, { key: spot.key, at: Date.now(), text });
+  return text;
+}
+
 function statusText(player) {
   const spot = choice(player);
   if (!spot) return "Choose an activity: any spot you've worked by hand.";
@@ -226,12 +262,17 @@ function away(request) {
   if (!spot || !(request.away > 0)) return;
   if (task?.gather?.skill === spot.skill) {
     request.lines.push(`Second Self (${spot.name}): paused, your main run was ${spot.skill}.`);
+    request.second = { name: spot.name, skill: spot.skill, xp: 0, otherXp: [], made: [], used: [], stopped: null, paused: `your main run was ${spot.skill}` };
     return;
   }
   const result = pay(player, request.away * SPEED, spot);
   const name = (id) => api.core.ItemDefinition.forId(Number(id))?.getName?.() ?? `item ${id}`;
   const made = [...result.made].map(([id, amount]) => `${Common.fmt(amount)} ${name(id)}`).join(", ");
   request.lines.push(`Second Self (${spot.name}): ${Common.fmt(result.xp)} ${spot.skill} XP${made ? `, ${made}` : ""}.`);
+  request.second = {
+    name: spot.name, skill: spot.skill, xp: result.xp, otherXp: [...result.otherXp], made: [...result.made], used: [...result.used],
+    stopped: result.stopped ?? null, paused: null,
+  };
   if (result.stopped) {
     request.lines.push(result.stopped);
     player.setAttribute(CHOICE_ATTRIBUTE, null);
@@ -266,8 +307,13 @@ function attach(pluginApi) {
   pluginApi.persistAttribute(CHOICE_ATTRIBUTE, null);
   pluginApi.onCustomEvent("autopilot:began", remember);
   pluginApi.onCustomEvent("idle-world:second-self-away", away);
+  pluginApi.onCustomEvent("idle-world:second-self-status", (request) => {
+    if (request?.player) request.text = badgeLine(request.player);
+  });
   pluginApi.onPlayerProcess(process);
   pluginApi.onExperienceGained(experience);
 }
 
-module.exports = { attach, NAME, SPEED, SPOTS_ATTRIBUTE, CHOICE_ATTRIBUTE, statusText, choose, pick, pay, remember, away, process, choice, spots };
+module.exports = {
+  attach, NAME, SPEED, SPOTS_ATTRIBUTE, CHOICE_ATTRIBUTE, statusText, badgeLine, choose, pick, pay, remember, away, process, choice, spots, pausedWhy,
+};

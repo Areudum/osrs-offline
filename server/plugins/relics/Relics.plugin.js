@@ -52,5 +52,6 @@ module.exports = {
     require("./relics/Away.Relics").attach(api);
     require("./relics/Drops.Relics").attach(api);
     require("./relics/SecondSelf.Relics").attach(api);
+    require("./relics/Shrine.Relics").attach(api);
   },
 };

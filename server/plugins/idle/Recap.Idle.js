@@ -38,8 +38,25 @@ function toData(result) {
     away: result.away, elapsed: result.elapsed, effective: result.effective, activity: result.activity,
     levels: result.levels, made: [...(result.made ?? [])], used: [...(result.used ?? [])],
     tokens: result.tokens ?? 0, killTokens: result.killTokens ?? {}, slayer: result.slayer ?? null,
-    stopped: result.stopped ?? null, extras: result.extras ?? [], hoard: result.hoard ?? null,
+    stopped: result.stopped ?? null, extras: result.extras ?? [], hoard: result.hoard ?? null, second: result.second ?? null,
   };
+}
+
+/**
+ * Second Self's own section (plugins/relics): its activity, the XP it paid (its skill, then any
+ * other: a relic's processing), and why it paused or stopped. Its catch is on the Items tab.
+ */
+function secondRows(data) {
+  const second = data.second;
+  if (!second) return [];
+  const header = { name: `Second Self: ${second.name}`, have: 1, need: 1, done: !second.paused && !second.stopped, rewards: CAPES[second.skill] ? [[CAPES[second.skill], 1]] : [] };
+  if (second.paused) return [{ ...header, about: `Paused: ${second.paused}.`, barText: "Paused" }];
+  const xp = [[second.skill, second.xp], ...(second.otherXp ?? [])].filter(([, amount]) => amount > 0);
+  const rows = [{ ...header, about: xp.length ? xp.map(([skill, amount]) => `+${fmt(amount)} ${skill} XP`).join(", ") : "Nothing yet", barText: "Half speed, beside your run" }];
+  const made = (second.made ?? []).reduce((sum, [, amount]) => sum + amount, 0);
+  if (made > 0) rows.push({ name: "Second Self: catch", about: `${fmt(made)} items to your bank (see Items)`, have: 1, need: 1, done: true, barText: "In your bank" });
+  if (second.stopped) rows.push({ name: "Second Self stopped", about: second.stopped, have: 0, need: 1, done: false, barText: "Choose again in Relics" });
+  return rows;
 }
 
 function summaryRows(data) {
@@ -110,6 +127,7 @@ function summaryRows(data) {
     : data.stopped
       ? { name: "Stopped early", about: data.stopped, have: data.elapsed, need: Math.max(data.elapsed, data.away), done: false, barText: "Stopped" }
       : { name: "Kept going", about: "It kept going the whole time you were away.", have: 1, need: 1, done: true, barText: "The whole time" });
+  rows.push(...secondRows(data));
   return rows;
 }
 
@@ -146,6 +164,11 @@ function itemRows(data) {
   };
   add("Banked", data.made ?? [], "banked");
   add("Used", data.used ?? [], "used");
+  // Second Self's catch, apart from the main run's.
+  if (data.second) {
+    add("Second Self banked", data.second.made ?? [], "banked");
+    add("Second Self used", data.second.used ?? [], "used");
+  }
   if (!rows.length) rows.push({ name: "No items", about: "Nothing was banked or used.", have: 0, need: 1, done: false, barText: "-" });
   return rows;
 }
@@ -237,4 +260,4 @@ function attach(api, dependencies) {
 }
 const core = () => deps.core;
 
-module.exports = { attach, show, toData, close, GROUP_ID, WINDOW, summaryRows, skillRows, itemRows, holdWorldInput, holdAttacks, shielded, isShowing };
+module.exports = { attach, show, toData, close, GROUP_ID, WINDOW, summaryRows, secondRows, skillRows, itemRows, holdWorldInput, holdAttacks, shielded, isShowing };

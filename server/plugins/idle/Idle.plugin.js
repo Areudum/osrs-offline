@@ -381,9 +381,14 @@ function updateBadge(player, force = false) {
   const show = globalThis.__idleWorldStatus;
   if (typeof show !== "function" || !isTrackable(player)) return;
   const activity = awayStatus(player);
-  if (!force && badges.get(player) === activity) return;
-  badges.set(player, activity);
-  show({ safe: activity !== null, activity });
+  // Second Self's line under the badge (plugins/relics): "Second Self · Lobsters · 74/h · bait for 6 h".
+  const request = { player, text: null };
+  if (activity !== null) api.emitCustomEvent("idle-world:second-self-status", request);
+  const second = typeof request.text === "string" && request.text ? request.text : null;
+  const key = `${activity}|${second}`;
+  if (!force && badges.get(player) === key) return;
+  badges.set(player, key);
+  show({ safe: activity !== null, activity, second });
 }
 
 function leavingTask(player) {
@@ -1295,11 +1300,13 @@ function loggedIn({ player }) {
   result.extras = [...KillCredit.lines(result.credited), ...differences(player, before, snapshot(player))];
   if (result.dilated > 0) result.extras.push(`Time Dilation: your time away paid ${hours(result.dilated)} more.`);
   // A second activity beside the run (Second Self, plugins/relics): "idle-world:second-self-away"
-  // { player, task, away, lines } pays it for the same time away and adds its own recap lines.
+  // { player, task, away, lines, second } pays it for the same time away; `second` is its own
+  // section of the recap (Recap.Idle.js), else its lines join the extras.
   if (IdleWorld.active()) {
-    const second = { player, task, away: result.away, lines: [] };
+    const second = { player, task, away: result.away, lines: [], second: null };
     api.emitCustomEvent("idle-world:second-self-away", second);
-    if (second.lines.length) result.extras.push(...second.lines);
+    if (second.second) result.second = second.second;
+    else if (second.lines.length) result.extras.push(...second.lines);
   }
   api.emitCustomEvent("idle:paid-out", { player, minutes: Math.floor(result.elapsed / MINUTE), result });
   waiting.set(player, result);

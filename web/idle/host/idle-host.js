@@ -279,7 +279,7 @@
       case "ws-close": sockets.get(m.id)?._closed(m.code, m.reason); break;
       case "flushed": flushed.get(m.id)?.(); flushed.delete(m.id); break;
       case "host": if (m.action === "backup") Backup.open(); break;
-      case "idle-status": Badge.show(m.safe, m.activity); break;
+      case "idle-status": Badge.show(m.safe, m.activity, m.second); break;
       case "checkin": Checkin.save(m.checkin); break;
       case "http-response": {
         const pending = requests.get(m.id);
@@ -403,6 +403,11 @@
       #idle-badge.on{opacity:1;transform:translate(-50%,0)}
       #idle-badge .dot{flex:none;width:8px;height:8px;border-radius:50%;background:#5fd35f;box-shadow:0 0 0 0 rgba(95,211,95,.7);animation:idle-pulse 2.4s infinite}
       #idle-badge .what{font-weight:400;color:#bfe0bf;overflow:hidden;text-overflow:ellipsis}
+      #idle-badge .lines{display:flex;flex-direction:column;min-width:0}
+      #idle-badge .main{display:flex;gap:4px;min-width:0}
+      #idle-badge .second{display:none;font-weight:400;font-size:11px;color:#d6c8ff;overflow:hidden;text-overflow:ellipsis}
+      #idle-badge.two{border-radius:14px}
+      #idle-badge.two .second{display:block}
       @keyframes idle-pulse{0%{box-shadow:0 0 0 0 rgba(95,211,95,.6)}70%{box-shadow:0 0 0 7px rgba(95,211,95,0)}100%{box-shadow:0 0 0 0 rgba(95,211,95,0)}}
       @media (max-width: 520px){#idle-badge{top:calc(env(safe-area-inset-top, 0px) + 2px);font-size:11px;padding:4px 10px 4px 7px}}
       @media (prefers-reduced-motion: reduce){#idle-badge,#idle-badge .dot{transition:none;animation:none}}`;
@@ -410,13 +415,19 @@
     const el = document.createElement("div");
     el.id = "idle-badge";
     el.setAttribute("role", "status");
-    el.innerHTML = '<span class="dot"></span><span>Safe to leave</span><span class="what"></span>';
+    el.innerHTML = '<span class="dot"></span><span class="lines"><span class="main"><span>Safe to leave</span><span class="what"></span></span><span class="second"></span></span>';
     const mountBadge = () => document.body ? document.body.appendChild(el) : requestAnimationFrame(mountBadge);
     mountBadge();
     const what = el.querySelector(".what");
+    const second = el.querySelector(".second");
     return {
-      show(safe, activity) {
-        if (safe) what.textContent = activity ? `· keeps ${activity}` : "";
+      // `secondLine`: Second Self's line under it ("Second Self · Lobsters · 74/h · bait for 6 h").
+      show(safe, activity, secondLine = null) {
+        if (safe) {
+          what.textContent = activity ? `· keeps ${activity}` : "";
+          second.textContent = secondLine || "";
+        }
+        el.classList.toggle("two", !!(safe && secondLine));
         el.classList.toggle("on", !!safe);
       },
     };
