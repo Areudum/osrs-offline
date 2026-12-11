@@ -8,7 +8,8 @@
  * - damage you deal stays on the boss for `stickyMinutes` across attempts: the next attempt's
  *   boss starts with that much less HP;
  * - attack hints (on unless switched off): before each of the boss's attacks the prayer that
- *   blocks it shows over its head. Read from the attack being started (onCombatHitPrepare); a
+ *   blocks it shows large in the middle of the screen for a moment (PrayerHint.IdleWorld.js) and
+ *   over the boss's head. Read from the attack being started (onCombatHitPrepare); a
  *   boss script that attacks by itself can tell us with "boss-trial:attack-style"
  *   { player, npc, style: "melee" | "ranged" | "magic" }.
  * Difficulties: Normal (any win), Hard (no hints on any attempt that counted), Master (Hard and no
@@ -23,6 +24,7 @@
  * "boss-trial:can-idle" { player, boss } -> allowed, reason.
  */
 const IdleWorld = require("./IdleWorld");
+const PrayerHint = require("./PrayerHint.IdleWorld");
 const DATA = require("./data/boss-trial.json");
 
 const WINS_ATTRIBUTE = "boss-trial:wins"; // { boss: { normal, hard, master } } (when each was first won)
@@ -266,6 +268,7 @@ function hint(player, npc, style) {
   const attempt = trials.get(player);
   if (!attempt || !attempt.hints || npc !== attempt.npc || HEAD_ICON[style] === undefined) return;
   npc.setHeadIcon(HEAD_ICON[style]);
+  PrayerHint.show(player, style);
   if (attempt.lastHint !== style) player.sendMessage(`<col=ef1020>${PRAYER_NAMES[style]}!</col>`);
   attempt.lastHint = style;
 }
@@ -328,6 +331,7 @@ function canIdle(request) {
 function attach(pluginApi) {
   api = pluginApi;
   core = pluginApi.core;
+  PrayerHint.attach(pluginApi);
   pluginApi.persistAttribute(WINS_ATTRIBUTE, {});
   pluginApi.persistAttribute(UNLOCKED_ATTRIBUTE, []);
   pluginApi.persistAttribute(MIGRATED_ATTRIBUTE, false);

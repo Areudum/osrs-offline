@@ -281,8 +281,21 @@ test("hints off in one attempt wins the Hard and Master trials; hints show the p
   const icons = [];
   npc.setHeadIcon = (icon) => icons.push(icon);
   PM.emitCustomEvent("boss-trial:attack", { player: p, npc, claimed: false });
+  const sender = p.getPacketSender();
+  const mounted = [];
+  const sub = sender.sendSubInterface.bind(sender);
+  sender.sendSubInterface = (target, group, type, ...rest) => { mounted.push([target, group, type]); return sub(target, group, type, ...rest); };
   Trial._test.hint(p, npc, "magic");
   assert.deepEqual(icons, [2], "Protect from Magic over the boss");
+  // And large in the middle of the game view: the prayer book's own icon, for a moment.
+  const PrayerHint = require("../plugins/idleworld/PrayerHint.IdleWorld");
+  assert.deepEqual(mounted, [[PrayerHint.HOST_UID, PrayerHint.GROUP_ID, 1]]);
+  assert.equal(PrayerHint._test.spriteOf("magic"), 127, "the prayer book's Protect from Magic sprite");
+  const icon = PrayerHint.definition().widgets.find((widget) => widget.spriteId === 128);
+  assert.ok(icon && icon.width === 64, "Protect from Missiles drawn large");
+  assert.equal(sender.isSubInterfaceOpen(PrayerHint.GROUP_ID), true);
+  PrayerHint.hide(p);
+  assert.equal(sender.isSubInterfaceOpen(PrayerHint.GROUP_ID), false);
   Trial._test.npcDied({ killer: p, npc });
   // Unlocked now; ready it from the Boss log with hints off.
   const toggle = { player: p };
