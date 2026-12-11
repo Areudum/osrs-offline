@@ -26,8 +26,9 @@ function statusLine(player) {
   const parts = [];
   const rate = Number(player.getAttribute(XP_RATE_ATTRIBUTE));
   const combat = Number(player.getAttribute("hub:combat-xp-rate"));
-  if (rate > 0) parts.push(combat > 0 ? `${rate}x XP (${combat}x combat)` : `${rate}x XP`);
   if (IdleWorld.active()) {
+    // The Idle World is always 1x (a rate saved by the normal game doesn't apply).
+    parts.push("1x XP");
     // A title (plugins/relics: "the Legend") leads the line.
     const titled = { player, title: null };
     api.emitCustomEvent("relics:title", titled);
@@ -42,6 +43,7 @@ function statusLine(player) {
     if (Number.isFinite(left.points) && left.points > 0) parts.push(`${left.points.toLocaleString("en-US")} to spend`);
     return parts.join("  -  ") || "Pick a panel";
   }
+  if (rate > 0) parts.push(combat > 0 ? `${rate}x XP (${combat}x combat)` : `${rate}x XP`);
   try {
     parts.push(`${Points().earned(player).toLocaleString("en-US")} progress points earned`);
   } catch {
