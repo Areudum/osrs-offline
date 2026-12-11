@@ -1,6 +1,7 @@
 /**
  * Core VM operations: constants, control flow, stack, locals
  */
+import { getScriptString } from "../../../common/gamemode/GamemodeContentStore";
 import { Opcodes } from "../Opcodes";
 import type { HandlerContext, HandlerMap, HandlerResult } from "./HandlerTypes";
 import { ExecutionState } from "./HandlerTypes";
@@ -12,7 +13,7 @@ export function registerCoreOps(handlers: HandlerMap): void {
     });
 
     handlers.set(Opcodes.SCONST, (ctx, _intOp, stringOp) => {
-        ctx.pushString(stringOp || "");
+        ctx.pushString(getScriptString(ctx.currentScriptId ?? -1, stringOp || ""));
     });
 
     handlers.set(Opcodes.PUSH_NULL, (ctx) => {

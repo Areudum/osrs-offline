@@ -13,6 +13,9 @@
  *   window sets it to a league with no pact filter while open and clears it on close; the points
  *   bar reads the points varps (2614, 2615), sent on open.
  * - A task's completion bit is its position in this list, from the saved task ids.
+ * - The list's Leagues words (title, a row's reward, the bar's relic line) are replaced while it
+ *   is open by scriptStringOverrides (data `listText`, `relicBar`), cleared again on close; the
+ *   bar's line says the relic points Relics has left to spend ("relics:unspent").
  */
 const Common = require("./Common.Tasks");
 const Catalog = require("./Catalog.Tasks");
@@ -73,9 +76,30 @@ function dbRows(tasks) {
   }));
 }
 
+/** The bar's relic line: the points Relics has left to spend, or how to earn some. */
+function relicMessage(player) {
+  const request = Common.ask("relics:unspent", { player, points: 0 });
+  const points = Math.max(0, Math.floor(Number(request.points) || 0));
+  if (points === 1) return Common.DATA.relicMessageOne;
+  return points > 0 ? Common.DATA.relicMessage.replace("{points}", Common.fmt(points)) : Common.DATA.relicNone;
+}
+
+/** The list's Leagues words, replaced for ours while it is open. */
+function textRows(player) {
+  const { listText, relicBar } = Common.DATA;
+  return [
+    ...listText.map(({ scriptId, from, to }) => ({ scriptId, from, to })),
+    { scriptId: relicBar.scriptId, from: relicBar.from, to: relicMessage(player) },
+  ];
+}
+
+function sendText(player, rows) {
+  player.getPacketSender().sendContentData(ENUM_SENDER, [{ key: "scriptStringOverrides", rows }]);
+}
+
 function sendContent(player, tasks) {
   const sender = player.getPacketSender();
-  sender.sendContentData(ENUM_SENDER, [{ key: "enumOverrides", rows: enumRows(tasks) }]);
+  sender.sendContentData(ENUM_SENDER, [{ key: "enumOverrides", rows: enumRows(tasks) }, { key: "scriptStringOverrides", rows: textRows(player) }]);
   sender.sendContentData("server", [{ key: "dbRowOverrides", rows: dbRows(tasks) }]);
 }
 
@@ -170,12 +194,15 @@ function close({ player }) {
   if (wasSearching) sender.sendInterfaceScript(scripts.restoreInput, []);
   sender.sendInterfaceScript(scripts.close, []);
   sender.sendVarbit(LEAGUES.varbits.type, 0);
+  sendText(player, []);
   return true;
 }
 
 /** A task paid while the list is open shows its tick at once. */
 function pointsChanged({ player }) {
-  if (viewing.has(player)) sendState(player, Catalog.tasks(player));
+  if (!viewing.has(player)) return;
+  sendText(player, textRows(player));
+  sendState(player, Catalog.tasks(player));
 }
 
 /** The list is an overlay: a window opened in the main modal over it (::menu, ::relics) closes it. */
@@ -203,4 +230,4 @@ function attach(api) {
   api.onPlayerLogout?.(logout);
 }
 
-module.exports = { attach, open, close, enumRows, dbRows, bitsOf, ROW_BASE };
+module.exports = { attach, open, close, enumRows, dbRows, bitsOf, textRows, relicMessage, ROW_BASE };

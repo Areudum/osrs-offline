@@ -94,6 +94,27 @@ let structOverrides: Map<number, Record<string, number | string>> | null = null;
 const enumOverridesBySender = new Map<string, Map<number, EnumOverride>>();
 let dbRowOverrides: Map<number, DbRowOverrideRow> | null = null;
 
+/**
+ * A cache script's string constant replaced while a server window needs other words (the Leagues
+ * task list's "League Tasks" title as "Tasks", say): `from` is the sconst exactly as in the script,
+ * `to` what the script pushes instead. Kept per sender like the enums; an empty set clears it.
+ */
+export type ScriptStringOverrideRow = { scriptId: number; from: string; to: string };
+const scriptStringsBySender = new Map<string, Map<number, Map<string, string>>>();
+let scriptStrings: Map<number, Map<string, string>> = new Map();
+
+function rebuildScriptStrings(): void {
+    const merged = new Map<number, Map<string, string>>();
+    for (const bySender of scriptStringsBySender.values()) {
+        for (const [scriptId, strings] of bySender) {
+            let target = merged.get(scriptId);
+            if (!target) merged.set(scriptId, target = new Map());
+            for (const [from, to] of strings) target.set(from, to);
+        }
+    }
+    scriptStrings = merged;
+}
+
 let dynamicWidgetGroups: Map<number, { root: any; widgets: Map<number, any> }> | null = null;
 // Behaviour declarations for server-defined interfaces, keyed by group id. See
 // widgets/custom/CustomInterfaceRuntime for what the client does with them.
@@ -318,6 +339,19 @@ export function loadFromPayload(payload: {
                     dbRowOverrides.set(row.rowId | 0, row);
                 }
                 break;
+            case "scriptStringOverrides": {
+                const bySender = new Map<number, Map<string, string>>();
+                for (const row of dataset.rows as ScriptStringOverrideRow[]) {
+                    if (!Number.isInteger(row?.scriptId) || typeof row.from !== "string" || typeof row.to !== "string") continue;
+                    let strings = bySender.get(row.scriptId);
+                    if (!strings) bySender.set(row.scriptId, strings = new Map());
+                    strings.set(row.from, row.to);
+                }
+                scriptStringsBySender.delete(payload.gamemodeId);
+                if (bySender.size > 0) scriptStringsBySender.set(payload.gamemodeId, bySender);
+                rebuildScriptStrings();
+                break;
+            }
             case "enumOverrides": {
                 const enumOverrides = new Map<number, EnumOverride>();
                 enumOverridesBySender.delete(payload.gamemodeId);
@@ -549,6 +583,12 @@ export function getEnumOverride(enumId: number): EnumOverride | undefined {
         if (override) return override;
     }
     return undefined;
+}
+
+/** The string a script's sconst pushes: the server's replacement for it, else the cache's own. */
+export function getScriptString(scriptId: number, text: string): string {
+    if (scriptStrings.size === 0) return text;
+    return scriptStrings.get(scriptId)?.get(text) ?? text;
 }
 
 /** A server-sent DB row, or undefined to read the cache. */

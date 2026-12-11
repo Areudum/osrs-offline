@@ -63,6 +63,17 @@
     },
     "sacrificeRanks": [[5, 2], [10, 3], [15, 4], [20, 5]]
   },
+  "_listText": "The Leagues task list's own words, replaced while our list is open (scriptStringOverrides: a cache script's sconst, exactly as in the rev 241/242 cache, and what it pushes instead): the title (scripts 3204 and 9428), a row's reward (9429), the points line (3290). The bar under the title (script 3182) takes its 'enough points' branch on our varps (tier 1 of the league opens at 0 and no relic is chosen), so that line is replaced by `relicMessage` when Relics reports points to spend, else by `relicNone`.",
+  "listText": [
+    { "scriptId": 3204, "from": "League Tasks <col=ffffff>", "to": "Tasks <col=ffffff>" },
+    { "scriptId": 9428, "from": "League Tasks <col=ffffff>", "to": "Tasks <col=ffffff>" },
+    { "scriptId": 9429, "from": " League Points", "to": " relic points" },
+    { "scriptId": 3290, "from": "League Points: <col=ffffff>", "to": "Relic points: <col=ffffff>" }
+  ],
+  "relicBar": { "scriptId": 3182, "from": "You have enough points to unlock your next Relic!" },
+  "relicMessage": "You have {points} relic points to spend.",
+  "relicMessageOne": "You have 1 relic point to spend.",
+  "relicNone": "Complete tasks to earn relic points.",
   "refund": { "tokensPerPoint": 450, "token": 50014 },
   "bounty": {
     "max": 7,

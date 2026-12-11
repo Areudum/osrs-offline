@@ -225,3 +225,22 @@ test("customModIcons registers valid RGBA frames, validates bounds, bumps revisi
     assert.equal(getCustomModIconWidth(24), undefined);
     assert.equal(getCustomModIconWidth(66), undefined);
 });
+
+test("a script's sconst can be replaced per sender while a server window needs it", () => {
+    const sconst = (scriptId: number, text: string) => {
+        const ctx = context({ currentScriptId: scriptId });
+        handlers.get(Opcodes.SCONST)!(ctx, 0, text);
+        return ctx.popString();
+    };
+    assert.equal(sconst(9428, "League Tasks <col=ffffff>"), "League Tasks <col=ffffff>", "nothing sent: the cache's string");
+    loadFromPayload({ gamemodeId: "tasks", datasets: [{ key: "scriptStringOverrides", rows: [
+        { scriptId: 9428, from: "League Tasks <col=ffffff>", to: "Tasks <col=ffffff>" },
+        { scriptId: "x", from: "a", to: "b" },
+    ] }] });
+    assert.equal(sconst(9428, "League Tasks <col=ffffff>"), "Tasks <col=ffffff>");
+    assert.equal(sconst(3204, "League Tasks <col=ffffff>"), "League Tasks <col=ffffff>", "only the named script");
+    loadFromPayload({ gamemodeId: "other", datasets: [{ key: "scriptStringOverrides", rows: [] }] });
+    assert.equal(sconst(9428, "League Tasks <col=ffffff>"), "Tasks <col=ffffff>", "another sender keeps it");
+    loadFromPayload({ gamemodeId: "tasks", datasets: [{ key: "scriptStringOverrides", rows: [] }] });
+    assert.equal(sconst(9428, "League Tasks <col=ffffff>"), "League Tasks <col=ffffff>", "an empty set clears it");
+});
