@@ -309,7 +309,6 @@ test("hints off in one attempt wins the Hard and Master trials; hints show the p
 // ---------------------------------------------------------------- the Boss log (BossLog.BossMastery.js)
 
 const BossLog = require("../plugins/bossmastery/mastery/BossLog.BossMastery");
-const { COLOR: CARD_COLOR } = require("../plugins/interface/cardWindow");
 
 test("the hub menu opens the Boss log in the Idle World", () => {
   const { panels } = require("../plugins/hubmenu/data/hub-menu.json");
@@ -325,8 +324,10 @@ test("the Boss log: a card per boss, red while locked, and an unlocked boss's id
   const rows = BossLog.rows(p);
   assert.equal(rows.length, BossLog.BOSSES.length);
   const row = (name) => rows.find((entry) => entry.name === name);
-  assert.deepEqual(row("Zulrah").colors, CARD_COLOR.locked);
-  assert.deepEqual(row("Vorkath").colors, CARD_COLOR.open);
+  assert.deepEqual(row("Zulrah").colors, BossLog.COLOR.locked);
+  assert.deepEqual(row("Vorkath").colors, BossLog.COLOR.open);
+  assert.equal(row("Vorkath").npcId, VORKATH, "each card has its boss's model");
+  assert.equal(row("Vorkath").stars, "2/4 stars");
   assert.ok(BossLog.BOSSES.filter((boss) => boss.tab === BossLog.TAB_NAMES.length - 1).some((boss) => boss.name === "Chambers of Xeric"), "raids have their own tab");
   const vorkath = BossLog.BOSSES.find((boss) => boss.name === "Vorkath");
   const panel = BossLog.panelOf(p, vorkath);
@@ -335,7 +336,73 @@ test("the Boss log: a card per boss, red while locked, and an unlocked boss's id
   assert.match(panel.description, /Idle: [\d.]+ kills\/h, bank lasts \d/);
   assert.match(panel.description, /next star in /);
   assert.match(panel.description, /Per hour: .*HP of food/);
+  assert.match(panel.description, /Stars: 2 Hard \+ fewer supplies, 3 Elite \+ trophy, 4 shiny pet/);
   assert.doesNotMatch(panel.description, /loot|gp\/h/i, "no loot per hour");
   const zulrah = BossLog.panelOf(p, BossLog.BOSSES.find((boss) => boss.name === "Zulrah"));
   assert.match(zulrah.description, /Locked: win its trial/);
+});
+
+test("the Boss log window: five tall cards a page with their models, tabs, pages and a picked boss's details", (t) => {
+  const p = vorkathSetup(t);
+  const { open, click, stateOf, part, C, uid } = BossLog._test;
+  const sender = p.getPacketSender();
+  const heads = [];
+  const strings = new Map();
+  const colours = new Map();
+  sender.sendNpcHeadOnInterface = (npcId, target) => { heads.push([npcId, target]); return sender; };
+  const sendString = sender.sendString.bind(sender);
+  sender.sendString = (value, target) => { strings.set(target, String(value)); return sendString(value, target); };
+  const sendColour = sender.sendInterfaceColour.bind(sender);
+  sender.sendInterfaceColour = (target, colour) => { colours.set(target, colour); return sendColour(target, colour); };
+  open({ player: p });
+  assert.equal(p.getInterfaceId(), BossLog.GROUP_ID);
+  assert.equal(heads.length, BossLog.PER_PAGE, "a model on each card");
+  const firstTab = BossLog.BOSSES.filter((boss) => boss.tab === 0);
+  assert.equal(strings.get(uid(part(0, "NAME"))), firstTab[0].name);
+  // Next page, then the tab with Vorkath, then pick it: its details fill in and its edge turns gold.
+  click({ player: p, buttonId: uid(C.NEXT), opId: 1 });
+  assert.equal(stateOf(p).page, 1);
+  assert.equal(strings.get(uid(part(0, "NAME"))), firstTab[BossLog.PER_PAGE].name);
+  const vorkath = BossLog.BOSSES.find((boss) => boss.name === "Vorkath");
+  click({ player: p, buttonId: uid(C.TAB_START + vorkath.tab), opId: 1 });
+  assert.equal(stateOf(p).page, 0);
+  const onTab = BossLog.BOSSES.filter((boss) => boss.tab === vorkath.tab);
+  const index = onTab.indexOf(vorkath);
+  while (stateOf(p).page !== Math.floor(index / BossLog.PER_PAGE)) click({ player: p, buttonId: uid(C.NEXT), opId: 1 });
+  const slot = index % BossLog.PER_PAGE;
+  heads.length = 0;
+  click({ player: p, buttonId: uid(part(slot, "HIT")), opId: 1 });
+  assert.equal(strings.get(uid(C.TITLE)), "Vorkath");
+  assert.ok(heads.some(([npcId]) => npcId === VORKATH));
+  const gold = (((0xffd27a >> 19) & 31) << 10) | (((0xffd27a >> 11) & 31) << 5) | ((0xffd27a >> 3) & 31);
+  assert.equal(colours.get(uid(part(slot, "EDGE"))), gold);
+  // Opened on a boss: straight to its card.
+  open({ player: p, boss: "Zulrah" });
+  assert.equal(strings.get(uid(C.TITLE)), "Zulrah");
+});
+
+// ---------------------------------------------------------------- star rewards (Rewards.BossMastery.js)
+
+const Rewards = require("../plugins/bossmastery/mastery/Rewards.BossMastery");
+const SHINY_DYE = 50026;
+
+test("three stars give the boss's trophy once; four make its pet shiny (a dye for a boss with no pet)", (t) => {
+  const p = vorkathSetup(t);
+  const trophy = Rewards.trophyOf("Vorkath");
+  assert.ok(trophy >= 57000);
+  assert.match(core.ItemDefinition.forId(trophy).getName(), /^Vorkath trophy$/);
+  const credit = (kills) => require("../plugins/idle/KillCredit.Idle").credit(p, { [VORKATH]: kills });
+  credit(1000);
+  assert.equal(p.getInventory().getAmount(trophy), 1, "the trophy at 1,000 kills (star 3)");
+  credit(1500);
+  assert.ok((p.getAttribute("shiny-pets:pets") ?? []).includes(21992), "Vorkath's pet is shiny at 2,500 kills");
+  assert.ok(p.messages.some((m) => /pet shiny for good/.test(m)));
+  // Once each: logging in again (the catch-up) gives nothing more.
+  Rewards._test.catchUp(p);
+  assert.equal(p.getInventory().getAmount(trophy) + inBank(p, trophy), 1);
+  // A boss with no pet: a free dye instead; and stars reached before the rewards pay at login.
+  p.setAttribute("combat-achievements:kills", { ...p.getAttribute("combat-achievements:kills"), Obor: 2500 });
+  Rewards._test.catchUp(p);
+  assert.equal(p.getInventory().getAmount(SHINY_DYE) + inBank(p, SHINY_DYE), 1);
+  assert.equal(p.getInventory().getAmount(Rewards.trophyOf("Obor")), 1);
 });
