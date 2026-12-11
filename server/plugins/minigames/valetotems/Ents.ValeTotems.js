@@ -164,6 +164,13 @@ function start() {
       super(1, "vale-totems:ents", false);
     }
     execute() {
+      // Pocket mode: the ents' rounds wait while nobody is near their squares; each step and
+      // flower would load them again.
+      const { RegionManager } = Shared.core();
+      if (RegionManager?.isActiveAt && ents.length && !ents.some((ent) => {
+        const at = ent.npc?.getLocation?.();
+        return !at || RegionManager.isActiveAt(at.getX(), at.getY());
+      })) return;
       tickEnts(ents, paths, ++tick);
     }
   })());

@@ -129,15 +129,13 @@ export class Archive {
             }
 
             if (chunks === 1) {
-                // One chunk: each file is a run of the archive's bytes. Views into them, not a
-                // buffer per file (a config archive holds tens of thousands of small files).
-                let start = 0;
-                for (let fileIdx = 0; fileIdx < fileCount; fileIdx++) {
-                    const size = fileSizes[fileIdx];
-                    files.set(fileIds[fileIdx], new ArchiveFile(fileIds[fileIdx], id, buffer.data.subarray(start, start + size)));
-                    start += size;
-                }
-                return new Archive(StringUtil.hashDjb2, id, lastFileId, fileCount, fileIds, fileNameHashes, files);
+                // One chunk: each file is a run of the archive's bytes. Only where each starts is
+                // kept; a file (a view of its run) is made when asked for. A config archive holds
+                // tens of thousands of small files, which the world holds for good.
+                const starts = new Int32Array(fileCount + 1);
+                for (let fileIdx = 0; fileIdx < fileCount; fileIdx++) starts[fileIdx + 1] = starts[fileIdx] + fileSizes[fileIdx];
+                return new Archive(StringUtil.hashDjb2, id, lastFileId, fileCount, fileIds, fileNameHashes, files, new Map(),
+                    { data: buffer.data, starts });
             }
 
             const fileData = new Array<ByteBuffer>(fileCount);
@@ -180,6 +178,8 @@ export class Archive {
         readonly fileNameHashes: Int32Array,
         private readonly _files: Map<number, ArchiveFile>,
         private readonly _fileNameHashIdMap: Map<number, number> = new Map(),
+        /** One-chunk archives: the data and where each file (by index in fileIds) starts. */
+        private readonly _runs?: { data: Int8Array; starts: Int32Array },
     ) {
         if (fileNameHashes) {
             for (let i = 0; i < this.fileIds.length; i++) {
@@ -189,7 +189,22 @@ export class Archive {
     }
 
     getFile(id: number): ArchiveFile | undefined {
-        return this._files.get(id);
+        if (!this._runs) return this._files.get(id);
+        // File ids ascend (the reference table stores them as deltas).
+        const ids = this.fileIds;
+        let lo = 0, hi = ids.length - 1;
+        while (lo <= hi) {
+            const mid = (lo + hi) >> 1;
+            if (ids[mid] < id) lo = mid + 1;
+            else if (ids[mid] > id) hi = mid - 1;
+            else return this.runFile(mid);
+        }
+        return undefined;
+    }
+
+    private runFile(index: number): ArchiveFile {
+        const { data, starts } = this._runs!;
+        return new ArchiveFile(this.fileIds[index], this.id, data.subarray(starts[index], starts[index + 1]));
     }
 
     getFileId(name: string): number {
@@ -207,6 +222,7 @@ export class Archive {
     }
 
     get files(): ArchiveFile[] {
+        if (this._runs) return Array.from({ length: this.fileIds.length }, (_, index) => this.runFile(index));
         return Array.from(this._files.values());
     }
 }

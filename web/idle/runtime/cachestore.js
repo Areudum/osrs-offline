@@ -5,19 +5,37 @@
  * fonts, animations...) plus all idx files. Anything else (models, music...) is read on demand
  * from the public copy of the same cache with synchronous Range requests, which workers allow.
  */
+const { rangeRead, sameBytes } = require("./rangeread");
+
 const SECTOR_SIZE = 520;
 const META_INDEX_ID = 255;
 
-let pack = null; // { bytes: Uint8Array, header }
+let pack = null; // { bytes: Uint8Array | null (released: read from url), header, base, url }
 let remoteDat2Url = null;
 
-function mountCachePack(buffer, dat2Url) {
+function mountCachePack(buffer, dat2Url, url = null) {
   const bytes = new Uint8Array(buffer);
   const headerLength = new DataView(bytes.buffer, bytes.byteOffset).getUint32(0, true);
   const header = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + headerLength)));
-  pack = { bytes: bytes.subarray(4 + headerLength), header };
+  pack = { bytes: bytes.subarray(4 + headerLength), header, base: 4 + headerLength, url };
   remoteDat2Url = dat2Url;
   return header;
+}
+
+/** Bytes [offset, offset + length) of the pack's bodies: a view while it is held, else a fresh read. */
+function packRange(offset, length) {
+  return pack.bytes ? pack.bytes.subarray(offset, offset + length) : rangeRead(pack.url, pack.base + offset, length);
+}
+
+/**
+ * Lets go of the pack in memory once the world has booted: an archive read later (a map square
+ * loading) is read from the pack's URL, a range at a time. Only when the URL answers range reads
+ * with the same bytes (the iPhone app's local server). Returns whether it did.
+ */
+function releaseCachePack() {
+  if (!pack?.bytes || !pack.url || !sameBytes(pack.url, pack.base, pack.bytes)) return false;
+  pack.bytes = null;
+  return true;
 }
 
 const windows = []; // cached remote dat2 ranges: { start, bytes }
@@ -45,14 +63,19 @@ class FileStore {
     if (!pack) throw new Error("Cache pack not mounted");
     this.indexFiles = new Map();
     for (const [id, [offset, length]] of Object.entries(pack.header.idx)) {
-      this.indexFiles.set(Number(id), new Int8Array(pack.bytes.buffer, pack.bytes.byteOffset + offset, length));
+      // A copy: the store outlives the pack in memory (releaseCachePack).
+      const bytes = packRange(offset, length).slice();
+      this.indexFiles.set(Number(id), new Int8Array(bytes.buffer, bytes.byteOffset, bytes.length));
     }
     this.hasMetaIndex = this.indexFiles.has(META_INDEX_ID);
   }
 
   read(indexId, archiveId) {
     const packed = pack.header.archives[indexId]?.[archiveId];
-    if (packed) return new Int8Array(pack.bytes.buffer, pack.bytes.byteOffset + packed[0], packed[1]).slice();
+    if (packed) {
+      const bytes = pack.bytes ? packRange(packed[0], packed[1]).slice() : packRange(packed[0], packed[1]);
+      return new Int8Array(bytes.buffer, bytes.byteOffset, bytes.length);
+    }
     if (pack.header.archives[indexId] && !pack.header.partial?.includes(indexId)) {
       // Packed index without this archive: it has no data (empty idx slot).
       const index = this.indexFiles.get(indexId);
@@ -98,4 +121,4 @@ class FileStore {
   close() {}
 }
 
-module.exports = { FileStore, mountCachePack, stats: () => ({ remoteReads, windows: windows.length }) };
+module.exports = { FileStore, mountCachePack, releaseCachePack, stats: () => ({ remoteReads, windows: windows.length, released: pack?.bytes === null }) };

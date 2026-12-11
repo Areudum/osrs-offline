@@ -2,15 +2,81 @@ import { FloatUtil } from "../../common/utils/FloatUtil";
 import { clamp } from "../../common/utils/MathUtil";
 import { DataBuffer } from "../../game/buffer/DataBuffer";
 
+/**
+ * int32 key -> vertex index, like a Map<number, number> but in two typed arrays: a map square
+ * adds about a million vertices, and a Map boxes most of these hash keys (they don't fit a small
+ * integer) and rehashes as it grows, which left hundreds of MB of garbage per teleport.
+ */
+export class VertexIndexTable {
+    private keyArr = new Int32Array(0);
+    private valArr = new Int32Array(0); // index + 1; 0 is an empty slot
+    private mask = 0;
+    private shift = 32;
+    size = 0;
+
+    private slot(key: number): number {
+        let at = Math.imul(key, 0x9e3779b1) >>> this.shift; // Fibonacci hashing: the high bits
+        while (this.valArr[at] !== 0 && this.keyArr[at] !== key) at = (at + 1) & this.mask;
+        return at;
+    }
+
+    get(key: number): number | undefined {
+        if (this.size === 0) return undefined;
+        const at = this.slot(key | 0);
+        return this.valArr[at] === 0 ? undefined : this.valArr[at] - 1;
+    }
+
+    set(key: number, value: number): this {
+        key |= 0;
+        if ((this.size + 1) * 2 > this.keyArr.length) this.grow();
+        const at = this.slot(key);
+        if (this.valArr[at] === 0) this.size++;
+        this.keyArr[at] = key;
+        this.valArr[at] = value + 1;
+        return this;
+    }
+
+    clear(): void {
+        this.valArr.fill(0);
+        this.size = 0;
+    }
+
+    *keys(): IterableIterator<number> {
+        for (let i = 0; i < this.valArr.length; i++) if (this.valArr[i] !== 0) yield this.keyArr[i];
+    }
+
+    private grow(): void {
+        const oldKeys = this.keyArr;
+        const oldVals = this.valArr;
+        const capacity = Math.max(1024, oldKeys.length * 2);
+        this.keyArr = new Int32Array(capacity);
+        this.valArr = new Int32Array(capacity);
+        this.mask = capacity - 1;
+        this.shift = 32 - Math.log2(capacity);
+        for (let i = 0; i < oldVals.length; i++) {
+            if (oldVals[i] === 0) continue;
+            const at = this.slot(oldKeys[i]);
+            this.keyArr[at] = oldKeys[i];
+            this.valArr[at] = oldVals[i];
+        }
+    }
+}
+
+// Sub-tile part of a position in 1/1024ths. Top level: as a closure inside addVertex it was
+// allocated on every call (hundreds of bytes and ten times the time per vertex).
+function fraction(v: number): number {
+    return Math.floor((v - Math.floor(v)) * 1024);
+}
+
 export class VertexBuffer extends DataBuffer {
     static readonly STRIDE = 12;
 
     // Hashes locate candidates; all packed words must match before reusing a vertex.
-    vertexIndices: Map<number, number>;
+    vertexIndices: VertexIndexTable;
 
     constructor(count: number, stride: number = VertexBuffer.STRIDE) {
         super(stride, count);
-        this.vertexIndices = new Map();
+        this.vertexIndices = new VertexIndexTable();
     }
 
     // Compress OSRS face priorities (typically 0..11) into 3 bits (0..7)
@@ -52,7 +118,6 @@ export class VertexBuffer extends DataBuffer {
         const yPos = clamp(-y + 0x4000, 0, 0x8000);
         const zPos = clamp(z + 0x4000, 0, 0x8000);
 
-        const fraction = (v: number) => Math.floor((v - Math.floor(v)) * 1024);
         const fractions = this.stride >= 20
             ? fraction(xPos) | (fraction(yPos) << 10) | (fraction(zPos) << 20) : 0;
 

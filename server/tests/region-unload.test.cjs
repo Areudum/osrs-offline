@@ -132,3 +132,24 @@ test("a region-loaded hook's change to another square keeps that square", () => 
   assert.equal(loaded(x, y), true);
   assert.equal(loaded(x - 64, y), false);
 });
+
+test("pocket mode: world tasks wait while no player is near; NPCs don't step into a freed square", () => {
+  const RM = core.RegionManager;
+  const [x, y] = [2780, 9570]; // Brimhaven Agility Arena square
+  const previous = process.env.POCKET_MODE;
+  try {
+    process.env.POCKET_MODE = "1";
+    RM.loadMapFiles(x, y);
+    assert.equal(RM.isActiveAt(x, y), false, "no player is near it");
+    assert.equal(RM.isFreedAt(x, y), false, "but it is loaded");
+    RM.unloadIdleRegions([at(1640, 3680)], 2, 1);
+    assert.equal(RM.isFreedAt(x, y), true, "a freed square");
+    assert.equal(loaded(x, y), false, "asking does not load it");
+    delete process.env.POCKET_MODE;
+    assert.equal(RM.isActiveAt(x, y), true, "elsewhere every square counts as active");
+    assert.equal(RM.isFreedAt(x, y), false);
+  } finally {
+    if (previous === undefined) delete process.env.POCKET_MODE;
+    else process.env.POCKET_MODE = previous;
+  }
+});

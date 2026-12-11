@@ -7212,6 +7212,12 @@ export class OsrsClient {
 
         // Initialize worker pool early - it needs cache files but not indices
         this.workerPool.initCache(cache, []);
+        // Phones without shared memory: the map squares are read by the render worker alone,
+        // which has its own copy (initCache took it); this thread lets go of its copy.
+        const pageStore = this.cacheSystem.getStore();
+        if (cache.sparse && cache.sparse.looseChunks && cache.sparse.looseChunks.budget > 0 && pageStore instanceof SparseMemoryStore) {
+            pageStore.releaseIndexes([IndexType.DAT2.maps], cache.sparse.looseChunks.indexIds);
+        }
 
         this.initWorldMapController();
         this.npcInstances.clearLocal();

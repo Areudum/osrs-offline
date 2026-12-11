@@ -80,7 +80,11 @@ function sawDamage({ player }) {
 function tickBlades() {
   const phase = Shared.cycle.tick % SAW.PERIOD;
   if (phase !== 0 && phase !== SAW.START) return;
-  for (const pair of sawPairs) setSawRaised(pair, phase === SAW.START);
+  // Pocket mode: the blades of a square nobody is near wait, rather than load it on every swing.
+  const { RegionManager } = Shared.core();
+  for (const pair of sawPairs) {
+    if (RegionManager?.isActiveAt?.(pair.x, pair.y) !== false) setSawRaised(pair, phase === SAW.START);
+  }
   if (phase !== SAW.START) return;
   for (const player of Shared.sessions.keys()) {
     if (!player.isRegistered() || !Shared.isInArena(player) || player.getPrivateArea()) continue;

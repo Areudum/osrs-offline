@@ -247,7 +247,10 @@ function syncPatch(player, patch) {
     if (patch.type === "REDWOOD") Redwood.refresh(player, patch);
     // The client rebuilds loc geometry on object updates, not varbit updates.
     // Use the actual map locs so multi-tile patches retain every shape/rotation.
-    for (let x = Data.patchMinX(patch); x <= patch.maxX; x++) {
+    // Pocket mode: a patch in a freed square is out of every player's view; looking up its locs
+    // would load the square again.
+    const active = core.RegionManager?.isFreedAt?.(Data.patchMinX(patch), Data.patchMinY(patch)) !== true;
+    for (let x = Data.patchMinX(patch); active && x <= patch.maxX; x++) {
         for (let y = Data.patchMinY(patch); y <= patch.maxY; y++) {
             const object = core.MapObjects.get(patch.id, new core.Location(x, y, patch.z), player.getPrivateArea());
             if (!object) continue;

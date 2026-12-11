@@ -256,6 +256,10 @@ function tick() {
     state.nextRotation = now;
     state.nextBanter = now + Shared.random(...BANTER_EVERY);
   }
+  // Pocket mode: the lobby's clock waits while nobody is near its rocks (each turn of the rocks
+  // would load the map square again); it picks up when someone comes back.
+  const first = DATA.rocks[0]?.tile;
+  if (first && Shared.core().RegionManager?.isActiveAt?.(first[0], first[1]) === false) return;
   if (now >= state.nextRotation) {
     state.nextRotation = now + DATA.rotateTicks;
     rotate();

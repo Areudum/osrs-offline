@@ -173,11 +173,18 @@ export class ByteBuffer {
     }
 
     readString(endValue: number = 0): string {
+        // One flat string from the bytes, not a chain of one-character joins: the world keeps
+        // tens of thousands of these (item, NPC and object names and examines).
+        const data = this._data;
+        let end = this.offset;
+        while (end < data.length && data[end] !== endValue) end++;
+        if (end >= data.length) throw new Error("Buffer overflow");
+        const bytes = new Uint8Array(data.buffer, data.byteOffset + this.offset, end - this.offset);
         let str = "";
-        while (this.getByte(this.offset) !== endValue) {
-            str += String.fromCharCode(this.readUnsignedByte());
+        for (let i = 0; i < bytes.length; i += 4096) {
+            str += String.fromCharCode.apply(null, bytes.subarray(i, i + 4096) as unknown as number[]);
         }
-        this.readByte();
+        this.offset = end + 1;
         return str;
     }
 

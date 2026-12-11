@@ -183,6 +183,9 @@ function createWaterTask(api) {
     }
 
     execute() {
+      // Pocket mode: the cycle waits while nobody is near the mine; it would load it each time.
+      const active = core.RegionManager?.isActiveAt;
+      if (active && !active(MINE.x, MINE.y) && !active(MINE.x2, MINE.y2)) return;
       processWater();
     }
   })();

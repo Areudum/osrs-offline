@@ -8,13 +8,17 @@
  */
 const { inflateSync } = require("fflate");
 const lazyjson = require("./lazyjson");
+const { RangeBytes, sameBytes } = require("./rangeread");
 
 const ROOT = "/srv";
 const PERSISTED = ["/srv/data/saves", "/srv/data/map-edits", "/srv/data/world.local.json", "/srv/logs-persist"];
 
 const files = new Map(); // path -> { data?: Uint8Array, packed?: [offset, length, size], size, mtimeMs, virtual?: object }
 const dirs = new Map(); // path -> Set(child names)
-let packBytes = null;
+let packBytes = null; // the file bodies: a Uint8Array, or RangeBytes once released
+let packBase = 0; // where the bodies start in the pack file
+// What lazy JSON objects read through, so they follow packBytes when it is released.
+const packView = { subarray: (start, end) => packBytes.subarray(start, end) };
 const dirty = new Set();
 const deleted = new Set();
 
@@ -56,7 +60,8 @@ function mountPack(buffer) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const headerLength = view.getUint32(0, true);
   const header = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + headerLength)));
-  packBytes = bytes.subarray(4 + headerLength);
+  packBase = 4 + headerLength;
+  packBytes = bytes.subarray(packBase);
   const now = Date.now();
   for (const [path, offset, length, size] of header.files) {
     const p = normalize(path);
@@ -88,7 +93,7 @@ function contents(entry) {
     }
     const [offset, length, size] = entry.packed;
     const body = packBytes.subarray(offset, offset + length);
-    const data = length === size ? body.slice() : inflateSync(body);
+    const data = length === size ? (body.byteOffset === 0 && body.length === body.buffer.byteLength ? body : body.slice()) : inflateSync(body);
     if (size <= UNPACKED_BUDGET / 4) {
       unpacked.set(entry, data);
       unpackedBytes += data.length;
@@ -100,7 +105,7 @@ function contents(entry) {
     }
     return data;
   }
-  if (entry.lazy) return new TextEncoder().encode(lazyjson.lazyText(packBytes, entry.lazy)); // fs readers: the whole text, not kept
+  if (entry.lazy) return new TextEncoder().encode(lazyjson.lazyText(packView, entry.lazy)); // fs readers: the whole text, not kept
   if (entry.virtual) throw Object.assign(new Error(`EVIRTUAL: ${entry.virtual.name} is read through its store`), { code: "EVIRTUAL" });
   return new Uint8Array(0);
 }
@@ -203,10 +208,21 @@ async function flush() {
 
 /** A JSON file packed key by key: an object that parses each key when read (runtime/lazyjson.js). */
 function lazyJson(entry) {
-  return entry?.lazy ? lazyjson.lazyObject(packBytes, entry.lazy) : null;
+  return entry?.lazy ? lazyjson.lazyObject(packView, entry.lazy) : null;
+}
+
+/**
+ * Lets go of the pack in memory once the world has booted (it compiled its code and read its data
+ * then): a file read later is read from `url`, the same pack, a range at a time. Only when `url`
+ * answers range reads with the same bytes (the iPhone app's local server). Returns whether it did.
+ */
+function releasePack(url) {
+  if (!(packBytes instanceof Uint8Array) || !sameBytes(url, packBase, packBytes)) return false;
+  packBytes = new RangeBytes(url, packBase);
+  return true;
 }
 
 module.exports = {
-  ROOT, files, dirs, normalize, parent, ensureDir, linkFile, mountPack, contents, lazyJson,
+  ROOT, files, dirs, normalize, parent, ensureDir, linkFile, mountPack, releasePack, contents, lazyJson,
   markDirty, markDeleted, restorePersisted, flush, isPersisted,
 };

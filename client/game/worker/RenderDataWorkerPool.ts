@@ -15,6 +15,10 @@ import { getDefinitionArchives } from "../../custom/archives/ArchivedDefinitionS
 import { NpcGeometryData } from "../../render/loader/NpcGeometryData";
 import type { NpcInstance } from "../../render/npc/NpcRenderTemplate";
 import { RenderDataLoader } from "./RenderDataLoader";
+import { renderWorkerIndexIds } from "./RenderWorkerIndexes";
+import { CacheFiles } from "../../rs/cache/CacheFiles";
+import type { SparseDat2 } from "../../rs/cache/store/SparseDat2";
+import { chunksOfIndexes } from "../../rs/cache/store/SparseMemoryStore";
 import type { RenderDataWorker } from "./RenderDataWorker";
 import type { SdMapLoaderInput } from "../../render/loader/SdMapLoaderInput";
 import type { MinimapData } from "./MinimapData";
@@ -76,12 +80,13 @@ export class RenderDataWorkerPool {
         this.npcPoseModelsRevision = -1;
         for (const cancel of this.npcPoseRequests) cancel();
         for (const reservation of this.npcPoseWorkers.values()) this.releasePoseWorker(reservation, false);
+        const workerCache = RenderDataWorkerPool.workerCopy(cache);
         void this.runAll(w => {
             // Older worker modules (and test doubles) may predate the Performance policy hook.
             if (typeof (w as any).setPerformancePolicy === "function") {
                 (w as any).setPerformancePolicy(getWorkerPerformancePolicy());
             }
-            w.initCache(cache, npcInstances, getDefinitionArchives());
+            w.initCache(workerCache, npcInstances, getDefinitionArchives());
             return w.setCustomContent({ gamemodeId: "custom-items", datasets: [
                 { key: "customItems", rows: Array.from(CustomItemRegistry.getAll(), item => item.definition) },
                 { key: "customModels", rows: CustomModelRegistry.getAll() },
@@ -93,6 +98,22 @@ export class RenderDataWorkerPool {
         void this.setSampledAnimationContent().catch(error => console.error("Sampled worker content failed", error));
         this.cancelWorldMapTiles(true);
         queueMicrotask(() => { if (!this.disposed) (this.pool as any).scheduleWork?.(); });
+    }
+
+    /**
+     * What a worker is sent of the cache. Without shared memory every chunk sent is a copy, so a
+     * worker gets only the chunks of the indexes it loads (not the interfaces, scripts, fonts or
+     * music the page holds); taken now, so the page may drop chunks only a worker reads.
+     */
+    static workerCopy(cache: LoadedCache): LoadedCache {
+        const sparse = cache.sparse;
+        if (!sparse || sparse.dat2.shared) return cache;
+        const files = cache.files.files;
+        const indexFile = (id: number) => files.get(CacheFiles.INDEX_FILE_PREFIX + id);
+        const keep = chunksOfIndexes(indexFile, [255, ...renderWorkerIndexIds(cache.info)]);
+        const chunks = sparse.dat2.chunks.map((chunk, index) => (keep.has(index) ? chunk : undefined));
+        const dat2 = { byteLength: sparse.dat2.byteLength, shared: false, chunks } as unknown as SparseDat2;
+        return { ...cache, sparse: { ...sparse, dat2 } };
     }
 
     /** A dat2 chunk the main thread created after initCache (sparse caches). */

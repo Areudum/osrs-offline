@@ -275,6 +275,12 @@ export class World {
         return World.activeRegionIndex.isLocationActive(location.getX(), location.getY(), location.getZ());
     }
 
+    /** Whether a player is near this map square (in it or the next one) on any plane. */
+    public static isSquareAwake(x: number, y: number): boolean {
+        for (let z = 0; z < 4; z++) if (World.activeRegionIndex.isLocationActive(x, y, z)) return true;
+        return false;
+    }
+
     public static markActiveRegionsDirty(): void {
         World.refreshActiveRegions();
     }
@@ -1281,7 +1287,10 @@ export class World {
     private static readonly JUMP_UNLOAD_TICKS = 10;
     private static jumpUnloadCycle = -1;
 
-    /** Whether a player moved more than two map squares since the last tick (a teleport). */
+    /**
+     * Whether a player moved more than two map squares since the last tick (a teleport), or came
+     * into the world (a login: the squares startup loaded, wherever, go as after a teleport).
+     */
     private static anyPlayerJumped(players: Player[]): boolean {
         let jumped = false;
         for (const player of players) {
@@ -1290,7 +1299,8 @@ export class World {
             const region = ((location.getX() >> 6) << 8) | (location.getY() >> 6);
             const last = World.lastRegionOf.get(player);
             World.lastRegionOf.set(player, region);
-            if (last === undefined || last === region) continue;
+            if (last === undefined) { jumped = true; continue; }
+            if (last === region) continue;
             if (Math.max(Math.abs((last >> 8) - (region >> 8)), Math.abs((last & 0xff) - (region & 0xff))) > 2) jumped = true;
         }
         return jumped;

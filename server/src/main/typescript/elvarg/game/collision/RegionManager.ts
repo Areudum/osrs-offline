@@ -127,6 +127,26 @@ export class RegionManager {
         return RegionManager.regions.get(regionId)?.isLoaded() === true;
     }
 
+    /**
+     * Whether a world task should keep changing things in this map square: in pocket mode only
+     * while a player is near it (in it or the next square, any plane). There a square nobody is
+     * near is freed, and a task's object change there loads it again (and the next sweep frees
+     * it, and so on every couple of minutes): such work waits for a player. Elsewhere: true.
+     */
+    public static isActiveAt(x: number, y: number): boolean {
+        return !isPocketMode() || World.isSquareAwake(x, y);
+    }
+
+    /**
+     * Pocket mode: whether an NPC's step onto this tile would load a freed map square (it doesn't
+     * take it; nobody is near to see). Squares the map doesn't know (instances) never count.
+     */
+    public static isFreedAt(x: number, y: number): boolean {
+        if (!isPocketMode()) return false;
+        const region = RegionManager.regions.get(RegionManager.regionIdForTile(x, y));
+        return region !== undefined && !region.isLoaded() && !RegionManager.loadingRegions.has(RegionManager.regionIdForTile(x, y));
+    }
+
     public static regionIdForTile(x: number, y: number): number {
         return ((x >> 6) << 8) + (y >> 6);
     }
