@@ -128,6 +128,18 @@ export class Archive {
                 }
             }
 
+            if (chunks === 1) {
+                // One chunk: each file is a run of the archive's bytes. Views into them, not a
+                // buffer per file (a config archive holds tens of thousands of small files).
+                let start = 0;
+                for (let fileIdx = 0; fileIdx < fileCount; fileIdx++) {
+                    const size = fileSizes[fileIdx];
+                    files.set(fileIds[fileIdx], new ArchiveFile(fileIds[fileIdx], id, buffer.data.subarray(start, start + size)));
+                    start += size;
+                }
+                return new Archive(StringUtil.hashDjb2, id, lastFileId, fileCount, fileIds, fileNameHashes, files);
+            }
+
             const fileData = new Array<ByteBuffer>(fileCount);
             for (let fileIdx = 0; fileIdx < fileCount; fileIdx++) {
                 fileData[fileIdx] = new ByteBuffer(fileSizes[fileIdx]);
