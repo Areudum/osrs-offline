@@ -309,6 +309,9 @@ test("hints off in one attempt wins the Hard and Master trials; hints show the p
   assert.equal(PrayerHint._test.spriteOf("magic"), 127, "the prayer book's Protect from Magic sprite");
   const icon = PrayerHint.definition().widgets.find((widget) => widget.spriteId === 128);
   assert.ok(icon && icon.width === 64, "Protect from Missiles drawn large");
+  const back = PrayerHint.definition().widgets.find((widget) => widget.filled);
+  const name = PrayerHint.definition().widgets.find((widget) => widget.fontId === 496);
+  assert.ok(back.width >= 160 && name.width <= back.width, "the black box holds the longest name");
   assert.equal(sender.isSubInterfaceOpen(PrayerHint.GROUP_ID), true);
   PrayerHint.hide(p);
   assert.equal(sender.isSubInterfaceOpen(PrayerHint.GROUP_ID), false);

@@ -18,6 +18,8 @@ const SPRITE_NAMES = { magic: "prayeron,12", ranged: "prayeron,13", melee: "pray
 const PRAYER_NAMES = { melee: "Protect from Melee", ranged: "Protect from Missiles", magic: "Protect from Magic" };
 const C = { ROOT: 0, BACK: 1, NAME: 2, ICON_START: 3 };
 const ICON = 64;
+// Wide enough for the longest name ("Protect from Missiles", about 140px in the bold font 496) with a margin.
+const BOX_WIDTH = 168;
 const uid = (component) => (GROUP_ID << 16) | component;
 
 let api;
@@ -32,10 +34,10 @@ function definition() {
   const root = add(C.ROOT, -1, { widthMode: 1, heightMode: 1, rawWidth: 0, rawHeight: 0, width: 512, height: 334 });
   // Centred, a little above the middle (position mode 1 centres; the raw y moves it up).
   const centred = (width, height, dy) => ({ rawX: 0, rawY: dy, rawWidth: width, rawHeight: height, width, height, xPositionMode: 1, yPositionMode: 1 });
-  add(C.BACK, root, { type: TYPE_RECTANGLE, filled: true, color: 0x000000, opacity: 140, ...centred(ICON + 24, ICON + 34, -60) });
+  add(C.BACK, root, { type: TYPE_RECTANGLE, filled: true, color: 0x000000, opacity: 140, ...centred(BOX_WIDTH, ICON + 34, -60) });
   add(C.NAME, root, {
     type: TYPE_TEXT, text: "", fontId: 496, textColor: 0xffd27a, textShadowed: true, xTextAlignment: 1, yTextAlignment: 1,
-    ...centred(180, 16, -60 + (ICON + 34) / 2 - 10),
+    ...centred(BOX_WIDTH - 8, 16, -60 + (ICON + 34) / 2 - 10),
   });
   STYLES.forEach((style, index) => {
     add(C.ICON_START + index, root, { type: TYPE_GRAPHIC, spriteId: spriteOf(style), hidden: true, isHidden: true, ...centred(ICON, ICON, -66) });
@@ -87,4 +89,4 @@ function attach(pluginApi) {
   api.onPlayerLogout(({ player }) => shown.delete(player));
 }
 
-module.exports = { attach, show, hide, definition, GROUP_ID, HOST_UID, SPRITE_NAMES, _test: { shown, spriteOf } };
+module.exports = { attach, show, hide, definition, GROUP_ID, HOST_UID, SPRITE_NAMES, BOX_WIDTH, _test: { shown, spriteOf } };
