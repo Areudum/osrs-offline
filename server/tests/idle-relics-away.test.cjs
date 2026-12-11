@@ -370,3 +370,30 @@ test("Second Self's copy works at the hub shrine while you're in the hub", (t) =
   assert.deepEqual([...copy.bot.getAppearance().getLook()], [...p.getAppearance().getLook()], "your look");
   assert.equal(copy.bot.getEquipment().getItems()[core.Equipment.HEAD_SLOT ?? 0]?.getId(), 1155, "your gear");
 });
+
+// ---------------------------------------------------------------- the Legend
+
+test("the Legend: a title in the hub menu's status line and a lasting gold aura", (t) => {
+  const Legend = require("../plugins/relics/relics/Legend.Relics");
+  const HubMenu = require("../plugins/hubmenu/HubMenu.plugin");
+  const p = player(t);
+  own(p, "Second Self", "The Collector", "Time Dilation");
+  assert.equal(Legend.title(p), null, "three of four");
+  assert.doesNotMatch(HubMenu.statusLine(p), /the Legend/);
+  own(p, "Endless Expedition");
+  assert.equal(Legend.title(p), "the Legend");
+  assert.match(HubMenu.statusLine(p), /^<col=ffd700>the Legend<\/col>/);
+  const graphics = [];
+  p.performGraphic = (graphic) => graphics.push(graphic);
+  const cycle = core.World.getProcessCycle;
+  core.World.getProcessCycle = () => 250;
+  t.after(() => { core.World.getProcessCycle = cycle; });
+  Legend.process({ player: p });
+  assert.equal(graphics.length, 1, "the gold glow");
+  Legend.toggle({ player: p });
+  Legend.process({ player: p });
+  assert.equal(graphics.length, 1, "::aura hides it");
+  Legend.toggle({ player: p });
+  Legend.process({ player: p });
+  assert.equal(graphics.length, 2, "and shows it again");
+});

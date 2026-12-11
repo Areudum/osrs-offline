@@ -28,6 +28,10 @@ function statusLine(player) {
   const combat = Number(player.getAttribute("hub:combat-xp-rate"));
   if (rate > 0) parts.push(combat > 0 ? `${rate}x XP (${combat}x combat)` : `${rate}x XP`);
   if (IdleWorld.active()) {
+    // A title (plugins/relics: "the Legend") leads the line.
+    const titled = { player, title: null };
+    api.emitCustomEvent("relics:title", titled);
+    if (titled.title) parts.unshift(`<col=ffd700>${titled.title}</col>`);
     // Tasks' relic points (plugins/tasks); the progress shop and the task board are gone there.
     const request = { player, points: null };
     api.emitCustomEvent("tasks:points-earned", request);
@@ -115,6 +119,7 @@ module.exports = {
   name: "HubMenu",
   description: "One window with a panel for every hub system (the Hub Guide, ::menu).",
   rows,
+  statusLine,
   register(pluginApi) {
     api = pluginApi;
     pluginApi.registerCustomInterface(WINDOW.definition);

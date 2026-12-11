@@ -11,6 +11,7 @@
  *   ask "relics:owned" { player } -> owned: Set     the relic names owned
  *   ask "relics:unspent" { player } -> points       the relic points left to spend
  *   hear "relics:unlocked" { player, relic, tier }  a relic bought
+ *   ask "relics:title" { player } -> title          "the Legend" (relics/Legend.Relics.js)
  *   "relics:open" { player }                        opens the window
  */
 const IdleWorld = require("../idleworld/IdleWorld");
@@ -53,5 +54,6 @@ module.exports = {
     require("./relics/Drops.Relics").attach(api);
     require("./relics/SecondSelf.Relics").attach(api);
     require("./relics/Shrine.Relics").attach(api);
+    require("./relics/Legend.Relics").attach(api);
   },
 };
