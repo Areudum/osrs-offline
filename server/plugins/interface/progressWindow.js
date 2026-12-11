@@ -35,6 +35,8 @@ const C = {
   REWARD_START: 160, // PER_PAGE x REWARDS
 };
 const ROW = { x: 14, y: 62, width: 484, height: 44, gap: 3 };
+/** The footer's summary line: right of the footer button, short of Prev. */
+const SUMMARY_WIDTH = ROW.width - 176 - 118 - 6;
 const BAR = { x: 8, y: 29, width: 200, height: 12 };
 const REWARD_BOX = { x: 268, width: 128 };
 const rowY = (index) => ROW.y + index * (ROW.height + ROW.gap);
@@ -108,7 +110,7 @@ function createProgressWindow(groupId, options) {
       add(C.FOOTER, root, box(ROW.x + 1, fy + 1, 108, 22, { color: COLOR.button, mouseOverColor: COLOR.buttonHover, actions: [options.footer], flags: FLAG_OP1, ...bottom }));
       add(C.FOOTER_LABEL, root, text(ROW.x, fy, 110, 24, { text: options.footer, textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1, ...bottom }));
     }
-    add(C.SUMMARY, root, text(ROW.x + 118, fy, 200, 24, { textColor: COLOR.gold, yTextAlignment: 1, ...bottom }));
+    add(C.SUMMARY, root, text(ROW.x + 118, fy, SUMMARY_WIDTH, 24, { textColor: COLOR.gold, yTextAlignment: 1, ...bottom }));
     add(C.PREV, root, box(ROW.x + ROW.width - 176, fy, 54, 24, { color: COLOR.button, mouseOverColor: COLOR.buttonHover, actions: ["Previous page"], flags: FLAG_OP1, ...bottom }));
     add(C.PREV_LABEL, root, text(ROW.x + ROW.width - 176, fy, 54, 24, { text: "Prev", textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1, ...bottom }));
     add(C.PAGE, root, text(ROW.x + ROW.width - 122, fy, 68, 24, { textColor: COLOR.muted, xTextAlignment: 1, yTextAlignment: 1, ...bottom }));
@@ -131,7 +133,7 @@ function createProgressWindow(groupId, options) {
       sender.sendString(index === st.tab ? `<col=ff981f>${tabs[index]}</col>` : tabs[index], uid(C.TAB_LABEL_START + index));
     });
     sender.sendString(`${st.page + 1} / ${pages}`, uid(C.PAGE));
-    sender.sendString(fit(options.summary?.(player, st.tab) ?? "", 200 * 2 - 10), uid(C.SUMMARY)); // two lines
+    sender.sendString(fit(options.summary?.(player, st.tab) ?? "", SUMMARY_WIDTH * 2 - 10), uid(C.SUMMARY)); // two lines
     for (let row = 0; row < MAX_ROWS; row++) {
       const entry = row < rows ? list[st.page * rows + row] : undefined;
       const parts = [C.ROW_START, C.NAME_START, C.ABOUT_START, C.BAR_START, C.BAR_TEXT_START, C.REWARD_BOX_START];
