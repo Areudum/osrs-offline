@@ -11,6 +11,7 @@ const { createProgressWindow } = require("../../interface/progressWindow");
 const Tracker = require("./Tracker.Achievements");
 const Points = require("./Points.Achievements");
 const Shop = require("./Shop.Achievements");
+const IdleWorld = require("../../idleworld/IdleWorld");
 
 const GROUP_ID = 30061;
 const TABS = ["Achievements", "Feats", "Tasks", "Shop"];
@@ -118,6 +119,11 @@ const WINDOW = createProgressWindow(GROUP_ID, {
 
 function open({ player, tab }) {
   if (player?.isPlayer?.() !== true || player.isPlayerBot?.() === true) return true;
+  // Idle World: achievements, feats and the task board are folded into Tasks.
+  if (IdleWorld.active()) {
+    api.emitCustomEvent("tasks:open", { player });
+    return true;
+  }
   WINDOW.open(player, Number.isInteger(tab) ? tab : null);
   return true;
 }

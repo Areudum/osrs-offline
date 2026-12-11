@@ -8,6 +8,7 @@
  * so prestiging past a full tree still pays.
  */
 const Tracker = require("./Tracker.Achievements");
+const IdleWorld = require("../../idleworld/IdleWorld");
 
 const FEAT_STEP_POINTS = [25, 75, 200];
 const TASK_POINTS = { daily: 10, weekly: 60 };
@@ -61,7 +62,7 @@ function breakdown(player) {
 }
 
 function taskDone({ player, period }) {
-  if (player?.isPlayer?.() !== true || player.isPlayerBot?.() === true) return;
+  if (player?.isPlayer?.() !== true || player.isPlayerBot?.() === true || IdleWorld.active()) return;
   const points = TASK_POINTS[period] ?? 0;
   if (!points) return;
   player.setAttribute(TASK_ATTRIBUTE, taskPoints(player) + points);

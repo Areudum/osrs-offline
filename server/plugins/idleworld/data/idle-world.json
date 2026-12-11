@@ -1,7 +1,7 @@
 {
   "$comment": "Idle World settings (IdleWorld.js), used only with IDLE_WORLD=1. XP is always 1x. Tokens earn a fifth of the normal rates and never buy tradeable gear: their stores sell what OSRS gates behind minigames, priced at about the hours its OSRS route takes.",
   "tokenRates": { "boss": 0.1, "pvm": 0.2, "skilling": 0.02 },
-  "hiddenHubPanels": ["prestige:open", "hub:xp-rate"],
+  "hiddenHubPanels": ["prestige:open", "hub:xp-rate", "progress:open"],
   "hiddenShopRoles": ["store-prestige"],
   "mysteryBoxes": { "bossChance": 30 },
   "slayerAway": {

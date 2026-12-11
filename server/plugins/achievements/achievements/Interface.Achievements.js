@@ -5,6 +5,9 @@
  */
 const { createProgressWindow } = require("../../interface/progressWindow");
 const Tracker = require("./Tracker.Achievements");
+const IdleWorld = require("../../idleworld/IdleWorld");
+
+let api;
 
 const GROUP_ID = 30042;
 const TIERS = Tracker.DATA.tiers;
@@ -45,12 +48,18 @@ const WINDOW = createProgressWindow(GROUP_ID, {
 });
 
 function openCommand({ player, tier }) {
+  // Idle World: achievements live in Tasks (General).
+  if (IdleWorld.active()) {
+    api.emitCustomEvent("tasks:open", { player });
+    return true;
+  }
   const tab = Number.isInteger(tier) ? tier : Number(player.getAttribute(TAB_ATTRIBUTE));
   WINDOW.open(player, Number.isInteger(tab) && tab >= 0 && tab < TIERS.length ? tab : 0);
   return true;
 }
 
-function attach(api) {
+function attach(pluginApi) {
+  api = pluginApi;
   WINDOW.attach(api);
   api.persistAttribute(TAB_ATTRIBUTE, 0);
   api.registerCommand("achievements", openCommand, undefined, "Open your achievements");

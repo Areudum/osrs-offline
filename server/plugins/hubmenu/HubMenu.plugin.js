@@ -27,6 +27,13 @@ function statusLine(player) {
   const rate = Number(player.getAttribute(XP_RATE_ATTRIBUTE));
   const combat = Number(player.getAttribute("hub:combat-xp-rate"));
   if (rate > 0) parts.push(combat > 0 ? `${rate}x XP (${combat}x combat)` : `${rate}x XP`);
+  if (IdleWorld.active()) {
+    // Tasks' relic points (plugins/tasks); the progress shop and the task board are gone there.
+    const request = { player, points: null };
+    api.emitCustomEvent("tasks:points-earned", request);
+    if (Number.isFinite(request.points)) parts.push(`${request.points.toLocaleString("en-US")} relic points earned`);
+    return parts.join("  -  ") || "Pick a panel";
+  }
   try {
     parts.push(`${Points().earned(player).toLocaleString("en-US")} progress points earned`);
   } catch {

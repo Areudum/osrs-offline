@@ -19,6 +19,7 @@ const Tracker = require("./Tracker.Achievements");
 const Points = require("./Points.Achievements");
 const { createCardWindow } = require("../../interface/cardWindow");
 const Caps = require("../../bonuses/Caps.Bonuses");
+const IdleWorld = require("../../idleworld/IdleWorld");
 
 const GROUP_ID = 30059;
 const TABS = ["Perks", "Boxes", "Items"];
@@ -56,11 +57,14 @@ function levelOf(player, perk) {
 
 /** The summed effect of every perk with `effect` (percent). */
 function effect(player, name) {
+  // Idle World: the shop is gone (its points were refunded, plugins/tasks); its perks return as relics.
+  if (IdleWorld.active()) return 0;
   return SHOP.perks.filter((perk) => perk.effect === name).reduce((sum, perk) => sum + perk.per * levelOf(player, perk), 0);
 }
 
 /** Drop rate percent from completed achievement tiers. */
 function tierDropRate(player) {
+  if (IdleWorld.active()) return 0;
   return Tracker.completedTiers(player).reduce((sum, tier) => sum + (Tracker.DATA.tierDropRate?.[tier] ?? 0), 0);
 }
 
@@ -182,6 +186,10 @@ function showIntro(player) {
 }
 
 function open(player) {
+  if (IdleWorld.active()) {
+    api.emitCustomEvent("tasks:open", { player });
+    return;
+  }
   player.setInterfaceId(GROUP_ID);
   player.getPacketSender().sendSubInterface(WINDOW.MAIN_MODAL_UID, GROUP_ID, 0, {
     postScripts: [{ scriptId: 227, args: [uid(COMPONENT.FRAME), "Progress shop"] }],

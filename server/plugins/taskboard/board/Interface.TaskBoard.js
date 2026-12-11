@@ -4,6 +4,7 @@
  * task for a new one of its kind, for coins.
  */
 const { createProgressWindow } = require("../../interface/progressWindow");
+const IdleWorld = require("../../idleworld/IdleWorld");
 const Tasks = require("./Tasks.TaskBoard");
 const Points = require("../../achievements/achievements/Points.Achievements");
 
@@ -48,6 +49,8 @@ const WINDOW = createProgressWindow(GROUP_ID, {
 });
 
 function openCommand({ player }) {
+  // Idle World: ::tasks is the Tasks list (plugins/tasks), which takes the command when this declines.
+  if (IdleWorld.active()) return false;
   const tab = Number(player.getAttribute(TAB_ATTRIBUTE));
   WINDOW.open(player, Number.isInteger(tab) && tab >= 0 && tab < TABS.length ? tab : 0);
   return true;

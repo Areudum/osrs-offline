@@ -33,6 +33,20 @@
       "text": "Spend talent points in the PvM, skilling and utility trees."
     },
     {
+      "name": "Tasks",
+      "icon": 13069,
+      "event": "tasks:open",
+      "idleWorldOnly": true,
+      "text": "Every task pays relic points once: skills, quests, bosses, combat, collection and more."
+    },
+    {
+      "name": "Rested bounty",
+      "icon": 50014,
+      "event": "tasks:bounty-open",
+      "idleWorldOnly": true,
+      "text": "A new boss bounty each day, up to 7. Cash them in for boss tokens whenever you like."
+    },
+    {
       "name": "Progress",
       "icon": 13069,
       "event": "progress:open",

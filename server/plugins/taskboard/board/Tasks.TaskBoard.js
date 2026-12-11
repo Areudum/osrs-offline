@@ -5,6 +5,7 @@
  */
 const DATA = require("../data/task-board.json");
 const { celebrate } = require("../../interface/celebrate");
+const IdleWorld = require("../../idleworld/IdleWorld");
 
 const ATTRIBUTE = "task-board:state";
 const PERIODS = ["daily", "weekly"];
@@ -90,7 +91,8 @@ function complete(player, period, task) {
 
 /** Adds `amount` to every unfinished task `matches` accepts. */
 function advance(player, amount, matches) {
-  if (!isRealPlayer(player) || !(amount > 0)) return;
+  // Idle World: the Rested bounty (plugins/tasks) replaces the board.
+  if (!isRealPlayer(player) || !(amount > 0) || IdleWorld.active()) return;
   const state = board(player);
   let changed = false;
   for (const period of PERIODS) {
