@@ -73,14 +73,23 @@ function give(player, itemId, amount) {
   else player.getBank(core.Bank.getTabForItem(player, itemId)).add(item, true);
 }
 
-function rollCore(player, tier, multiplier = 1) {
+/**
+ * Rolls the tier's core once per kill (`kills` at once for kills made away), gives what dropped and
+ * says so in one message. Returns how many cores dropped.
+ */
+function rollCore(player, tier, multiplier = 1, kills = 1) {
   // "boss-mastery:core-chance" { player, multiplier }: content makes cores likelier (the Combat prestige set).
   const request = { player, multiplier };
   api.emitCustomEvent("boss-mastery:core-chance", request);
   multiplier = Number(request.multiplier) || multiplier;
-  if (Math.random() * tier.coreChance >= multiplier) return;
-  give(player, tier.core.id, 1);
-  player.sendMessage(`<col=ef1020>You pull a ${tier.core.name} from the remains!</col>`);
+  let found = 0;
+  for (let kill = 0; kill < kills; kill++) if (Math.random() * tier.coreChance < multiplier) found++;
+  if (found === 0) return 0;
+  give(player, tier.core.id, found);
+  player.sendMessage(found === 1
+    ? `<col=ef1020>You pull a ${tier.core.name} from the remains!</col>`
+    : `<col=ef1020>You pulled ${found} x ${tier.core.name} from the remains.</col>`);
+  return found;
 }
 
 function announceVariants(player, boss, previous, total) {
@@ -107,7 +116,7 @@ function killAdded({ player, monster, previous, total }) {
   const tier = Data.tierOf(monster);
   if (!tier) return;
   const variant = variantOf(player, monster);
-  for (let kill = previous; kill < total; kill++) rollCore(player, tier, variant.coreChance);
+  rollCore(player, tier, variant.coreChance, Math.max(0, total - previous));
   announceMilestones(player, monster, previous, total);
   announceVariants(player, monster, previous, total);
 }

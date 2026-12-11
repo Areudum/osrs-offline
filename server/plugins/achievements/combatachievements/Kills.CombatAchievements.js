@@ -82,10 +82,15 @@ function addKill(player, monster, { amount = 1, count = null, announce = null } 
   if (next > previous) pluginApi?.emitCustomEvent("combat-achievements:kill-added", { player, monster: monster.name, previous, total: next });
 }
 
-/** "combat-achievements:monster-for-npc" { npcName } -> monster: the kill-count monster an NPC counts for, or null. */
+/**
+ * "combat-achievements:monster-for-npc" { npcName } -> monster: the kill-count monster an NPC counts
+ * for, or null; `byEvent` when its count comes from an event (a chest, a wave), not the NPC's death.
+ */
 function onMonsterForNpc(request) {
   const monster = Data.monsterForNpc(String(request?.npcName ?? ""));
-  if (monster) request.monster = monster.name;
+  if (!monster) return;
+  request.monster = monster.name;
+  request.byEvent = monster.byEvent === true;
 }
 
 function npcName(npc) {

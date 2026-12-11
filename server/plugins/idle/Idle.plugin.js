@@ -32,6 +32,7 @@ const IdleWorld = require("../idleworld/IdleWorld");
 const RewardScope = require("./RewardScope.Idle");
 const SlayerAway = require("../idleworld/SlayerAway.IdleWorld");
 const GatherAway = require("../idleworld/GatherAway.IdleWorld");
+const KillCredit = require("./KillCredit.Idle");
 // The Idle World pays every minute in full ("watching" and "sending idle" match), for up to a day,
 // keeps all of a fight's kill tokens and adds no idle bonus.
 const IDLE_WORLD_CAP_HOURS = 24;
@@ -677,8 +678,9 @@ function payOut(player, task, budget = null) {
   }
   const kills = Math.floor((Number(task.kills) || 0) * perSpan * effective + 1e-6);
   // The kills made before any stop (food running out included) still drop their loot.
+  const credited = [];
   if (rollsLoot && kills > 0) {
-    const why = rolledLoot(player, task.killed, kills, made);
+    const why = rolledLoot(player, task.killed, kills, made, credited);
     if (why && !stopped) stopped = why;
   }
   let planDone = false;
@@ -705,7 +707,7 @@ function payOut(player, task, budget = null) {
     const lost = offlineDeath(player);
     stopped = `You ran out of ${itemName(starvedOn)} and died. ${lost > 0 ? "Death has your gear: get it back from the hub menu's Reclaim items." : ""}`.trim();
   }
-  return { away, elapsed, effective, levels, made, used, tokens, bonusKind: "skilling", killTokens, stopped, activity: task.activity, slayer, kills, planDone, timeUp };
+  return { away, elapsed, effective, levels, made, used, tokens, bonusKind: "skilling", killTokens, stopped, activity: task.activity, slayer, kills, planDone, timeUp, credited };
 }
 
 /**
@@ -928,8 +930,9 @@ function slayerPayOut(player, task, away, limit, killStop) {
   } finally {
     paying.delete(player);
   }
+  const credited = [];
   if (totalKills > 0) {
-    const why = rolledLoot(player, killed, totalKills, made);
+    const why = rolledLoot(player, killed, totalKills, made, credited);
     if (why && !stopped) stopped = why;
   }
   // The PvM tokens the run's kills earned, per kill.
@@ -961,7 +964,7 @@ function slayerPayOut(player, task, away, limit, killStop) {
   if (tasks.length > 1) slayer.left = last.left;
   return {
     away, elapsed: Math.min(elapsed, away), effective: Math.min(elapsed, away), levels, made, used, tokens: 0, bonusKind: "skilling", killTokens,
-    stopped, activity: tasks.length > 1 ? `doing ${tasks.length} Slayer tasks` : task.activity, slayer, kills: totalKills, planDone, timeUp, endAt,
+    stopped, activity: tasks.length > 1 ? `doing ${tasks.length} Slayer tasks` : task.activity, slayer, kills: totalKills, planDone, timeUp, endAt, credited,
   };
 }
 const REGEN_PER_HOUR_AWAY = 60;
@@ -970,9 +973,11 @@ const MAX_ROLLS = 20_000;
 /**
  * Offline kills' loot: each kill rolls its NPC's real drop table (split over the NPCs the run killed,
  * in the measured proportions) and lands in the bank, less what the autopilot's ::loot list skips.
- * Very long runs roll MAX_ROLLS kills and scale. Returns a stop reason when the bank fills.
+ * Very long runs roll MAX_ROLLS kills and scale. The kills then count in full (KillCredit.Idle.js:
+ * kill counts, boss mastery, the collection log), listed in `credited`. Returns a stop reason when
+ * the bank fills.
  */
-function rolledLoot(player, killed, kills, made) {
+function rolledLoot(player, killed, kills, made, credited = []) {
   if (!(Object.values(killed).reduce((sum, n) => sum + n, 0) > 0)) return null;
   // Sacrifice boons (plugins/sacrifice) may add kills (Twin Kill) and set this run's drop rules.
   const run = { player, killed: { ...killed }, kills };
@@ -1001,6 +1006,7 @@ function rolledLoot(player, killed, kills, made) {
   // Sacrifice boons may change the loot before it's banked (auto-offer, Sweep, Hoard, Gilded Drops).
   api.emitCustomEvent("idle:away-loot", { player, loot, scale });
   let full = null;
+  const banked = new Map();
   for (const [id, amount] of loot) {
     const whole = Math.floor(amount * scale + 1e-9);
     if (whole <= 0) continue;
@@ -1008,7 +1014,17 @@ function rolledLoot(player, killed, kills, made) {
     if (!bank) { full ??= `Your bank had no room for ${itemName(id)}.`; continue; }
     bank.add(new core.Item(id, whole), true);
     made.set(id, (made.get(id) ?? 0) + whole);
+    banked.set(id, whole);
   }
+  // Every kill counts, split over the NPCs in the same proportions as the rolls.
+  const counted = {};
+  let rest = kills;
+  ids.forEach((id, index) => {
+    const share = index === ids.length - 1 ? rest : Math.round((kills * killed[id]) / total);
+    rest -= share;
+    if (share > 0) counted[id] = share;
+  });
+  credited.push(...KillCredit.credit(player, counted, banked));
   return full;
 }
 
@@ -1178,7 +1194,7 @@ function loggedIn({ player }) {
   const result = payOut(player, task);
   if (!result) return;
   arrive(player, result);
-  result.extras = differences(player, before, snapshot(player));
+  result.extras = [...KillCredit.lines(result.credited), ...differences(player, before, snapshot(player))];
   api.emitCustomEvent("idle:paid-out", { player, minutes: Math.floor(result.elapsed / MINUTE), result });
   waiting.set(player, result);
   showSoon(player, 2);
@@ -1312,6 +1328,7 @@ module.exports = {
     pluginApi.registerCommand("idleundo", undoLast, undefined, "Take back the XP of your last idle payout");
     pluginApi.onExperienceGained(experienceGained);
     SlayerAway.bind(pluginApi);
+    KillCredit.bind(pluginApi);
     // Rested and the task board ask the same question of their XP.
     pluginApi.onCustomEvent("rewards:lamp-xp", (request) => { if (request?.player && RewardScope.active()) request.lamp = true; });
     // Items a reward hands over (quest items, coins, lamps) count as already held when the run measures what it made.

@@ -10,6 +10,8 @@
  * items without tallying a second kill. Other sources and plugins use events:
  *   api.emitCustomEvent("collection-log:obtain", { player, itemId, amount?, category?, ensure?, silent? })
  *   api.emitCustomEvent("collection-log:count", { player, category: "Zulrah", amount? })
+ *   api.emitCustomEvent("collection-log:npc-kills", { player, npcName, amount? })  kills made away from
+ *     the game (the Idle World's away maths): tallied on the NPC's pages as its loot rolls would
  *   answer "collection-log:category-count" { player, category, struct, count, extraCounts? } with kept counts
  *   hear "collection-log:category-shown" { player, category, struct } when a page is drawn, for its own varbits
  *   ask "collection-log:slots" { player, category? } -> count: the category's slots filled (all, with none)
@@ -113,6 +115,13 @@ function onCount(request) {
   for (const category of categoriesNamed(request.category)) Progress.addCategoryCount(request.player, category, Number(request.amount ?? 1));
 }
 
+/** "collection-log:npc-kills" { player, npcName, amount }: kills without a live loot roll, tallied on the NPC's pages. */
+function onNpcKills(request) {
+  const amount = Math.floor(Number(request?.amount ?? 1));
+  if (!request?.player || !request.npcName || !(amount > 0)) return;
+  for (const category of categoriesForNpc(String(request.npcName))) Progress.addCategoryCount(request.player, category, amount);
+}
+
 /** "collection-log:stored-count" { player, category }: the log's own fallback tally, for migrations. */
 function storedCountQuery(request) {
   if (!request?.player) return;
@@ -203,6 +212,7 @@ module.exports = {
     api.onCustomEvent("collection-log:obtained", obtainedQuery);
     api.onCustomEvent("collection-log:is-item", isLoggedItem);
     api.onCustomEvent("collection-log:count", onCount);
+    api.onCustomEvent("collection-log:npc-kills", onNpcKills);
     api.onCustomEvent("collection-log:kill-count", killCountQuery);
     api.onCustomEvent("collection-log:categories-of", categoriesOfQuery);
     api.onCustomEvent("collection-log:total-slots", totalSlotsQuery);
@@ -211,5 +221,5 @@ module.exports = {
     api.onCustomEvent("shop:purchase", onPurchase);
     api.registerCommand("clog", clogCommand, api.core.PlayerRights.ADMINISTRATOR, "Collection log: ::clog <item> [amount] | count <category> <n> | reset");
   },
-  _test: { onLoot, onObtain, onCount, onPurchase, clogCommand, findItem },
+  _test: { onLoot, onObtain, onCount, onNpcKills, onPurchase, clogCommand, findItem },
 };
