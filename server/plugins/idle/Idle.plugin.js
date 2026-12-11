@@ -33,6 +33,7 @@ const RewardScope = require("./RewardScope.Idle");
 const SlayerAway = require("../idleworld/SlayerAway.IdleWorld");
 const GatherAway = require("../idleworld/GatherAway.IdleWorld");
 const KillCredit = require("./KillCredit.Idle");
+const BossAway = require("../idleworld/BossAway.IdleWorld");
 // The Idle World pays every minute in full ("watching" and "sending idle" match), for up to a day,
 // keeps all of a fight's kill tokens and adds no idle bonus.
 const IDLE_WORLD_CAP_HOURS = 24;
@@ -290,12 +291,14 @@ function taskFrom(player, session) {
     }
   }
   const measured = span + bankTime(session, items);
-  const activity = taskKills > 0 ? "doing your Slayer task" : session.kills > 0 ? `fighting (${mainSkill(session)})` : activityOf(session);
+  // The Idle World idles a boss by the maths and its supplies (BossAway.IdleWorld.js).
+  const boss = IdleWorld.active() && session.kills > 0 && !(taskKills > 0) ? BossAway.target(player, Object.fromEntries(session.killed ?? [])) : null;
+  const activity = boss ? `fighting ${boss.boss}` : taskKills > 0 ? "doing your Slayer task" : session.kills > 0 ? `fighting (${mainSkill(session)})` : activityOf(session);
   return {
     id: `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
     logoutAt: now, span: measured, xp, items, activity,
     kills: session.kills, taskKills, slayerTask, damageTaken: session.damageTaken, tokens,
-    killed: Object.fromEntries(session.killed ?? []),
+    killed: Object.fromEntries(session.killed ?? []), ...(boss ? { boss } : {}),
   };
 }
 
@@ -512,6 +515,12 @@ function checkinOf(player, task) {
     if (skill) xpNow[name] = skills.getExperience(skill);
   }
   const item = ([id, amount], sign) => ({ name: itemName(id), perHour: sign * amount * perHour, have: have.get(id) ?? 0 });
+  // A boss run: kills and supplies as the maths has them now, and what runs out first.
+  const boss = IdleWorld.active() && task.boss ? BossAway.plan(player, task.boss.npcId) : null;
+  if (boss) {
+    lastsMs = boss.canIdle ? (boss.lastsMs ?? Infinity) : 0;
+    stopReason = boss.canIdle ? (boss.runsOut ? `out of ${boss.runsOut}` : null) : boss.reason;
+  }
   return {
     version: 1,
     username: player.getUsername(),
@@ -524,8 +533,9 @@ function checkinOf(player, task) {
     slayer,
     xpPerHour: Object.fromEntries(Object.entries(task.xp ?? {}).map(([name, xp]) => [name, xp * perHour])),
     xpNow,
-    killsPerHour: (Number(task.kills) || 0) * perHour,
-    items: [...outputs.map((entry) => item(entry, 1)), ...inputs.map((entry) => item(entry, -1))],
+    killsPerHour: boss ? boss.fight.killsPerHour : (Number(task.kills) || 0) * perHour,
+    items: boss ? boss.perHour.map((entry) => ({ name: entry.label, perHour: -entry.perHour, have: 0 }))
+      : [...outputs.map((entry) => item(entry, 1)), ...inputs.map((entry) => item(entry, -1))],
     // The task itself: the page hands it back at the next boot, in case the save written while the
     // app was being put away never reached storage (iOS freezes the page within a second).
     task,
@@ -566,6 +576,14 @@ function payOut(player, task, budget = null) {
   if (IdleWorld.active() && task.gather) {
     const result = gatherPayOut(player, task, away, limit);
     if (result) return result;
+  }
+  // The Idle World's boss runs go by the combat maths and use supplies (BossAway.IdleWorld.js).
+  if (IdleWorld.active() && task.boss && !(task.taskKills > 0)) {
+    const result = BossAway.payOut(player, task, away, limit, killStop, bossDeps(player, task));
+    if (result) {
+      player.setAttribute(LAST_ATTRIBUTE, { at: Date.now(), xp: Object.fromEntries(result.levels.map(([name, amount]) => [name, amount])) });
+      return result;
+    }
   }
   // The Idle World's Slayer runs go by the combat maths and chain tasks (SlayerAway.IdleWorld.js).
   if (IdleWorld.active() && task.taskKills > 0) {
@@ -708,6 +726,37 @@ function payOut(player, task, budget = null) {
     stopped = `You ran out of ${itemName(starvedOn)} and died. ${lost > 0 ? "Death has your gear: get it back from the hub menu's Reclaim items." : ""}`.trim();
   }
   return { away, elapsed, effective, levels, made, used, tokens, bonusKind: "skilling", killTokens, stopped, activity: task.activity, slayer, kills, planDone, timeUp, credited };
+}
+
+/** What BossAway.payOut needs from the payout: loot rolls, XP and the run's kill tokens. */
+function bossDeps(player, task) {
+  return {
+    rolledLoot,
+    addXp(xp) {
+      const skills = player.getSkillManager();
+      const levels = [];
+      for (const [name, amount] of xp) {
+        const skill = skillByName(name);
+        if (!skill || amount < 1) continue;
+        const before = skills.getMaxLevel(skill);
+        skills.addExperience(skill, Math.floor(amount), true);
+        levels.push([name, Math.floor(amount), before, skills.getMaxLevel(skill)]);
+      }
+      return levels;
+    },
+    giveTokens(kills) {
+      const killTokens = {};
+      const perKill = (Number(task.kills) || 0) > 0 ? 1 / task.kills : 0;
+      for (const [kind, gained] of Object.entries(task.tokens ?? {})) {
+        const amount = Math.floor(gained * perKill * kills * combatTokenRate());
+        if (amount > 0 && TOKEN_ITEMS[kind]) {
+          killTokens[kind] = amount;
+          api.emitCustomEvent("rewards:give-token", { player, itemId: TOKEN_ITEMS[kind], amount });
+        }
+      }
+      return killTokens;
+    },
+  };
 }
 
 /**
@@ -1329,6 +1378,7 @@ module.exports = {
     pluginApi.onExperienceGained(experienceGained);
     SlayerAway.bind(pluginApi);
     KillCredit.bind(pluginApi);
+    BossAway.bind(pluginApi);
     // Rested and the task board ask the same question of their XP.
     pluginApi.onCustomEvent("rewards:lamp-xp", (request) => { if (request?.player && RewardScope.active()) request.lamp = true; });
     // Items a reward hands over (quest items, coins, lamps) count as already held when the run measures what it made.

@@ -1,0 +1,71 @@
+{
+  "$comment": "Supplies while idling a boss (BossAway.IdleWorld.js, Idle World only). Hand-written, not generated. `defaults`: a kill's respawn and looting time, the kills between bank trips and a trip's length. `prayers`: drain effect per tick (OSRS) of the protection prayers and the best offensive prayer for each style, by Prayer level; resistance is 60 + 2 x prayer bonus. `restores`: what a dose restores (`flat` + level / `perLevel`). `families`: potions by dose, [4-dose id, 3, 2, 1]; `minutes` is how long one dose lasts while fighting. `boosts`: the potions kept up by style, used only when you carry them. `bosses`: by boss log name: `unavoidable` damage a kill you can't pray against (dragonfire splash, acid, specials), `protect` the protection prayer it needs (melee, ranged, magic or none; default its attack style), `needs` the potion kinds it can't be idled without (antifire, antivenom), and per-boss `respawnSeconds`/`killsPerTrip`. `immune`: worn items that make a need unnecessary. `avas`: ammo saved by Ava's devices.",
+  "defaults": { "respawnSeconds": 45, "killsPerTrip": 5, "bankTripSeconds": 75, "unavoidableShare": 0.1 },
+  "prayers": {
+    "protect": 12,
+    "offensive": {
+      "melee": [[70, "Piety", 24], [60, "Chivalry", 24], [34, "Ultimate Strength", 24]],
+      "ranged": [[74, "Rigour", 24], [44, "Eagle Eye", 12], [26, "Hawk Eye", 6]],
+      "magic": [[77, "Augury", 24], [45, "Mystic Might", 12], [27, "Mystic Lore", 6]]
+    }
+  },
+  "restores": {
+    "Prayer potion": { "flat": 7, "perLevel": 4 },
+    "Super restore": { "flat": 8, "perLevel": 4 }
+  },
+  "families": {
+    "Prayer potion": { "ids": [2434, 139, 141, 143] },
+    "Super restore": { "ids": [3024, 3026, 3028, 3030] },
+    "Antifire potion": { "ids": [2452, 2454, 2456, 2458], "minutes": 6, "kind": "antifire" },
+    "Extended antifire": { "ids": [11951, 11953, 11955, 11957], "minutes": 12, "kind": "antifire" },
+    "Super antifire potion": { "ids": [21978, 21981, 21984, 21987], "minutes": 3, "kind": "antifire" },
+    "Extended super antifire": { "ids": [22209, 22212, 22215, 22218], "minutes": 6, "kind": "antifire" },
+    "Anti-venom+": { "ids": [12913, 12915, 12917, 12919], "minutes": 3, "kind": "antivenom" },
+    "Anti-venom": { "ids": [12905, 12907, 12909, 12911], "minutes": 1, "kind": "antivenom" },
+    "Antidote++": { "ids": [5952, 5954, 5956, 5958], "minutes": 2, "kind": "antivenom" },
+    "Divine ranging potion": { "ids": [23733, 23736, 23739, 23742], "minutes": 5, "kind": "boost-ranged" },
+    "Divine bastion potion": { "ids": [24635, 24638, 24641, 24644], "minutes": 5, "kind": "boost-ranged" },
+    "Ranging potion": { "ids": [2444, 169, 171, 173], "minutes": 5, "kind": "boost-ranged" },
+    "Bastion potion": { "ids": [22461, 22464, 22467, 22470], "minutes": 5, "kind": "boost-ranged" },
+    "Divine super combat potion": { "ids": [23685, 23688, 23691, 23694], "minutes": 5, "kind": "boost-melee" },
+    "Super combat potion": { "ids": [12695, 12697, 12699, 12701], "minutes": 5, "kind": "boost-melee" },
+    "Divine magic potion": { "ids": [23745, 23748, 23751, 23754], "minutes": 5, "kind": "boost-magic" },
+    "Magic potion": { "ids": [3040, 3042, 3044, 3046], "minutes": 5, "kind": "boost-magic" }
+  },
+  "immune": {
+    "antivenom": ["Serpentine helm", "Tanzanite helm", "Magma helm"]
+  },
+  "avas": { "Ava's attractor": 0.6, "Ava's accumulator": 0.72, "Ava's assembler": 0.8, "Masori assembler": 0.8, "Accumulator max cape": 0.72, "Assembler max cape": 0.8, "Masori assembler max cape": 0.8 },
+  "bosses": {
+    "Vorkath": { "unavoidable": 45, "needs": ["antifire"], "protect": "none" },
+    "King Black Dragon": { "unavoidable": 5, "needs": ["antifire"], "protect": "melee" },
+    "Zulrah": { "unavoidable": 30, "needs": ["antivenom"], "protect": "magic", "respawnSeconds": 60 },
+    "Alchemical Hydra": { "unavoidable": 40, "protect": "ranged", "respawnSeconds": 40 },
+    "Cerberus": { "unavoidable": 25, "protect": "melee" },
+    "Abyssal Sire": { "unavoidable": 25, "protect": "melee" },
+    "Kraken": { "unavoidable": 0, "protect": "magic", "respawnSeconds": 20 },
+    "Thermonuclear Smoke Devil": { "unavoidable": 10, "protect": "ranged", "respawnSeconds": 20 },
+    "Grotesque Guardians": { "unavoidable": 30, "protect": "melee" },
+    "General Graardor": { "unavoidable": 25, "protect": "melee", "respawnSeconds": 60 },
+    "Commander Zilyana": { "unavoidable": 20, "protect": "melee", "respawnSeconds": 60 },
+    "Kree'arra": { "unavoidable": 30, "protect": "ranged", "respawnSeconds": 60 },
+    "K'ril Tsutsaroth": { "unavoidable": 25, "protect": "melee", "respawnSeconds": 60 },
+    "Corporeal Beast": { "unavoidable": 60, "protect": "magic", "respawnSeconds": 30 },
+    "Kalphite Queen": { "unavoidable": 15, "protect": "melee" },
+    "Giant Mole": { "unavoidable": 0, "protect": "melee", "respawnSeconds": 30 },
+    "Sarachnis": { "unavoidable": 5, "protect": "melee", "respawnSeconds": 20 },
+    "Scorpia": { "unavoidable": 5, "protect": "melee" },
+    "Chaos Elemental": { "unavoidable": 10, "protect": "magic" },
+    "Callisto": { "unavoidable": 15, "protect": "melee" },
+    "Venenatis": { "unavoidable": 15, "protect": "magic" },
+    "Vet'ion": { "unavoidable": 20, "protect": "magic" },
+    "Phantom Muspah": { "unavoidable": 20, "protect": "ranged" },
+    "Duke Sucellus": { "unavoidable": 15, "protect": "melee" },
+    "Vardorvis": { "unavoidable": 40, "protect": "melee" },
+    "Leviathan, The": { "unavoidable": 35, "protect": "ranged" },
+    "Whisperer, The": { "unavoidable": 35, "protect": "magic" },
+    "Araxxor": { "unavoidable": 30, "needs": ["antivenom"], "protect": "melee" },
+    "Nex": { "unavoidable": 60, "protect": "magic", "respawnSeconds": 90 },
+    "Nightmare, The": { "unavoidable": 50, "protect": "melee", "respawnSeconds": 120 }
+  }
+}

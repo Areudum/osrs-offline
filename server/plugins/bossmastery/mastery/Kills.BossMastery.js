@@ -87,6 +87,18 @@ function againstBoss(player, boss) {
   return { boss, damage, dropRate: dropRate + veteran, veteran, variant: variantOf(player, boss) };
 }
 
+/** "boss-mastery:against-npc" (see attach). */
+function againstNpc(request) {
+  if (!request?.player) return;
+  const fight = againstBoss(request.player, bossOfName(request.npcName ?? request.boss));
+  if (!fight) return;
+  const kills = killsOf(request.player, fight.boss);
+  Object.assign(request, fight, {
+    kills, stars: Data.reached(kills, fight.boss), starLine: Data.milestonesOf(fight.boss),
+    suppliesFactor: Data.suppliesFactor(kills, fight.boss),
+  });
+}
+
 /** Into the inventory, or the bank when it's full. */
 function give(player, itemId, amount) {
   const inventory = player.getInventory();
@@ -264,6 +276,9 @@ function attach(pluginApi) {
     const tier = boss ? Data.tierOf(boss) : null;
     if (tier) Object.assign(request, { boss, tier: tier.index + 1 });
   });
+  // "boss-mastery:against-npc" { player, npcName } -> boss, kills, stars, damage, dropRate, veteran,
+  // variant, suppliesFactor: what this player's mastery of the boss an NPC name belongs to gives.
+  pluginApi.onCustomEvent("boss-mastery:against-npc", againstNpc);
   // "boss-mastery:tier-of" { boss } -> tier (1-3) and numeral, for a boss log name.
   pluginApi.onCustomEvent("boss-mastery:tier-of", (request) => {
     const tier = Data.tierOf(String(request?.boss ?? ""));

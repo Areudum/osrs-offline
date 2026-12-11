@@ -114,3 +114,114 @@ test("Veteran's Mark: +1% drop rate per 1,000 kills past the last star, up to +1
   assert.ok(mastery, "mastery boosts away rolls");
   assert.ok(Math.abs(mastery.multiplier - 1.11) < 1e-9, `${mastery.multiplier}`);
 });
+
+// ---------------------------------------------------------------- supplies (BossAway.IdleWorld.js)
+
+const BossAway = require("../plugins/idleworld/BossAway.IdleWorld");
+const VORKATH = 8061;
+const [SHARK, DHCB, RUBY_BOLTS_E, ASSEMBLER, PRAYER_POTION, EXT_SUPER_ANTIFIRE, DIVINE_RANGING] = [385, 21012, 21944, 22109, 2434, 22209, 23733];
+const inBank = (p, id) => (p.getBanks?.() ?? []).reduce((sum, tab) => sum + (tab?.getAmount?.(id) ?? 0), 0);
+const bank = (p, id, amount) => p.getBank(core.Bank.getTabForItem(p, id)).add(new core.Item(id, amount), true);
+
+/** The worked example's setup: 99s, a dragon hunter crossbow with ruby bolts (e) and Ava's assembler. */
+function vorkathSetup(t) {
+  const p = player(t);
+  for (const skill of core.Skill.values()) p.getSkillManager().setMaxLevel(skill, 99).setCurrentLevel(skill, 99, true);
+  const equipment = p.getEquipment();
+  equipment.setItem(core.Equipment.WEAPON_SLOT, new core.Item(DHCB, 1));
+  equipment.setItem(core.Equipment.AMMUNITION_SLOT, new core.Item(RUBY_BOLTS_E, 5000));
+  equipment.setItem(core.Equipment.CAPE_SLOT, new core.Item(ASSEMBLER, 1));
+  p.getInventory().adds(DIVINE_RANGING, 2);
+  p.getInventory().adds(PRAYER_POTION, 4);
+  p.getInventory().adds(EXT_SUPER_ANTIFIRE, 1);
+  p.getInventory().adds(SHARK, 10);
+  core.BonusManager.update(p);
+  return p;
+}
+
+test("every potion family in the supplies data is named as the cache names it", () => {
+  for (const [family, entry] of Object.entries(BossAway.DATA.families)) {
+    entry.ids.forEach((id, index) => assert.equal(core.ItemDefinition.forId(id).getName(), `${family}(${4 - index})`, `${family} ${id}`));
+  }
+  for (const boss of Object.keys(BossAway.DATA.bosses)) {
+    const Data = require("../plugins/bossmastery/mastery/Data.BossMastery");
+    assert.ok(Data.tierOf(boss), `${boss} is a boss log name`);
+  }
+});
+
+test("Vorkath's supplies: Rigour, food for the splash damage, antifire and divine ranging by time, bolts less Ava's", (t) => {
+  const p = vorkathSetup(t);
+  const plan = BossAway.plan(p, VORKATH);
+  assert.equal(plan.canIdle, true, plan.reason);
+  assert.equal(plan.fight.boss, "Vorkath");
+  assert.ok(plan.fight.killsPerHour > 5 && plan.fight.killsPerHour < 40, `${plan.fight.killsPerHour} kills/h`);
+  const s = plan.supplies;
+  assert.deepEqual(s.prayers, ["Rigour"], "no protection prayer at Vorkath, Rigour while it's alive");
+  const bonus = Number(p.getBonusManager().getOtherBonus()[3]) || 0;
+  assert.ok(Math.abs(s.prayerPoints - (24 * plan.fight.fightTicks) / (60 + 2 * bonus)) < 1e-6);
+  const regen = plan.fight.ticksPerKill / 100;
+  assert.ok(Math.abs(s.hitpoints - (45 - regen)) < 1e-6, `hp ${s.hitpoints}`);
+  const minutes = (plan.fight.fightTicks * 0.6) / 60;
+  assert.ok(Math.abs(s.doses["Extended super antifire"] - minutes / 6) < 1e-9);
+  assert.ok(Math.abs(s.doses["Divine ranging potion"] - minutes / 5) < 1e-9);
+  const bolts = s.items[RUBY_BOLTS_E];
+  assert.ok(Math.abs(bolts.amount - (plan.fight.fightTicks / p.getBaseAttackSpeed()) * 0.2) < 1e-6, `bolts ${bolts.amount}`);
+  // Sharks heal 20: food for 10 sharks is what runs out first here.
+  assert.ok(plan.lastsMs > 0 && plan.runsOut, `${plan.runsOut}`);
+});
+
+test("without antifire Vorkath can't be idled, and the card says so", (t) => {
+  const p = vorkathSetup(t);
+  p.getInventory().delete(EXT_SUPER_ANTIFIRE, 1);
+  const plan = BossAway.plan(p, VORKATH);
+  assert.equal(plan.canIdle, false);
+  assert.match(plan.reason, /Vorkath needs an antifire potion/);
+});
+
+test("two mastery stars and the supplies hook cut what a kill uses", (t) => {
+  const p = vorkathSetup(t);
+  const before = BossAway.plan(p, VORKATH).supplies;
+  p.setAttribute("combat-achievements:kills", { Vorkath: 250 });
+  const starred = BossAway.plan(p, VORKATH);
+  // Two stars also add damage (shorter fights): compare per fight tick.
+  const perTick = (plan) => plan.supplies.hitpoints;
+  assert.ok(starred.supplies.factors.food === 0.9 && starred.supplies.factors.ammo === 0.9);
+  const emit = PM.emitCustomEvent;
+  PM.emitCustomEvent = function (name, payload) {
+    if (name === "idle-boss:supplies") payload.supplies.factors.prayer *= 0.5;
+    return emit.apply(this, arguments);
+  };
+  t.after(() => { PM.emitCustomEvent = emit; });
+  const hooked = BossAway.plan(p, VORKATH);
+  assert.ok(Math.abs(hooked.supplies.factors.prayer - 0.45) < 1e-9);
+  assert.ok(hooked.supplies.prayerPoints < starred.supplies.prayerPoints);
+  assert.ok(before.prayerPoints > 0 && perTick(starred) > 0);
+});
+
+test("a boss run away takes supplies from the inventory, then the bank, and stops when the first runs out", (t) => {
+  const p = vorkathSetup(t);
+  bank(p, SHARK, 20);
+  bank(p, PRAYER_POTION, 200);
+  bank(p, EXT_SUPER_ANTIFIRE, 50);
+  bank(p, DIVINE_RANGING, 50);
+  const task = { logoutAt: Date.now() - 20 * HOUR, span: HOUR, xp: { Ranged: 1 }, items: {}, activity: "fighting Vorkath", kills: 20, taskKills: 0, damageTaken: 0, killed: { [VORKATH]: 20 }, tokens: {}, boss: { npcId: VORKATH, boss: "Vorkath" } };
+  const plan = BossAway.plan(p, VORKATH);
+  const result = Idle._test.payOut(p, task, 20 * HOUR);
+  const foodKills = Math.floor((30 * 20) / plan.supplies.hitpoints);
+  assert.equal(result.kills, foodKills, "30 sharks' worth of kills");
+  assert.match(result.stopped, new RegExp(`You ran out of food after .* \\(${foodKills} kills\\)`));
+  assert.equal(p.getInventory().getAmount(SHARK), 0, "the inventory's sharks went first");
+  assert.equal(inBank(p, SHARK), 30 - (result.used.get(SHARK) ?? 0) - 0);
+  assert.equal(count(p, "Vorkath"), foodKills, "the kills counted");
+  assert.ok(result.used.get(PRAYER_POTION) > 0);
+  assert.ok(result.used.get(RUBY_BOLTS_E) > 0, "bolts used");
+});
+
+test("a boss run's check-in card shows the maths' kills an hour and what runs out first", (t) => {
+  const p = vorkathSetup(t);
+  const task = { logoutAt: Date.now(), span: HOUR, xp: { Ranged: 1 }, items: {}, activity: "fighting Vorkath", kills: 20, taskKills: 0, damageTaken: 0, killed: { [VORKATH]: 20 }, tokens: {}, boss: { npcId: VORKATH, boss: "Vorkath" } };
+  const card = Idle._test.checkinOf(p, task);
+  assert.ok(card.killsPerHour > 5);
+  assert.match(card.stopReason, /^out of /);
+  assert.ok(card.items.some((item) => item.name === "food" && item.perHour < 0));
+});
