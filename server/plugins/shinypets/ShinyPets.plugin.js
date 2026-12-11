@@ -2,6 +2,9 @@
  * Shiny pets (custom, the Boss Token Store's cosmetic chase): a Shiny pet dye used on a pet item,
  * or on the pet following you, makes that pet shiny for good. A shiny pet follows you named
  * "Shiny <pet>" and gives off sparkles every few seconds. Saved per character as the pets' item ids.
+ *
+ * "shiny-pets:make-shiny" { player, itemId } -> done: makes that pet shiny without a dye (the Idle
+ * World's fourth boss mastery star, plugins/bossmastery Rewards.BossMastery.js).
  */
 const DYE_ID = 50026;
 const ATTRIBUTE = "shiny-pets:pets"; // [pet item id]
@@ -44,6 +47,15 @@ function dye(player, itemId) {
   player.setAttribute(ATTRIBUTE, [...shinyList(player), itemId]);
   player.sendMessage(`<col=ffd700>Your ${nameOf(itemId)} is now shiny!</col>`);
   return true;
+}
+
+/** "shiny-pets:make-shiny": a pet made shiny for free. done stays false for a non-pet or one already shiny. */
+function makeShiny(request) {
+  pets();
+  const { player, itemId } = request ?? {};
+  if (!player || !byItem.has(itemId) || isShiny(player, itemId)) return;
+  player.setAttribute(ATTRIBUTE, [...shinyList(player), itemId]);
+  request.done = true;
 }
 
 function itemOnItem(event) {
@@ -95,13 +107,14 @@ function tick() {
 module.exports = {
   name: "ShinyPets",
   description: "Shiny pets: a Shiny pet dye (Boss Token Store) makes a pet shiny: renamed and sparkling while it follows you.",
-  _test: { dye, isShiny, tick, DYE_ID },
+  _test: { dye, isShiny, tick, makeShiny, DYE_ID },
   register(pluginApi) {
     api = pluginApi;
     core = pluginApi.core;
     pluginApi.persistAttribute(ATTRIBUTE, []);
     pluginApi.onItemOnItem(itemOnItem);
     pluginApi.onItemOnNpc(itemOnNpc);
+    pluginApi.onCustomEvent("shiny-pets:make-shiny", makeShiny);
     pluginApi.onServerStartup(() => {
       const task = new core.Task(SPARKLE_TICKS);
       task.execute = tick;

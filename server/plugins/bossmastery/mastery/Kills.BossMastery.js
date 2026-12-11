@@ -144,6 +144,8 @@ function announceMilestones(player, boss, previous, total) {
     const count = Data.reached(milestone, boss);
     const star = IdleWorld.active() ? ` (star ${count} of ${Data.milestonesOf(boss).length})` : "";
     player.sendMessage(`<col=ff981f>${boss} mastery: ${milestone.toLocaleString("en-US")} kills${star}! Against it you now deal +${damage}% damage and have +${dropRate}% drop rate, and you gain a PvM talent point.</col>`);
+    // "boss-mastery:star" { player, boss, star, kills }: star rewards (Rewards.BossMastery.js) and other systems.
+    api.emitCustomEvent("boss-mastery:star", { player, boss, star: count, kills: milestone });
     if (index === crossed.length - 1) celebrate(api, player, { title: `${boss} mastery: ${milestone.toLocaleString("en-US")} kills`, text: `+${damage}% damage, +${dropRate}% drop rate<br>+1 PvM talent point`, big: true });
   });
   const before = Data.veteranMark(previous, boss);
