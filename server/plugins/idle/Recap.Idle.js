@@ -38,12 +38,18 @@ function toData(result) {
     away: result.away, elapsed: result.elapsed, effective: result.effective, activity: result.activity,
     levels: result.levels, made: [...(result.made ?? [])], used: [...(result.used ?? [])],
     tokens: result.tokens ?? 0, killTokens: result.killTokens ?? {}, slayer: result.slayer ?? null,
-    stopped: result.stopped ?? null, extras: result.extras ?? [],
+    stopped: result.stopped ?? null, extras: result.extras ?? [], hoard: result.hoard ?? null,
   };
 }
 
 function summaryRows(data) {
   const rows = [];
+  // Sacrifice's Hoard: the recap opens on its coin flip for the run's most valuable drop.
+  if (data.hoard) {
+    rows.push(data.hoard.won
+      ? { name: "Hoard: heads!", about: `Hoard doubled your ${data.hoard.name}`, have: 1, need: 1, done: true, barText: "Doubled", rewards: [[data.hoard.itemId, 2]] }
+      : { name: "Hoard: tails", about: `The coin flip for your ${data.hoard.name} didn't land this time`, have: 0, need: 1, done: false, barText: "Not this time", rewards: [[995, 1]] });
+  }
   const worth = data.effective || data.elapsed;
   rows.push({
     name: `Away ${deps.hours(data.away)}`,
@@ -173,6 +179,9 @@ function show(player, data, { inbox = false } = {}) {
   reports.set(player, { data, inbox });
   WINDOW.open(player, 0);
   if (!inbox) {
+    // Hoard's coin flip (plugins/sacrifice): a gold flash as the recap opens on it.
+    const gold = data.hoard ? core().CacheDefinitions.getSpotanimId?.("premier_club_emote_spotanim_gold") : null;
+    if (Number.isInteger(gold)) player.performGraphic(new (core().Graphic)(gold));
     shields.set(player, { until: Date.now() + SHIELD_MS, cap: Date.now() + SHIELD_MAX_MS });
     // Monsters already on you stop: their attacks are refused from now on (holdAttacks).
     for (const npc of core().World.getNpcs?.() ?? []) {

@@ -58,6 +58,8 @@ export interface CustomObjTypeProps {
 
     // Icon: a coloured outline (RGB) drawn round the inventory sprite, e.g. a forged tier's glow.
     iconOutline?: number;
+    /** Every face of the models recoloured gold, light and shade kept (a gilded item). */
+    gilded?: boolean;
     /** Stack models: the item ids drawn at each count threshold (countCo), as in OSRS coins. */
     countObj?: number[];
     countCo?: number[];

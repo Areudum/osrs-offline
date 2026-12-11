@@ -732,6 +732,8 @@ function gatherPayOut(player, task, away, limit) {
   try {
     while (elapsed < limit && !stopped) {
       const rate = GatherAway.perHour(player, target, toBank);
+      // Sacrifice boons (plugins/sacrifice) may change what it gathers (Tier Up, Lucky Nests).
+      if (rate) api.emitCustomEvent("idle:away-gather-rate", { player, rate });
       if (!rate) { stopped = "Your character couldn't keep gathering there."; break; }
       if (rate.noFood) { stopped = "You had no food left to keep going."; break; }
       const step = Math.min(STEP, limit - elapsed);
@@ -971,8 +973,12 @@ const MAX_ROLLS = 20_000;
  * Very long runs roll MAX_ROLLS kills and scale. Returns a stop reason when the bank fills.
  */
 function rolledLoot(player, killed, kills, made) {
+  if (!(Object.values(killed).reduce((sum, n) => sum + n, 0) > 0)) return null;
+  // Sacrifice boons (plugins/sacrifice) may add kills (Twin Kill) and set this run's drop rules.
+  const run = { player, killed: { ...killed }, kills };
+  api.emitCustomEvent("idle:away-kills", run);
+  ({ killed, kills } = run);
   const total = Object.values(killed).reduce((sum, n) => sum + n, 0);
-  if (!(total > 0)) return null;
   const rolls = Math.min(kills, MAX_ROLLS);
   const scale = kills / rolls;
   const skip = new Set((player.getAttribute("autopilot:skip") ?? []).map(Number));
@@ -992,9 +998,11 @@ function rolledLoot(player, killed, kills, made) {
       }
     }
   });
+  // Sacrifice boons may change the loot before it's banked (auto-offer, Sweep, Hoard, Gilded Drops).
+  api.emitCustomEvent("idle:away-loot", { player, loot, scale });
   let full = null;
   for (const [id, amount] of loot) {
-    const whole = Math.floor(amount * scale);
+    const whole = Math.floor(amount * scale + 1e-9);
     if (whole <= 0) continue;
     const bank = bankRoom(player, id);
     if (!bank) { full ??= `Your bank had no room for ${itemName(id)}.`; continue; }
@@ -1171,7 +1179,7 @@ function loggedIn({ player }) {
   if (!result) return;
   arrive(player, result);
   result.extras = differences(player, before, snapshot(player));
-  api.emitCustomEvent("idle:paid-out", { player, minutes: Math.floor(result.elapsed / MINUTE) });
+  api.emitCustomEvent("idle:paid-out", { player, minutes: Math.floor(result.elapsed / MINUTE), result });
   waiting.set(player, result);
   showSoon(player, 2);
 }

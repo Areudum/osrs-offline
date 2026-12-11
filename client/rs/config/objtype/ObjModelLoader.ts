@@ -1,4 +1,5 @@
 import { DEBUG_MODEL_ID, dumpModelColors } from "../../../custom/items/ColorDebugUtil";
+import { gildModel } from "./GoldRecolor";
 import { CustomItemRegistry } from "../../../custom/items/CustomItemRegistry";
 import { CustomModelRegistry } from "../../../custom/items/CustomModelRegistry";
 import { GearVisualRegistry } from "../../../custom/items/GearVisualRegistry";
@@ -85,6 +86,8 @@ export class ObjModelLoader {
                 modelData.retexture(objType.retextureFrom[i], objType.retextureTo[i]);
             }
         }
+
+        if (objType.gilded) gildModel(modelData);
 
         model = modelData.light(
             this.textureLoader,

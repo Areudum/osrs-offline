@@ -1,613 +1,381 @@
 {
- "$comment": "Item sacrifice perks (custom, not OSRS). Categories and level-1 costs follow the August private server where it publishes them; each level costs `growth` times the last (August doesn't publish this). Effects (types): talent = adds `per` per level to that talent's value, xp = +`per`% XP in a skill, bonus = +`per` to an equipment bonus index. drops = +`per`% on that 'drops:chance' source's rolls (raids' uniques); droprate = +`per`% on every NPC drop; tertiary = +`per`% on tertiary drops whose name matches `pattern`; pets = +`per`% on boss pets. 'promotion': `count` items of the pool, changed daily, give `multiplier` times the points.",
- "coinsPerPoint": 1000,
- "growth": 1.15,
- "categories": [
-  "Bossing",
-  "Raiding",
-  "Production",
-  "Gathering",
-  "Utility",
-  "Melee",
-  "Ranged",
-  "Magic",
-  "Survival",
-  "Slayer",
-  "Pets"
+ "$comment": "Sacrifice (custom, not OSRS). Offer gear and unique drops at the altar for favour (1 per `coinsPerFavour` coins of GE value, `firstOfferBonus` more the first time an item is offered). Favour goes to the balance (spent on boons) and to lifetime favour (sets the rank: `ranks[i]` is the lifetime favour rank i + 1 needs; spending never lowers it). A rank opens the boon group of that rank; inside an open group boons are bought in any order, and once a week one boon can be refunded for all its favour. `costs` is the favour of each level. `values` (where given) is the boon's effect at each level.",
+ "coinsPerFavour": 1000,
+ "minimumValue": 50000,
+ "firstOfferBonus": 0.5,
+ "baseAutoOfferSlots": 5,
+ "refundCooldownDays": 7,
+ "ranks": [
+  0,
+  2500,
+  7500,
+  15000,
+  25000,
+  36000,
+  51000,
+  73500,
+  105000,
+  150000,
+  191000,
+  243000,
+  309000,
+  393000,
+  500000,
+  595500,
+  709500,
+  845500,
+  1007500,
+  1200000
  ],
- "perks": [
+ "taskRanks": [
+  5,
+  10,
+  15,
+  20
+ ],
+ "groups": [
   {
-   "key": "boss-consistency",
-   "category": "Bossing",
-   "name": "Heavy Handed",
-   "cost": 9775,
-   "max": 10,
-   "effect": {
-    "type": "talent",
-    "talent": "consistency",
-    "per": 1
-   },
-   "text": "+{v} damage on every hit (stacks with Consistency)."
+   "rank": 1,
+   "name": "Offerings",
+   "about": "open from the start"
   },
   {
-   "key": "boss-resilience",
-   "category": "Bossing",
-   "name": "Thick Skin",
-   "cost": 4312,
-   "max": 10,
-   "effect": {
-    "type": "talent",
-    "talent": "resilience_1",
-    "per": 1
-   },
-   "text": "Take {v}% less damage."
+   "rank": 5,
+   "name": "Harvest and finds",
+   "about": "25M lifetime"
   },
   {
-   "key": "boss-giant",
-   "category": "Bossing",
-   "name": "Giant Killer",
-   "cost": 2300,
-   "max": 10,
-   "effect": {
-    "type": "talent",
-    "talent": "giant_slayer",
-    "per": 1
-   },
-   "text": "+{v}% melee damage per tile of the target's size."
+   "rank": 10,
+   "name": "Hunt",
+   "about": "150M lifetime"
   },
   {
-   "key": "xp-smithing",
-   "category": "Production",
-   "name": "Smithing XP",
-   "cost": 1150,
-   "max": 20,
-   "effect": {
-    "type": "xp",
-    "skill": "SMITHING",
-    "per": 1
-   },
-   "text": "+{v}% Smithing XP."
+   "rank": 15,
+   "name": "Fate",
+   "about": "500M lifetime"
   },
   {
-   "key": "xp-crafting",
-   "category": "Production",
-   "name": "Crafting XP",
-   "cost": 1150,
-   "max": 20,
-   "effect": {
-    "type": "xp",
-    "skill": "CRAFTING",
-    "per": 1
-   },
-   "text": "+{v}% Crafting XP."
-  },
-  {
-   "key": "xp-fletching",
-   "category": "Production",
-   "name": "Fletching XP",
-   "cost": 1150,
-   "max": 20,
-   "effect": {
-    "type": "xp",
-    "skill": "FLETCHING",
-    "per": 1
-   },
-   "text": "+{v}% Fletching XP."
-  },
-  {
-   "key": "xp-herblore",
-   "category": "Production",
-   "name": "Herblore XP",
-   "cost": 1150,
-   "max": 20,
-   "effect": {
-    "type": "xp",
-    "skill": "HERBLORE",
-    "per": 1
-   },
-   "text": "+{v}% Herblore XP."
-  },
-  {
-   "key": "xp-cooking",
-   "category": "Production",
-   "name": "Cooking XP",
-   "cost": 1150,
-   "max": 20,
-   "effect": {
-    "type": "xp",
-    "skill": "COOKING",
-    "per": 1
-   },
-   "text": "+{v}% Cooking XP."
-  },
-  {
-   "key": "ingredient-saver",
-   "category": "Production",
-   "name": "Thrifty Hands",
-   "cost": 2300,
-   "max": 20,
-   "effect": {
-    "type": "talent",
-    "talent": "ingredient_saver_1",
-    "per": 1
-   },
-   "text": "{v}% chance to save 10% of the ingredients when making things."
-  },
-  {
-   "key": "infernal",
-   "category": "Gathering",
-   "name": "Infernal Gatherer",
-   "cost": 3737,
-   "max": 20,
-   "effect": {
-    "type": "talent",
-    "talent": "infernal_gatherer",
-    "per": 1
-   },
-   "text": "{v}% chance to process what you gather (ore to bars, logs burnt, fish cooked)."
-  },
-  {
-   "key": "masterful",
-   "category": "Gathering",
-   "name": "Masterful Gatherer",
-   "cost": 3737,
-   "max": 20,
-   "effect": {
-    "type": "talent",
-    "talent": "masterful_gatherer",
-    "per": 2
-   },
-   "text": "{v}% higher chance to gather successfully."
-  },
-  {
-   "key": "tireless",
-   "category": "Gathering",
-   "name": "Tireless Gatherer",
-   "cost": 2300,
-   "max": 20,
-   "effect": {
-    "type": "talent",
-    "talent": "persistent_gatherer",
-    "per": 2
-   },
-   "text": "Resources last about {v}% longer."
-  },
-  {
-   "key": "xp-woodcutting",
-   "category": "Gathering",
-   "name": "Woodcutting XP",
-   "cost": 1150,
-   "max": 20,
-   "effect": {
-    "type": "xp",
-    "skill": "WOODCUTTING",
-    "per": 1
-   },
-   "text": "+{v}% Woodcutting XP."
-  },
-  {
-   "key": "xp-mining",
-   "category": "Gathering",
-   "name": "Mining XP",
-   "cost": 1150,
-   "max": 20,
-   "effect": {
-    "type": "xp",
-    "skill": "MINING",
-    "per": 1
-   },
-   "text": "+{v}% Mining XP."
-  },
-  {
-   "key": "xp-fishing",
-   "category": "Gathering",
-   "name": "Fishing XP",
-   "cost": 1150,
-   "max": 20,
-   "effect": {
-    "type": "xp",
-    "skill": "FISHING",
-    "per": 1
-   },
-   "text": "+{v}% Fishing XP."
-  },
-  {
-   "key": "attack-stab",
-   "category": "Melee",
-   "name": "Stab attack",
-   "cost": 2300,
-   "max": 20,
-   "effect": {
-    "type": "bonus",
-    "index": 0,
-    "per": 2
-   },
-   "text": "+{v} stab attack bonus."
-  },
-  {
-   "key": "attack-slash",
-   "category": "Melee",
-   "name": "Slash attack",
-   "cost": 2300,
-   "max": 20,
-   "effect": {
-    "type": "bonus",
-    "index": 1,
-    "per": 2
-   },
-   "text": "+{v} slash attack bonus."
-  },
-  {
-   "key": "attack-crush",
-   "category": "Melee",
-   "name": "Crush attack",
-   "cost": 2300,
-   "max": 20,
-   "effect": {
-    "type": "bonus",
-    "index": 2,
-    "per": 2
-   },
-   "text": "+{v} crush attack bonus."
-  },
-  {
-   "key": "feral",
-   "category": "Melee",
-   "name": "Feral Fighter",
-   "cost": 4312,
-   "max": 20,
-   "effect": {
-    "type": "talent",
-    "talent": "feral_fighter",
-    "per": 1
-   },
-   "text": "{v}% chance on a melee attack to start a flurry."
-  },
-  {
-   "key": "attack-magic",
-   "category": "Magic",
-   "name": "Magic attack",
-   "cost": 2300,
-   "max": 20,
-   "effect": {
-    "type": "bonus",
-    "index": 3,
-    "per": 2
-   },
-   "text": "+{v} magic attack bonus."
-  },
-  {
-   "key": "elementalist",
-   "category": "Magic",
-   "name": "Elemental Mastery",
-   "cost": 14375,
-   "max": 20,
-   "effect": {
-    "type": "talent",
-    "talent": "elementalist",
-    "per": 1
-   },
-   "text": "{v}% chance on a magic hit to Freeze, Burn or Sunder."
-  },
-  {
-   "key": "menacing",
-   "category": "Magic",
-   "name": "Menacing Mage",
-   "cost": 4312,
-   "max": 20,
-   "effect": {
-    "type": "talent",
-    "talent": "menacing_mage",
-    "per": 1
-   },
-   "text": "{v}% chance on a magic attack to start a flurry."
-  },
-  {
-   "key": "attack-ranged",
-   "category": "Ranged",
-   "name": "Ranged attack",
-   "cost": 2300,
-   "max": 20,
-   "effect": {
-    "type": "bonus",
-    "index": 4,
-    "per": 2
-   },
-   "text": "+{v} ranged attack bonus."
-  },
-  {
-   "key": "reaping",
-   "category": "Ranged",
-   "name": "Reaping Ranger",
-   "cost": 2300,
-   "max": 20,
-   "effect": {
-    "type": "talent",
-    "talent": "draining_strikes",
-    "per": 2
-   },
-   "text": "{v}% chance to heal 10% of the damage you deal."
-  },
-  {
-   "key": "ruthless",
-   "category": "Ranged",
-   "name": "Ruthless Ranger",
-   "cost": 4312,
-   "max": 20,
-   "effect": {
-    "type": "talent",
-    "talent": "ruthless_ranger",
-    "per": 1
-   },
-   "text": "{v}% chance on a ranged attack to start a flurry."
-  },
-  {
-   "key": "regen",
-   "category": "Survival",
-   "name": "Passive regeneration",
-   "cost": 4312,
-   "max": 5,
-   "effect": {
-    "type": "talent",
-    "talent": "heart_rate",
-    "per": 1
-   },
-   "text": "Regenerate +{v} hitpoints per minute."
-  },
-  {
-   "key": "venom",
-   "category": "Survival",
-   "name": "Venom resistance",
-   "cost": 2300,
-   "max": 10,
-   "effect": {
-    "type": "talent",
-    "talent": "antipoison",
-    "per": 5
-   },
-   "text": "Take {v}% less poison and venom damage."
-  },
-  {
-   "key": "defence-all",
-   "category": "Survival",
-   "name": "Iron Will",
-   "cost": 2300,
-   "max": 20,
-   "effect": {
-    "type": "bonus",
-    "index": [
-     5,
-     6,
-     7,
-     8,
-     9
-    ],
-    "per": 2
-   },
-   "text": "+{v} to every defence bonus."
-  },
-  {
-   "key": "superior",
-   "category": "Slayer",
-   "name": "Superior spawn chance",
-   "cost": 4312,
-   "max": 20,
-   "effect": {
-    "type": "talent",
-    "talent": "superior_spawner",
-    "per": 2
-   },
-   "text": "Superior slayer creatures appear {v}% more often."
-  },
-  {
-   "key": "points",
-   "category": "Slayer",
-   "name": "Point Collector",
-   "cost": 2300,
-   "max": 20,
-   "effect": {
-    "type": "talent",
-    "talent": "point_prowess",
-    "per": 3
-   },
-   "text": "+{v}% Slayer points from tasks."
-  },
-  {
-   "key": "task-drops",
-   "category": "Slayer",
-   "name": "Task Treasure",
-   "cost": 4312,
-   "max": 20,
-   "effect": {
-    "type": "talent",
-    "talent": "task_treasure",
-    "per": 1
-   },
-   "text": "+{v}% drop rates from your task's monsters."
-  },
-  {
-   "key": "respawn",
-   "category": "Slayer",
-   "name": "Respawn Rush",
-   "cost": 2300,
-   "max": 20,
-   "effect": {
-    "type": "talent",
-    "talent": "respawn_rush",
-    "per": 1
-   },
-   "text": "{v}% chance that a slain task monster respawns at once."
-  },
-  {
-   "key": "raid-cox",
-   "category": "Raiding",
-   "name": "Xeric's Favour",
-   "cost": 14375,
-   "max": 10,
-   "effect": {
-    "type": "drops",
-    "source": "Chambers of Xeric",
-    "per": 3
-   },
-   "text": "+{v}% chance of a unique in the Chambers of Xeric."
-  },
-  {
-   "key": "raid-tob",
-   "category": "Raiding",
-   "name": "Verzik's Favour",
-   "cost": 14375,
-   "max": 10,
-   "effect": {
-    "type": "drops",
-    "source": "Theatre of Blood",
-    "per": 3
-   },
-   "text": "+{v}% chance of a unique in the Theatre of Blood."
-  },
-  {
-   "key": "raid-toa",
-   "category": "Raiding",
-   "name": "Amascut's Favour",
-   "cost": 14375,
-   "max": 10,
-   "effect": {
-    "type": "drops",
-    "source": "Tombs of Amascut",
-    "per": 3
-   },
-   "text": "+{v}% chance of a unique in the Tombs of Amascut."
-  },
-  {
-   "key": "util-luck",
-   "category": "Utility",
-   "name": "Lucky Looter",
-   "cost": 17825,
-   "max": 10,
-   "effect": {
-    "type": "droprate",
-    "per": 1
-   },
-   "text": "+{v}% drop rate on every monster drop."
-  },
-  {
-   "key": "util-clues",
-   "category": "Utility",
-   "name": "Clue Hunter",
-   "cost": 5750,
-   "max": 10,
-   "effect": {
-    "type": "tertiary",
-    "pattern": "^clue scroll",
-    "per": 5
-   },
-   "text": "+{v}% chance of a clue scroll from monsters."
-  },
-  {
-   "key": "util-xp",
-   "category": "Utility",
-   "name": "Quick Learner",
-   "cost": 9775,
-   "max": 10,
-   "effect": {
-    "type": "xp",
-    "skill": "ALL",
-    "per": 1
-   },
-   "text": "+{v}% XP in every skill."
-  },
-  {
-   "key": "pets-boss",
-   "category": "Pets",
-   "name": "Pet Whisperer",
-   "cost": 9775,
-   "max": 10,
-   "effect": {
-    "type": "pets",
-    "per": 5
-   },
-   "text": "+{v}% chance of a boss pet."
+   "rank": 20,
+   "name": "Ascension",
+   "about": "1.2B lifetime"
   }
  ],
- "categoryInfo": {
-  "Bossing": {
-   "icon": 11804,
-   "about": "Hit harder and last longer against bosses."
+ "boons": [
+  {
+   "key": "bigger-altar",
+   "rank": 1,
+   "name": "Bigger Altar",
+   "short": "+10 auto-offer slots a level.",
+   "icon": 22124,
+   "costs": [
+    2000,
+    2000,
+    2000,
+    2000,
+    2000
+   ],
+   "values": [
+    10,
+    20,
+    30,
+    40,
+    50
+   ],
+   "text": "+10 auto-offer slots per level."
   },
-  "Raiding": {
+  {
+   "key": "sweep",
+   "rank": 1,
+   "name": "Sweep",
+   "short": "Cheap gear drops (under 5k) go to the altar tray while you idle.",
+   "icon": 1379,
+   "costs": [
+    10000
+   ],
+   "maxValue": 5000,
+   "text": "While you idle, cheap gear drops worth under 5k go to the altar tray by themselves. Never tools, never an item your collection log still needs. Swept items wait 24 hours in the tray before they burn."
+  },
+  {
+   "key": "bulk-rites",
+   "rank": 1,
+   "name": "Bulk Rites",
+   "short": "+20% favour for 10 or more of an item at once.",
+   "icon": 1127,
+   "costs": [
+    10000
+   ],
+   "values": [
+    0.2
+   ],
+   "minimum": 10,
+   "text": "Offering 10 or more of the same item at once gives +20% favour."
+  },
+  {
+   "key": "tier-up",
+   "rank": 5,
+   "name": "Tier Up",
+   "short": "3/6/10%: a gathered resource comes as the next tier.",
+   "icon": 1513,
+   "costs": [
+    30000,
+    60000,
+    100000
+   ],
+   "values": [
+    0.03,
+    0.06,
+    0.1
+   ],
+   "text": "3% / 6% / 10% chance that a gathered resource comes as the next tier up: yew becomes magic logs, lobster becomes swordfish, coal becomes mithril ore. You get the XP for what you gathered."
+  },
+  {
+   "key": "gilded-drops",
+   "rank": 5,
+   "name": "Gilded Drops",
+   "short": "1 in 200 gear drops worth 50k+ arrive gilded.",
+   "icon": 1704,
+   "costs": [
+    50000
+   ],
+   "chance": 200,
+   "minimumValue": 50000,
+   "favourMultiplier": 10,
+   "text": "1 in 200 gear drops worth 50k or more arrives gilded: a gold version with the same stats. Wear it, or offer it for 10x the favour."
+  },
+  {
+   "key": "lucky-nests",
+   "rank": 5,
+   "name": "Lucky Nests",
+   "short": "Nests, geodes, clue bottles and gems 3x as often.",
+   "icon": 5073,
+   "costs": [
+    60000
+   ],
+   "values": [
+    3
+   ],
+   "text": "Bird nests, geodes, clue bottles and rare gems from skilling come 3x as often."
+  },
+  {
+   "key": "patron-boss",
+   "rank": 10,
+   "name": "Patron Boss",
+   "short": "Your patron boss: +25% drops, kills 25% faster.",
+   "icon": 11832,
+   "costs": [
+    150000
+   ],
+   "values": [
+    0.25
+   ],
+   "switchCost": 5000000,
+   "switchHours": 3,
+   "text": "Pick one boss as your patron: +25% drop rate and 25% faster kills against it. Switching costs 5M coins and has a 3-hour cooldown."
+  },
+  {
+   "key": "hot-streak",
+   "rank": 10,
+   "name": "Hot Streak",
+   "short": "+2% drop rate per 100 kills of one monster a run (max +20%).",
+   "icon": 20714,
+   "costs": [
+    120000
+   ],
+   "per": 100,
+   "step": 0.02,
+   "max": 0.2,
+   "text": "Every 100 kills of the same monster in one idle run adds +2% drop rate, up to +20%. Resets when the run ends."
+  },
+  {
+   "key": "pity",
+   "rank": 10,
+   "name": "Pity",
+   "short": "2x past a unique's rate without it: its chance doubles.",
+   "icon": 6570,
+   "costs": [
+    200000
+   ],
+   "past": 2,
+   "multiplier": 2,
+   "text": "Once you're 2x past a unique's drop rate without getting it, its chance doubles until it drops."
+  },
+  {
+   "key": "twin-kill",
+   "rank": 15,
+   "name": "Twin Kill",
+   "short": "5/10/15%: an idle kill counts twice.",
+   "icon": 4153,
+   "costs": [
+    150000,
+    300000,
+    450000
+   ],
+   "values": [
+    0.05,
+    0.1,
+    0.15
+   ],
+   "text": "5% / 10% / 15% chance that an idle kill counts twice: loot, kill count and Slayer."
+  },
+  {
+   "key": "hoard",
+   "rank": 15,
+   "name": "Hoard",
+   "short": "50%: an away run's most valuable drop is doubled.",
+   "icon": 995,
+   "costs": [
+    300000
+   ],
+   "values": [
+    0.5
+   ],
+   "text": "50% chance that the most valuable drop of an away run is doubled."
+  },
+  {
+   "key": "golden-hour",
+   "rank": 15,
+   "name": "Golden Hour",
+   "short": "First hour of play a day: +50% drop rate on your kills.",
+   "icon": 6585,
+   "costs": [
+    400000
+   ],
+   "values": [
+    0.5
+   ],
+   "minutes": 60,
+   "text": "Your first hour of live play each day: the kills you do yourself get +50% drop rate, and you wear a gold aura."
+  },
+  {
+   "key": "echo-gate",
+   "rank": 15,
+   "name": "Echo Gate",
+   "short": "Free at rank 15. Opens with the late game.",
+   "icon": 21849,
+   "costs": [],
+   "free": true,
+   "text": "Not bought: rank 15 opens it. Harder echo bosses with their own drops. Opens with the late game."
+  },
+  {
+   "key": "soul-harvest",
+   "rank": 20,
+   "name": "Soul Harvest",
+   "short": "Boss kills give souls; buy that boss's uniques with them.",
+   "icon": 22118,
+   "costs": [
+    600000
+   ],
+   "priceTimes": 3,
+   "text": "Boss kills drop souls of that boss. Spend them in the soul shop on any unique from that boss, priced at 3x its drop rate."
+  },
+  {
+   "key": "second-patron",
+   "rank": 20,
+   "name": "Second Patron",
+   "short": "A second patron boss.",
+   "icon": 11834,
+   "costs": [
+    700000
+   ],
+   "requires": "patron-boss",
+   "text": "A second patron boss, with the same +25% drop rate and faster kills."
+  },
+  {
+   "key": "ghost-raid",
+   "rank": 20,
+   "name": "Ghost Raid",
+   "short": "Once a day, open a raid chest with a ghost team's luck.",
    "icon": 20997,
-   "about": "Better odds of a unique in the raids."
+   "costs": [
+    800000
+   ],
+   "text": "Once a day a ghost team clears a raid you've unlocked and waits for you at the loot room. Join them and open the chest with the whole team's unique chance."
+  }
+ ],
+ "tierUp": {
+  "$comment": "What each gathered resource becomes on a Tier Up (item ids): logs, fish, ores.",
+  "1511": 1521,
+  "1521": 1519,
+  "1519": 1517,
+  "1517": 1515,
+  "1515": 1513,
+  "6333": 6332,
+  "6332": 19669,
+  "317": 321,
+  "327": 345,
+  "345": 353,
+  "335": 331,
+  "359": 371,
+  "377": 371,
+  "371": 383,
+  "7944": 383,
+  "383": 389,
+  "11934": 13439,
+  "436": 440,
+  "438": 440,
+  "440": 453,
+  "453": 447,
+  "447": 449,
+  "449": 451
+ },
+ "luckyFinds": {
+  "$comment": "Away gathering with Lucky Nests: finds per resource gathered (OSRS: a bird nest 1/256 per log, a gem 1/256 per ore), times the boon's multiplier.",
+  "Woodcutting": {
+   "chance": 0.00390625,
+   "items": [
+    [
+     5073,
+     1
+    ]
+   ]
   },
-  "Production": {
-   "icon": 2347,
-   "about": "Faster XP and fewer materials when making things."
-  },
-  "Gathering": {
-   "icon": 1275,
-   "about": "More resources and XP when gathering."
-  },
-  "Utility": {
-   "icon": 2722,
-   "about": "Luck, clues and XP that help everywhere."
-  },
-  "Melee": {
-   "icon": 4151,
-   "about": "Increased effectiveness with the Melee combat style."
-  },
-  "Ranged": {
-   "icon": 861,
-   "about": "Increased effectiveness with the Ranged combat style."
-  },
-  "Magic": {
-   "icon": 4675,
-   "about": "Increased effectiveness with the Magic combat style."
-  },
-  "Survival": {
-   "icon": 385,
-   "about": "Take less damage and recover faster."
-  },
-  "Slayer": {
-   "icon": 11864,
-   "about": "More from every Slayer task."
-  },
-  "Pets": {
-   "icon": 12921,
-   "about": "Better odds of a boss pet."
+  "Mining": {
+   "chance": 0.00390625,
+   "items": [
+    [
+     1623,
+     32
+    ],
+    [
+     1621,
+     16
+    ],
+    [
+     1619,
+     8
+    ],
+    [
+     1617,
+     3
+    ]
+   ]
   }
  },
- "promotion": {
-  "multiplier": 2,
-  "count": 12,
-  "pool": [
-   11802,
-   11804,
-   11806,
-   11808,
-   11785,
-   11826,
-   11828,
-   11830,
-   11832,
-   11834,
-   11836,
-   11838,
-   11824,
-   11791,
-   12004,
-   13576,
-   13239,
-   13237,
-   13235,
-   6737,
-   6733,
-   6731,
-   6735,
-   12825,
-   12821,
-   12817,
-   11284,
-   12929,
-   12002,
-   11926
-  ]
- }
+ "ghostRaids": [
+  {
+   "key": "cox",
+   "name": "Chambers of Xeric",
+   "team": 5
+  },
+  {
+   "key": "tob",
+   "name": "Theatre of Blood",
+   "team": 5
+  },
+  {
+   "key": "toa",
+   "name": "Tombs of Amascut",
+   "team": 5
+  }
+ ],
+ "ghostNames": [
+  "Ghost of Xeric",
+  "Ghost of Verzik",
+  "Ghost of Amascut",
+  "Ghost of Zaros",
+  "Ghost of Bandos",
+  "Ghost of Armadyl",
+  "Ghost of Zamorak",
+  "Ghost of Saradomin"
+ ]
 }
