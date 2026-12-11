@@ -67,8 +67,8 @@ function definition() {
   const { widgets, add } = createWidgetGroup(GROUP_ID);
   const root = add(C.ROOT, -1, { rawWidth: 0, rawHeight: 0, widthMode: 1, heightMode: 1, width: WIDTH, height: HEIGHT, xPositionMode: 1, yPositionMode: 1 });
   add(C.FRAME, root, { widthMode: 1, heightMode: 1, width: WIDTH, height: HEIGHT });
-  add(C.HEADER_LEFT, root, text(16, 28, 240, 16, { fontId: 495, textColor: COLOR.orange }));
-  add(C.HEADER_RIGHT, root, text(256, 28, 240, 16, { textColor: COLOR.gold, xTextAlignment: 2 }));
+  add(C.HEADER_LEFT, root, text(16, 28, 240, 16, { fontId: 495, textColor: COLOR.orange, yTextAlignment: 1 }));
+  add(C.HEADER_RIGHT, root, text(256, 28, 240, 16, { textColor: COLOR.gold, xTextAlignment: 2, yTextAlignment: 1 }));
   TABS.forEach((name, index) => {
     const x = 16 + index * 97;
     add(C.TAB_START + index, root, box(x, 48, 91, 20, { color: COLOR.button, mouseOverColor: COLOR.buttonHover, actions: [name], flags: FLAG_OP1 }));
@@ -158,7 +158,7 @@ function drawAltar(player) {
     if (stack) sender.sendItemOnInterfaces(uid(C.A_GRID_START + slot), stack.id, stack.amount);
     else sender.clearItemOnInterface(uid(C.A_GRID_START + slot));
   }
-  sender.sendString(stacks.length ? "What the altar takes from your inventory. Tap one to pick it." : "Nothing in your inventory is fit for the altar.", uid(C.A_GRID_NOTE));
+  sender.sendString(stacks.length ? "Items the altar takes. Tap one to pick it." : "Nothing in your inventory is fit for the altar.", uid(C.A_GRID_NOTE));
   if (offer) {
     const why = Favour.refusal(offer.id);
     sender.sendItemOnInterfaces(uid(C.A_ICON), offer.id, offer.amount);
