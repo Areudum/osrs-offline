@@ -78,7 +78,7 @@ function eternalBoost(api, player) {
   const rules = [];
   api.emitCustomEvent("drops:chance", { player, source: ETERNAL_SOURCE, rules });
   const name = String(api.core.ItemDefinition.forId(api.core.ItemIdentifiers.AMULET_OF_ETERNAL_GLORY)?.getName?.() ?? "");
-  return rules.reduce((value, rule) => (rule.pattern.test(name) ? value * rule.multiplier : value), 1);
+  return require("../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => rule.pattern.test(name));
 }
 
 function rechargeAtFountain(api, event) {

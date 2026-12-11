@@ -200,7 +200,7 @@ function bossKill({ player, monster, previous, total }) {
   // "loot-chest:key-chance" { player, tier, chance }: 1 in `chance` per kill; content may lower it.
   const keyRequest = { player, tier: request.tier, chance: DATA.keyChance[request.tier - 1] };
   if (keyRequest.chance) api.emitCustomEvent("loot-chest:key-chance", keyRequest);
-  const chance = Caps.capChance(DATA.keyChance[request.tier - 1], keyRequest.chance, Caps.CAPS.keyChance);
+  const chance = Caps.chanceAfter(DATA.keyChance[request.tier - 1], keyRequest, Caps.CAPS.keyChance);
   const key = DATA.keys[request.tier - 1];
   if (!chance || !key) return;
   for (let kill = previous; kill < total; kill++) {

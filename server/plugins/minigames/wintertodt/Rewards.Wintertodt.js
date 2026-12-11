@@ -95,7 +95,7 @@ function dropBoost(player) {
   const rules = [];
   Shared.api()?.emitCustomEvent?.("drops:chance", { player, source: CHANCE_SOURCE, rules });
   if (rules.length === 0) return () => 1;
-  return (name) => rules.reduce((value, rule) => (rule.pattern.test(name) ? value * rule.multiplier : value), 1);
+  return (name) => require("../../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => rule.pattern.test(name));
 }
 
 /** A unique's name for its boost (the pyromancer pieces share one row). */

@@ -88,7 +88,7 @@ function boosts(player, table) {
     const rules = [];
     if (player) core.PluginManager.emitCustomEvent("drops:chance", { player, source: DROP_SOURCE, rules });
     if (!rules.length) return null;
-    const multipliers = table.map(r => rules.reduce((value, rule) => (rule.pattern.test(r[0]) ? value * rule.multiplier : value), 1));
+    const multipliers = table.map(r => require("../../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => rule.pattern.test(r[0])));
     return multipliers.some(m => m !== 1) ? multipliers : null;
 }
 /**

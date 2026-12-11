@@ -20,7 +20,7 @@ function dropBoost(player, source) {
   if (rules.length === 0) return () => 1;
   return (itemId) => {
     const name = core.ItemDefinition.forId(itemId)?.getName?.() ?? "";
-    return rules.reduce((value, rule) => (rule.pattern.test(name) ? value * rule.multiplier : value), 1);
+    return require("../../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => rule.pattern.test(name));
   };
 }
 

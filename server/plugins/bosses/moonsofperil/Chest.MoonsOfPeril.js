@@ -76,7 +76,7 @@ function uniqueBoost(player) {
   const rules = [];
   Common.api?.emitCustomEvent?.("drops:chance", { player, source: CHANCE_SOURCE, rules });
   if (rules.length === 0) return () => 1;
-  const boostOf = (name) => rules.reduce((value, rule) => (rule.pattern.test(name) ? value * rule.multiplier : value), 1);
+  const boostOf = (name) => require("../../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => rule.pattern.test(name));
   return (moon) => Math.max(1, ...chest().sets[moon].map((key) => boostOf(Common.core.ItemDefinition.forId(itemId(key))?.getName?.() ?? "")));
 }
 

@@ -62,7 +62,7 @@ function scrollBoosts(player) {
   Common.api?.emitCustomEvent?.("drops:chance", { player, source: DROP_SOURCE, rules });
   return BOOKS.map((book) => {
     const name = String(Common.core.ItemDefinition.forId(Common.objId(book.scroll))?.getName?.() ?? "");
-    return rules.reduce((value, rule) => (rule.pattern.test(name) ? value * rule.multiplier : value), 1);
+    return require("../../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => rule.pattern.test(name));
   });
 }
 

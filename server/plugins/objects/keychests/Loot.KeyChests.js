@@ -62,7 +62,7 @@ function rollMain({ outOf, main }, fishingLevel, random) {
 /** How much more likely the chance `rules` ("drops:chance", a league's boosted drops) make a pre-roll's items. */
 function boost(entries, rules) {
   const names = entries.map((entry) => core.ItemDefinition.forId(entry.itemId)?.getName?.() ?? "");
-  return rules.reduce((value, rule) => (names.some((name) => rule.pattern.test(name)) ? value * rule.multiplier : value), 1);
+  return require("../../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => names.some((name) => rule.pattern.test(name)));
 }
 
 /**

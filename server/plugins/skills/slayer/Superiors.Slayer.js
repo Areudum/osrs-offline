@@ -120,7 +120,7 @@ function tableItems(table) {
 /** How many times likelier a unique table is: the product of the rules matching any of its items. */
 function tableBoost(table, rules) {
   const names = tableItems(table);
-  return rules.reduce((boost, rule) => (names.some((name) => rule.pattern.test(name)) ? boost * rule.multiplier : boost), 1);
+  return require("../../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => names.some((name) => rule.pattern.test(name)));
 }
 
 /**

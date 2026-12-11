@@ -104,7 +104,7 @@ function dropBoost(player, mode) {
   if (rules.length === 0) return null;
   return (id) => {
     const name = Shared.core().ItemDefinition.forId(id)?.getName?.() ?? "";
-    return rules.reduce((value, rule) => (rule.pattern.test(name) ? value * rule.multiplier : value), 1);
+    return require("../../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => rule.pattern.test(name));
   };
 }
 

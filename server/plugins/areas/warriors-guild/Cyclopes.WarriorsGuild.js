@@ -363,7 +363,7 @@ function defenderBoost(player, itemId) {
   const rules = [];
   api.emitCustomEvent("drops:chance", { player, source: DROP_SOURCE, rules });
   const name = String(Guild.core.ItemDefinition.forId(itemId)?.getName?.() ?? "");
-  return rules.reduce((value, rule) => (rule.pattern.test(name) ? value * rule.multiplier : value), 1);
+  return require("../../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => rule.pattern.test(name));
 }
 
 /** Ranged and magic do nothing to the guild's cyclopes and animated armour. */

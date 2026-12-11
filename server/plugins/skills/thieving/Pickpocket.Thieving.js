@@ -239,7 +239,7 @@ function dropBoost(player, target) {
   const rules = [];
   pluginApi?.emitCustomEvent?.("drops:chance", { player, source: target.dropSource, rules });
   if (rules.length === 0) return null;
-  return (name) => rules.reduce((value, rule) => (rule.pattern.test(name) ? value * rule.multiplier : value), 1);
+  return (name) => require("../../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => rule.pattern.test(name));
 }
 
 /** The loot of one successful pickpocket: [{ id, amount, clue? }]; a `first` roll takes dropBoost's multiplier. */

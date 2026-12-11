@@ -114,7 +114,7 @@ function dropBoost(player) {
   if (rules.length === 0) return () => 1;
   return (item) => {
     const name = itemName(Shared.obj(item));
-    return rules.reduce((value, rule) => (rule.pattern.test(name) ? value * rule.multiplier : value), 1);
+    return require("../../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => rule.pattern.test(name));
   };
 }
 

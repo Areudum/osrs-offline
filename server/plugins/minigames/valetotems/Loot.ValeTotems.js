@@ -42,7 +42,7 @@ function boostedUniques(player) {
   Shared.api()?.emitCustomEvent?.("drops:chance", { player, source: DROP_SOURCE, rules });
   return LOOT.uniques.map((entry) => {
     const name = String(Shared.itemName(Shared.obj(entry.item)));
-    const multiplier = rules.reduce((value, rule) => (rule.pattern.test(name) ? value * rule.multiplier : value), 1);
+    const multiplier = require("../../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => rule.pattern.test(name));
     return { ...entry, weight: entry.weight * multiplier, base: entry.weight };
   });
 }

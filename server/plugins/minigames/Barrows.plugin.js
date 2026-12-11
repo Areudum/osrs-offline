@@ -849,7 +849,7 @@ function chestBoost(player) {
   if (rules.length === 0) return null;
   return (itemId) => {
     const name = pluginApi.core.ItemDefinition.forId(itemId)?.getName?.() ?? "";
-    return rules.reduce((value, rule) => (rule.pattern.test(name) ? value * rule.multiplier : value), 1);
+    return require("../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => rule.pattern.test(name));
   };
 }
 

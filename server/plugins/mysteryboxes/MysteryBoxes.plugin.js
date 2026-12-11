@@ -256,7 +256,7 @@ function rollBox(event) {
   if (!band) return null;
   const request = { player, npc, chance: band.chance };
   api.emitCustomEvent("mystery-box:chance", request);
-  request.chance = Caps.capChance(band.chance, request.chance, Caps.CAPS.boxChance);
+  request.chance = Caps.chanceAfter(band.chance, request, Caps.CAPS.boxChance);
   if (Math.random() * Math.max(1, request.chance) >= 1) return null;
   return pickBox(band.weights);
 }

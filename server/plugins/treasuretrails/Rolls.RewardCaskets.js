@@ -72,7 +72,7 @@ function uniqueMultiplier(api, player) {
   if (player && api) api.emitCustomEvent("drops:chance", { player, source: UNIQUES_SOURCE, rules });
   if (rules.length === 0) return () => 1;
   return (row) => (UNIQUES_SECTION.test(row.section ?? "")
-    ? rules.reduce((boost, rule) => (rule.pattern.test(row.name ?? "") ? boost * rule.multiplier : boost), 1)
+    ? require("../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => rule.pattern.test(row.name ?? ""))
     : 1);
 }
 

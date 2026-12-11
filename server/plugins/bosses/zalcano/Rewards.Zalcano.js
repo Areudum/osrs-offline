@@ -111,8 +111,8 @@ function chanceRulesFor(player) {
 /** `chance` times the multipliers of the rules matching `itemId`'s name, at most 1. */
 function boostedChance(chance, rules, itemId) {
   const name = Common.api.core.ItemDefinition.forId(itemId)?.getName?.() ?? "";
-  let multiplier = 1;
-  for (const rule of rules) if (rule.pattern.test(name)) multiplier *= rule.multiplier;
+  // Tagged bonuses add in the Idle World (plugins/bonuses), the rest multiply.
+  const multiplier = require("../../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => rule.pattern.test(name));
   return Math.min(1, chance * multiplier);
 }
 

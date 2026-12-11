@@ -65,7 +65,7 @@ function dropMultiplier(player, source, itemId) {
   const rules = [];
   H.api?.emitCustomEvent?.("drops:chance", { player, source, rules });
   const name = String(H.core.ItemDefinition.forId(itemId)?.getName?.() ?? "");
-  return rules.reduce((value, rule) => (rule.pattern.test(name) ? value * rule.multiplier : value), 1);
+  return require("../../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => rule.pattern.test(name));
 }
 
 function rewardItems(loot) {

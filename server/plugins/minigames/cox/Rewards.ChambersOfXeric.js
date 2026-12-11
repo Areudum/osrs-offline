@@ -265,7 +265,7 @@ function uniqueBoosts(raiders) {
   for (const player of raiders) {
     const rules = [];
     Shared.api()?.emitCustomEvent?.("drops:chance", { player, source: CHANCE_SOURCE, rules });
-    const boost = rules.reduce((value, rule) => (UNIQUES.some((entry) => rule.pattern.test(entry.name)) ? value * rule.multiplier : value), 1);
+    const boost = require("../../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => UNIQUES.some((entry) => rule.pattern.test(entry.name)));
     if (boost !== 1) boosts.set(player.getUsername(), boost);
   }
   return boosts;

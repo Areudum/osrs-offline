@@ -146,7 +146,7 @@ function uniqueBoost(player, I) {
   Shared.api()?.emitCustomEvent?.("drops:chance", { player, source: CHANCE_SOURCE, rules });
   if (rules.length === 0) return 1;
   const names = uniqueTable(I).map(([id]) => Shared.core().ItemDefinition.forId(id)?.getName?.() ?? "");
-  return rules.reduce((value, rule) => (names.some((name) => rule.pattern.test(name)) ? value * rule.multiplier : value), 1);
+  return require("../../bonuses/Caps.Bonuses").rulesMultiplier(rules, (rule) => names.some((name) => rule.pattern.test(name)));
 }
 
 /**
