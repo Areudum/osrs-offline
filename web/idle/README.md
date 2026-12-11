@@ -22,3 +22,17 @@ what the page still holds. It fails (exit 1) when that passes `--max-mb` (defaul
 stop. Chrome's peaks move by a few hundred MB between runs (it collects garbage late), so they are
 for reference. Look at the screenshots too: each stop should show the world drawn around the
 player. A run takes about six minutes.
+
+## What keeps the memory down
+
+- The app's world worker drops its two packs (server sources and the game cache) 10 s after the
+  world is up; later reads (a map square, dialogue data) are range reads of the app's own copy
+  (`runtime/rangeread.js`, `vfs.releasePack`, `cachestore.releaseCachePack`). The web build keeps
+  them: its service worker doesn't answer range requests.
+- Server sources are packed without spacing and comments (`scripts/pack.mjs`); set
+  `IDLE_PACK_SOURCE=1` to keep them as written, for stack traces with the original line numbers.
+- In pocket mode the world frees map squares no player is near, and world tasks (Brimhaven
+  blades, Vale Totems ents, farming patches, mining respawns...) wait until a player comes back
+  instead of loading those squares again (`RegionManager.isActiveAt`, `isFreedAt`).
+- On phones the page drops its copy of the map index after the map worker gets its own, and the
+  map worker gets only the indexes it reads (`RenderDataWorkerPool.workerCopy`).
