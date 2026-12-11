@@ -305,3 +305,37 @@ test("hints off in one attempt wins the Hard and Master trials; hints show the p
   PM.emitCustomEvent("boss-trial:attack", plain);
   assert.equal(plain.claimed, false);
 });
+
+// ---------------------------------------------------------------- the Boss log (BossLog.BossMastery.js)
+
+const BossLog = require("../plugins/bossmastery/mastery/BossLog.BossMastery");
+const { COLOR: CARD_COLOR } = require("../plugins/interface/cardWindow");
+
+test("the hub menu opens the Boss log in the Idle World", () => {
+  const { panels } = require("../plugins/hubmenu/data/hub-menu.json");
+  const panel = panels.find((entry) => entry.event === "boss-log:open");
+  assert.ok(panel && panel.idleWorldOnly, "an Idle World hub panel");
+});
+
+test("the Boss log: a card per boss, red while locked, and an unlocked boss's idle numbers from your gear", (t) => {
+  const p = vorkathSetup(t);
+  p.setAttribute("combat-achievements:kills", { "King Black Dragon": 5, Vorkath: 260 });
+  p.setAttribute("boss-trial:wins", { Vorkath: { normal: Date.now() } });
+  Trial.migrate(p);
+  const rows = BossLog.rows(p);
+  assert.equal(rows.length, BossLog.BOSSES.length);
+  const row = (name) => rows.find((entry) => entry.name === name);
+  assert.deepEqual(row("Zulrah").colors, CARD_COLOR.locked);
+  assert.deepEqual(row("Vorkath").colors, CARD_COLOR.open);
+  assert.ok(BossLog.BOSSES.filter((boss) => boss.tab === BossLog.TAB_NAMES.length - 1).some((boss) => boss.name === "Chambers of Xeric"), "raids have their own tab");
+  const vorkath = BossLog.BOSSES.find((boss) => boss.name === "Vorkath");
+  const panel = BossLog.panelOf(p, vorkath);
+  assert.equal(panel.info, "260 kills  -  2/4 stars");
+  assert.match(panel.description, /Trial won/);
+  assert.match(panel.description, /Idle: [\d.]+ kills\/h, bank lasts \d/);
+  assert.match(panel.description, /next star in /);
+  assert.match(panel.description, /Per hour: .*HP of food/);
+  assert.doesNotMatch(panel.description, /loot|gp\/h/i, "no loot per hour");
+  const zulrah = BossLog.panelOf(p, BossLog.BOSSES.find((boss) => boss.name === "Zulrah"));
+  assert.match(zulrah.description, /Locked: win its trial/);
+});

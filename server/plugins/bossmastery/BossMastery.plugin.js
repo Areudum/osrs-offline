@@ -6,6 +6,8 @@
 const Kills = require("./mastery/Kills.BossMastery");
 const Interface = require("./mastery/Interface.BossMastery");
 const Times = require("./mastery/Times.BossMastery");
+const BossLog = require("./mastery/BossLog.BossMastery");
+const IdleWorld = require("../idleworld/IdleWorld");
 
 module.exports = {
   name: "BossMastery",
@@ -14,5 +16,6 @@ module.exports = {
     Kills.attach(api);
     Interface.attach(api);
     Times.attach(api);
+    if (IdleWorld.active()) BossLog.attach(api); // the Boss log: trials, stars and idling (Idle World)
   },
 };

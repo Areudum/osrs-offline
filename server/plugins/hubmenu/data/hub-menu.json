@@ -78,6 +78,13 @@
       "text": "Forge key OSRS gear through tiers I to V."
     },
     {
+      "name": "Boss log",
+      "icon": 21907,
+      "event": "boss-log:open",
+      "idleWorldOnly": true,
+      "text": "Bosses you can idle, their trials and stars, and kills and supplies an hour from your gear."
+    },
+    {
       "name": "Boss mastery",
       "icon": 52002,
       "event": "boss-mastery:open",

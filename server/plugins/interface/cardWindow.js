@@ -4,7 +4,7 @@
  * with two buttons. `createCardWindow(groupId)` gives one window's components and builder;
  * achievements and other custom windows share it.
  */
-const { FLAG_OP1, FLAG_OP2, TYPE_GRAPHIC, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("./widgetGroup");
+const { FLAG_OP1, FLAG_OP2, TYPE_GRAPHIC, TYPE_MODEL, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("./widgetGroup");
 
 const MAIN_MODAL_UID = (161 << 16) | 16;
 const SLOTS = 40;
@@ -14,6 +14,7 @@ const COMPONENT = {
   POINTS: 9, TITLE_BAR: 8, LAYOUT: 19,
   DETAILS: 10, PANEL_TITLE: 11, PANEL_RANK: 12, PANEL_DESCRIPTION: 14,
   ADD_BORDER: 15, ADD_BUTTON: 16, ADD_LABEL: 17, RESET_BORDER: 18, RESET_BUTTON: 20, RESET_LABEL: 21,
+  MODEL_BACK: 22, MODEL: 23,
   TAB_START: 40, TAB_LABEL_START: 50, DATA_PART_START: 60,
   CARD_BORDER_START: 100, CARD_FACE_START: 100 + SLOTS, CARD_ICON_START: 100 + SLOTS * 2,
   CARD_NAME_START: 100 + SLOTS * 3, CARD_RANK_START: 100 + SLOTS * 4, CARD_HIT_START: 100 + SLOTS * 5,
@@ -115,18 +116,30 @@ function addButton(add, root, border, button, label, x, y, width, height, captio
   add(label, root, text(x, y, width, height, { text: caption, textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1, ...fromBottom(y, height) }));
 }
 
-function addDetails(add, root, captions) {
+// With `model`, the details bar shows the selected card's NPC model left of its buttons.
+const MODEL_WIDTH = 60;
+
+function addDetails(add, root, captions, model) {
   const { x, y, width, height } = DETAILS;
+  const textWidth = width - 130 - (model ? MODEL_WIDTH + 4 : 0);
   add(COMPONENT.DETAILS, root, box(x, y, width, height, { color: COLOR.bar, ...fromBottom(y, height) }));
   add(COMPONENT.PANEL_TITLE, root, text(x + 6, y + 2, 260, 16, { fontId: 496, textColor: COLOR.orange, yTextAlignment: 1, ...fromBottom(y + 2, 16) }));
-  add(COMPONENT.PANEL_RANK, root, text(x + 6, y + 2, width - 130, 16, { textColor: COLOR.gold, xTextAlignment: 2, yTextAlignment: 1, ...fromBottom(y + 2, 16) }));
-  add(COMPONENT.PANEL_DESCRIPTION, root, text(x + 6, y + 18, width - 130, height - 20, { ...fromBottom(y + 18, height - 20) }));
+  add(COMPONENT.PANEL_RANK, root, text(x + 6, y + 2, textWidth, 16, { textColor: COLOR.gold, xTextAlignment: 2, yTextAlignment: 1, ...fromBottom(y + 2, 16) }));
+  add(COMPONENT.PANEL_DESCRIPTION, root, text(x + 6, y + 18, textWidth, height - 20, { ...fromBottom(y + 18, height - 20) }));
   const buttonX = x + width - 112;
+  if (model) {
+    const modelX = buttonX - MODEL_WIDTH - 4;
+    add(COMPONENT.MODEL_BACK, root, box(modelX, y + 2, MODEL_WIDTH, height - 4, { color: COLOR.panel, ...fromBottom(y + 2, height - 4) }));
+    add(COMPONENT.MODEL, root, {
+      type: TYPE_MODEL, rawX: modelX, rawWidth: MODEL_WIDTH, rawHeight: height - 4, width: MODEL_WIDTH, height: height - 4,
+      modelId: -1, npcFullBody: true, rotationX: 160, rotationY: 256, ...fromBottom(y + 2, height - 4),
+    });
+  }
   addButton(add, root, COMPONENT.ADD_BORDER, COMPONENT.ADD_BUTTON, COMPONENT.ADD_LABEL, buttonX, y + 3, 106, 24, captions[0]);
   addButton(add, root, COMPONENT.RESET_BORDER, COMPONENT.RESET_BUTTON, COMPONENT.RESET_LABEL, buttonX, y + 30, 106, 21, captions[1]);
 }
 
-function buildInterface(GROUP_ID, tabLabels, captions, cardAction) {
+function buildInterface(GROUP_ID, tabLabels, captions, cardAction, options) {
   const { widgets, add } = createWidgetGroup(GROUP_ID);
   const root = add(COMPONENT.ROOT, -1, {
     // Size mode 1 is "parent minus raw": 0 fills the 512x334 modal the layout is drawn for.
@@ -136,7 +149,7 @@ function buildInterface(GROUP_ID, tabLabels, captions, cardAction) {
   add(COMPONENT.FRAME, root, { widthMode: 1, heightMode: 1, width: WIDTH, height: HEIGHT });
   addTabs(add, root, tabLabels.length);
   addGrid(add, root, cardAction);
-  addDetails(add, root, captions);
+  addDetails(add, root, captions, options.model);
   return {
     groupId: GROUP_ID, widgets,
     // The client may make this window taller on a phone held upright (the grid stretches).
@@ -202,14 +215,18 @@ function sendRows(groupId, player, rows) {
   DATA_PART_COMPONENTS.forEach((component, index) => sender.sendString(JSON.stringify(parts[index] ?? []), (groupId << 16) | component));
 }
 
-/** One card window: its components, uid helper, row sender and interface definition. */
-function createCardWindow(groupId, tabLabels, captions = ["Select", "Close"], cardAction = captions[0]) {
+/**
+ * One card window: its components, uid helper, row sender and interface definition. `options.model`
+ * adds an NPC model to the details bar (COMPONENT.MODEL); the text column is then DESCRIPTION_WIDTH.
+ */
+function createCardWindow(groupId, tabLabels, captions = ["Select", "Close"], cardAction = captions[0], options = {}) {
   if (tabLabels.length > 8) throw new Error("A card window has at most 8 tabs");
   return {
     GROUP_ID: groupId, MAIN_MODAL_UID, COMPONENT, SLOTS, COLOR,
+    DESCRIPTION_WIDTH: DETAILS.width - 130 - (options.model ? MODEL_WIDTH + 4 : 0),
     uid: (component) => (groupId << 16) | component,
     sendRows: (player, rows) => sendRows(groupId, player, rows),
-    definition: buildInterface(groupId, tabLabels, captions, cardAction),
+    definition: buildInterface(groupId, tabLabels, captions, cardAction, options),
   };
 }
 
