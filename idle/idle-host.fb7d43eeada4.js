@@ -24,6 +24,7 @@
       #idle-boot .text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-shadow:1px 1px #000}
       #idle-boot .title{color:#ff981f;font-size:15px;text-shadow:1px 1px #000}
       #idle-boot .tail{margin-top:14px;width:min(420px,92vw);max-height:30vh;overflow:hidden;color:#9f9f9f;font:10px/1.35 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;opacity:.75}
+      #idle-boot .note{display:none;margin-top:6px;max-width:min(340px,90vw);text-align:center;color:#c8c0a8;font-size:12px}
       #idle-boot .err{color:#ff4040;margin-top:12px;max-width:92vw;text-align:center;display:none}
       #idle-boot button{margin-top:12px;background:#3e3529;color:#ff981f;border:1px solid #000;padding:6px 14px;font:inherit;display:none}
       #idle-boot .checkin{display:none;width:min(340px,90vw);max-height:62vh;overflow:auto;margin:0 0 14px;background:#3e3529;border:2px solid #000;box-shadow:inset 0 0 0 1px #5a5245;padding:12px 14px;box-sizing:border-box;font:13px/1.4 "RuneScape Small",Verdana,sans-serif}
@@ -44,6 +45,7 @@
     </style>
     <div class="checkin"></div>
     <div class="title">Idle World</div>
+    <div class="note"></div>
     <div class="bar"><div class="fill"></div><div class="text">Loading - 0%</div></div>
     <div class="err"></div><button type="button">Try again</button>
     <div class="tail"></div>`;
@@ -61,6 +63,41 @@
     fill.style.width = `${pct}%`;
     label.textContent = `${stage ?? "Loading"} - ${pct}%`;
   };
+  // ---- Crash recovery -------------------------------------------------------------------
+  /**
+   * The page marks itself running while it's in front, and clears the mark when it goes to the
+   * background or closes. A mark still there at start means the last session ended without that:
+   * iOS killed the page (its memory limit) and the app reloaded it. The world saves every 10 s and
+   * right after teleports, so it picks up where you were; two such restarts within a few minutes
+   * start you at the hub instead (safe mode), so a place that keeps crashing can't trap you.
+   */
+  const RUNNING = "idle-world:running";
+  const CRASHES = "idle-world:crashes";
+  const SAFE_WINDOW_MS = 5 * 60_000;
+  const Crash = (() => {
+    let crashed = false;
+    let safeMode = false;
+    try {
+      crashed = localStorage.getItem(RUNNING) === "1";
+      const recent = (JSON.parse(localStorage.getItem(CRASHES) || "[]") || []).filter((t) => Date.now() - t < SAFE_WINDOW_MS);
+      if (crashed) recent.push(Date.now());
+      safeMode = crashed && recent.length >= 2;
+      // Safe mode spends the streak: the next crash starts a new count instead of looping to the hub.
+      localStorage.setItem(CRASHES, JSON.stringify(safeMode ? [] : recent));
+    } catch { /* no storage: nothing to recover */ }
+    const mark = (on) => { try { if (on) localStorage.setItem(RUNNING, "1"); else localStorage.removeItem(RUNNING); } catch {} };
+    mark(document.visibilityState !== "hidden");
+    return { crashed, safeMode, mark };
+  })();
+  // Safe mode also draws less of the world for this run (client PerformancePolicy.ts).
+  window.__IDLE_SAFE_MODE__ = Crash.safeMode;
+  if (Crash.crashed) {
+    const note = overlay.querySelector(".note");
+    note.textContent = Crash.safeMode
+      ? "The game closed twice in a few minutes, so you'll start at the hub. Your progress is saved."
+      : "The game closed unexpectedly. Picking up where you left off.";
+    note.style.display = "block";
+  }
   const showTail = (text) => {
     lines.push(text.split("\n")[0].slice(0, 160));
     if (lines.length > 8) lines.shift();
@@ -244,7 +281,7 @@
       case "ws-close": sockets.get(m.id)?._closed(m.code, m.reason); break;
       case "flushed": flushed.get(m.id)?.(); flushed.delete(m.id); break;
       case "host": if (m.action === "backup") Backup.open(); break;
-      case "idle-status": Badge.show(m.safe, m.activity); break;
+      case "idle-status": Badge.show(m.safe, m.activity, m.second); break;
       case "checkin": Checkin.save(m.checkin); break;
       case "http-response": {
         const pending = requests.get(m.id);
@@ -262,7 +299,7 @@
   Promise.resolve()
     .then(() => (typeof appSave === "string" && appSave ? Backup.restoreIfEmpty(appSave) : false))
     .catch((e) => console.warn("[idle] app save restore failed", e))
-    .then(() => worker.postMessage({ type: "boot", serverUrl: `${base}${files.server}`, cacheUrl: `${base}${files.cache}`, cacheDat2Url: DAT2, env: {}, pending: Checkin.pending() }));
+    .then(() => worker.postMessage({ type: "boot", serverUrl: `${base}${files.server}`, cacheUrl: `${base}${files.cache}`, cacheDat2Url: DAT2, env: {}, pending: Checkin.pending(), crashed: Crash.crashed, safeMode: Crash.safeMode, testHooks: window.__IDLE_TEST_HOOKS__ === true, rangeReads: window.__IDLE_APP__ === true }));
 
   // ---- WebSocket for idle.world ---------------------------------------------------------
   const NativeWebSocket = window.WebSocket;
@@ -343,11 +380,13 @@
     return new Promise((resolve) => { flushed.set(id, resolve); setTimeout(resolve, 5000); });
   };
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") flush(true);
-    else worker.postMessage({ type: "resume" });
+    if (document.visibilityState === "hidden") { Crash.mark(false); flush(true); }
+    else { Crash.mark(true); worker.postMessage({ type: "resume" }); }
   });
-  window.addEventListener("pagehide", () => flush(true));
-  setInterval(() => flush(false), 60_000);
+  window.addEventListener("pagehide", () => { Crash.mark(false); flush(true); });
+  // Every 10 s (a save is ~40 KB), and the world also saves right after a teleport: a crash loses
+  // seconds, not the trip you just took (IdleWorld.plugin.js).
+  setInterval(() => flush(false), 10_000);
 
   // ---- "Safe to leave" badge -------------------------------------------------------------
   /**
@@ -366,6 +405,11 @@
       #idle-badge.on{opacity:1;transform:translate(-50%,0)}
       #idle-badge .dot{flex:none;width:8px;height:8px;border-radius:50%;background:#5fd35f;box-shadow:0 0 0 0 rgba(95,211,95,.7);animation:idle-pulse 2.4s infinite}
       #idle-badge .what{font-weight:400;color:#bfe0bf;overflow:hidden;text-overflow:ellipsis}
+      #idle-badge .lines{display:flex;flex-direction:column;min-width:0}
+      #idle-badge .main{display:flex;gap:4px;min-width:0}
+      #idle-badge .second{display:none;font-weight:400;font-size:11px;color:#d6c8ff;overflow:hidden;text-overflow:ellipsis}
+      #idle-badge.two{border-radius:14px}
+      #idle-badge.two .second{display:block}
       @keyframes idle-pulse{0%{box-shadow:0 0 0 0 rgba(95,211,95,.6)}70%{box-shadow:0 0 0 7px rgba(95,211,95,0)}100%{box-shadow:0 0 0 0 rgba(95,211,95,0)}}
       @media (max-width: 520px){#idle-badge{top:calc(env(safe-area-inset-top, 0px) + 2px);font-size:11px;padding:4px 10px 4px 7px}}
       @media (prefers-reduced-motion: reduce){#idle-badge,#idle-badge .dot{transition:none;animation:none}}`;
@@ -373,13 +417,19 @@
     const el = document.createElement("div");
     el.id = "idle-badge";
     el.setAttribute("role", "status");
-    el.innerHTML = '<span class="dot"></span><span>Safe to leave</span><span class="what"></span>';
+    el.innerHTML = '<span class="dot"></span><span class="lines"><span class="main"><span>Safe to leave</span><span class="what"></span></span><span class="second"></span></span>';
     const mountBadge = () => document.body ? document.body.appendChild(el) : requestAnimationFrame(mountBadge);
     mountBadge();
     const what = el.querySelector(".what");
+    const second = el.querySelector(".second");
     return {
-      show(safe, activity) {
-        if (safe) what.textContent = activity ? `· keeps ${activity}` : "";
+      // `secondLine`: Second Self's line under it ("Second Self · Lobsters · 74/h · bait for 6 h").
+      show(safe, activity, secondLine = null) {
+        if (safe) {
+          what.textContent = activity ? `· keeps ${activity}` : "";
+          second.textContent = secondLine || "";
+        }
+        el.classList.toggle("two", !!(safe && secondLine));
         el.classList.toggle("on", !!safe);
       },
     };
