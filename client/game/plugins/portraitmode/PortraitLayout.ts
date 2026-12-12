@@ -22,6 +22,7 @@ const uidOf = (child: number) => ((ROOT << 16) | child) >>> 0;
 
 /** toplevel_osm components (gameval names). */
 export const PORTRAIT_COMPONENTS = {
+    notifications: uidOf(17),
     safezone: uidOf(19),
     mapContainer: uidOf(22),
     hudContainerFront: uidOf(26),
@@ -227,6 +228,14 @@ export function adjustMobilePortraitWidget(node: WidgetLike, parentW: number, pa
                 w.height = Math.min(modalHeight, Math.max(MAIN_MODAL_HEIGHT, parentH - EDGE * 2));
             }
             w.y = Math.max(0, (parentH - (w.height ?? 0)) >> 1);
+            break;
+        }
+        case PORTRAIT_COMPONENTS.notifications: {
+            // The popup banner (collection log, combat tasks). The cache hangs it near the
+            // bottom, which upright is behind the minimap and inventory: put it just under
+            // the chat, centred, where the world view is clear.
+            w.x = Math.max(0, (parentW - (w.width ?? 0)) >> 1);
+            w.y = Math.min(CHAT_HEIGHT + EDGE, Math.max(0, parentH - (w.height ?? 0)));
             break;
         }
         case PORTRAIT_COMPONENTS.chatContainer: {

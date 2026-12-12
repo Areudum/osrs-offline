@@ -5,7 +5,8 @@
  * the left with the tier marks (5335 open, 5362 shut), the tier's relics as their pentagon icons
  * with the gold pentagon (6301) glowing behind the ones you own, and the details panel with Unlock.
  * Unlike OSRS any number of relics a tier can be owned, so every relic has its own icon widgets,
- * shown when its tier is. The window is the usual 512 x 334 modal, which a phone scales to its width.
+ * shown when its tier is. The window is the usual 512 x 334 modal, which a phone scales to its width;
+ * on a phone held upright it may be taller (portraitFill): the details panel grows down with it.
  */
 const { FLAG_OP1, TYPE_GRAPHIC, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("../../interface/widgetGroup");
 const { TIERS, RELICS } = require("./Common.Relics");
@@ -24,10 +25,17 @@ const SLOTS = Math.max(...TIERS.map((tier) => tier.relics.length));
 const LIST = { x: 10, y: 62, width: 168, rowHeight: 21 };
 const RIGHT = { x: 186, y: 62, width: 316 };
 const SLOT_WIDTH = Math.floor(RIGHT.width / SLOTS);
-const ICON = { size: 58, y: 86, glow: 70 };
+const ICON = { size: 52, y: 97, glow: 64 };
+/** Relic names: up to two lines under the icon, inset so neighbours never touch. */
+const NAME = { inset: 4, y: ICON.y + ICON.size + 2, height: 26 };
 const DETAILS = { x: RIGHT.x, y: 178, width: RIGHT.width, height: 148 };
 /** The gold box round the selected relic: below the tier's state line, above the details. */
 const SELECT = { y: RIGHT.y + 31, height: DETAILS.y - RIGHT.y - 32 };
+const HEIGHT = 334;
+/** Hangs a widget from the window's bottom (y mode 2), so it stays there in a taller window. */
+const fromBottom = (top, height) => ({ rawY: HEIGHT - top - height, yPositionMode: 2 });
+/** Grows a widget with the window: height mode 1 is the parent's height minus the raw height. */
+const grows = (top, height) => ({ rawHeight: HEIGHT - height, heightMode: 1, rawY: top });
 
 const C = {
   ROOT: 0, FRAME: 1, BACK_LEFT: 2, BACK_RIGHT: 3, HEADER: 4, HEADER_RIGHT: 5, SUBHEADER: 6, DIVIDER: 7,
@@ -60,12 +68,12 @@ function slotX(slot, count) {
   return left + slot * SLOT_WIDTH;
 }
 
-function addButton(add, root, [border, button, label], x, y, width, height, caption, extra = {}) {
-  add(border, root, box(x, y, width, height, { color: COLOR.buttonEdge, ...extra }));
+function addButton(add, root, [border, button, label], x, y, width, height, caption, anchor, extra = {}) {
+  add(border, root, box(x, y, width, height, { color: COLOR.buttonEdge, ...anchor(y, height), ...extra }));
   add(button, root, box(x + 1, y + 1, width - 2, height - 2, {
-    color: COLOR.button, mouseOverColor: COLOR.buttonHover, actions: [caption], flags: FLAG_OP1, ...extra,
+    color: COLOR.button, mouseOverColor: COLOR.buttonHover, actions: [caption], flags: FLAG_OP1, ...anchor(y + 1, height - 2), ...extra,
   }));
-  add(label, root, text(x, y, width, height, { text: caption, fontId: 495, textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1, ...extra }));
+  add(label, root, text(x, y, width, height, { text: caption, fontId: 495, textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 1, ...anchor(y, height), ...extra }));
 }
 
 function build() {
@@ -74,8 +82,8 @@ function build() {
     rawWidth: 0, rawHeight: 0, widthMode: 1, heightMode: 1, width: 512, height: 334, xPositionMode: 1, yPositionMode: 1,
   });
   add(C.FRAME, root, { widthMode: 1, heightMode: 1, width: 512, height: 334 });
-  add(C.BACK_LEFT, root, graphic(6, 28, LIST.width + 10, 300, SPRITE.stoneLight, { spriteTiling: true }));
-  add(C.BACK_RIGHT, root, graphic(LIST.width + 16, 28, 490 - LIST.width, 300, SPRITE.stoneDark, { spriteTiling: true }));
+  add(C.BACK_LEFT, root, graphic(6, 28, LIST.width + 10, 300, SPRITE.stoneLight, { spriteTiling: true, ...grows(28, 300) }));
+  add(C.BACK_RIGHT, root, graphic(LIST.width + 16, 28, 490 - LIST.width, 300, SPRITE.stoneDark, { spriteTiling: true, ...grows(28, 300) }));
   add(C.HEADER, root, text(12, 30, 300, 16, { fontId: 495, textColor: COLOR.orange, yTextAlignment: 1 }));
   add(C.HEADER_RIGHT, root, text(300, 30, 200, 16, { fontId: 495, textColor: COLOR.gold, xTextAlignment: 2, yTextAlignment: 1 }));
   add(C.SUBHEADER, root, text(12, 46, 490, 14, { textColor: COLOR.muted, yTextAlignment: 1 }));
@@ -100,25 +108,28 @@ function build() {
     const centre = x + Math.floor(SLOT_WIDTH / 2);
     add(C.RELIC_GLOW_START + index, root, graphic(centre - ICON.glow / 2, ICON.y - (ICON.glow - ICON.size) / 2 - 2, ICON.glow, ICON.glow, SPRITE.glow, hidden));
     add(C.RELIC_ICON_START + index, root, graphic(centre - ICON.size / 2, ICON.y, ICON.size, ICON.size, relic.sprite, hidden));
-    add(C.RELIC_SHADE_START + index, root, box(centre - ICON.size / 2 + 6, ICON.y + 6, ICON.size - 12, ICON.size - 12, { color: COLOR.shade, opacity: 120, ...hidden }));
-    add(C.RELIC_NAME_START + index, root, text(x + 1, ICON.y + ICON.size + 4, SLOT_WIDTH - 2, 24, {
+    // A shut tier's relics: the same icon, faded, in place of the bright one.
+    add(C.RELIC_SHADE_START + index, root, graphic(centre - ICON.size / 2, ICON.y, ICON.size, ICON.size, relic.sprite, { opacity: 130, ...hidden }));
+    add(C.RELIC_NAME_START + index, root, text(x + NAME.inset, NAME.y, SLOT_WIDTH - NAME.inset * 2, NAME.height, {
       textColor: COLOR.orange, xTextAlignment: 1, yTextAlignment: 0, ...hidden,
     }));
     add(C.RELIC_HIT_START + index, root, text(x, ICON.y - 6, SLOT_WIDTH, ICON.size + 34, { actions: ["View"], flags: FLAG_OP1, ...hidden }));
   }
   const { x, y, width, height } = DETAILS;
-  add(C.DETAILS_BACK, root, box(x, y, width, height, { color: COLOR.panel, opacity: 60 }));
+  add(C.DETAILS_BACK, root, box(x, y, width, height, { color: COLOR.panel, opacity: 60, ...grows(y, height) }));
   add(C.DETAIL_NAME, root, text(x + 6, y + 4, width - 110, 18, { fontId: 496, textColor: COLOR.orange, yTextAlignment: 1 }));
   add(C.DETAIL_PRICE, root, text(x + width - 106, y + 4, 100, 18, { textColor: COLOR.gold, xTextAlignment: 2, yTextAlignment: 1 }));
   add(C.DETAIL_STATUS, root, text(x + 6, y + 22, width - 12, 16, { textColor: COLOR.gold, yTextAlignment: 1 }));
-  add(C.DETAIL_TEXT, root, text(x + 6, y + 40, width - 12, 70, { fontId: 495, textColor: COLOR.text, yTextAlignment: 0 }));
-  addButton(add, root, [C.UNLOCK_BORDER, C.UNLOCK_BUTTON, C.UNLOCK_LABEL], x + width - 104, y + height - 32, 98, 26, "Unlock");
-  addButton(add, root, [C.CHOOSE_BORDER, C.CHOOSE_BUTTON, C.CHOOSE_LABEL], x + 6, y + height - 32, 130, 26, "Choose activity", hidden);
+  add(C.DETAIL_TEXT, root, text(x + 6, y + 40, width - 12, height - 76, { fontId: 495, textColor: COLOR.text, yTextAlignment: 0, ...grows(y + 40, height - 76) }));
+  addButton(add, root, [C.UNLOCK_BORDER, C.UNLOCK_BUTTON, C.UNLOCK_LABEL], x + width - 104, y + height - 32, 98, 26, "Unlock", fromBottom);
+  addButton(add, root, [C.CHOOSE_BORDER, C.CHOOSE_BUTTON, C.CHOOSE_LABEL], x + 6, y + height - 32, 130, 26, "Choose activity", fromBottom, hidden);
   return {
     groupId: GROUP_ID, widgets,
     // Taps and the close button behave as in the other windows; no list runtime: the server draws it.
     lifecycle: { persistOnWorldInteraction: false },
+    // A phone held upright may make it taller: the backdrops and details panel grow.
+    portraitFill: true,
   };
 }
 
-module.exports = { GROUP_ID, MAIN_MODAL_UID, C, COLOR, SPRITE, SLOTS, SELECT, uid, build, slotX, SLOT_WIDTH };
+module.exports = { GROUP_ID, MAIN_MODAL_UID, C, COLOR, SPRITE, SLOTS, SELECT, NAME, HEIGHT, uid, build, slotX, SLOT_WIDTH };

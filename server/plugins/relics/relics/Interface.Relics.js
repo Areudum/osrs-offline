@@ -6,6 +6,7 @@
 const Common = require("./Common.Relics");
 const Layout = require("./Layout.Relics");
 const { fitLines } = require("../../interface/textFit");
+const { MODAL_HEIGHT_ATTRIBUTE } = require("../../interface/progressWindow");
 const { celebrate } = require("../../interface/celebrate");
 
 const { C, COLOR, uid } = Layout;
@@ -15,6 +16,8 @@ const rgb15 = (rgb) => (((rgb >> 19) & 31) << 10) | (((rgb >> 11) & 31) << 5) | 
 
 /** Per open window: the tier shown, the relic selected (name or null) and what is drawn. */
 const views = new WeakMap();
+/** Lines of description the details panel holds: 4 in the normal window, more as a phone makes it taller. */
+const detailLines = (player) => 4 + Math.max(0, Math.floor(((Number(player.getAttribute?.(MODAL_HEIGHT_ATTRIBUTE)) || Layout.HEIGHT) - Layout.HEIGHT) / 16));
 const isOpen = (player) => player.getInterfaceId?.() === Layout.GROUP_ID && views.has(player);
 
 function savedTier(player) {
@@ -90,10 +93,12 @@ function drawRelics(player, view) {
     const index = INDEX.get(relic.name);
     const mine = owned.has(relic.name);
     setShown(sender, index, true);
+    // A shut tier shows each relic's faded icon instead of the bright one.
+    sender.sendInterfaceDisplayState(uid(C.RELIC_ICON_START + index), !open);
     sender.sendInterfaceDisplayState(uid(C.RELIC_GLOW_START + index), !mine);
     sender.sendInterfaceDisplayState(uid(C.RELIC_SHADE_START + index), open);
     const colour = mine ? "ffd27a" : open ? "ff981f" : "9a8f7c";
-    sender.sendString(`<col=${colour}>${fitLines(relic.name, Layout.SLOT_WIDTH - 4, 2)}</col>`, uid(C.RELIC_NAME_START + index));
+    sender.sendString(`<col=${colour}>${fitLines(relic.name, Layout.SLOT_WIDTH - Layout.NAME.inset * 2 - 2, 2)}</col>`, uid(C.RELIC_NAME_START + index));
   }
   for (let slot = 0; slot < Layout.SLOTS; slot++) {
     const relic = row.relics[slot];
@@ -122,7 +127,7 @@ function drawDetails(player, view) {
     sender.sendString(row.name, uid(C.DETAIL_NAME))
       .sendString(`${Common.fmt(row.price)} points`, uid(C.DETAIL_PRICE))
       .sendString(Common.tierRefusal(player, row.tier) ? "Locked" : "Open: buy any relic here", uid(C.DETAIL_STATUS))
-      .sendString(fitLines("Tap a relic to see what it does. Buy relics one at a time, in any order; you can own every relic in a tier.", Layout.SLOT_WIDTH * 4 - 12, 4, 495), uid(C.DETAIL_TEXT));
+      .sendString(fitLines("Tap a relic to see what it does. Buy relics one at a time, in any order; you can own every relic in a tier.", Layout.SLOT_WIDTH * 4 - 12, detailLines(player), 495), uid(C.DETAIL_TEXT));
     unlock("Unlock", false);
     return;
   }
@@ -136,7 +141,7 @@ function drawDetails(player, view) {
   sender.sendString(relic.name, uid(C.DETAIL_NAME))
     .sendString(`${Common.fmt(relic.price)} points`, uid(C.DETAIL_PRICE))
     .sendString(fitLines(status, Layout.SLOT_WIDTH * 4 - 12, 1), uid(C.DETAIL_STATUS))
-    .sendString(fitLines(`${tag}${relic.text}.`, Layout.SLOT_WIDTH * 4 - 12, 4, 495), uid(C.DETAIL_TEXT));
+    .sendString(fitLines(`${tag}${relic.text}.`, Layout.SLOT_WIDTH * 4 - 12, detailLines(player), 495), uid(C.DETAIL_TEXT));
   unlock(mine ? "Owned" : "Unlock", !mine && !why);
 }
 
