@@ -25,6 +25,7 @@ function fixture(world = { plugins: { CustomCharacterSummary: true } }) {
     onPlayerProcess(handler) { processes.push(handler); },
     onPlayerLogin() {}, onPlayerLogout(handler) { logouts.push(handler); },
     getRegisteredCommands: player => [...(player.commands ?? commands)].map(command => ({ command })),
+    canUseCommand: (player, command) => [...(player.commands ?? commands)].includes(command),
   };
   api.onCustomEvent("persistence:save", ({ player }) => saves.push(player));
   Statistics.register(api);

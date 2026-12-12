@@ -32,7 +32,7 @@ export class AreaManager {
             if (boundaryIndex !== -1
                 && (hint == null || hint.area !== area
                     || hint.x !== hintX || hint.y !== hintY || hint.z !== hintZ)
-                && AreaManager.areas.includes(area)) {
+                && AreaManager.ensureAreaSearchIndex().members.has(area)) {
                 // Moving inside a broad area can enter a higher-priority overlapping area.
                 resolved = AreaManager.getWithBoundaryIndex(position);
                 if (resolved.area !== area) boundaryIndex = -1;
@@ -198,24 +198,43 @@ export class AreaManager {
             return bucketCandidates;
         }
 
-        return AreaManager.mergeIndexedBoundaryRefs(bucketCandidates, state.fallback);
+        // The same bucket's merge every time an actor steps in it: made once per index.
+        let merged = state.merged.get(bucketKey);
+        if (merged === undefined) {
+            merged = AreaManager.mergeIndexedBoundaryRefs(bucketCandidates, state.fallback);
+            state.merged.set(bucketKey, merged);
+        }
+        return merged;
     }
 
+    /**
+     * The search index, rebuilt when an area is added. Areas are only ever appended to
+     * `areas` (registerArea, Pest Control) and keep the boundaries they were made with, so the
+     * list's length (and identity, for tests that replace it) says when to rebuild; the
+     * boundary count is checked then too. Every NPC step looks areas up, so this check is O(1).
+     */
     private static ensureAreaSearchIndex(): AreaSearchIndexState {
+        const current = AreaManager.areaSearchIndex;
+        if (current != null && current.areas === AreaManager.areas && current.areaCount === AreaManager.areas.length) {
+            return current;
+        }
+
         let boundaryCount = 0;
         for (const area of AreaManager.areas) {
             boundaryCount += area.getBoundaries()?.length ?? 0;
         }
 
         if (
-            AreaManager.areaSearchIndex != null
-            && AreaManager.areaSearchIndex.areaCount === AreaManager.areas.length
-            && AreaManager.areaSearchIndex.boundaryCount === boundaryCount
+            current != null
+            && current.areaCount === AreaManager.areas.length
+            && current.boundaryCount === boundaryCount
+            && AreaManager.areas.every((area, i) => current.members.has(area) && current.order[i] === area)
         ) {
-            return AreaManager.areaSearchIndex;
+            current.areas = AreaManager.areas;
+            return current;
         }
 
-        const bucketed = new Map<string, IndexedBoundaryRef[]>();
+        const bucketed = new Map<number, IndexedBoundaryRef[]>();
         const fallback: IndexedBoundaryRef[] = [];
 
         for (let areaOrder = 0; areaOrder < AreaManager.areas.length; areaOrder++) {
@@ -272,10 +291,14 @@ export class AreaManager {
         }
 
         AreaManager.areaSearchIndex = {
+            areas: AreaManager.areas,
+            order: AreaManager.areas.slice(),
+            members: new Set(AreaManager.areas),
             areaCount: AreaManager.areas.length,
             boundaryCount,
             bucketed,
             fallback,
+            merged: new Map(),
         };
         return AreaManager.areaSearchIndex;
     }
@@ -284,10 +307,12 @@ export class AreaManager {
         return Math.trunc(value / AreaManager.AREA_INDEX_BUCKET_SIZE);
     }
 
-    private static getAreaBucketKey(x: number, y: number, z: number, preBucketed: boolean = false): string {
+    /** A number rather than a string: looked up on every step, it allocates nothing. */
+    private static getAreaBucketKey(x: number, y: number, z: number, preBucketed: boolean = false): number {
         const bucketX = preBucketed ? x : AreaManager.toAreaBucketCoordinate(x);
         const bucketY = preBucketed ? y : AreaManager.toAreaBucketCoordinate(y);
-        return `${z}:${bucketX}:${bucketY}`;
+        // Bucket coordinates are within +-2048 (tiles within +-131072); z is a small integer.
+        return (z * 4096 + (bucketX + 2048)) * 4096 + (bucketY + 2048);
     }
 
     private static mergeIndexedBoundaryRefs(
@@ -338,8 +363,14 @@ type IndexedBoundaryRef = {
 };
 
 type AreaSearchIndexState = {
+    /** The `areas` array this index was built from, and its order then. */
+    areas: Area[];
+    order: Area[];
+    members: Set<Area>;
     areaCount: number;
     boundaryCount: number;
-    bucketed: Map<string, IndexedBoundaryRef[]>;
+    bucketed: Map<number, IndexedBoundaryRef[]>;
     fallback: IndexedBoundaryRef[];
+    /** Per bucket: its candidates merged with the fallback, in area order. */
+    merged: Map<number, IndexedBoundaryRef[]>;
 };

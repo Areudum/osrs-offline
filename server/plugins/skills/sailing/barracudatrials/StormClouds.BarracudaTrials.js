@@ -104,11 +104,17 @@ function walk(cloud) {
 }
 
 function tickClouds() {
-  const { Animation } = common.core();
+  const { Animation, RegionManager } = common.core();
   for (const cloud of clouds) {
     if (!cloud.npc.isRegistered?.()) continue;
     cloud.tick++;
     const since = cloud.tick - cloud.next;
+    // Pocket mode (the phone's Idle World), nobody near: the cycle's clock runs on, but there is no
+    // one to see it grow, strike or drift, and no boat under it (isActiveAt is true elsewhere).
+    if (since >= 0 && RegionManager?.isActiveAt?.(cloud.home.getX(), cloud.home.getY()) === false) {
+      if (since >= CYCLE_LENGTH[0]) cloud.next = cloud.tick + randomBetween(CYCLE_LENGTH) - since;
+      continue;
+    }
     if (since >= 0) {
       const step = CYCLE.find(([at]) => at === since);
       if (step) {

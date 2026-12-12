@@ -31,6 +31,12 @@ let toolsOf = () => [];
 let spotNames = [];
 const tracked = new Map();      // npc -> { site, moveTicks, due }
 const known = new Set();        // discovery/enrollment cache, not authoritative tile occupancy
+/**
+ * Every fishing spot in the world, for tile occupancy (freeTiles): added the moment a spot is
+ * ("npc:added") or a scan sees it, dropped once it's gone. Separate from `known`: a spot holds its
+ * tile at once, but gets its move timer only at the next scan.
+ */
+const spots = new Set();
 let tick = 0;
 let nextScan = 0;
 
@@ -90,7 +96,9 @@ function track(npc, names, random = Math.random) {
 
 function scan(names) {
   for (const npc of api.getWorld().getNpcs()) {
-    if (npc) track(npc, names);
+    if (!npc) continue;
+    if (isFishingSpot(npc, names)) spots.add(npc);
+    track(npc, names);
   }
   for (const npc of known) {
     if (npc.isRegistered && !npc.isRegistered()) {
@@ -100,12 +108,20 @@ function scan(names) {
   }
 }
 
-/** Tiles of `site` a spot could move to: not its own, and no fishing spot standing there. */
+/**
+ * Tiles of `site` a spot could move to: not its own, and no fishing spot standing there. Looks at
+ * the fishing spots (`spots`), not every NPC in the world: once a few places are loaded that is
+ * thousands, and some spot moves about every tick.
+ */
 function freeTiles(npc, site) {
   const current = npc.getLocation();
   const taken = new Set([tileKey(current.getX(), current.getY(), current.getZ())]);
-  for (const other of api.getWorld().getNpcs()) {
-    if (!other || other === npc || other.isRegistered?.() === false
+  for (const other of spots) {
+    if (other?.isRegistered?.() === false) {
+      spots.delete(other);
+      continue;
+    }
+    if (!other || other === npc
       || (other.getPrivateArea?.() ?? null) !== (npc.getPrivateArea?.() ?? null)
       || !isFishingSpot(other, spotNames)) continue;
     const at = other.getLocation();
@@ -179,12 +195,15 @@ function attach(pluginApi, { spotTools, names }) {
     execute() { processSpots(names); }
   })());
   api.onCustomEvent("agent:advance-time", advanceTime);
+  // A spot holds its tile from the moment it's added (its move timer waits for the next scan).
+  api.onCustomEvent("npc:added", ({ npc }) => { if (npc && isFishingSpot(npc, names)) spots.add(npc); });
 }
 
 /** Tests: forget every tracked spot. */
 function reset() {
   tracked.clear();
   known.clear();
+  spots.clear();
   tick = 0;
   nextScan = 0;
 }

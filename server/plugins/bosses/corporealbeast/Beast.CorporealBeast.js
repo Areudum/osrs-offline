@@ -92,10 +92,24 @@ function tickBeast(npc) {
   regenerate(npc, state, players);
 }
 
+/**
+ * The Beasts in the world, so the tick doesn't look at every NPC (thousands once a few places are
+ * loaded): found once at startup, then as each is added ("npc:added", which a respawn fires too).
+ */
+const beasts = new Set();
+
+function added({ npc }) {
+  if (isCorp(npc)) beasts.add(npc);
+}
+
 function tick() {
-  Shared.core().World.getNpcs().forEach((npc) => {
-    if (isCorp(npc)) tickBeast(npc);
-  });
+  for (const npc of beasts) {
+    if (!npc.isRegistered()) {
+      beasts.delete(npc);
+      continue;
+    }
+    tickBeast(npc);
+  }
 }
 
 /** King's barrage is a Leagues VI (Demonic Pacts) item: its full damage is a Leagues VI character's only. */
@@ -147,6 +161,7 @@ function onDeath({ npc }) {
 
 function start() {
   Shared.core().NpcDefinition.forId(Shared.NPC.CORP).setRespawn(RESPAWN_TICKS);
+  Shared.core().World.getNpcs().forEach((npc) => added({ npc }));
   Shared.repeat("corporeal-beast", 1, () => tick());
 }
 
@@ -154,6 +169,7 @@ module.exports = function registerCorporealBeast(api) {
   Shared.bind(api);
   api.registerNpcCombatMethodProvider([Shared.NPC.CORP], Attacks.method(), { singleton: false });
   api.onServerStartup(start);
+  api.onCustomEvent("npc:added", added);
   api.onNpcHitModify(onHit);
   api.onNpcDeath(onDeath);
 };

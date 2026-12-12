@@ -11,6 +11,8 @@ export abstract class Task {
     public key: object;
     /** The plugin whose code created this task; the task runs as that plugin (PluginContext). */
     public readonly pluginName: string | null = PluginContext.current();
+    /** Its name in perf data (TaskManager.nameOf), worked out on its first tick. */
+    public perfName: string | undefined = undefined;
 
     constructor();
     constructor(immediate: boolean);

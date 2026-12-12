@@ -1344,6 +1344,8 @@ export interface PluginApi {
   ): void;
   /** Registered commands this player can run, including world/plugin rank overrides. */
   getRegisteredCommands(player: any): Array<{ command: string; description: string }>;
+  /** Whether this player can run one registered command (the check getRegisteredCommands makes for each). */
+  canUseCommand(player: any, command: string): boolean;
   /**
    * Overrides the rank a command requires, whoever registered it. `PlayerRights.NONE`
    * opens the command to every player - e.g. a spawn-mode plugin granting ::items.

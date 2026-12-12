@@ -122,12 +122,17 @@ export class ServerPerf {
     current.phases.set(phase, prev + durationMs);
   }
 
+  /**
+   * Runs fn and adds its time to the phase. On hot paths (every NPC step), so a plain
+   * performance.now() rather than hrtime.bigint(): two BigInts a call were garbage, and in the
+   * browser build's worker (web/idle) hrtime.bigint() is performance.now() turned into a BigInt.
+   */
   public static measurePhase<T>(phase: string, fn: () => T): T {
-    const started = process.hrtime.bigint();
+    const started = performance.now();
     try {
       return fn();
     } finally {
-      ServerPerf.addPhaseDuration(phase, Number(process.hrtime.bigint() - started) / 1_000_000);
+      ServerPerf.addPhaseDuration(phase, performance.now() - started);
     }
   }
 
