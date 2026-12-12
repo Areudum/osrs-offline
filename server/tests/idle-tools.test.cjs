@@ -38,6 +38,19 @@ test("tools and one-offs aren't the activity; logs and arrows are", () => {
   assert.equal(isActivityItem(SHARK, -1), false, "one fish eaten");
   assert.equal(isActivityItem(YEW_LOGS, 120), true);
   assert.equal(isActivityItem(BRONZE_ARROW, 300), true, "stackable gear can be the product");
+  assert.equal(isActivityItem(10147, 200), true, "red salamanders caught are the product, though they're weapons");
+  assert.equal(isActivityItem(10147, -1), false, "one wielded salamander put away is not");
+  assert.equal(isActivityItem(DRAGON_AXE, 40, true), true, "a gathering formula's own product always counts");
+});
+
+test("a salamander hunt pays its salamanders into the bank, not only the XP", (t) => {
+  const p = player(t);
+  const hour = 3_600_000;
+  const task = { logoutAt: Date.now() - 3 * hour, span: hour, xp: { Hunter: 60000 }, items: { 10147: 220 }, activity: "hunting" };
+  const result = Idle._test.payOut(p, task);
+  assert.ok(result, "paid out");
+  const bank = (p.getBanks?.() ?? []).reduce((sum, tab) => sum + (tab?.getAmount?.(10147) ?? 0), 0);
+  assert.ok(bank >= 200, `${bank} red salamanders banked`);
 });
 
 test("a run that swapped out a steel axe pays out the whole time away", (t) => {

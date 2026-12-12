@@ -233,12 +233,25 @@ function activityOf(session) {
  * "runs out" or multiplies) and changes of fewer than `minimumItemChange` (one fish eaten).
  * Stackable gear (arrows, darts) can be the activity's product, so it counts.
  */
-function isActivityItem(id, delta) {
+function isActivityItem(id, delta, gathered = false) {
   if (Math.abs(delta) < DATA.minimumItemChange) return false;
+  // A gathering formula's own product, or a creature a trap catches (salamanders are weapons).
+  if (gathered && delta > 0) return true;
   const definition = core.ItemDefinition.forId(Number(id));
   const base = definition?.isNoted?.() ? core.ItemDefinition.forId(definition.unNote()) : definition;
+  if (delta > 0 && huntedItems().has(base?.getId?.() ?? Number(id))) return true;
   const wearable = (base?.getEquipmentType?.()?.getSlot?.() ?? -1) >= 0;
   return !(wearable && base?.isStackable?.() !== true);
+}
+
+/** What Hunter traps catch (salamanders, chinchompas): products even where they can be wielded. */
+let hunted = null;
+function huntedItems() {
+  if (hunted) return hunted;
+  const creatures = require("../skills/hunter/Context.Hunter").H.data?.creatures;
+  if (!creatures) return new Set();
+  hunted = new Set(creatures.flatMap((creature) => (creature.loot ?? []).map(([itemId]) => itemId)).filter(Number.isInteger));
+  return hunted;
 }
 
 /**
@@ -474,7 +487,7 @@ function untilNextRate(elapsed) {
  */
 function activityItems(task, needsFood) {
   const entries = Object.entries(task.items ?? {})
-    .filter(([id, delta]) => isActivityItem(id, delta) && !(CURRENCIES.has(Number(id)) && delta < 0))
+    .filter(([id, delta]) => isActivityItem(id, delta, !!task.gather) && !(CURRENCIES.has(Number(id)) && delta < 0))
     .filter(([id, delta]) => !(delta > 0 && (isCustomItem(id) || isRewardItem(id))))
     .filter(([id, delta]) => delta > 0 || needsFood || !isConsumable(id));
   const inputs = entries.filter(([, delta]) => delta < 0).map(([id, delta]) => [Number(id), -delta]);
