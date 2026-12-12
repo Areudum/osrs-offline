@@ -6,9 +6,17 @@
  *  - Monsters: every attackable monster with a world spawn (npc-spawns.json and its combat
  *    level from monsters-complete.json), landing in its biggest group of spawns.
  */
+const fs = require("fs");
+const path = require("path");
 const TRAINING = require("../data/teleport-training.json");
-const SPAWNS = require("../../../data/definitions/npc-spawns.json");
-const MONSTERS = require("../../../data/definitions/monsters-complete.json");
+
+/**
+ * A world definition file, parsed for this build only. Not `require`d: the module cache would
+ * keep the whole spawn list and monster dump (~6 MB) for good, for a list made once at startup.
+ */
+function readDefinitions(name) {
+  return JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "data", "definitions", name), "utf8"));
+}
 
 const CLUSTER_RADIUS = 12; // spawns this close count as one group
 const TRAINING_MAX_DISTANCE = 80; // a training spot whose monster isn't spawned this close is left out
@@ -21,9 +29,9 @@ const slug = (text) => String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").re
 const normal = (text) => String(text).toLowerCase().trim();
 
 /** Combat level and hitpoints by NPC id, for attackable monsters only. */
-function monsterInfo() {
+function monsterInfo(monsters) {
   const info = new Map();
-  for (const monster of Object.values(MONSTERS)) {
+  for (const monster of Object.values(monsters)) {
     if (!monster || !(monster.combat_level > 0) || !(monster.hitpoints > 0)) continue;
     info.set(Number(monster.id), { level: monster.combat_level, slayer: monster.slayer_level ?? 0 });
   }
@@ -31,9 +39,9 @@ function monsterInfo() {
 }
 
 /** Spawns of attackable monsters grouped by name: name -> [{ x, y, z, level }]. */
-function spawnsByName(info) {
+function spawnsByName(info, spawns) {
   const byName = new Map();
-  for (const spawn of SPAWNS) {
+  for (const spawn of spawns) {
     const monster = info.get(Number(spawn.id));
     if (!monster || !spawn.name || !Number.isInteger(spawn.x) || !Number.isInteger(spawn.y)) continue;
     const key = normal(spawn.name);
@@ -109,9 +117,9 @@ function monsterEntries(byName) {
   return entries.sort((a, b) => a.sortLevel - b.sortLevel || a.name.localeCompare(b.name));
 }
 
-/** Training first (home on top), then every monster. */
-function generatedDestinations() {
-  const byName = spawnsByName(monsterInfo());
+/** Training first (home on top), then every monster. `monsters`: monsters-complete.json, if already read. */
+function generatedDestinations(monsters = readDefinitions("monsters-complete.json")) {
+  const byName = spawnsByName(monsterInfo(monsters), readDefinitions("npc-spawns.json"));
   return [...trainingEntries(byName), ...monsterEntries(byName)];
 }
 

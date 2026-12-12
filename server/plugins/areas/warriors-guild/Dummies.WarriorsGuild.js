@@ -61,10 +61,7 @@ function locsOf(dummy) {
 
 /** Swaps one loc for another on its tile, as Motherlode's veins do. */
 function swap(from, to) {
-  const { MapObjects, ObjectManager } = Guild.core;
-  MapObjects.remove(from);
-  ObjectManager.deregister(from, false);
-  ObjectManager.register(to, true);
+  Guild.core.ObjectManager.swap(from, to);
 }
 
 function popUp(dummy) {
@@ -75,18 +72,32 @@ function popDown(dummy) {
   for (const { hole, dummy: loc } of locsOf(dummy)) swap(loc, hole);
 }
 
+/** The middle of the dummy room. */
+const DUMMY_ROOM = { x: 2858, y: 3552 };
+
 function nearbyPlayers() {
   const players = [];
   for (const player of Guild.core.World.getPlayers()) {
     const at = player?.getLocation();
-    if (at && at.getZ() === 0 && Math.abs(at.getX() - 2858) <= VIEW_DISTANCE && Math.abs(at.getY() - 3552) <= VIEW_DISTANCE) {
+    if (at && at.getZ() === 0 && Math.abs(at.getX() - DUMMY_ROOM.x) <= VIEW_DISTANCE && Math.abs(at.getY() - DUMMY_ROOM.y) <= VIEW_DISTANCE) {
       players.push(player);
     }
   }
   return players;
 }
 
+function anyPlayerNear({ x, y }) {
+  for (const player of Guild.core.World.getPlayers()) {
+    const at = player?.getLocation();
+    if (at && Math.abs(at.getX() - x) <= 64 && Math.abs(at.getY() - y) <= 64) return true;
+  }
+  return false;
+}
+
 function tick() {
+  // Pocket mode: the dummies wait while nobody is near the room; a swap would load it each time.
+  // Any player near counts (a bot without a client doesn't wake its square).
+  if (Guild.core.RegionManager?.isActiveAt?.(DUMMY_ROOM.x, DUMMY_ROOM.y) === false && !anyPlayerNear(DUMMY_ROOM)) return;
   if (round.ticks === 0) {
     round.dummy = DUMMIES[Guild.random(0, DUMMIES.length - 1)];
     round.ticks = Guild.random(4, 15);

@@ -3,7 +3,8 @@
 // Pocket mode frees map regions no player is near. A freed region loads again on the next lookup
 // with the same clipping and objects, world objects replayed; one changed at runtime outside a load
 // and outside ObjectManager stays loaded, and so does one another square's region-loaded hook
-// changed. A freed square keeps its clipping while one beside it is loaded. Squares
+// changed. A freed square keeps its clipping while one beside it is loaded. An object lookup
+// loads its square alone, a clipping lookup the squares around it too; a loc swap is replayed. Squares
 // loaded at startup unload like any other; after a teleport one sweep frees the place left.
 // No client ran.
 const assert = require("node:assert/strict");
@@ -152,4 +153,38 @@ test("pocket mode: world tasks wait while no player is near; NPCs don't step int
     if (previous === undefined) delete process.env.POCKET_MODE;
     else process.env.POCKET_MODE = previous;
   }
+});
+
+test("an object lookup loads its square alone; a clipping lookup then loads the squares around it", () => {
+  const RM = core.RegionManager;
+  const [x, y] = [2660, 3300]; // Ardougne square
+  sweep([at(1640, 3680)], 5);
+  assert.equal(loaded(x, y), false);
+  core.MapObjects.get(1276, new core.Location(x, y, 0), null);
+  assert.equal(loaded(x, y), true);
+  assert.equal(loaded(x + 64, y), false, "the square beside it waits");
+  RM.getClipping(x, y, 0, null);
+  for (const [dx, dy] of [[-64, -64], [0, -64], [64, -64], [-64, 0], [64, 0], [-64, 64], [0, 64], [64, 64]]) {
+    if (RM.getRegionid(id(x + dx, y + dy))) assert.equal(loaded(x + dx, y + dy), true, `square ${dx},${dy}`);
+  }
+  const clips = clipsOf(x, y);
+  sweep([at(1640, 3680)], 5);
+  RM.getClipping(x, y, 0, null);
+  assert.deepEqual(clipsOf(x, y), clips, "the same clipping as a load with its surroundings");
+});
+
+test("a swap of locs doesn't keep its square, and a load again shows the swap", () => {
+  const RM = core.RegionManager;
+  const [x, y] = [3165, 3485]; // Grand Exchange square
+  RM.loadMapFiles(x, y);
+  const tile = new core.Location(x + 5, y + 5, 0);
+  const from = new core.GameObject(1276, tile, 10, 0, null);
+  core.ObjectManager.register(from, true);
+  const to = new core.GameObject(1278, tile.clone(), 10, 0, null);
+  core.ObjectManager.swap(from, to);
+  sweep([at(1640, 3680)], 4);
+  assert.equal(RM.getRegionid(id(x, y)).isLoaded(), false, "the swap doesn't pin it");
+  assert.ok(core.MapObjects.get(1278, tile.clone(), null), "the new loc is back");
+  assert.equal(core.MapObjects.get(1276, tile.clone(), null), null, "the old one isn't");
+  core.ObjectManager.deregister(to, true);
 });

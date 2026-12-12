@@ -57,7 +57,8 @@ let spawns = null; // [{ id, name, x, y, z }]
 function spawnList() {
   if (!spawns) {
     try {
-      spawns = require("../../data/definitions/npc-spawns.json")
+      // Read, not `require`d: the module cache would keep the whole spawn list besides this one.
+      spawns = JSON.parse(require("fs").readFileSync(require("path").join(core.GameConstants.DEFINITIONS_DIRECTORY, "npc-spawns.json"), "utf8"))
         .filter((entry) => Number.isInteger(entry.id) && Number.isInteger(entry.x) && Number.isInteger(entry.y))
         .map((entry) => ({ id: entry.id, name: entry.name, x: entry.x, y: entry.y, z: entry.level ?? entry.z ?? 0 }));
     } catch {

@@ -138,7 +138,8 @@ module.exports = function registerGertrudesCatQuest(api) {
   const KITTEN_CRATE_ATTRIBUTE = "gertrudes-cat:kitten-crate";
   /** The cake and stew the reward still owes (logged out between the kitten and the food). */
   const FOOD_OWED_ATTRIBUTE = "gertrudes-cat:food-owed";
-  const crateTiles = require("../../../data/definitions/npc-spawns.json")
+  // Read, not `require`d: the module cache would keep the whole spawn list.
+  const crateTiles = JSON.parse(require("fs").readFileSync(require("path").join(api.core.GameConstants.DEFINITIONS_DIRECTORY, "npc-spawns.json"), "utf8"))
     .filter((spawn) => isLumberyardCrate({ npcId: spawn.id, location: { x: spawn.x, y: spawn.y, z: spawn.level } }))
     .map((spawn) => `${spawn.x},${spawn.y}`);
   const mewCountdowns = new WeakMap();

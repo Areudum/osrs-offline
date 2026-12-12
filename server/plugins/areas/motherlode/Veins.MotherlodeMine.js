@@ -53,7 +53,7 @@ function keyOf(x, y) {
 /** Spawns a live vein over each depleted one in the map. */
 function spawnAll() {
   const { minX, maxX, minY, maxY } = Mine.MINE;
-  RegionManager.loadMapFiles(minX, minY);
+  RegionManager.loadMapFiles(minX, minY, false);
   for (let x = minX; x <= maxX; x++) {
     for (let y = minY; y <= maxY; y++) {
       for (const [depletedId, oreId] of VEIN_FOR_DEPLETED) {

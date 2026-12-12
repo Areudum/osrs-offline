@@ -306,8 +306,9 @@ export class ObjectManager {
      * sent nothing of the main world) gets it put right when they come back.
      */
     public static replaceInPlace(outgoing: GameObject, incoming: GameObject): void {
+        ObjectManager.loadSquareOf(outgoing);
         ObjectManager.deregister(outgoing, false);
-        MapObjects.remove(outgoing);
+        ObjectManager.removeReplayable(outgoing);
         if (!outgoing.getPrivateArea()) {
             const location = outgoing.getLocation();
             World.forEachNetworkPlayer((player) => {
@@ -319,6 +320,39 @@ export class ObjectManager {
             });
         }
         ObjectManager.register(incoming, true);
+    }
+
+    /**
+     * Replaces `from` with `to` on its tile and sends only the new loc (a vein mined out, a dummy
+     * popping up), as replaceInPlace but telling a player away from the tile nothing.
+     */
+    public static swap(from: GameObject, to: GameObject): void {
+        ObjectManager.loadSquareOf(from);
+        ObjectManager.removeReplayable(from);
+        ObjectManager.deregister(from, false);
+        ObjectManager.register(to, true);
+    }
+
+    /**
+     * A shared loc's square, loaded before a swap takes the loc out of MapObjects: in a freed
+     * square there is nothing to take out yet, and the load would put it back.
+     */
+    private static loadSquareOf(object: GameObject): void {
+        if (object.getPrivateArea() || object.getOwner()) return;
+        RegionManager.loadMapFiles(object.getLocation().getX(), object.getLocation().getY(), false);
+    }
+
+    /**
+     * Takes a loc out of MapObjects for a swap whose deregister and register record it, so a
+     * load of its square again rebuilds the same (it doesn't keep the square in memory).
+     */
+    private static removeReplayable(object: GameObject): void {
+        RegionManager.replayableEdits++;
+        try {
+            MapObjects.remove(object);
+        } finally {
+            RegionManager.replayableEdits--;
+        }
     }
 
     /** True for a map object, or a copy of one (Doors rebuild theirs from a snapshot). */

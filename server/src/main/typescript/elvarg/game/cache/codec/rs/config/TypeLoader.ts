@@ -68,6 +68,12 @@ export abstract class BaseTypeLoader<T extends Type> implements TypeLoader<T> {
 
     abstract getDataBuffer(id: number): ByteBuffer | undefined;
 
+    /** Bounds the decoded types kept (a phone keeps fewer; a type dropped is decoded again). */
+    setMaxCacheSize(size: number): void {
+        this.maxCacheSize = Math.max(1, Math.floor(size));
+        this.evictIfNeeded();
+    }
+
     load(id: number): T {
         const cached = this.cache.get(id);
         if (cached) {

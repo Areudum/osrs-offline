@@ -18,6 +18,7 @@ import {
     PostProcessedObjTypeLoader,
 } from "./codec/rs/config/objtype/ObjTypeLoader";
 import { CachePipeline } from "./CachePipeline";
+import { isPocketMode } from "../definition/WorldDefinition";
 import { ObjType } from "./codec/rs/config/objtype/ObjType";
 import { DbRowType } from "./codec/rs/config/dbrow/DbRowType";
 import { Gamevals, GamevalKind } from "./Gamevals";
@@ -105,6 +106,8 @@ export interface CustomDefinitionBytes {
 
 export class CacheDefinitions {
     static readonly ITEM_VISUALS_VERSION=1;
+    /** Decoded npc, item and loc types each kept in pocket mode (16384 elsewhere). */
+    private static readonly POCKET_TYPE_CACHE = 4096;
     private static readonly SPELL_WIDGET_PARAM_ID = 596;
     private static readonly SPELL_NAME_PARAM_ID = 601;
     private static readonly SPELL_LEVEL_PARAM_ID = 604;
@@ -184,6 +187,9 @@ export class CacheDefinitions {
             // Only archived animations are decoded here (validation); playback is client-side.
             seq: new ArchiveTypeLoader(SeqType, info, configs.getArchive(ConfigType.DAT2.seqs)),
         };
+        // Pocket mode: startup looks at every npc, item and loc (names, ids), which filled these to
+        // 16k decoded types each (~40 MB) that a phone's world mostly never reads again.
+        if (isPocketMode()) for (const loader of [native.npc, native.loc, native.obj]) loader.setMaxCacheSize(CacheDefinitions.POCKET_TYPE_CACHE);
         const archiveContext: ArchivedDefinitionContext = {
             cacheInfo: info,
             counts: {

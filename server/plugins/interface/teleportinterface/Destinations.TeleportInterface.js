@@ -20,19 +20,39 @@ const TAB = Object.fromEntries(TABS.map(({ key }) => [key.toUpperCase(), key]));
 const TAB_ORDER = TABS.map(({ key }) => key);
 const TAB_LABELS = Object.fromEntries(TABS.map(({ key, label }) => [key, label]));
 
-const MONSTERS = require("../../../data/definitions/monsters-complete.json");
-
-/** The attackable monster a boss destination is for, by its `npc`, kill-count or own name (the toughest of that name). */
-const MONSTER_BY_NAME = (() => {
+/** The attackable monster a boss destination is for, by its `npc`, kill-count or own name (the toughest of that name): name -> { id, hitpoints }. */
+function monstersByName(monsters) {
   const byName = new Map();
-  for (const monster of Object.values(MONSTERS)) {
+  for (const monster of Object.values(monsters)) {
     if (!monster?.name || !(monster.combat_level > 0) || !(monster.hitpoints > 0)) continue;
     const key = monster.name.toLowerCase();
     const best = byName.get(key);
-    if (!best || monster.hitpoints > best.hitpoints) byName.set(key, monster);
+    if (!best || monster.hitpoints > best.hitpoints) byName.set(key, { id: monster.id, hitpoints: monster.hitpoints });
   }
   return byName;
+}
+
+/** Combat level and hitpoints by NPC id: the dump's own key first, else a row's id. */
+function monsterStats(monsters) {
+  const byId = new Map();
+  const rows = Object.entries(monsters);
+  for (const [key, row] of rows) if (row) byId.set(String(key), row);
+  for (const [, row] of rows) if (row && !byId.has(String(Number(row.id)))) byId.set(String(Number(row.id)), row);
+  const stats = new Map();
+  for (const [key, row] of byId) stats.set(key, { level: row.combat_level, hitpoints: row.hitpoints });
+  return stats;
+}
+
+/**
+ * monsters-complete.json, read once here and let go: `require` would keep the whole dump in the
+ * module cache, for the few fields the list keeps.
+ */
+const { MONSTER_BY_NAME, MONSTER_STATS, GENERATED } = (() => {
+  const file = require("path").join(__dirname, "..", "..", "..", "data", "definitions", "monsters-complete.json");
+  const monsters = JSON.parse(require("fs").readFileSync(file, "utf8"));
+  return { MONSTER_BY_NAME: monstersByName(monsters), MONSTER_STATS: monsterStats(monsters), GENERATED: generatedDestinations(monsters) };
 })();
+
 function npcIdFor(entry) {
   if (Number.isInteger(entry.npcId)) return entry.npcId;
   for (const name of [entry.npc, entry.kc, entry.name]) {
@@ -47,11 +67,11 @@ function npcIdFor(entry) {
 /** Combat level and hitpoints of a destination's monster, or null. */
 function monsterOf(entry) {
   if (!Number.isInteger(entry.npcId)) return null;
-  const monster = MONSTERS[entry.npcId] ?? Object.values(MONSTERS).find((row) => Number(row?.id) === entry.npcId);
-  return monster ? { id: entry.npcId, level: monster.combat_level, hitpoints: monster.hitpoints } : null;
+  const monster = MONSTER_STATS.get(String(entry.npcId));
+  return monster ? { id: entry.npcId, level: monster.level, hitpoints: monster.hitpoints } : null;
 }
 
-const DESTINATIONS = [...generatedDestinations(), ...skillingDestinations(), ...DATA.destinations].map((entry, index) => ({
+const DESTINATIONS = [...GENERATED, ...skillingDestinations(), ...DATA.destinations].map((entry, index) => ({
   ...entry,
   id: index + 1,
   tabs: [].concat(entry.tab),

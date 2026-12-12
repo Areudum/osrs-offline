@@ -40,7 +40,7 @@ export class ObjectSpawnDefinitionLoader extends DefinitionLoader {
             const object = new GameObject(def.id, spawn.getPosition(), type, face, null);
             if (def.remove === true) {
                 // Decode the base objects and collision before applying a saved removal.
-                RegionManager.loadMapFiles(def.position.x, def.position.y);
+                RegionManager.loadMapFiles(def.position.x, def.position.y, false);
                 ObjectManager.deregister(object, true);
             } else {
                 ObjectManager.register(object, true);

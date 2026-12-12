@@ -8,6 +8,7 @@ const { Item } = require("../../../src/main/typescript/elvarg/game/model/Item");
 const { Location } = require("../../../src/main/typescript/elvarg/game/model/Location");
 const { Skill } = require("../../../src/main/typescript/elvarg/game/model/Skill");
 const { World } = require("../../../src/main/typescript/elvarg/game/World");
+const { RegionManager } = require("../../../src/main/typescript/elvarg/game/collision/RegionManager");
 const { ItemIds, NpcIds } = require("../../../src/main/typescript/elvarg/util/IdEnums");
 const { DialogueChainBuilder } = require("../../../src/main/typescript/elvarg/game/model/dialogues/builders/DialogueChainBuilder");
 const { NpcDialogue } = require("../../../src/main/typescript/elvarg/game/model/dialogues/entries/impl/NpcDialogue");
@@ -386,10 +387,13 @@ function start(now) {
 }
 
 function tick(now) {
-  if (!isFlowing()) {
-    if (waterShown) hideWater();
-  } else if (now % WATER_TICKS === 0) {
-    showWater();
+  // Pocket mode: the water's locs wait while nobody is near the mine (each change loaded it).
+  if (RegionManager.isActiveAt(Mine.MINE.minX, Mine.MINE.minY)) {
+    if (!isFlowing()) {
+      if (waterShown) hideWater();
+    } else if (now % WATER_TICKS === 0) {
+      showWater();
+    }
   }
   for (const strut of struts) {
     if (!strut.broken && now >= strut.breaksAt) breakStrut(strut);
