@@ -282,6 +282,7 @@
       case "flushed": flushed.get(m.id)?.(); flushed.delete(m.id); break;
       case "host": if (m.action === "backup") Backup.open(); break;
       case "idle-status": Badge.show(m.safe, m.activity, m.second); break;
+      case "mem": MemLog.answered(m.id, m.sample); break;
       case "checkin": Checkin.save(m.checkin); break;
       case "http-response": {
         const pending = requests.get(m.id);
@@ -300,6 +301,119 @@
     .then(() => (typeof appSave === "string" && appSave ? Backup.restoreIfEmpty(appSave) : false))
     .catch((e) => console.warn("[idle] app save restore failed", e))
     .then(() => worker.postMessage({ type: "boot", serverUrl: `${base}${files.server}`, cacheUrl: `${base}${files.cache}`, cacheDat2Url: DAT2, env: {}, pending: Checkin.pending(), crashed: Crash.crashed, safeMode: Crash.safeMode, testHooks: window.__IDLE_TEST_HOOKS__ === true, rangeReads: window.__IDLE_APP__ === true }));
+
+  // ---- Memory log -----------------------------------------------------------------------
+  /**
+   * Every 10 s while in front, a small memory sample goes into a ring in localStorage: the page's
+   * heap (where the browser tells it; not Safari), the world worker's heap and what the world holds
+   * (map regions, NPCs, players, objects, ground items), what the client holds (map squares, NPCs,
+   * players, cached definitions and models) and where the player is. localStorage outlives the page,
+   * so when iOS closes it (its memory limit) or the graphics are lost and it reloads, the next start
+   * writes the last samples to the log: console.info reaches the iPhone app's idle-log.txt
+   * (GameViewController logScript), so the samples come with the log the player sends.
+   */
+  const MemLog = (() => {
+    const KEY = "idle-world:memlog";
+    const REASON = "idle-world:reload-reason";
+    const KEEP = 30; // five minutes
+    const REPORT = 8; // samples written to the log after a crash
+    const EVERY_MS = 10_000;
+    const mb = (bytes) => (bytes > 0 ? Math.round(bytes / 1048576) : undefined);
+    let ring = [];
+    try { ring = JSON.parse(localStorage.getItem(KEY) || "[]"); if (!Array.isArray(ring)) ring = []; } catch { ring = []; }
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ring)); } catch {} };
+
+    /** Sizes of the Map/Set fields of a few of the client's loaders: what its caches hold. */
+    const cacheCount = (client) => {
+      let total = 0;
+      for (const name of ["modelLoader", "textureLoader", "objModelLoader", "locTypeLoader", "npcTypeLoader", "objTypeLoader", "seqTypeLoader", "seqFrameLoader", "spotAnimTypeLoader", "basTypeLoader", "idkTypeLoader"]) {
+        const loader = client[name];
+        if (!loader || typeof loader !== "object") continue;
+        for (const key of Object.keys(loader)) {
+          const value = loader[key];
+          if (value instanceof Map || value instanceof Set) total += value.size;
+        }
+      }
+      return total;
+    };
+    const clientSample = () => {
+      const client = window.__osrsClient;
+      if (!client) return undefined;
+      const out = { state: client.gameState };
+      try {
+        const maps = client.renderer?.mapManager;
+        if (maps?.mapSquares) { out.maps = maps.mapSquares.size; out.visible = maps.visibleMapCount; }
+        out.npcs = client.npcEcs?.getActiveCount?.();
+        out.players = client.playerEcs?.size?.();
+        out.cached = cacheCount(client);
+      } catch {}
+      return out;
+    };
+    let askId = 0;
+    const asked = new Map();
+    /** The worker's part, or nothing after a second (a busy or stuck world still gets the page's part). */
+    const askWorker = () => new Promise((resolve) => {
+      const id = ++askId;
+      asked.set(id, resolve);
+      try { worker.postMessage({ type: "mem", id }); } catch { asked.delete(id); return resolve(undefined); }
+      setTimeout(() => { if (asked.delete(id)) resolve(undefined); }, 1000);
+    });
+    const answered = (id, sample) => { const resolve = asked.get(id); asked.delete(id); resolve?.(sample); };
+
+    const record = async () => {
+      const memory = performance.memory;
+      const sample = { t: Date.now(), page: mb(memory?.usedJSHeapSize), pageTotal: mb(memory?.totalJSHeapSize) };
+      sample.world = await askWorker();
+      sample.client = clientSample();
+      ring.push(sample);
+      if (ring.length > KEEP) ring.splice(0, ring.length - KEEP);
+      save();
+      return sample;
+    };
+
+    const clock = (t) => new Date(t).toTimeString().slice(0, 8);
+    const part = (label, value) => (value == null ? "" : ` ${label} ${value}`);
+    /** One log line per sample, e.g. "18:42:10 page 312/350 MB | world heap 210 MB regions 24 ...". */
+    const line = (s) => {
+      const w = s.world ?? {};
+      const c = s.client ?? {};
+      const page = s.page != null ? `page ${s.page}/${s.pageTotal ?? "?"} MB` : "page heap n/a";
+      const world = s.world
+        ? `world${part("heap", w.heap != null ? `${w.heap} MB` : null)}${part("regions", w.regions)}${part("npcs", w.npcs)}${w.activeNpcs != null ? ` (${w.activeNpcs} active)` : ""}${part("players", w.players)}${part("objects", w.objects)}${part("items", w.items)}${part("files", w.files)}`
+        : "world no answer";
+      const client = s.client
+        ? `client${part("state", c.state)}${part("maps", c.maps != null ? `${c.maps}${c.visible != null ? `/${c.visible} shown` : ""}` : null)}${part("npcs", c.npcs)}${part("players", c.players)}${part("cached", c.cached)}`
+        : "client not started";
+      const where = w.at ? ` | at ${w.at.join(",")}${w.area ? ` ${w.area}` : ""}` : "";
+      return `${clock(s.t)} ${page} | ${world} | ${client}${where}`;
+    };
+
+    /** At start after a crash or a graphics reload: the last samples before it, into the log. */
+    const reportIfCrashed = () => {
+      let reason = null;
+      try { reason = localStorage.getItem(REASON); localStorage.removeItem(REASON); } catch {}
+      if (!Crash.crashed) return;
+      const last = ring.slice(-REPORT);
+      const why = reason ?? "the page ended without closing (iOS memory limit, or the app was stopped)";
+      console.info(`[idle-mem] restarted after: ${why}. ${last.length ? `Memory in the last ${Math.round((Date.now() - last[0].t) / 1000)} s before it (newest last):` : "No memory samples were kept."}`);
+      for (const s of last) console.info(`[idle-mem] ${line(s)}`);
+      // Written to the log: the next crash reports its own samples.
+      ring = [];
+      save();
+    };
+
+    const start = () => {
+      setInterval(() => { if (document.visibilityState !== "hidden") record().catch(() => {}); }, EVERY_MS);
+    };
+    /** Before the page reloads itself (lost graphics): why, and a sample from right then. */
+    const beforeReload = (why) => {
+      try { localStorage.setItem(REASON, why); } catch {}
+      return record().catch(() => {});
+    };
+    return { reportIfCrashed, start, record, answered, beforeReload, line, samples: () => ring.slice() };
+  })();
+  MemLog.reportIfCrashed();
+  MemLog.start();
 
   // ---- WebSocket for idle.world ---------------------------------------------------------
   const NativeWebSocket = window.WebSocket;
@@ -409,7 +523,7 @@
       reloading = true;
       console.log(`[world] graphics lost (${why}); saving and reloading`);
       Crash.mark(true);
-      flush(false).then(() => location.reload());
+      MemLog.beforeReload(`graphics lost (${why})`).then(() => flush(false)).then(() => location.reload());
     };
     document.addEventListener("webglcontextlost", (e) => {
       if (!(e.target instanceof HTMLCanvasElement)) return;
@@ -658,7 +772,7 @@
   })();
 
   window.__idleWorld = {
-    worker, flush, badge: Badge,
+    worker, flush, badge: Badge, memlog: MemLog,
     // The phone hotkey bar's Hub button (three taps): HubEscape.IdleWorld.js, through the worker.
     hubNow: () => worker.postMessage({ type: "hub" }),
     // The iPhone app, going to the background (the page's own visibilitychange suspends the run): save,

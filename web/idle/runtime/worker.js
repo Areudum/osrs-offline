@@ -47,6 +47,7 @@ self.addEventListener("message", (event) => {
   if (message?.type === "flush") { saveAll(message.suspend === true).then(() => post({ type: "flushed", id: message.id })); return; }
   if (message?.type === "resume") { resumeAll(); return; }
   if (message?.type === "hub") { hubAll(); return; }
+  if (message?.type === "mem") { post({ type: "mem", id: message.id, sample: memSample() }); return; }
   if (!started) { queued.push(message); return; }
   net.handleMessage(message);
 });
@@ -195,6 +196,41 @@ function players() {
     const { World } = loader.Module._load("/srv/dist/game/World.js", null, false);
     return [...World.getPlayers()].filter((p) => p && p.isPlayerBot?.() !== true);
   } catch { return []; }
+}
+
+/**
+ * What the world holds now, for the page's memory log (idle-host.js MemLog): this worker's heap
+ * where the browser tells it (not Safari), and counts that follow memory everywhere. Cheap: sizes
+ * of collections the server keeps anyway.
+ */
+function memSample() {
+  const out = {};
+  const memory = performance.memory;
+  if (memory?.usedJSHeapSize) out.heap = Math.round(memory.usedJSHeapSize / 1048576);
+  out.files = vfs.files.size;
+  try { out.cacheReads = cachestore.stats().remoteReads; } catch {}
+  if (!started) return out;
+  try {
+    const load = (p) => loader.Module._load(p, null, false);
+    const { World } = load("/srv/dist/game/World.js");
+    const { RegionManager } = load("/srv/dist/game/collision/RegionManager.js");
+    out.regions = RegionManager.regions?.size;
+    out.npcs = World.getNpcs().sizeReturn();
+    out.activeNpcs = World.getActiveNpcsForUpdate?.()?.length;
+    out.players = World.getPlayers().sizeReturn();
+    out.objects = World.objects?.length;
+    out.items = World.items?.length;
+    const player = players()[0];
+    if (player) {
+      const at = player.getLocation();
+      out.at = [at.getX(), at.getY(), at.getZ()];
+      const area = player.getArea?.();
+      if (area) out.area = area.getName?.() || area.constructor?.name;
+    }
+  } catch (e) {
+    out.error = String(e?.message ?? e).slice(0, 80);
+  }
+  return out;
 }
 
 /** Back from the background: the idle plugin pays out the time away to players still logged in. */

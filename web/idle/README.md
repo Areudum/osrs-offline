@@ -43,3 +43,19 @@ player. A run takes about six minutes.
   (`SparseMemoryStore.trimLooseChunks`). A chunk whose background save to the browser's storage is
   still pending stays until it is saved (`Js5Persistence.isSaving`), and a save never stores
   sectors the store has let go of. memcheck prints the map worker's heap, buffers and chunks.
+
+## Memory log after a crash
+
+Every 10 s while the game is in front, the page keeps a memory sample in a small ring in
+localStorage (`idle-world:memlog`, the last 30): the page's and the world worker's heap where the
+browser reports it (Chrome; Safari doesn't), what the world holds (map regions, NPCs and the active
+ones, players, objects, ground items, files), what the client holds (map squares loaded and shown,
+NPCs, players, cached definitions and models) and where the player is (`idle-host.js` MemLog,
+`runtime/worker.js` memSample). When the page starts again after iOS closed it or after the
+graphics were lost, it writes the last 8 samples to the console as `[idle-mem]` lines, which the
+iPhone app copies into `idle-log.txt` (Files: On My iPhone > Idle World), e.g.
+
+    page info [idle-mem] restarted after: the page ended without closing (iOS memory limit, or the app was stopped). Memory in the last 72 s before it (newest last):
+    page info [idle-mem] 18:42:10 page heap n/a | world regions 24 npcs 812 (140 active) players 1 objects 3201 items 12 files 7816 | client state 30 maps 9/25 shown npcs 31 players 1 cached 5120 | at 3212,3428,0
+
+`window.__idleWorld.memlog.samples()` shows the ring in a running page.
