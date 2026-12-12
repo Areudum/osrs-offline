@@ -231,10 +231,9 @@ test("rows carry their panel text; selecting arms the panel and right-click both
   assert.deepEqual([teleports[0].location.getX(), teleports[0].location.getY()], [2196, 3056]);
   assert.equal(p.getInterfaceId(), -1, "teleporting closes the interface");
   run(p);
-  clickRow(p, "count-draynor", OP.TELEPORT);
+  clickRow(p, "vorkath", OP.TELEPORT);
   assert.equal(teleports.length, 2);
-  assert.ok(events.includes("count-draynor:arriving"), "a destination's plugin hears of the arrival");
-  assert.deepEqual(p.getAttribute(TeleportInterface._test.RECENT_ATTRIBUTE), ["count-draynor", "zulrah"]);
+  assert.deepEqual(p.getAttribute(TeleportInterface._test.RECENT_ATTRIBUTE), ["vorkath", "zulrah"]);
   const before = teleports.length;
   click(p, ROW_UIDS[0], { slot: Destinations.byKey("zulrah").id, opId: OP.TELEPORT });
   assert.equal(teleports.length, before, "a closed interface ignores stale clicks");
@@ -339,7 +338,6 @@ test("Count Draynor readies his crypt's instance for a teleport in", () => {
   const p = player();
   arriving({ player: p });
   assert.equal(p.getAttribute(ATTR_PENDING_INSTANCE), true);
-  assert.equal(Destinations.byKey("count-draynor").arrival, "count-draynor:arriving");
 });
 
 test("ports and house portals follow the Sailing and skillcape data they come from", () => {

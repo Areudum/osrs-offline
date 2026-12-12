@@ -630,21 +630,6 @@
       }
     },
     {
-      "key": "count-draynor",
-      "name": "Count Draynor",
-      "tab": "bosses",
-      "group": "Bosses",
-      "tile": [
-        3077,
-        9772,
-        0
-      ],
-      "icon": "garlic",
-      "description": "The Count's crypt beneath Draynor Manor.",
-      "terms": "vampyre",
-      "arrival": "count-draynor:arriving"
-    },
-    {
       "key": "dagannoth-kings",
       "name": "Dagannoth Kings",
       "tab": "bosses",
@@ -687,20 +672,6 @@
         "z": 0,
         "option": "Jump-over"
       }
-    },
-    {
-      "key": "elvarg",
-      "name": "Elvarg",
-      "tab": "bosses",
-      "group": "Bosses",
-      "tile": [
-        2852,
-        9637,
-        0
-      ],
-      "icon": "antidragonbreathshield",
-      "description": "Elvarg's lair on Crandor.",
-      "terms": "dragon slayer"
     },
     {
       "key": "gemstone-crab",
