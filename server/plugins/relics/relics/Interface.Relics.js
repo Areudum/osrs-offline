@@ -5,7 +5,7 @@
  */
 const Common = require("./Common.Relics");
 const Layout = require("./Layout.Relics");
-const { fitLines } = require("../../interface/textFit");
+const { fit, fitLines, width } = require("../../interface/textFit");
 const { MODAL_HEIGHT_ATTRIBUTE } = require("../../interface/progressWindow");
 const { celebrate } = require("../../interface/celebrate");
 
@@ -38,10 +38,16 @@ function headerLines(player) {
   else if (earned < next.row.opens) sub = `Tier ${next.tier} opens at ${Common.fmt(next.row.opens)} (${Common.fmt(next.row.opens - earned)} more).`;
   else sub = next.why;
   const credit = Common.talentCredit(player);
+  const owned_ = `Owned ${owned} / ${Common.RELICS.length}`;
+  const right = Common.legend(player) ? `${Common.DATA.legendTitle}  -  ${owned_}` : owned_;
+  const rightWidth = Math.min(200, width(right, 495) + 4);
+  const spend = `To spend: ${Common.fmt(Common.unspent(player))}`;
+  const full = `${spend}   Earned: ${Common.fmt(earned)}`;
+  const room = Layout.HEADER_WIDTH - rightWidth - 8;
   return {
-    header: `Earned ${Common.fmt(earned)}  -  to spend ${Common.fmt(Common.unspent(player))}`,
-    right: Common.legend(player) ? `${Common.DATA.legendTitle}  -  ${owned} / ${Common.RELICS.length}` : `Owned ${owned} / ${Common.RELICS.length}`,
-    sub: credit > 0 ? `${sub}  Talent refund: ${Common.fmt(credit)} points to spend.` : sub,
+    header: width(full, 495) <= room ? full : fit(spend, room, 495),
+    right: fit(right, 200, 495),
+    sub: fitLines(credit > 0 ? `${sub}  Includes ${Common.fmt(credit)} from your old talents.` : sub, Layout.HEADER_WIDTH, 1),
   };
 }
 

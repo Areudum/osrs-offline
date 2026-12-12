@@ -32,6 +32,7 @@ const DETAILS = { x: RIGHT.x, y: 178, width: RIGHT.width, height: 148 };
 /** The gold box round the selected relic: below the tier's state line, above the details. */
 const SELECT = { y: RIGHT.y + 31, height: DETAILS.y - RIGHT.y - 32 };
 const HEIGHT = 334;
+const HEADER_WIDTH = 488;
 /** Hangs a widget from the window's bottom (y mode 2), so it stays there in a taller window. */
 const fromBottom = (top, height) => ({ rawY: HEIGHT - top - height, yPositionMode: 2 });
 /** Grows a widget with the window: height mode 1 is the parent's height minus the raw height. */
@@ -84,9 +85,9 @@ function build() {
   add(C.FRAME, root, { widthMode: 1, heightMode: 1, width: 512, height: 334 });
   add(C.BACK_LEFT, root, graphic(6, 28, LIST.width + 10, 300, SPRITE.stoneLight, { spriteTiling: true, ...grows(28, 300) }));
   add(C.BACK_RIGHT, root, graphic(LIST.width + 16, 28, 490 - LIST.width, 300, SPRITE.stoneDark, { spriteTiling: true, ...grows(28, 300) }));
-  add(C.HEADER, root, text(12, 30, 300, 16, { fontId: 495, textColor: COLOR.orange, yTextAlignment: 1 }));
-  add(C.HEADER_RIGHT, root, text(300, 30, 200, 16, { fontId: 495, textColor: COLOR.gold, xTextAlignment: 2, yTextAlignment: 1 }));
-  add(C.SUBHEADER, root, text(12, 46, 490, 14, { textColor: COLOR.muted, yTextAlignment: 1 }));
+  add(C.HEADER, root, text(12, 30, HEADER_WIDTH, 16, { fontId: 495, textColor: COLOR.orange, yTextAlignment: 1 }));
+  add(C.HEADER_RIGHT, root, text(12 + HEADER_WIDTH - 200, 30, 200, 16, { fontId: 495, textColor: COLOR.gold, xTextAlignment: 2, yTextAlignment: 1 }));
+  add(C.SUBHEADER, root, text(12, 46, HEADER_WIDTH, 14, { textColor: COLOR.muted, yTextAlignment: 1 }));
   add(C.DIVIDER, root, box(LIST.x + LIST.width + 3, LIST.y, 1, TIERS.length * LIST.rowHeight, { color: COLOR.edge }));
   TIERS.forEach((tier, index) => {
     const y = LIST.y + index * LIST.rowHeight;
@@ -132,4 +133,4 @@ function build() {
   };
 }
 
-module.exports = { GROUP_ID, MAIN_MODAL_UID, C, COLOR, SPRITE, SLOTS, SELECT, NAME, HEIGHT, uid, build, slotX, SLOT_WIDTH };
+module.exports = { GROUP_ID, MAIN_MODAL_UID, C, COLOR, SPRITE, SLOTS, SELECT, NAME, HEIGHT, HEADER_WIDTH, uid, build, slotX, SLOT_WIDTH };
