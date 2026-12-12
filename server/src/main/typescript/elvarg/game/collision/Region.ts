@@ -9,6 +9,12 @@ export class Region {
     public waterTiles?: Uint8Array;
     public static readonly TILE_FLAG_UNDER_ROOF = 0x4;
     private loaded: boolean;
+    /**
+     * Whether the eight squares around this one have been loaded since it was. Objects near a
+     * square's edge clip the square beside it, so its clipping is whole only then; a lookup of
+     * its objects alone (MapObjects) doesn't need them (RegionManager.loadMapFiles).
+     */
+    public surroundingsLoaded = false;
 
     constructor(regionId: number, terrainFile: number, objectFile: number) {
         this.regionId = regionId;
@@ -85,6 +91,7 @@ export class Region {
 
     public setLoaded(loaded: boolean) {
         this.loaded = loaded;
+        if (!loaded) this.surroundingsLoaded = false;
     }
 
 }

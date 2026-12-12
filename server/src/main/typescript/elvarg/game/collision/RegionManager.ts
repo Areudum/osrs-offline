@@ -151,16 +151,20 @@ export class RegionManager {
         return ((x >> 6) << 8) + (y >> 6);
     }
 
-    public static getRegion(x: number, y: number): Region | undefined {
+    /**
+     * The tile's square, loaded. `surroundings` (a clipping read) loads the squares around it
+     * too; a change to its own clipping doesn't need them.
+     */
+    public static getRegion(x: number, y: number, surroundings = true): Region | undefined {
         const regionId = RegionManager.regionIdForTile(x, y);
         if (RegionManager.loadingRegions.size === 0) {
-            RegionManager.loadMapFiles(x, y);
+            RegionManager.loadMapFiles(x, y, surroundings);
         }
         return RegionManager.getRegionid(regionId);
     }
 
     public static isWater(position: Location): boolean {
-        return RegionManager.getRegion(position.getX(), position.getY())
+        return RegionManager.getRegion(position.getX(), position.getY(), false)
             ?.isWater(position.getX(), position.getY(), position.getZ()) === true;
     }
     private static addClippingForVariableObject(x: number, y: number, height: number, type: number, direction: number, tall: boolean, privateArea: PrivateArea) {
@@ -501,7 +505,7 @@ export class RegionManager {
         })) {
             return;
         }
-        const r = region ?? RegionManager.getRegion(x, y);
+        const r = region ?? RegionManager.getRegion(x, y, false);
         if (r) {
             if (!region) RegionManager.noteRuntimeEdit(x, y);
             r.addClip(x, y, height, shift);
@@ -518,7 +522,7 @@ export class RegionManager {
         })) {
             return;
         }
-        const r = RegionManager.getRegion(x, y);
+        const r = RegionManager.getRegion(x, y, false);
         if (r) {
             RegionManager.noteRuntimeEdit(x, y);
             r.removeClip(x, y, height, shift);
@@ -1022,6 +1026,27 @@ export class RegionManager {
         return region.isLoaded();
     }
 
+    /** Loads the eight squares around a loaded one, whose objects clip into its edges. */
+    private static loadSurroundings(region: Region): void {
+        region.surroundingsLoaded = true;
+        const regionId = region.getRegionId();
+        const mapX = regionId >> 8;
+        const mapY = regionId & 0xff;
+        for (let deltaX = -1; deltaX <= 1; deltaX++) {
+            for (let deltaY = -1; deltaY <= 1; deltaY++) {
+                if (deltaX !== 0 || deltaY !== 0) {
+                    RegionManager.loadMapFiles((mapX + deltaX) * 64, (mapY + deltaY) * 64, false);
+                }
+            }
+        }
+    }
+
+    /**
+     * Loads a map square: its terrain and objects, with their clipping. `loadSurroundings` (a
+     * clipping lookup) also loads the eight squares around it, whose objects clip its edges; a
+     * lookup of its objects alone passes false, so startup looking at a few objects across the
+     * world loads one square for each instead of nine.
+     */
     public static loadMapFiles(x: number, y: number, loadSurroundings = true) {
         const outerHook = RegionManager.hookRegion;
         try {
@@ -1031,7 +1056,12 @@ export class RegionManager {
             if (r == null || r == undefined || !r) {
                 return;
             }
-            if (RegionManager.loadingRegions.has(regionId) || r.isLoaded()) {
+            if (RegionManager.loadingRegions.has(regionId)) {
+                return;
+            }
+            if (r.isLoaded()) {
+                // Loaded for its objects alone: a clipping lookup loads the squares around it.
+                if (loadSurroundings && !r.surroundingsLoaded) RegionManager.loadSurroundings(r);
                 return;
             }
             RegionManager.loadingRegions.add(regionId);
@@ -1154,21 +1184,7 @@ export class RegionManager {
             });
             RegionManager.hookRegion = outerHook;
             RegionManager.loadingRegions.delete(regionId);
-            if (loadSurroundings) {
-                const mapX = regionId >> 8;
-                const mapY = regionId & 0xff;
-                for (let deltaX = -1; deltaX <= 1; deltaX++) {
-                    for (let deltaY = -1; deltaY <= 1; deltaY++) {
-                        if (deltaX !== 0 || deltaY !== 0) {
-                            RegionManager.loadMapFiles(
-                                (mapX + deltaX) * 64,
-                                (mapY + deltaY) * 64,
-                                false
-                            );
-                        }
-                    }
-                }
-            }
+            if (loadSurroundings) RegionManager.loadSurroundings(r);
         } catch (e) {
             console.error(e);
             RegionManager.hookRegion = outerHook;

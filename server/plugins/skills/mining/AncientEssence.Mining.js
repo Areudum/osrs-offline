@@ -43,9 +43,7 @@ function locAt(spot, locId) {
 }
 
 function swap(from, to) {
-  core.MapObjects.remove(from);
-  core.ObjectManager.deregister(from, false);
-  core.ObjectManager.register(to, true);
+  core.ObjectManager.swap(from, to);
 }
 
 function showCrystals(spot) {
@@ -77,6 +75,8 @@ function move(random = Math.random) {
 }
 
 function tick() {
+  // Pocket mode: the crystals wait while nobody is near the mine; a move would load it each time.
+  if (core.RegionManager?.isActiveAt?.(SPOTS[0].x, SPOTS[0].y) === false) return;
   // The map's regions may not be loaded yet at startup: try again next tick.
   if (!active) {
     move();

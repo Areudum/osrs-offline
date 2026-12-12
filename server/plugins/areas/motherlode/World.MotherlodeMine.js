@@ -18,9 +18,7 @@ function loc(id, [x, y], type, face) {
  * new one's is added.
  */
 function swapLoc(from, to) {
-  MapObjects.remove(from);
-  ObjectManager.deregister(from, false);
-  ObjectManager.register(to, true);
+  ObjectManager.swap(from, to);
 }
 
 /** The loc with this id on the tile, if any (map or spawned). */

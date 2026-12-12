@@ -109,7 +109,10 @@ function enterPortal(player, destination) {
   }));
 }
 
-/** A region load re-clips the top floor when it is the guild's region (the startup clip covers the first load). */
+/**
+ * Each load of the guild's region clips the top floor, the first included. Done only then, not
+ * at startup: a startup edit would keep the region in memory for good in pocket mode.
+ */
 function clipTopFloorRegion({ regionId }) {
   if (regionId === TOP_FLOOR_REGION) clipTopFloorVoid();
 }
@@ -136,7 +139,6 @@ module.exports = {
     core = api.core;
     api.onObjectInteraction("Mythic Statue", { Enter: enterBasement });
     api.onNpcInteraction("Dog", { Pet: petDog });
-    api.onServerStartup(clipTopFloorVoid);
     api.onRegionLoaded(clipTopFloorRegion);
     api.onObjectInteraction("Portal of Heroes", { Enter: enterHeroesPortal });
     api.onObjectInteraction("Portal of Champions", { Enter: enterChampionsPortal });

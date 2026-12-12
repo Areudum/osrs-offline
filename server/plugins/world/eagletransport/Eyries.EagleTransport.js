@@ -155,7 +155,8 @@ function clipBoulder() {
 }
 
 function attach(api) {
-  api.onServerStartup(clipBoulder);
+  // On each load of its region, the first included (a startup edit would keep the region in
+  // memory for good in pocket mode).
   api.onRegionLoaded(({ regionId }) => {
     const [x, y] = Common.data.boulder.tiles[0];
     if (regionId === ((x >> 6) << 8 | (y >> 6))) clipBoulder();

@@ -99,8 +99,8 @@ export class MapObjects {
             if (instanced) return instanced;
         }
 
-        // Load region..
-        RegionManager.loadMapFiles(location.getX(), location.getY());
+        // Load its square: objects only (a clipping lookup loads the squares around it).
+        RegionManager.loadMapFiles(location.getX(), location.getY(), false);
 
         // Get hash..
         if (location.getZ() >= 4) {
@@ -142,8 +142,8 @@ export class MapObjects {
             }
         }
 
-        // Load region..
-        RegionManager.loadMapFiles(location.getX(), location.getY());
+        // Load its square: objects only (a clipping lookup loads the squares around it).
+        RegionManager.loadMapFiles(location.getX(), location.getY(), false);
 
         // Get hash..
         if (location.getZ() >= 4) {
@@ -184,7 +184,7 @@ export class MapObjects {
         // countsAsMainWorld controls cross-area visibility, not which map scenery is drawn.
         // Ordinary private encounters still use the cache map; template instances do not.
         if (!privateArea || !privateArea.usesTemplateMap()) {
-            RegionManager.loadMapFiles(location.getX(), location.getY());
+            RegionManager.loadMapFiles(location.getX(), location.getY(), false);
             const mapLocation = location.getZ() >= 4 ? location.clone().setZ(0) : location;
             const hash = this.getHash(mapLocation.getX(), mapLocation.getY(), mapLocation.getZ());
             for (const object of this.mapObjects.get(hash) ?? []) {
