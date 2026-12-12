@@ -302,7 +302,8 @@ module.exports = function registerDragonSlayerII(api) {
   const KARAMJA_PLINTH = { x: 2848, y: 9248, z: 0 };
   const KARAMJA_GUARDIAN_BOX = { minX: 2816, maxX: 2880, minY: 9216, maxY: 9280 };
   const KARAMJA_TRAPS = new Set([O.TRAP_9, O.TRAP_10, O.TRAP_11, O.TRAP_12]);
-  const spawnRows = require("../../../data/definitions/npc-spawns.json");
+  /** The world's spawn rows, read when an instance is built (`require` would keep them all). */
+  const spawnRows = () => JSON.parse(require("fs").readFileSync(require("path").join(api.core.GameConstants.DEFINITIONS_DIRECTORY, "npc-spawns.json"), "utf8"));
   let quest;
   let QuestArea;
   let DragonForgeHeadArea;
@@ -1790,7 +1791,7 @@ module.exports = function registerDragonSlayerII(api) {
     }
   }
   function spawnKaramjaGuardians(area, player) {
-    for (const row of spawnRows) {
+    for (const row of spawnRows()) {
       if (!KARAMJA_GUARDIAN_BOX || row.x < KARAMJA_GUARDIAN_BOX.minX || row.x >= KARAMJA_GUARDIAN_BOX.maxX
         || row.y < KARAMJA_GUARDIAN_BOX.minY || row.y >= KARAMJA_GUARDIAN_BOX.maxY
         || !String(row.name || "").startsWith("Stone Guardian")) continue;
@@ -1934,7 +1935,7 @@ module.exports = function registerDragonSlayerII(api) {
     p.setAttribute(ATTR_AREA, area);
     p.setAttribute(ATTR_CRYPT_ACTIVE, true);
     p.moveTo(area.tile(1483 - CRYPT_SOURCE.x, 9933 - CRYPT_SOURCE.y, 3));
-    for (const row of spawnRows) {
+    for (const row of spawnRows()) {
       if (row.x < 1472 || row.x >= 1568 || row.y < 9920 || row.y >= 9984) continue;
       if (!/^(?:Skeleton|Zombie)/i.test(row.name || "")) continue;
       const npc = api.spawnNpc({

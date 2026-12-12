@@ -345,7 +345,8 @@ module.exports = function registerPerilousMoonsQuest(api) {
     npcAggression: () => null,
     beforeEnd: (player, scene) => { if (scene.building) Scenes.closeFade(player); },
   };
-  const NPC_SPAWN_ROWS = require("../../../data/definitions/npc-spawns.json");
+  /** The world's spawn rows, read when a cavern first needs them (`require` would keep them all). */
+  const npcSpawnRows = () => JSON.parse(require("fs").readFileSync(require("path").join(api.core.GameConstants.DEFINITIONS_DIRECTORY, "npc-spawns.json"), "utf8"));
 
   // Rec 1693 ticks 1344-1350 and 1454-1460, from the Build click's arrival.
   const BUILD_ANIMATION = 3684; // human_poh_build_wall
@@ -786,7 +787,7 @@ module.exports = function registerPerilousMoonsQuest(api) {
 
   /** The cavern's own NPCs, the quest's trio and the camp-phase locs, in the copy. */
   function populateCavern(player, scene, cavern) {
-    cavern.spawns ??= NPC_SPAWN_ROWS.filter((row) => (!cavern.npcIds || cavern.npcIds.includes(row.id))
+    cavern.spawns ??= npcSpawnRows().filter((row) => (!cavern.npcIds || cavern.npcIds.includes(row.id))
       && cavern.boxes.some((box) => inBox(box, { x: row.x, y: row.y, z: row.level ?? 0 })));
     for (const row of cavern.spawns) {
       spawnCavernNpc(player, scene, row.id, { x: row.x, y: row.y, z: row.level ?? 0 }, row.wanderRadius ?? 0);

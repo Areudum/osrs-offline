@@ -7,7 +7,8 @@ const { playDig } = require("./Dig.TreasureTrails");
 const Wizards = require("./Wizards.TreasureTrails");
 const { TIERS, META_PREFIX, completedAttribute, sharedCompletedCount } = require("./Tiers.TreasureTrails");
 const SKILL_CHALLENGES = require("./data/skill-challenges.json");
-const NPC_SPAWNS = require("../../../data/definitions/npc-spawns.json");
+/** Read when first needed, not `require`d: the module cache would keep the whole spawn list. */
+const NPC_SPAWNS_FILE = require("path").join(__dirname, "..", "..", "..", "data", "definitions", "npc-spawns.json");
 const MASTER_PARTS = require("./data/master-parts.json");
 // A three-part master step's torn parts, as the cache names them.
 const TORN_PARTS = ["trail_master_part1", "trail_master_part2", "trail_master_part3"];
@@ -72,7 +73,7 @@ let spawned = null;
 /** NPC ids with a static or plugin-backed world spawn. */
 function worldSpawned() {
   spawned ??= new Set([
-    ...NPC_SPAWNS.map(entry => entry.id ?? core.NpcIdentifiers[entry.key]),
+    ...JSON.parse(require("fs").readFileSync(NPC_SPAWNS_FILE, "utf8")).map(entry => entry.id ?? core.NpcIdentifiers[entry.key]),
     // These are spawned by their actual game content: a mangled-bone pyre, The Heart of Darkness,
     // and the Shellbane Gryphon cave. They are not ordinary npc-spawns.json entries.
     core.NpcIdentifiers.FEROCIOUS_BARBARIAN_SPIRIT,

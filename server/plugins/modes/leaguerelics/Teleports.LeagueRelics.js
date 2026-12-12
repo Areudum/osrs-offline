@@ -284,7 +284,8 @@ function ask(name, request = {}) {
 
 /** NPC spawns with this name, one per tile (data/definitions/npc-spawns.json). */
 function spawnsNamed(name) {
-  const spawns = require("../../../data/definitions/npc-spawns.json");
+  // Read, not `require`d: the module cache would keep the whole spawn list.
+  const spawns = JSON.parse(require("fs").readFileSync(require("path").join(Common.core.GameConstants.DEFINITIONS_DIRECTORY, "npc-spawns.json"), "utf8"));
   const all = Array.isArray(spawns) ? spawns : spawns.spawns ?? Object.values(spawns);
   const seen = new Set();
   return all.filter((spawn) => {
