@@ -1,6 +1,6 @@
 {
   "worker": "server-worker.4b33e57aa143.js",
-  "server": "server.c8d84bb7f2a6.pack",
+  "server": "server.7a64b7c76150.pack",
   "cache": "cache.d297d410a64e.pack",
   "host": "idle-host.f0de6c0493e5.js"
 }
