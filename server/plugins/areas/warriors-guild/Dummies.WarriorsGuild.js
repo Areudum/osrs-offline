@@ -86,9 +86,18 @@ function nearbyPlayers() {
   return players;
 }
 
+function anyPlayerNear({ x, y }) {
+  for (const player of Guild.core.World.getPlayers()) {
+    const at = player?.getLocation();
+    if (at && Math.abs(at.getX() - x) <= 64 && Math.abs(at.getY() - y) <= 64) return true;
+  }
+  return false;
+}
+
 function tick() {
   // Pocket mode: the dummies wait while nobody is near the room; a swap would load it each time.
-  if (Guild.core.RegionManager?.isActiveAt?.(DUMMY_ROOM.x, DUMMY_ROOM.y) === false) return;
+  // Any player near counts (a bot without a client doesn't wake its square).
+  if (Guild.core.RegionManager?.isActiveAt?.(DUMMY_ROOM.x, DUMMY_ROOM.y) === false && !anyPlayerNear(DUMMY_ROOM)) return;
   if (round.ticks === 0) {
     round.dummy = DUMMIES[Guild.random(0, DUMMIES.length - 1)];
     round.ticks = Guild.random(4, 15);

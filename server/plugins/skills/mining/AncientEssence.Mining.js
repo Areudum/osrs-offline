@@ -74,9 +74,18 @@ function move(random = Math.random) {
   return true;
 }
 
+function anyPlayerNear({ x, y }) {
+  for (const player of core.World.getPlayers()) {
+    const at = player?.getLocation();
+    if (at && Math.abs(at.getX() - x) <= 64 && Math.abs(at.getY() - y) <= 64) return true;
+  }
+  return false;
+}
+
 function tick() {
   // Pocket mode: the crystals wait while nobody is near the mine; a move would load it each time.
-  if (core.RegionManager?.isActiveAt?.(SPOTS[0].x, SPOTS[0].y) === false) return;
+  // Any player near counts (a bot without a client doesn't wake its square).
+  if (core.RegionManager?.isActiveAt?.(SPOTS[0].x, SPOTS[0].y) === false && !anyPlayerNear(SPOTS[0])) return;
   // The map's regions may not be loaded yet at startup: try again next tick.
   if (!active) {
     move();
