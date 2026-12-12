@@ -2244,6 +2244,13 @@ export class PluginManager {
     );
   }
 
+  /** One command's check from getRegisteredCommands, without listing and sorting all of them. */
+  public static canUseCommand(player: any, command: string): boolean {
+    return PluginManager.commandHandlersByBase.has(command)
+      && !PluginManager.refusedByDisableAllCommandsSwitch(command)
+      && PluginManager.playerHasCommandRights(player, command);
+  }
+
   public static getRegisteredCommands(player: any): Array<{ command: string; description: string }> {
     return [...PluginManager.commandHandlersByBase]
       .filter(([command]) => !PluginManager.refusedByDisableAllCommandsSwitch(command))
@@ -4563,6 +4570,7 @@ export class PluginManager {
         }
       },
       getRegisteredCommands: (player) => PluginManager.getRegisteredCommands(player),
+      canUseCommand: (player, command) => PluginManager.canUseCommand(player, command),
       registerCommand: (command, handler, minimumRights, description) => {
         if (typeof command !== "string" || typeof handler !== "function") {
           return;

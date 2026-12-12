@@ -20,8 +20,9 @@ function combatXpEnabled(player) {
   return player.getAttribute(COMBAT_XP_LOCKED_ATTRIBUTE) !== true && player.getAttribute(ALL_XP_LOCKED_ATTRIBUTE) !== true;
 }
 
+/** The buttons' commands this player can run (checked one by one: the panel refreshes every 2 s). */
 function availableCommands(player) {
-  return new Set(pluginApi.getRegisteredCommands(player).map(({ command }) => command));
+  return new Set(Layout.BUTTONS.map(({ command }) => command).filter((command) => pluginApi.canUseCommand(player, command)));
 }
 
 function renderButtons(player, panel) {

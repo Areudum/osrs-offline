@@ -31,3 +31,6 @@ Plugin totals accumulate since the last reset; average and maximum are per callb
 per tick. `top` is the event with the largest cumulative total, while `slowest` names the
 event and original handler behind the maximum single call. Quest hooks and areas use
 `Quests/<QuestName>` labels; shared quest-list work stays under `Quests`.
+
+Task phases are `task.<class>`; a plain `new Task()` or an anonymous task class shows as
+`task.Task@<plugin>` (the plugin that made it), in `server_perf` and in `slow_task_tick` warnings.

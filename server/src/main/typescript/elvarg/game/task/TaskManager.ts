@@ -42,7 +42,7 @@ export class TaskManager {
                     TaskManager.activeTasks[writeIndex++] = t;
                     continue;
                 }
-                const taskName = t?.constructor?.name ?? "UnknownTask";
+                const taskName = TaskManager.nameOf(t);
                 const startedAt = Date.now();
                 const previousPlugin = PluginContext.enter(t.pluginName);
                 let keepRunning: boolean;
@@ -92,7 +92,7 @@ export class TaskManager {
                     PluginContext.exit(previousPlugin);
                 }
                 const durationMs = Date.now() - startedAt;
-                ServerPerf.addPhaseDuration(`task.${t?.constructor?.name ?? "WalkToTask"}`, durationMs);
+                ServerPerf.addPhaseDuration(`task.${TaskManager.nameOf(t)}`, durationMs);
             }
             if (keepRunning) tasks[writeIndex++] = t;
         }
@@ -126,6 +126,21 @@ export class TaskManager {
             if (t.type === TaskType.WALK_TO && !TaskManager.walkToTickedThisCycle.has(t)) keys.add(t.key);
         }
         for (const key of keys) TaskManager.processWalkTo(key);
+    }
+
+    /**
+     * The task's name in perf data and slow-task warnings: its class, and for a plain
+     * `new Task()` or an anonymous class (named "Task" or "") also the plugin that made it,
+     * so "slow_task_tick task=Task" says whose task it was.
+     */
+    private static nameOf(t: Task): string {
+        let name = t.perfName;
+        if (name === undefined) {
+            name = t?.constructor?.name || "";
+            if (name === "" || name === "Task") name = `${name || "Task"}@${t.pluginName ?? "core"}`;
+            t.perfName = name;
+        }
+        return name;
     }
 
     public static submit(task: Task): void {
