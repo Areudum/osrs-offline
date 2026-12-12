@@ -388,6 +388,41 @@
   // seconds, not the trip you just took (IdleWorld.plugin.js).
   setInterval(() => flush(false), 10_000);
 
+  // ---- Lost graphics ---------------------------------------------------------------------
+  /**
+   * iOS can take the game's WebGL picture away when the phone is short on graphics memory. The
+   * game keeps running, but the screen stays black and never comes back by itself. Save and load
+   * the page again: it counts as a crash, so the run carries on where it was, and a second one
+   * within a few minutes starts in safe mode, which draws less of the world.
+   */
+  (() => {
+    const contexts = [];
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+      const ctx = getContext.call(this, kind, ...rest);
+      if (ctx && /webgl/.test(String(kind)) && !contexts.includes(ctx)) contexts.push(ctx);
+      return ctx;
+    };
+    let reloading = false;
+    const recover = (why) => {
+      if (reloading || document.visibilityState === "hidden") return;
+      reloading = true;
+      console.log(`[world] graphics lost (${why}); saving and reloading`);
+      Crash.mark(true);
+      flush(false).then(() => location.reload());
+    };
+    document.addEventListener("webglcontextlost", (e) => {
+      if (!(e.target instanceof HTMLCanvasElement)) return;
+      // Hidden pages may lose it on purpose and get it back: check again once shown.
+      setTimeout(() => contexts.some((gl) => gl.isContextLost()) && recover("context lost"), 1500);
+    }, true);
+    // The event doesn't always fire when iOS ends the graphics process: look every few seconds.
+    setInterval(() => { if (contexts.some((gl) => { try { return gl.isContextLost(); } catch { return false; } })) recover("context gone"); }, 3000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") setTimeout(() => contexts.some((gl) => gl.isContextLost()) && recover("lost while away"), 2000);
+    });
+  })();
+
   // ---- "Safe to leave" badge -------------------------------------------------------------
   /**
    * A small pill at the top of the screen while what you're doing keeps going away from the app:
