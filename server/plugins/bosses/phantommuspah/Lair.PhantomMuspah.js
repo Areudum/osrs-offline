@@ -305,6 +305,8 @@ function attachLair(api) {
   api.onNpcInteraction(RAYMOND, { "Talk-to": talkToRaymond });
   api.onCustomEvent("npc-dialogue:line", onRaymondLine);
   api.onCustomEvent("gravestones:grave-location", graveOutside);
+  // A boss teleport lands here and comes straight in (no lore, no quest door).
+  api.onCustomEvent("phantom-muspah:teleport-enter", ({ player }) => enter(player));
   api.onPlayerDefeated(diedInLair);
   api.onPlayerDeath(endOnDeath);
 }

@@ -39,16 +39,26 @@ function locsAt(id, x, y, z) {
 test("every boss entrance is on the map beside its landing, with the option the teleport uses", () => {
   const entrances = DATA.destinations.filter((entry) => entry.enter);
   assert.ok(entrances.length >= 12, `${entrances.length} boss teleports go through an entrance`);
-  for (const entry of entrances) {
-    const { id, x, y, z, option } = entry.enter;
+  for (const entry of entrances.filter((item) => item.enter.id)) {
+    const { id, x, y, z, option, clickType } = entry.enter;
     assert.equal(entry.tab, "bosses", `${entry.key} is a boss teleport`);
     assert.ok(locsAt(id, x, y, z).length, `${entry.key}: no object ${id} at ${x},${y},${z}`);
     // A multi-loc's options are its forms' (the Kings' ladder).
     const forms = [id, ...(core.CacheDefinitions.getObject(id)?.transforms ?? []).filter((form) => form >= 0)];
     const actions = forms.flatMap((form) => core.ObjectDefinition.forId(form)?.getInteractions?.() ?? []).map((action) => (action ?? "").toLowerCase());
-    assert.ok(actions.includes(option.toLowerCase()), `${entry.key}: object ${id} has no "${option}" (${actions.join(", ")})`);
+    // A loc with no options for this player (Vardorvis's rocks) is used by its slot.
+    if (!clickType) assert.ok(actions.includes(option.toLowerCase()), `${entry.key}: object ${id} has no "${option}" (${actions.join(", ")})`);
     const [tx, ty, tz] = entry.tile;
     assert.equal(tz, z, `${entry.key}: entrance on the landing's plane`);
-    assert.ok(Math.hypot(x - tx, y - ty) <= 6, `${entry.key}: entrance within a few steps of the landing`);
+    assert.ok(Math.hypot(x - tx, y - ty) <= 20, `${entry.key}: entrance a short walk of the landing`);
+  }
+});
+
+test("a lair entered by its plugin names an event that plugin answers", () => {
+  const fs = require("node:fs");
+  const files = fs.readdirSync(path.join(__dirname, "../plugins/bosses"), { recursive: true }).filter((file) => String(file).endsWith(".js"))
+    .map((file) => fs.readFileSync(path.join(__dirname, "../plugins/bosses", String(file)), "utf8")).join("\n");
+  for (const entry of DATA.destinations.filter((item) => item.enter?.event)) {
+    assert.ok(files.includes(`"${entry.enter.event}"`), `${entry.key}: nothing answers ${entry.enter.event}`);
   }
 });

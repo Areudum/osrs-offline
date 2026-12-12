@@ -542,8 +542,8 @@
       "tab": "bosses",
       "group": "Bosses",
       "tile": [
-        3039,
-        4800,
+        2967,
+        4782,
         0
       ],
       "icon": "abyssalsire_unsired",
@@ -563,7 +563,10 @@
       ],
       "icon": "glacial_temotli",
       "description": "Outside the frozen door to Amoxliatl's chamber. No quest needed.",
-      "kc": "Amoxliatl"
+      "kc": "Amoxliatl",
+      "enter": {
+        "event": "amoxliatl:teleport-enter"
+      }
     },
     {
       "key": "araxxor",
@@ -571,8 +574,8 @@
       "tab": "bosses",
       "group": "Bosses",
       "tile": [
-        3658,
-        9816,
+        3647,
+        9815,
         0
       ],
       "icon": "araxyte_fang",
@@ -617,7 +620,14 @@
       "icon": "spirit_shield",
       "description": "The Corporeal Beast's cave.",
       "kc": "Corporeal Beast",
-      "terms": "corp"
+      "terms": "corp",
+      "enter": {
+        "id": 677,
+        "x": 2971,
+        "y": 4254,
+        "z": 2,
+        "option": "Go-through"
+      }
     },
     {
       "key": "count-draynor",
@@ -663,13 +673,20 @@
       "group": "Bosses",
       "tile": [
         1311,
-        9531,
-        1
+        9540,
+        0
       ],
       "icon": "mokhaiotl_cloth",
       "description": "The delve beneath Varlamore. No quest needed.",
       "kc": "Doom of Mokhaiotl",
-      "terms": "doom"
+      "terms": "doom",
+      "enter": {
+        "id": 57289,
+        "x": 1310,
+        "y": 9557,
+        "z": 0,
+        "option": "Jump-over"
+      }
     },
     {
       "key": "elvarg",
@@ -702,8 +719,8 @@
       "tab": "bosses",
       "group": "Bosses",
       "tile": [
-        1752,
-        5236,
+        1760,
+        5196,
         0
       ],
       "icon": "mole_claw",
@@ -716,8 +733,8 @@
       "tab": "bosses",
       "group": "Bosses",
       "tile": [
-        1524,
-        3290,
+        1528,
+        3284,
         0
       ],
       "icon": "huey_hide",
@@ -731,8 +748,8 @@
       "tab": "bosses",
       "group": "Bosses",
       "tile": [
-        3508,
-        9494,
+        3484,
+        9495,
         0
       ],
       "icon": "poh_trophydrop_kalphitequeen",
@@ -753,7 +770,14 @@
       "icon": "kraken_tentacle",
       "description": "Kraken Cove. The Kraken needs no Slayer task or level.",
       "kc": "Kraken",
-      "terms": "slayer cove"
+      "terms": "slayer cove",
+      "enter": {
+        "id": 537,
+        "x": 2280,
+        "y": 10017,
+        "z": 0,
+        "option": "Enter"
+      }
     },
     {
       "key": "mad-angel",
@@ -797,14 +821,21 @@
       "tab": "bosses",
       "group": "Bosses",
       "tile": [
-        1441,
-        9637,
-        1
+        1418,
+        9632,
+        0
       ],
       "icon": "blood_moon_chestplate",
       "description": "The antechamber by the monolith. The Moons can be faced without Perilous Moons.",
       "kc": "Blood Moon",
-      "terms": "moons perilous blue eclipse blood"
+      "terms": "moons perilous blue eclipse blood",
+      "enter": {
+        "id": 51372,
+        "x": 1410,
+        "y": 9631,
+        "z": 0,
+        "option": "Use"
+      }
     },
     {
       "key": "nightmare",
@@ -834,7 +865,10 @@
       "icon": "nightmare_staff",
       "description": "Beside the Pool of Nightmares.",
       "kc": "Phosani's Nightmare",
-      "terms": "nightmare slepe"
+      "terms": "nightmare slepe",
+      "enter": {
+        "event": "phosanis-nightmare:teleport-enter"
+      }
     },
     {
       "key": "obor",
@@ -871,7 +905,10 @@
       "icon": "ancient_icon",
       "description": "By the crevice in Ghorrock Dungeon. No quest needed.",
       "kc": "Phantom Muspah",
-      "terms": "muspah"
+      "terms": "muspah",
+      "enter": {
+        "event": "phantom-muspah:teleport-enter"
+      }
     },
     {
       "key": "royal-titans",
@@ -952,7 +989,10 @@
       "icon": "cata_totem",
       "description": "The Catacombs of Kourend altar. Its Teleport option opens Skotizo's lair; no dark totem needed.",
       "kc": "Skotizo",
-      "terms": "catacombs"
+      "terms": "catacombs",
+      "enter": {
+        "event": "skotizo:teleport-enter"
+      }
     },
     {
       "key": "thermonuclear-smoke-devil",
@@ -967,7 +1007,14 @@
       "icon": "smoke_battlestaff",
       "description": "The smoke devil boss room. No Slayer task or level needed.",
       "kc": "Thermonuclear Smoke Devil",
-      "terms": "thermy slayer"
+      "terms": "thermy slayer",
+      "enter": {
+        "id": 535,
+        "x": 2378,
+        "y": 9452,
+        "z": 0,
+        "option": "Use"
+      }
     },
     {
       "key": "tormented-demons",
@@ -975,8 +1022,8 @@
       "tab": "bosses",
       "group": "Bosses",
       "tile": [
-        4063,
-        4557,
+        4060,
+        4416,
         0
       ],
       "icon": "tormented_synapse",
@@ -996,7 +1043,15 @@
       "icon": "ultor_vestige",
       "description": "Outside the rocks into Vardorvis's ritual site. No quest needed.",
       "kc": "Vardorvis",
-      "terms": "dt2"
+      "terms": "dt2",
+      "enter": {
+        "id": 49495,
+        "x": 1118,
+        "y": 3428,
+        "z": 0,
+        "option": "Enter",
+        "clickType": 1
+      }
     },
     {
       "key": "vorkath",
@@ -1047,7 +1102,14 @@
       "icon": "snakeboss_scale",
       "description": "Zul-Andra, ready to board the boat to Zulrah's shrine. No quest or sacrifice needed.",
       "kc": "Zulrah",
-      "terms": "snake"
+      "terms": "snake",
+      "enter": {
+        "id": 10068,
+        "x": 2214,
+        "y": 3056,
+        "z": 0,
+        "option": "Quick-Board"
+      }
     },
     {
       "key": "gwd-entrance",
@@ -1082,7 +1144,7 @@
         "x": 2863,
         "y": 5354,
         "z": 2,
-        "option": "Open (private)"
+        "option": "Open (normal)"
       }
     },
     {
@@ -1098,7 +1160,14 @@
       "icon": "sgs",
       "description": "Outside Saradomin's encampment door. It opens without kill count.",
       "kc": "Commander Zilyana",
-      "terms": "gwd sara saradomin"
+      "terms": "gwd sara saradomin",
+      "enter": {
+        "id": 26504,
+        "x": 2908,
+        "y": 5265,
+        "z": 0,
+        "option": "Open (normal)"
+      }
     },
     {
       "key": "gwd-zamorak",
@@ -1113,7 +1182,14 @@
       "icon": "zgs",
       "description": "Outside Zamorak's fortress door. It opens without kill count.",
       "kc": "K'ril Tsutsaroth",
-      "terms": "gwd zammy zamorak kril"
+      "terms": "gwd zammy zamorak kril",
+      "enter": {
+        "id": 26505,
+        "x": 2925,
+        "y": 5332,
+        "z": 2,
+        "option": "Open (normal)"
+      }
     },
     {
       "key": "gwd-armadyl",
@@ -1134,7 +1210,7 @@
         "x": 2839,
         "y": 5295,
         "z": 2,
-        "option": "Open (private)"
+        "option": "Open (normal)"
       }
     },
     {
@@ -1143,14 +1219,21 @@
       "tab": "bosses",
       "group": "God Wars Dungeon",
       "tile": [
-        2883,
-        5280,
-        2
+        2907,
+        5203,
+        0
       ],
       "icon": "zaryte_vambraces",
       "description": "The God Wars side of the frozen door to Nex's prison. It opens without the frozen key, kill count or key.",
       "kc": "Nex",
-      "terms": "gwd ancient zaros"
+      "terms": "gwd ancient zaros",
+      "enter": {
+        "id": 42967,
+        "x": 2909,
+        "y": 5202,
+        "z": 0,
+        "option": "Pass (normal)"
+      }
     },
     {
       "key": "deranged-archaeologist",
@@ -1180,7 +1263,10 @@
       "icon": "feather",
       "description": "Outside the Shellbane Gryphon's lair. No Slayer task, level or quest needed.",
       "kc": "Shellbane Gryphon",
-      "terms": "gryphon lair"
+      "terms": "gryphon lair",
+      "enter": {
+        "event": "shellbane-gryphon:teleport-enter"
+      }
     },
     {
       "key": "brutus",
@@ -1188,8 +1274,8 @@
       "tab": "bosses",
       "group": "Bosses",
       "tile": [
-        3252,
-        3270,
+        3260,
+        3291,
         0
       ],
       "icon": "cow_hide",
@@ -1210,7 +1296,14 @@
       "icon": "primordial_crystal",
       "description": "The Key Master's hall, beside Cerberus's north winch. No Slayer task or level needed.",
       "kc": "Cerberus",
-      "terms": "slayer hellhound"
+      "terms": "slayer hellhound",
+      "enter": {
+        "id": 23104,
+        "x": 1307,
+        "y": 1269,
+        "z": 0,
+        "option": "Turn"
+      }
     },
     {
       "key": "grotesque-guardians",
@@ -1225,7 +1318,14 @@
       "icon": "dawnpet",
       "description": "The Slayer Tower's top floor, by the roof entrance. No brittle key, task or Slayer level needed.",
       "kc": "Dusk",
-      "terms": "slayer gargoyle dusk dawn"
+      "terms": "slayer gargoyle dusk dawn",
+      "enter": {
+        "id": 31681,
+        "x": 3426,
+        "y": 3542,
+        "z": 2,
+        "option": "Go-through"
+      }
     },
     {
       "key": "alchemical-hydra",
@@ -1262,7 +1362,14 @@
       "icon": "dukesucelluspet",
       "description": "Outside Duke Sucellus's prison in Ghorrock. No quest needed.",
       "kc": "Duke Sucellus",
-      "terms": "desert treasure dt2"
+      "terms": "desert treasure dt2",
+      "enter": {
+        "id": 49138,
+        "x": 3039,
+        "y": 6433,
+        "z": 0,
+        "option": "Open"
+      }
     },
     {
       "key": "the-leviathan",
@@ -1293,13 +1400,17 @@
       "group": "Bosses",
       "tile": [
         2656,
-        6386,
+        6380,
         0
       ],
       "icon": "whispererpet",
       "description": "Outside the Whisperer's lair in the Lassar Undercity. No quest needed; a blackstone fragment is handed over if you have none.",
       "kc": "The Whisperer",
-      "terms": "desert treasure dt2 lassar"
+      "terms": "desert treasure dt2 lassar",
+      "enter": {
+        "npc": 12203,
+        "option": "Disturb"
+      }
     },
     {
       "key": "chambers-of-xeric",

@@ -398,6 +398,8 @@ function attachDream(api) {
   api.onPlayerLogin(recoverOnLogin);
   api.onNpcInteraction("The Nightmare", { Disturb: disturb, Inspect: inspect });
   api.onObjectInteraction("Energy Barrier", { "Pass-through": passBarrier, Escape: passBarrier });
+  // A boss teleport lands here and comes straight in (no lore, no quest door).
+  api.onCustomEvent("phosanis-nightmare:teleport-enter", ({ player }) => drinkFromPool(player));
   api.onPlayerDeath(wakeByPool);
 }
 

@@ -224,6 +224,8 @@ function attach(api) {
   api.onCustomEvent("combat:attack-started", onAttackStarted);
   api.onAttackTiming(attackTiming);
   api.onPlayerDefeated(diedInCave);
+  // A boss teleport lands here and comes straight in (no lore, no quest door).
+  api.onCustomEvent("shellbane-gryphon:teleport-enter", ({ player }) => goIn(player));
 }
 
 module.exports = { attach, Cave, caveOf, goIn, leaveCave, enter, exit, onAttackStarted, attackTiming, diedInCave, CAVE_ATTRIBUTE };

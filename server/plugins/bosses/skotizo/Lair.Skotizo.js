@@ -240,6 +240,8 @@ function attachLair(api) {
   api.onObjectInteraction("Portal", { Use: usePortal });
   api.onPlayerLogin(recoverOnLogin);
   api.onCustomEvent("slayer:task-area-match", slayerTaskArea);
+  // A boss teleport lands here and comes straight in (no lore, no quest door).
+  api.onCustomEvent("skotizo:teleport-enter", ({ player }) => arrive(player));
 }
 
 module.exports = { attachLair, sessionOf, sessionOfNpc, arrive };

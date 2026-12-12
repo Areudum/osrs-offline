@@ -326,6 +326,8 @@ function attachChamber(api) {
   api.onCustomEvent("gravestones:grave-location", graveOutside);
   api.onCustomEvent('amoxliatl:quest-fight', questFight);
   api.onCustomEvent("echo-boss:start", startEcho);
+  // A boss teleport lands here and comes straight in (no lore, no quest door).
+  api.onCustomEvent("amoxliatl:teleport-enter", ({ player }) => enterChamber(player));
   api.onPlayerLogout(logout);
   api.onPlayerDeath(playerDeath);
   api.onServerShutdown(shutdown);

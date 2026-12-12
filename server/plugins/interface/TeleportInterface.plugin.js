@@ -185,6 +185,22 @@ function go(player, entry, tile) {
   if (entry.enter) enterOnArrival(player, entry.enter, destination);
 }
 
+/** An NPC that starts the fight (the Whisperer's Odd Figure): walk up and use its option. */
+function useNpc(player, enter) {
+  const npc = core.World.getNpcsNear(player.getLocation(), 20, player.getPrivateArea?.() ?? null)
+    .find((candidate) => candidate.getId?.() === enter.npc) ?? null;
+  if (!npc) return;
+  const actions = (npc.getCurrentDefinition?.() ?? npc.getDefinition?.())?.getActions?.() ?? [];
+  const index = actions.findIndex((action) => (action ?? "").toLowerCase() === enter.option.toLowerCase());
+  if (index < 0) return;
+  const at = npc.getLocation();
+  player.setMobileInteraction?.(npc);
+  player.getMovementQueue().walkToEntity(npc, () => pluginApi.emitNpcInteraction({
+    player, npc, npcId: npc.getId(), npcIndex: npc.getIndex(), clickType: index + 1, option: actions[index].toLowerCase(),
+    location: { x: at.getX(), y: at.getY(), z: at.getZ() }, handled: false,
+  }));
+}
+
 const ARRIVAL_MIN_TICKS = 3;
 const ARRIVAL_WAIT_TICKS = 12;
 
@@ -199,7 +215,8 @@ function enterOnArrival(player, enter, destination) {
   let waited = 0;
   TaskManager.submit(new (class extends Task {
     constructor() {
-      super(1, player, false);
+      // Not keyed to the player: the teleport itself cancels the player's tasks.
+      super(1, null, false);
     }
     execute() {
       if (!player.isRegistered?.() || ++waited > ARRIVAL_WAIT_TICKS) return this.stop();
@@ -207,6 +224,8 @@ function enterOnArrival(player, enter, destination) {
       if (waited < ARRIVAL_MIN_TICKS) return;
       const here = player.getLocation();
       if (here.getZ() !== destination.getZ() || Math.abs(here.getX() - destination.getX()) > 2 || Math.abs(here.getY() - destination.getY()) > 2) return;
+      // The landing still holds the player for a tick or two; a walk asked then is dropped.
+      if (player.getMovementQueue().getMobility?.()?.canMove?.() === false) return;
       this.stop();
       useEntrance(player, enter);
     }
@@ -214,18 +233,26 @@ function enterOnArrival(player, enter, destination) {
 }
 
 function useEntrance(player, enter) {
+  // A lair with no door to click (or a quest door): its plugin brings the player in.
+  if (enter.event) {
+    pluginApi.emitCustomEvent(enter.event, { player });
+    return;
+  }
+  if (enter.npc) return useNpc(player, enter);
   const at = Destinations.location([enter.x, enter.y, enter.z ?? player.getLocation().getZ()]);
   const object = core.MapObjects.get(enter.id, at, player.getPrivateArea?.() ?? null) ?? core.MapObjects.get(enter.id, at);
   if (!object) return;
   // A multi-loc's options are its current form's (the Kings' ladder), as the player sees it.
   const definition = core.ObjectDefinition.forPlayer?.(object.getId(), player) ?? object.getDefinition?.();
   const actions = definition?.getInteractions?.() ?? [];
-  const index = actions.findIndex((action) => (action ?? "").toLowerCase() === enter.option.toLowerCase());
+  // A loc that shows this player no options (Vardorvis's rocks) is used by its first slot.
+  const index = enter.clickType ? enter.clickType - 1 : actions.findIndex((action) => (action ?? "").toLowerCase() === enter.option.toLowerCase());
   if (index < 0) return;
   const where = (location) => ({ x: location.getX(), y: location.getY(), z: location.getZ() });
   player.getMovementQueue().walkToObject(object, {
     execute: () => pluginApi.emitObjectInteraction({
-      player, object, objectId: object.getId(), clickType: index + 1, option: actions[index].toLowerCase(),
+      // The form this player sees: a multi-loc's handlers go by its name and options.
+      player, object, definition, objectId: object.getId(), clickType: index + 1, option: (actions[index] ?? enter.option ?? "").toLowerCase(),
       location: where(object.getLocation()), sourceLocation: where(player.getLocation()), handled: false,
     }),
   });
@@ -306,6 +333,13 @@ function openTeleports({ player, parts = [], tab = null, skill = null }) {
   }
   // A menu entry can open a tab of its own (the hub menu's "Skilling teleports").
   if (tab && TAB_ORDER.includes(tab)) player.setAttribute(TAB_ATTRIBUTE, tab);
+  // ::teleports go <key>: the same teleport as its row's button (for testing a destination).
+  if (parts[1]?.toLowerCase() === "go" && parts[2]) {
+    const entry = Destinations.byKey(parts[2]);
+    if (entry) teleport(player, entry);
+    else player.getPacketSender().sendMessage(`No teleport called ${parts[2]}.`);
+    return true;
+  }
   if (parts[1]?.toLowerCase() === "last") {
     const entry = Destinations.byKey(recent(player)[0]);
     if (entry) teleport(player, entry);
