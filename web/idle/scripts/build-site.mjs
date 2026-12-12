@@ -78,8 +78,8 @@ if (APP) {
 }
 const inject = `<script>${portraitDefault}${appCache}window.__IDLE_FILES__=${JSON.stringify(files)};</script><script src="${publicPath}/idle/${files.host}"></script>`;
 html = html.replace(/<head>/i, `<head>${inject}`);
-// The client starts once the world is up (idle-host.js), so its loading and the server's boot,
-// the two memory peaks, never stack: on an iPhone together they crash the page.
+// The host script starts the client (idle-host.js startClient): next to the world's boot, or once
+// the world is up in safe mode, where the two memory peaks must not stack.
 html = html.replace(/<script defer="defer" src="([^"]+)"><\/script>/g, '<script type="text/plain" data-idle-client="$1"></script>');
 if (!html.includes("data-idle-client")) throw new Error("index.html: client script tag not found");
 html = html.replace(/<title>[^<]*<\/title>/i, "<title>Idle World</title>");

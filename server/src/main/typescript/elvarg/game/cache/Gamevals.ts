@@ -81,12 +81,21 @@ export class Gamevals {
         return this.pinnedStore ?? CachePipeline.getStore();
     }
 
+    private indexFor?: { store: FileStore; index: CacheIndexDat2 };
+
+    /** The gameval index, its reference table decoded once per store (each kind's first read decoded it again). */
+    private index(): CacheIndexDat2 {
+        const store = this.store;
+        if (this.indexFor?.store !== store) this.indexFor = { store, index: CacheIndexDat2.fromStore(GAMEVAL_INDEX, store) };
+        return this.indexFor.index;
+    }
+
     /** Every named id of one kind (not interfaces): id -> name. */
     public namesOf(kind: GamevalKind): Map<number, string> {
         const cached = this.names.get(kind);
         if (cached) return cached;
         const names = new Map<number, string>();
-        const archive = CacheIndexDat2.fromStore(GAMEVAL_INDEX, this.store).getArchive(kind);
+        const archive = this.index().getArchive(kind);
         for (const id of archive.fileIds) {
             const data = archive.getFile(id)?.data;
             if (data) names.set(id, Buffer.from(data.buffer, data.byteOffset, data.length).toString("utf8"));
@@ -99,7 +108,7 @@ export class Gamevals {
     public allInterfaces(): Map<number, GamevalInterface> {
         if (this.interfaces) return this.interfaces;
         const interfaces = new Map<number, GamevalInterface>();
-        const archive = CacheIndexDat2.fromStore(GAMEVAL_INDEX, this.store).getArchive(GamevalKind.INTERFACE);
+        const archive = this.index().getArchive(GamevalKind.INTERFACE);
         for (const group of archive.fileIds) {
             const data = archive.getFile(group)?.data;
             if (data) interfaces.set(group, decodeGamevalInterface(data));
@@ -111,7 +120,7 @@ export class Gamevals {
     public allTables(): Map<number, GamevalTable> {
         if (this.tables) return this.tables;
         const tables = new Map<number, GamevalTable>();
-        const archive = CacheIndexDat2.fromStore(GAMEVAL_INDEX, this.store).getArchive(GamevalKind.DBTABLE);
+        const archive = this.index().getArchive(GamevalKind.DBTABLE);
         for (const id of archive.fileIds) {
             const data = archive.getFile(id)?.data;
             if (data) tables.set(id, decodeGamevalTable(data));

@@ -24,6 +24,31 @@ stop. Chrome's peaks move by a few hundred MB between runs (it collects garbage 
 for reference. Look at the screenshots too: each stop should show the world drawn around the
 player. A run takes about six minutes.
 
+## Start-up times
+
+Every start writes its timings to the app's log (`idle-log.txt`) once you're in the world: one
+`[boot]` line with when each phase ended (the page, the world's worker, the client's game states,
+the first frame of the world), one with the server's phases and its slowest plugins
+(`server/.../util/BootTimings.ts`), and one with how long entering the world took. To compare sites
+(say, before and after a change), cold and warm starts, median of three:
+
+```sh
+node web/idle/scripts/boottime.mjs /tmp/site-before /tmp/site-after --runs 3
+```
+
+What makes the start what it is:
+
+- The client loads next to the world (`idle-host.js` startClient) and logs in once the world is up
+  (`window.__idleWorldReady`); in safe mode it waits for the world first, as both loading at once
+  peak in memory together.
+- The server decodes each cache type once while it starts (`TypeLoader` holdDuringStartup): plugins
+  scan every item and loc, and the LRU bound made each scan decode them all again.
+- The cache pack's bzip2 containers are stored as gzip (`scripts/bzip2-as-gzip.mjs`), decompressed
+  once at build time instead of at every start.
+- `world.idle.json` switches off what a world of one player never uses: bots, the PvP games that need
+  them, other worlds' modes and developer tools. A plugin switched off by its file name is not even
+  loaded.
+
 ## What keeps the memory down
 
 - The app's world worker drops its two packs (server sources and the game cache) 10 s after the

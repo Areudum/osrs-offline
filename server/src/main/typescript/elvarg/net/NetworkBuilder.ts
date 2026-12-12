@@ -1,3 +1,4 @@
+import { BootTimings } from "../util/BootTimings";
 import { createServer } from "http";
 import { WebSocketServer } from "ws";
 import { GameConstants } from "../game/GameConstants";
@@ -1491,6 +1492,7 @@ export class ClientConnection {
   }
 
   private async login(rawUsername: string, password: string, revision: number, flags = 0): Promise<void> {
+    const loginStarted = performance.now();
     const tokenLogin = (flags & LOGIN_FLAG_TOKEN) !== 0;
     // A league world logs the account's league character in: a separate save under the same name.
     const profile = GameConstants.WORLD_PROFILE;
@@ -1727,11 +1729,12 @@ export class ClientConnection {
     this.send(encodeLoginResponse(true, -1, "", responseName, loginToken));
     try { this.loginExtension?.accepted?.(pending); }
     catch (error) { this.cleanup("login_extension_error"); this.channel.close(1011, "Login extension failed"); }
-    console.info(`[login] accepted ${username} from ${this.channel.remoteAddress}`);
+    console.info(`[login] accepted ${username} from ${this.channel.remoteAddress} in ${Math.round(performance.now() - loginStarted)} ms${tokenLogin ? " (remembered login)" : ""}`);
   }
 
   private enterWorld(clientType: number = 0, capabilities: number = 0): void {
     if (!this.pending || this.player) return;
+    const enterStarted = performance.now();
     this.clearPendingLoginTimeout();
     if (this.closed) {
       this.releasePendingName();
@@ -1801,13 +1804,16 @@ export class ClientConnection {
     // Back aboard a boat they logged out on at sea.
     Sailing.onLogin(player);
     World.refreshActiveRegions();
+    const hooksStarted = performance.now();
     PluginManager.emitPlayerLogin({
       player,
       username: player.getUsername(),
       isNewAccount: pending.save == null,
       profile: pending.profile,
     });
+    const hooksMs = performance.now() - hooksStarted;
     this.sendPlayerBootstrap();
+    BootTimings.loginEntered(player.getUsername(), performance.now() - enterStarted, hooksMs);
   }
 
   private sendPlayerBootstrap(): void {

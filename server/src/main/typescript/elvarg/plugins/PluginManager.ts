@@ -9,6 +9,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { GameConstants, WorldProfileConflictError } from "../game/GameConstants";
 import { PluginContext } from "./PluginContext";
+import { BootTimings } from "../util/BootTimings";
 import { isMembersWorld, readWorldConfig } from "../game/definition/WorldDefinition";
 import {
   CORE_CONFIG_DECLARATIONS,
@@ -825,7 +826,9 @@ export class PluginManager {
       return;
     }
     for (const hook of PluginManager.loginHooks) {
+      const start = performance.now();
       PluginManager.executeHook(hook, event, "login", "player_login");
+      BootTimings.loginHook(hook.pluginName, performance.now() - start);
     }
 
     // Do not flood login with non-visible replacement regions.
@@ -878,7 +881,9 @@ export class PluginManager {
       return;
     }
     for (const hook of PluginManager.serverStartupHooks) {
+      const start = performance.now();
       PluginManager.executeHook(hook, event, "server_startup", "server_startup");
+      BootTimings.startupHook(hook.pluginName, performance.now() - start);
     }
   }
 
@@ -2516,9 +2521,11 @@ export class PluginManager {
     const candidates: PluginLoadCandidate[] = [];
 
     for (const pluginPath of pluginPaths) {
+      const loadStart = performance.now();
       try {
         const imported = require(pluginPath);
         const plugin = (imported?.default ?? imported) as PluginModule;
+        BootTimings.plugin(pluginNameFromFile(pluginPath), performance.now() - loadStart);
 
         if (!plugin || typeof plugin.register !== "function") {
           console.warn(
@@ -2660,6 +2667,7 @@ export class PluginManager {
     candidate: PluginLoadCandidate
   ): PluginApi | null {
     const previousPlugin = PluginContext.enter(candidate.pluginName);
+    const registerStart = performance.now();
     try {
       const api = candidate.deferredApi ?? PluginManager.createApi(candidate.pluginName);
       if (candidate.deferredApi) {
@@ -2680,6 +2688,7 @@ export class PluginManager {
       return null;
     } finally {
       PluginContext.exit(previousPlugin);
+      BootTimings.plugin(pluginNameFromFile(candidate.pluginPath), performance.now() - registerStart);
     }
   }
 

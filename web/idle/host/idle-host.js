@@ -209,11 +209,78 @@
   })();
   Checkin.open();
 
-  // ---- Game client: started once the world is up -----------------------------------------
+  // ---- Start-up timings -------------------------------------------------------------------
+  /**
+   * When each start-up phase ended, in ms since the page started loading: the page, the world's
+   * worker (its own marks and the server's phases, runtime/worker.js and BootTimings.ts) and the
+   * client (its game states, polled), up to the first frame of the world. Logged as one line once
+   * you're in the world, so the app's log (idle-log.txt) shows where a slow start went; also
+   * window.__idleBootTimings for tests.
+   */
+  const BootLog = (() => {
+    const marks = [];
+    let server = null;
+    let done = false;
+    const mark = (name, at = performance.now()) => { if (!done) marks.push([name, Math.round(at)]); };
+    const fromEpoch = (epoch) => epoch - performance.timeOrigin;
+    mark("host start");
+    const report = () => {
+      if (done) return;
+      done = true;
+      const ms = (v) => `${Math.round(v)}ms`;
+      const phases = server?.phases?.map((p) => `${p.name} ${ms(p.ms)}`).join(", ") ?? "";
+      const plugins = server?.plugins?.slice(0, 8).map((p) => `${p.name} ${ms(p.ms)}`).join(", ") ?? "";
+      window.__idleBootTimings = { marks: marks.slice(), server };
+      console.info(`[boot] ${marks.map(([name, at]) => `${name} @${at}`).join(", ")}`);
+      if (server) console.info(`[boot] server: ${phases}; slowest of ${server.pluginCount} plugins: ${plugins}`);
+    };
+    /** The client's game states up to the first frame of the world, polled while it starts. */
+    const watchClient = () => {
+      let state = null;
+      let created = false;
+      let initialised = false;
+      const started = performance.now();
+      const timer = setInterval(() => {
+        const client = window.__osrsClient ?? window.osrsClient;
+        if (window.osrsClient && !created) { created = true; mark("client created"); }
+        if (window.__osrsClient && !initialised) { initialised = true; mark("client initialised"); }
+        const now = client?.gameState;
+        if (now !== undefined && now !== state) { state = now; mark(`client state ${now}`); }
+        let ready = false;
+        try { ready = now === 30 && client.renderer.mapManager.isSceneReady(client.renderer.stats.frameCount); } catch {}
+        if (ready) mark("first world frame");
+        if (ready || performance.now() - started > 180_000) { clearInterval(timer); report(); }
+      }, 50);
+    };
+    return {
+      mark,
+      watchClient,
+      /** The worker's marks (epoch ms) and the server's phases, sent with "Ready". */
+      world(timings) {
+        for (const [name, epoch] of timings?.marks ?? []) mark(`world: ${name}`, fromEpoch(epoch));
+        server = timings?.server ?? null;
+        marks.sort((a, b) => a[1] - b[1]);
+      },
+    };
+  })();
+
+  // ---- Game client: loads while the world starts --------------------------------------------
+  /**
+   * The client loads (its code, the game cache, the login screen) while the world's worker starts:
+   * they don't wait on each other until the login, which the client holds until the world is up
+   * (window.__idleWorldReady, OsrsClient tryAutoLogin; its socket and requests would wait in the
+   * worker anyway). In safe mode (two crashes in a few minutes) the client starts only once the
+   * world is up, as it always used to, so the two loading peaks of memory never stack.
+   */
+  let worldReady;
+  window.__idleWorldReady = new Promise((resolve) => { worldReady = resolve; });
   let clientStarted = false;
   const startClient = () => {
     if (clientStarted) return;
+    if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", startClient, { once: true }); return; }
     clientStarted = true;
+    BootLog.mark("client started");
+    BootLog.watchClient();
     for (const held of document.querySelectorAll("script[data-idle-client]")) {
       const script = document.createElement("script");
       script.src = held.dataset.idleClient;
@@ -256,6 +323,9 @@
         if (!ready) setProgress(m.progress ?? 0, m.stage);
         if (m.ready) {
           ready = true;
+          BootLog.world(m.timings);
+          BootLog.mark("world ready");
+          worldReady();
           // The iPhone app (ios-idle): this version of the game works (SiteUpdater keeps it).
           try { window.webkit?.messageHandlers?.idleApp?.postMessage("world-ready"); } catch {}
           startClient();
@@ -299,7 +369,9 @@
   Promise.resolve()
     .then(() => (typeof appSave === "string" && appSave ? Backup.restoreIfEmpty(appSave) : false))
     .catch((e) => console.warn("[idle] app save restore failed", e))
-    .then(() => worker.postMessage({ type: "boot", serverUrl: `${base}${files.server}`, cacheUrl: `${base}${files.cache}`, cacheDat2Url: DAT2, env: {}, pending: Checkin.pending(), crashed: Crash.crashed, safeMode: Crash.safeMode, testHooks: window.__IDLE_TEST_HOOKS__ === true, rangeReads: window.__IDLE_APP__ === true }));
+    .then(() => BootLog.mark("world boot sent"))
+    .then(() => worker.postMessage({ type: "boot", serverUrl: `${base}${files.server}`, cacheUrl: `${base}${files.cache}`, cacheDat2Url: DAT2, env: {}, pending: Checkin.pending(), crashed: Crash.crashed, safeMode: Crash.safeMode, testHooks: window.__IDLE_TEST_HOOKS__ === true, rangeReads: window.__IDLE_APP__ === true }))
+    .then(() => { if (!Crash.safeMode) startClient(); });
 
   // ---- WebSocket for idle.world ---------------------------------------------------------
   const NativeWebSocket = window.WebSocket;

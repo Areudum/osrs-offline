@@ -7558,8 +7558,15 @@ export class OsrsClient {
             this.loginState.loginIndex = LoginIndex.WELCOME;
             this.updateGameState(GameState.LOGIN_SCREEN);
 
-            // Auto-login if credentials provided via URL params
-            this.tryAutoLogin();
+            // Auto-login if credentials provided via URL params. The Idle World's page loads this
+            // client while its world is still starting (web/idle/host/idle-host.js): it logs in
+            // once that world is up.
+            const worldReady = (window as any).__idleWorldReady as Promise<unknown> | undefined;
+            if (worldReady && typeof worldReady.then === "function") {
+                worldReady.then(() => this.tryAutoLogin(), () => this.tryAutoLogin());
+            } else {
+                this.tryAutoLogin();
+            }
         } catch (err) {
             console.error("[OsrsClient] Phased loading failed:", err);
             this.loginState.loadingPercent = 100;

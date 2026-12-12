@@ -15,40 +15,42 @@ import { ShopDefinitionLoader } from "./definition/loader/impl/ShopDefinitionLoa
 import { NpcInteractionDefinitionLoader } from "./definition/loader/impl/NpcInteractionDefinitionLoader";
 import { ShopManager } from "./model/container/shop/ShopManager";
 import { PluginManager } from "../plugins/PluginManager";
+import { BootTimings } from "../util/BootTimings";
 
 export class GameBuilder {
     public initialize(): void {
         // Setup systems
-        Systems.init();
-    
+        BootTimings.time("systems", () => Systems.init());
+
         // Start immediate tasks..
-        RegionManager.init();
-    
+        BootTimings.time("regions", () => RegionManager.init());
+
         // Load startup data before the engine begins ticking.
         this.loadStartupData();
-    
-        // Start global tasks..
-    
-        // Start game engine..
-        new GameEngine().init();
 
-        PluginManager.emitServerStartup({ timestamp: Date.now() });
+        // Start global tasks..
+
+        // Start game engine..
+        BootTimings.time("engine", () => new GameEngine().init());
+
+        BootTimings.time("startup hooks", () => PluginManager.emitServerStartup({ timestamp: Date.now() }));
     }
-    
+
     private loadStartupData(): void {
+        const time = BootTimings.time;
         // Archives read during play, decoded now rather than on their first use mid-tick.
-        preloadSequences();
-        CacheDefinitions.preloadEnums();
-        CombatPoisonData.init();
-        PlayerPunishment.init();
-        new NpcInteractionDefinitionLoader().load();
-        new InterfaceLayoutDefinitionLoader().load();
-        new ObjectSpawnDefinitionLoader().load();
-        new GroundItemSpawnDefinitionLoader().load();
-        new NpcDefinitionLoader().load();
-        new NpcSpawnDefinitionLoader().load();
-        new ShopDefinitionLoader().load();
-        ShopManager.initialize();
-        Sailing.initialize();
+        time("sequences", () => preloadSequences());
+        time("enums", () => CacheDefinitions.preloadEnums());
+        time("poison data", () => CombatPoisonData.init());
+        time("punishments", () => PlayerPunishment.init());
+        time("npc interactions", () => new NpcInteractionDefinitionLoader().load());
+        time("interface layouts", () => new InterfaceLayoutDefinitionLoader().load());
+        time("object spawns", () => new ObjectSpawnDefinitionLoader().load());
+        time("ground item spawns", () => new GroundItemSpawnDefinitionLoader().load());
+        time("npc definitions", () => new NpcDefinitionLoader().load());
+        time("npc spawns", () => new NpcSpawnDefinitionLoader().load());
+        time("shops", () => new ShopDefinitionLoader().load());
+        time("shop manager", () => ShopManager.initialize());
+        time("sailing", () => Sailing.initialize());
     }
 }

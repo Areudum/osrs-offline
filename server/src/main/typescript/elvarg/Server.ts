@@ -22,6 +22,8 @@ import { Flooder } from "./util/flood/Flooder";
 import { ServerLogger } from "./util/ServerLogger";
 import { PlayerPunishment } from "./util/PlayerPunishment";
 import { Accounts } from "./game/entity/impl/player/Accounts";
+import { BootTimings } from "./util/BootTimings";
+import { BaseTypeLoader } from "./game/cache/codec/rs/config/TypeLoader";
 
 export interface ShutdownOptions {
   /**
@@ -305,10 +307,12 @@ export class Server {
         );
       }
 
-      const cache = await CachePipeline.initialize();
+      // Plugins and loaders read every type during startup; decode each once (TypeLoader.ts).
+      BaseTypeLoader.holdDuringStartup();
+      const cache = await BootTimings.timeAsync("cache", () => CachePipeline.initialize());
       console.info(`[cache] active ${cache.name} (revision ${cache.revision})`);
 
-      PluginManager.loadFromDirectory(path.join(process.cwd(), "plugins"));
+      BootTimings.time("plugins", () => PluginManager.loadFromDirectory(path.join(process.cwd(), "plugins")));
 
       console.debug(
         `[server] initializing in ${
@@ -317,8 +321,10 @@ export class Server {
       );
       // Start game logic (schedules GameEngine ticks, loads definitions, etc.)
       new GameBuilder().initialize();
-      Server.releaseStartupMemory();
-      new NetworkBuilder().initialize(NetworkConstants.WEBSOCKET_PORT);
+      BaseTypeLoader.endStartup();
+      BootTimings.time("release memory", () => Server.releaseStartupMemory());
+      BootTimings.time("network", () => new NetworkBuilder().initialize(NetworkConstants.WEBSOCKET_PORT));
+      console.info(BootTimings.summary());
     } catch (e) {
       console.log(e, "error");
       console.error(`An error occurred while binding the Bootstrap: ${e}`);

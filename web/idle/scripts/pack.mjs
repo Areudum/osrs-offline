@@ -3,7 +3,7 @@
  * Builds the two files the browser world downloads:
  *   server.pack  the server folder as the worker's file system: dist, plugins, data (no saves),
  *                production node_modules, cache metadata (idx files, keys) - each file deflated.
- *   cache.pack   every archive of the cache indexes the server reads, stored as is.
+ *   cache.pack   every archive of the cache indexes the server reads, as stored (bzip2 ones as gzip).
  * The server's JavaScript goes in without comments and spacing (names kept): the browser keeps the
  * text of every script it compiled for good, about 50 MB as written. Stack traces then point at
  * line 1; IDLE_PACK_SOURCE=1 packs the files as written.
@@ -14,6 +14,8 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { transformSync } from "esbuild";
+import { createRequire } from "node:module";
+import { bzip2AsGzip } from "./bzip2-as-gzip.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SERVER = path.resolve(HERE, "../../../server");
@@ -171,6 +173,16 @@ function readArchive(idx, indexId, archiveId) {
   }
   return out;
 }
+// Bzip2 containers go in as gzip (scripts/bzip2-as-gzip.mjs): decompressed and recompressed here
+// once instead of on every start, for about 5% more pack.
+const { Bzip2 } = createRequire(import.meta.url)(path.join(SERVER, "dist/game/cache/codec/rs/compression/Bzip2.js"));
+let transcoded = 0, transcodedFrom = 0, transcodedTo = 0;
+const asGzip = (container) => {
+  const out = bzip2AsGzip(container, Bzip2);
+  if (out !== container) { transcoded++; transcodedFrom += container.length; transcodedTo += out.length; }
+  return out;
+};
+
 const cacheHeader = { name: target, idx: {}, archives: {} };
 const cacheBodies = [];
 let cacheOffset = 0;
@@ -186,7 +198,7 @@ for (const indexId of PACKED_INDEXES) {
   const entries = {};
   for (let archiveId = 0; archiveId < idx.length / 6; archiveId++) {
     const data = readArchive(idx, indexId, archiveId);
-    if (data) entries[archiveId] = push(data);
+    if (data) entries[archiveId] = push(asGzip(data));
   }
   cacheHeader.archives[indexId] = entries;
 }
@@ -194,4 +206,4 @@ const cacheHeaderBytes = Buffer.from(JSON.stringify(cacheHeader));
 const cacheLength = Buffer.alloc(4);
 cacheLength.writeUInt32LE(cacheHeaderBytes.length);
 fs.writeFileSync(path.join(OUT, "cache.pack"), Buffer.concat([cacheLength, cacheHeaderBytes, ...cacheBodies]));
-console.log(`cache.pack: indexes ${Object.keys(cacheHeader.archives).join(",")}, ${((cacheOffset + cacheHeaderBytes.length) / 1e6).toFixed(1)} MB`);
+console.log(`cache.pack: indexes ${Object.keys(cacheHeader.archives).join(",")}, ${((cacheOffset + cacheHeaderBytes.length) / 1e6).toFixed(1)} MB (${transcoded} bzip2 archives as gzip: ${(transcodedFrom / 1e6).toFixed(1)} -> ${(transcodedTo / 1e6).toFixed(1)} MB)`);

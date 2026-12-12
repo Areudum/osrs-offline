@@ -1,10 +1,20 @@
 {
-  "$comment": "Idle World (IDLE_WORLD=1, the browser build in web/idle): laid over world.json, world.local.json and world.pocket.json. Always 1x; prestige is off (talents earn points from levels instead, plugins/talents). Settings for the other systems are in plugins/idleworld/data/idle-world.json.",
+  "$comment": "Idle World (IDLE_WORLD=1, the browser build in web/idle): laid over world.json, world.local.json and world.pocket.json. Always 1x; prestige is off (talents earn points from levels instead, plugins/talents). A world of one player: bots and the PvP games that need them (Last Man Standing, Bounty Hunter) are off, and so are other worlds' modes (Hardcore, Deadman) and developer tools, so the app's start doesn't load them. Settings for the other systems are in plugins/idleworld/data/idle-world.json.",
   "name": "Idle World",
   "description": "OSRS at 1x, played by planning",
   "experienceMultiplier": 1,
   "plugins": {
-    "Prestige": false
+    "Prestige": false,
+    "PlayerBots": false,
+    "StressTestBots": false,
+    "LastManStanding": false,
+    "BountyHunter": false,
+    "HardcoreWorld": false,
+    "DeadmanMode": false,
+    "AgentMcp": false,
+    "Authoring.CacheEditor": false,
+    "WorldAdmin": false,
+    "PluginPerfCommand": false
   },
   "pluginConfig": {
     "SetSkillLevel:enabled": false

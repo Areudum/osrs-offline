@@ -13,6 +13,11 @@ require("./builtins");
 const net = require("./net");
 const cachestore = require("./cachestore");
 
+// Start-up timings (epoch ms, so the page can line them up with its own): the page logs them all
+// once you're in the world (idle-host.js BootLog).
+const bootMarks = [["worker start", performance.timeOrigin + performance.now()]];
+const mark = (name) => bootMarks.push([name, performance.timeOrigin + performance.now()]);
+
 const queued = [];
 let started = false;
 const post = (message) => self.postMessage(message);
@@ -110,10 +115,13 @@ async function boot({ serverUrl, cacheUrl, cacheDat2Url, env, pending, crashed, 
     download(serverUrl, "the world", 0, 0.5),
     download(cacheUrl, "the map", 0.5, 0.3),
   ]);
+  mark("packs read");
   status("Unpacking", { progress: 0.82 });
   vfs.mountPack(serverPack);
   cachestore.mountCachePack(cachePack, cacheDat2Url, cacheUrl);
+  mark("packs mounted");
   const restored = await vfs.restorePersisted();
+  mark("saves restored");
   console.info(`[worker] mounted ${vfs.files.size} files; restored ${restored} saved files`);
   if (safeMode === true) moveSavesToHub();
 
@@ -136,6 +144,7 @@ async function boot({ serverUrl, cacheUrl, cacheDat2Url, env, pending, crashed, 
 
   status("Loading the world", { progress: 0.85 });
   const { Server } = loader.Module._load("/srv/dist/Server.js", null, false);
+  mark("server code loaded");
   // The game port listens before Server.main resolves; queued page messages wait for it.
   const ready = waitForGameServer();
   const main = Server.main(["1"]);
@@ -144,9 +153,10 @@ async function boot({ serverUrl, cacheUrl, cacheDat2Url, env, pending, crashed, 
   // later (a map square, a dialogue) is read from the app's copy (vfs.js, cachestore.js).
   if (rangeReads === true) main.then(() => setTimeout(() => releasePacks(serverUrl), RELEASE_AFTER_MS), () => {});
   await ready;
+  mark("world ready");
   started = true;
   for (const message of queued.splice(0)) net.handleMessage(message);
-  status("Ready", { progress: 1, ready: true });
+  status("Ready", { progress: 1, ready: true, timings: { marks: bootMarks, server: globalThis.__bootTimings ?? null } });
   console.info(`[worker] ready; heap ${Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1e6)} MB`);
 }
 

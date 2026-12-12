@@ -33,6 +33,26 @@ export class DummyTypeLoader<T extends Type> implements TypeLoader<T> {
 }
 
 export abstract class BaseTypeLoader<T extends Type> implements TypeLoader<T> {
+    /**
+     * Startup scans every item, loc and NPC type many times over (plugins index them by name,
+     * action or model). With the LRU bound below the type counts (35k items, 63k locs), each scan
+     * evicted the last one's types and decoded them all again: 850k decodes at boot instead of
+     * 115k, a second or two of a phone's start. Between holdDuringStartup() and endStartup() no
+     * loader evicts; endStartup() trims each back to its bound.
+     */
+    private static holding = false;
+    private static readonly held = new Set<BaseTypeLoader<any>>();
+
+    public static holdDuringStartup(): void {
+        BaseTypeLoader.holding = true;
+    }
+
+    public static endStartup(): void {
+        BaseTypeLoader.holding = false;
+        for (const loader of BaseTypeLoader.held) loader.evictIfNeeded();
+        BaseTypeLoader.held.clear();
+    }
+
     // LRU-bounded cache to avoid unbounded memory growth
     cache: Map<number, T> = new Map();
     // Large enough for the types a busy world keeps using (varbits, items and NPCs are read per
@@ -83,6 +103,10 @@ export abstract class BaseTypeLoader<T extends Type> implements TypeLoader<T> {
     /** When full, drops the least recently used quarter in one pass (not one entry per load). */
     protected evictIfNeeded(): void {
         if (this.cache.size <= this.maxCacheSize) return;
+        if (BaseTypeLoader.holding) {
+            BaseTypeLoader.held.add(this);
+            return;
+        }
         const keep = this.maxCacheSize - Math.max(1, this.maxCacheSize >> 2);
         const byAge = [...this.lastUse].sort((a, b) => a[1] - b[1]);
         for (let i = 0; i < byAge.length - keep; i++) {
