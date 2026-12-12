@@ -1026,7 +1026,12 @@ export class RegionManager {
         return region.isLoaded();
     }
 
-    /** Loads the eight squares around a loaded one, whose objects clip into its edges. */
+    /**
+     * Loads the eight squares around a loaded one, whose objects clip into its edges. A square
+     * this loads counts as surrounded itself, as it always has: a clipping read there doesn't
+     * load the ring beyond it (or NPCs walking at the edge of the loaded area would load the
+     * world out square by square).
+     */
     private static loadSurroundings(region: Region): void {
         region.surroundingsLoaded = true;
         const regionId = region.getRegionId();
@@ -1035,7 +1040,10 @@ export class RegionManager {
         for (let deltaX = -1; deltaX <= 1; deltaX++) {
             for (let deltaY = -1; deltaY <= 1; deltaY++) {
                 if (deltaX !== 0 || deltaY !== 0) {
+                    const neighbour = RegionManager.regions.get(((mapX + deltaX) << 8) + (mapY + deltaY));
+                    if (!neighbour || neighbour.isLoaded()) continue;
                     RegionManager.loadMapFiles((mapX + deltaX) * 64, (mapY + deltaY) * 64, false);
+                    if (neighbour.isLoaded()) neighbour.surroundingsLoaded = true;
                 }
             }
         }

@@ -141,9 +141,11 @@ function defend(player, shot) {
 function fire() {
   const tick = cycle.tick++ % FIRE_EVERY;
   if (tick === 0) {
-    const catapult = Guild.core.MapObjects.get(Guild.core.ObjectIdentifiers.CATAPULT_11, Guild.tile(...CATAPULT), null);
+    // Looked up only for someone to see it: the lookup loads the guild's square.
+    const watchers = playersNear(CATAPULT);
+    const catapult = watchers.length ? Guild.core.MapObjects.get(Guild.core.ObjectIdentifiers.CATAPULT_11, Guild.tile(...CATAPULT), null) : null;
     const launch = new Guild.core.Animation(CATAPULT_ANIMATION);
-    if (catapult) for (const player of playersNear(CATAPULT)) player.getPacketSender().sendObjectAnimation(catapult, launch);
+    if (catapult) for (const player of watchers) player.getPacketSender().sendObjectAnimation(catapult, launch);
   } else if (tick === LAUNCH_TICK) {
     cycle.shot = SHOTS[Guild.random(0, SHOTS.length - 1)];
     const from = Guild.tile(...LAUNCH_FROM);
