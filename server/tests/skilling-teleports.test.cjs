@@ -52,3 +52,16 @@ test("every icon names a real item", () => {
     assert.ok((core.CacheDefinitions.getObjId(spot.icon) ?? -1) >= 0, `${spot.name}: no item "${spot.icon}"`);
   }
 });
+
+test("skill cards: one per skill, each opening the Skilling tab filtered to it", () => {
+  const Picker = require("../plugins/interface/SkillingTeleports.plugin.js");
+  const Teleports = require("../plugins/interface/TeleportInterface.plugin.js");
+  const skills = new Set(DATA.destinations.map((spot) => spot.skill));
+  assert.equal(Picker.SKILLS.length, skills.size);
+  assert.ok(Picker.SKILLS.length <= 40, "fits the card window");
+  for (const card of Picker.rows(null)) assert.ok(Number.isInteger(card.icon) && card.icon > 0, `${card.name} has an icon`);
+  const layout = [{ header: "Woodcutting" }, 1, 2, { header: "Mining" }, 3, 4, 5, { header: "Fishing" }, 6];
+  assert.deepEqual(Teleports._test.onlySection(layout, "Mining"), [{ header: "Mining" }, 3, 4, 5]);
+  assert.deepEqual(Teleports._test.onlySection(layout, "Fishing"), [{ header: "Fishing" }, 6]);
+  assert.deepEqual(Teleports._test.onlySection(layout, "Nope"), layout);
+});

@@ -16,6 +16,8 @@ const SELECTED_ATTRIBUTE = "teleports:selected";
 const FAVOURITES_ATTRIBUTE = "teleports:favourites";
 const RECENT_ATTRIBUTE = "teleports:recent";
 const SKIP_WILDERNESS_WARNING_ATTRIBUTE = "teleports:skip-wilderness-warning";
+// The skill picked on the skill cards (SkillingTeleports.plugin.js): the Skilling tab lists only its spots.
+const SKILL_ATTRIBUTE = "teleports:skill";
 const RECENT_LIMIT = 5;
 const DATA_PART_BYTES = 40000;
 const OP = { SELECT: 1, TELEPORT: 2, FAVOURITE: 3 };
@@ -64,9 +66,20 @@ function sendRows(player, active = undefined) {
   const sender = player.getPacketSender();
   const parts = splitRows(Destinations.catalog((entry) => panelText(player, entry, favouriteKeys)));
   Layout.DATA_PART_COMPONENTS.forEach((component, index) => sender.sendString(JSON.stringify(parts[index] ?? []), uid(component)));
-  const layout = { tabs: Destinations.layouts(favouriteKeys, recent(player)) };
+  const tabs = Destinations.layouts(favouriteKeys, recent(player));
+  const skill = player.getAttribute(SKILL_ATTRIBUTE);
+  if (skill) tabs[TAB_ORDER.indexOf(TAB.SKILLING)] = onlySection(tabs[TAB_ORDER.indexOf(TAB.SKILLING)], skill);
+  const layout = { tabs };
   if (active !== undefined) layout.active = TAB_ORDER.indexOf(active);
   sender.sendString(JSON.stringify(layout), uid(COMPONENT.LAYOUT));
+}
+
+/** One headed section of a tab's layout ({ header } then its ids): the picked skill's spots. */
+function onlySection(layout, header) {
+  const start = layout.findIndex((item) => item?.header === header);
+  if (start < 0) return layout;
+  const end = layout.findIndex((item, index) => index > start && item?.header !== undefined);
+  return layout.slice(start, end < 0 ? layout.length : end);
 }
 
 function killCountLine(player, entry) {
@@ -105,21 +118,26 @@ function panelText(player, entry, favouriteKeys) {
 
 /** The panel before anything is selected; selecting is drawn by the client. */
 function showEmptyPanel(player) {
+  const skill = player.getAttribute(SKILL_ATTRIBUTE);
   const sender = player.getPacketSender();
   for (const component of Layout.BUTTON_COMPONENTS) {
     sender.sendInterfaceDisplayState(uid(component), true);
   }
   sender.clearItemOnInterface(uid(COMPONENT.PANEL_ICON));
   Monster.hide(player);
-  sender.sendString("Teleports", uid(COMPONENT.PANEL_TITLE))
+  sender.sendString(skill ? `${skill} teleports` : "Teleports", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_SUBTITLE))
     .sendString("", uid(COMPONENT.PANEL_WILDERNESS))
     .sendString("", uid(COMPONENT.PANEL_KILLS))
-    .sendString("Select a destination to see where it goes. Right-click one to teleport straight there or keep it as a favourite.",
+    .sendString(skill
+      ? `Every ${skill} spot, by level. Select one to see where it goes. Tap the Skilling tab to pick another skill.`
+      : "Select a destination to see where it goes. Right-click one to teleport straight there or keep it as a favourite.",
       uid(COMPONENT.PANEL_DESCRIPTION));
 }
 
-function open(player, query = "") {
+function open(player, query = "", skill = null) {
+  // The last skill picked stays, so the Skilling tab reopens on it.
+  if (skill) player.setAttribute(SKILL_ATTRIBUTE, skill);
   player.setInterfaceId(GROUP_ID);
   player.getPacketSender().sendSubInterface(MAIN_MODAL_UID, GROUP_ID, 0, {
     postScripts: [{ scriptId: 227, args: [uid(COMPONENT.FRAME), "Teleports"] }],
@@ -233,7 +251,12 @@ function clickDropsButton({ player, opId }) {
   return true;
 }
 
-function openTeleports({ player, parts = [], tab = null }) {
+function openTeleports({ player, parts = [], tab = null, skill = null }) {
+  // The Skilling tab starts at the skill cards, unless a skill was picked there.
+  if (tab === TAB.SKILLING && !skill && parts.length < 2) {
+    pluginApi.emitCustomEvent("skilling-teleports:open", { player });
+    return true;
+  }
   // A menu entry can open a tab of its own (the hub menu's "Skilling teleports").
   if (tab && TAB_ORDER.includes(tab)) player.setAttribute(TAB_ATTRIBUTE, tab);
   if (parts[1]?.toLowerCase() === "last") {
@@ -242,14 +265,20 @@ function openTeleports({ player, parts = [], tab = null }) {
     else player.getPacketSender().sendMessage("You haven't teleported with ::teleports yet.");
     return true;
   }
-  open(player, parts.slice(1).join(" "));
+  open(player, parts.slice(1).join(" "), skill);
   return true;
 }
 
 /** The client has already switched; this tab is where ::teleports reopens. */
 function clickTab({ player, buttonId }) {
   if (!isOpen(player)) return false;
-  player.setAttribute(TAB_ATTRIBUTE, TAB_ORDER[TAB_UIDS.indexOf(buttonId)]);
+  const tab = TAB_ORDER[TAB_UIDS.indexOf(buttonId)];
+  player.setAttribute(TAB_ATTRIBUTE, tab);
+  // Skilling: pick a skill on its cards first (and again, to change skill).
+  if (tab === TAB.SKILLING) {
+    player.getPacketSender().closeInterface(GROUP_ID);
+    pluginApi.emitCustomEvent("skilling-teleports:open", { player });
+  }
   return true;
 }
 
@@ -320,6 +349,6 @@ module.exports = {
   },
   _test: {
     GROUP_ID, COMPONENT, TAB, TAB_UIDS, ROW_UIDS, OP, FAVOURITES_ATTRIBUTE, RECENT_ATTRIBUTE,
-    SKIP_WILDERNESS_WARNING_ATTRIBUTE, Destinations, uid,
+    SKIP_WILDERNESS_WARNING_ATTRIBUTE, SKILL_ATTRIBUTE, Destinations, uid, onlySection,
   },
 };

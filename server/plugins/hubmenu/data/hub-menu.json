@@ -16,9 +16,8 @@
     {
       "name": "Skilling teleports",
       "icon": 1351,
-      "event": "teleports:open",
-      "args": { "tab": "skilling" },
-      "text": "Trees, rocks, fishing spots, altars and agility courses, by skill and level."
+      "event": "skilling-teleports:open",
+      "text": "Pick a skill, then its trees, rocks, fishing spots, altars or courses, by level."
     },
     {
       "name": "Buy quests",
