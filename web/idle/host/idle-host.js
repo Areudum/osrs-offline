@@ -392,7 +392,8 @@
     const reportIfCrashed = () => {
       let reason = null;
       try { reason = localStorage.getItem(REASON); localStorage.removeItem(REASON); } catch {}
-      if (!Crash.crashed) return;
+      // A graphics reload goes through pagehide, which clears the running mark: its stored reason counts too.
+      if (!Crash.crashed && !reason) return;
       const last = ring.slice(-REPORT);
       const why = reason ?? "the page ended without closing (iOS memory limit, or the app was stopped)";
       console.info(`[idle-mem] restarted after: ${why}. ${last.length ? `Memory in the last ${Math.round((Date.now() - last[0].t) / 1000)} s before it (newest last):` : "No memory samples were kept."}`);
