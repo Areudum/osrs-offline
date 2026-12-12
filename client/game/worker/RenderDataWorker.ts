@@ -124,6 +124,20 @@ export type WorkerState = {
 
 let workerStatePromise: Promise<WorkerState> | undefined;
 
+/** Map-square chunks a phone's worker keeps on top of the page's on-demand budget. */
+const WORKER_MAP_CHUNKS = 8;
+
+/**
+ * Phones: besides the on-demand indexes (models, animations), the map squares are droppable here:
+ * only this worker reads them (the page let go of its copy), and every read is a scene build that
+ * fetches a missing group and builds again (runWithSparseRetry). So the worker keeps the squares
+ * of the place the player is at, not every square of every place it has been.
+ */
+function limitWorkerChunks(store: SparseMemoryStore, loose: { budget: number; indexIds: number[] }): void {
+    if (!(loose.budget > 0)) return;
+    store.limitLooseChunks(loose.budget + WORKER_MAP_CHUNKS, [...loose.indexIds, IndexType.DAT2.maps]);
+}
+
 function requiredIndexIds(cache: LoadedCache): number[] {
     return renderWorkerIndexIds(cache.info);
 }
@@ -167,7 +181,8 @@ async function initWorker(cache: LoadedCache, npcInstances: NpcInstance[]): Prom
     if (cache.sparse) {
         const store = cacheSystem.getStore();
         if (store instanceof SparseMemoryStore) {
-            if (cache.sparse.looseChunks) store.limitLooseChunks(cache.sparse.looseChunks.budget, cache.sparse.looseChunks.indexIds);
+            workerStore = store;
+            if (cache.sparse.looseChunks) limitWorkerChunks(store, cache.sparse.looseChunks);
             const sharedPresence =
                 typeof SharedArrayBuffer !== "undefined" &&
                 cache.sparse.presenceBits.buffer instanceof SharedArrayBuffer;
@@ -178,6 +193,8 @@ async function initWorker(cache: LoadedCache, npcInstances: NpcInstance[]): Prom
                 const persistence = new Js5Persistence(cache.info.name, cache.sparse.dat2Url, store.dat2);
                 ranges.readStored = (start, length) => persistence.read(start, length);
                 ranges.onFetched((offset, bytes) => persistence.queue(offset, bytes.byteLength));
+                store.savePending = (offset, length) => persistence.isSaving(offset, length);
+                persistence.holds = (startSector, count) => store.presence.hasSectors(startSector, count);
                 js5 = ranges;
             }
         }
@@ -315,6 +332,14 @@ let sparseDat2: SparseDat2 | undefined;
 let sparseCoordinator: WorkerJs5Coordinator | undefined;
 /** Chunks that arrived before the cache itself. */
 const earlyDat2Chunks = new Map<number, ArrayBuffer>();
+
+/** What this worker holds of the cache, for memory checks (web/idle/scripts/memcheck.mjs). */
+(globalThis as { __renderWorkerStats?: () => object }).__renderWorkerStats = () => ({
+    dat2Mb: Math.round((sparseDat2?.allocatedBytes ?? 0) / 1048576),
+    loose: workerStore?.looseChunkStats(),
+});
+/** This worker's sparse store, for __renderWorkerStats. */
+let workerStore: SparseMemoryStore | undefined;
 
 const mapBuilds = new Map<number, AbortController>();
 const inputUpdates = new WorkerInputUpdates();

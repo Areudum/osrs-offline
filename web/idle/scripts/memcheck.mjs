@@ -151,11 +151,34 @@ const page = await context.newPage();
 // stop: what is left is what the page really holds; the rest V8 frees when it needs to.
 const cdp = await context.newCDPSession(page);
 const isolates = [];
+const isolateUrls = new Map();
 let cdpId = 1;
 const cdpReplies = new Map();
-cdp.on("Target.attachedToTarget", ({ sessionId, targetInfo }) => { if (targetInfo.type === "worker") isolates.push(sessionId); });
+cdp.on("Target.attachedToTarget", ({ sessionId, targetInfo }) => { if (targetInfo.type === "worker") { isolates.push(sessionId); isolateUrls.set(sessionId, targetInfo.url); } });
 cdp.on("Target.detachedFromTarget", ({ sessionId }) => { const i = isolates.indexOf(sessionId); if (i >= 0) isolates.splice(i, 1); });
-cdp.on("Target.receivedMessageFromTarget", ({ message }) => { const m = JSON.parse(message); if (m.id) cdpReplies.set(m.id, true); });
+cdp.on("Target.receivedMessageFromTarget", ({ message }) => { const m = JSON.parse(message); if (m.id) cdpReplies.set(m.id, m.result ?? true); });
+const askIsolate = async (sessionId, method, params = {}) => {
+  const id = cdpId++;
+  await cdp.send("Target.sendMessageToTarget", { sessionId, message: JSON.stringify({ id, method, params }) }).catch(() => {});
+  for (let i = 0; i < 100 && !cdpReplies.has(id); i++) await new Promise((r) => setTimeout(r, 50));
+  const reply = cdpReplies.get(id);
+  cdpReplies.delete(id);
+  return reply;
+};
+// The client's workers (the map worker, RenderDataWorker, among them; not the world's): each one's
+// JavaScript heap and array buffers, in MB.
+const mapWorkerMb = async () => {
+  const out = [];
+  for (const sessionId of isolates) {
+    if (/server-worker/.test(isolateUrls.get(sessionId) ?? "")) continue;
+    const usage = await askIsolate(sessionId, "Runtime.getHeapUsage");
+    if (!usage || usage === true) continue;
+    const stats = await askIsolate(sessionId, "Runtime.evaluate", { expression: "JSON.stringify(self.__renderWorkerStats?.() ?? null)", returnByValue: true });
+    const cache = stats?.result?.value && stats.result.value !== "null" ? ` (cache ${stats.result.value})` : "";
+    out.push(`${(isolateUrls.get(sessionId) ?? "").split("/").pop().split(".")[0]} ${Math.round(usage.usedSize / 1048576)}+${Math.round((usage.backingStorageSize ?? 0) / 1048576)}${cache}`);
+  }
+  return out.length ? out.join(",") : "?";
+};
 await cdp.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: false, flatten: false });
 const collectGarbage = async () => {
   await cdp.send("HeapProfiler.collectGarbage").catch(() => {});
@@ -185,10 +208,11 @@ const report = async (stop) => {
   const heaps = await page.evaluate(() => Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1048576)).catch(() => -1);
   await collectGarbage();
   const live = rendererMb(browserPid);
+  const mapWorker = await mapWorkerMb();
   livePeak = Math.max(livePeak, live.priv || live.renderer);
-  rows.push({ stop, peak: stopPeak, now: now.renderer, live: live.renderer, gpu: now.gpu, mainHeap: heaps });
+  rows.push({ stop, peak: stopPeak, now: now.renderer, live: live.renderer, gpu: now.gpu, mainHeap: heaps, mapWorker });
   const priv = now.priv ? `  private peak ${String(stopPriv).padStart(5)} now ${String(now.priv).padStart(5)} after gc ${String(live.priv).padStart(5)}` : "";
-  console.log(`${stop.padEnd(16)} peak ${String(stopPeak).padStart(5)} MB  now ${String(now.renderer).padStart(5)} after gc ${String(live.renderer).padStart(5)}${priv}  gpu ${String(now.gpu).padStart(4)}  page heap ${heaps} MB`);
+  console.log(`${stop.padEnd(16)} peak ${String(stopPeak).padStart(5)} MB  now ${String(now.renderer).padStart(5)} after gc ${String(live.renderer).padStart(5)}${priv}  gpu ${String(now.gpu).padStart(4)}  page heap ${heaps} MB  client workers heap+buffers ${mapWorker} MB`);
   stopPeak = 0;
   stopPriv = 0;
   if (SHOTS) {

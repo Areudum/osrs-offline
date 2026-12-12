@@ -18,7 +18,8 @@ It needs a client build made for the app (`PUBLIC_URL= REACT_APP_CACHE_BASE_URL=
 Chrome). It emulates an iPhone 14 Pro Max, logs in, walks the hub to the AFK zone and back, then
 teleports through Crafting Guild, Port Piscarilius, Kourend castle, Varrock, the Grand Exchange
 and the hub. At each stop it prints the peak and current memory, then collects garbage and prints
-what the page still holds. It fails (exit 1) when that passes `--max-mb` (default 1300) at any
+what the page still holds, and each client worker's JavaScript heap + array buffers in MB (the map
+worker also reports the cache chunks it holds against its budget). It fails (exit 1) when that passes `--max-mb` (default 1300) at any
 stop. Chrome's peaks move by a few hundred MB between runs (it collects garbage late), so they are
 for reference. Look at the screenshots too: each stop should show the world drawn around the
 player. A run takes about six minutes.
@@ -36,3 +37,9 @@ player. A run takes about six minutes.
   instead of loading those squares again (`RegionManager.isActiveAt`, `isFreedAt`).
 - On phones the page drops its copy of the map index after the map worker gets its own, and the
   map worker gets only the indexes it reads (`RenderDataWorkerPool.workerCopy`).
+- On phones the map worker keeps only the cache chunks of the place the player is at: models,
+  animations and map squares beyond 24 chunks (about 24 MB) go once nothing has read them for 8 s,
+  without waiting for the next download, and a later read fetches them again
+  (`SparseMemoryStore.trimLooseChunks`). A chunk whose background save to the browser's storage is
+  still pending stays until it is saved (`Js5Persistence.isSaving`), and a save never stores
+  sectors the store has let go of. memcheck prints the map worker's heap, buffers and chunks.

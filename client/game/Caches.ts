@@ -599,6 +599,10 @@ async function loadCacheFilesSparse(
     const looseChunks = { budget: getPerformancePolicy().looseCacheChunks, indexIds: getDeferredIndexIds(info) };
     store.limitLooseChunks(looseChunks.budget, looseChunks.indexIds);
     const persistence = new Js5Persistence(info.name, dat2Path, dat2);
+    // A chunk is dropped (limitLooseChunks, releaseIndexes) only once its pending save is done,
+    // and a save stores only sectors still held as fetched.
+    store.savePending = (offset, length) => persistence.isSaving(offset, length);
+    persistence.holds = (startSector, count) => presence.hasSectors(startSector, count);
 
     // Persisted ranges only apply to the exact dat2 they were fetched from; a
     // repacked/updated file relocates groups, so stale ranges must be dropped.

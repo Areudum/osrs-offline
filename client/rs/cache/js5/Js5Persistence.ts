@@ -23,6 +23,18 @@ export class Js5Persistence {
     private readonly cachePromise: Promise<CacheLike>;
     private readonly persistedSectors: Uint8Array;
     private pendingRuns: SectorRun[] = [];
+    /** Runs a flush has taken but not yet stored (their bytes are copied as each one's turn comes). */
+    private savingRuns: SectorRun[] = [];
+    /** When the oldest unfinished flush began; storage that never answers stops pinning chunks. */
+    private savingSince = 0;
+    /** A save running this long no longer keeps its chunks (isSaving): storage has stalled. */
+    static readonly SAVE_PIN_MAX_MS = 60_000;
+    /**
+     * Whether this context still holds sectors [start, start + count) as fetched. A store that
+     * drops chunks (SparseMemoryStore) unmarks their sectors; a chunk created again later for
+     * other data would read as zeros for the rest, which must never be stored as cache data.
+     */
+    holds?: (startSector: number, sectorCount: number) => boolean;
     private flushTimer: ReturnType<typeof setTimeout> | undefined;
     private flushChain: Promise<void> = Promise.resolve();
     private storedRanges?: Promise<StoredRange[]>;
@@ -185,6 +197,19 @@ export class Js5Persistence {
         return this.storedRanges;
     }
 
+    /**
+     * Whether a queued or running save still has to copy bytes in [offset, offset + length):
+     * the store keeps those chunks until it is done (SparseMemoryStore.savePending).
+     */
+    isSaving(offset: number, length: number): boolean {
+        const start = Math.floor(offset / Sector.SIZE);
+        const end = Math.ceil((offset + length) / Sector.SIZE);
+        const overlaps = (run: SectorRun) => run.start < end && start < run.end;
+        if (this.pendingRuns.some(overlaps)) return true;
+        return this.savingRuns.length > 0 && Date.now() - this.savingSince < Js5Persistence.SAVE_PIN_MAX_MS &&
+            this.savingRuns.some(overlaps);
+    }
+
     /** Queue a fetched byte range for persistence (write-behind, coalesced). */
     queue(byteOffset: number, byteLength: number): void {
         const start = Math.floor(byteOffset / Sector.SIZE);
@@ -262,6 +287,13 @@ export class Js5Persistence {
         if (runs.length === 0) {
             return this.flushChain;
         }
+        if (this.savingRuns.length === 0) this.savingSince = Date.now();
+        this.savingRuns.push(...runs);
+        const done = (run: SectorRun) => {
+            const i = this.savingRuns.indexOf(run);
+            if (i >= 0) this.savingRuns.splice(i, 1);
+            if (this.savingRuns.length > 0) this.savingSince = Date.now();
+        };
         this.flushChain = this.flushChain.then(async () => {
             const cache = await this.cachePromise;
             await this.stored();
@@ -270,10 +302,15 @@ export class Js5Persistence {
                     await this.persistRun(cache, run);
                 } catch (e) {
                     console.warn("[js5] Failed persisting range:", e);
+                } finally {
+                    done(run);
                 }
             }
         }).catch((e) => {
             console.warn("[js5] Failed persisting ranges:", e);
+        }).finally(() => {
+            // Opening the cache failed: these runs will not be stored; let their chunks go.
+            for (const run of runs) done(run);
         });
         return this.flushChain;
     }
@@ -295,6 +332,7 @@ export class Js5Persistence {
         // A phone's store may have dropped the chunk since (SparseMemoryStore.limitLooseChunks):
         // its bytes would read as zeros, so leave the range unpersisted.
         if (this.buffer.hasRange && !this.buffer.hasRange(startByte, endByte - startByte)) return;
+        if (this.holds && !this.holds(start, end - start)) return;
         const copy = this.buffer.read(startByte, endByte - startByte);
 
         const url = `${this.dat2Path}${RANGE_SEGMENT}?s=${start}&n=${end - start}`;

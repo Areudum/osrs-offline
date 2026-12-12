@@ -109,6 +109,16 @@ export class SparseMemoryStore extends MemoryStore {
     private looseChunkBudget = 0;
     /** Chunks that hold only data read on demand (models, animations...), which may be dropped. */
     private looseChunks?: Set<number>;
+    /** A later trim, while more loose chunks are held than the budget (see scheduleTrim). */
+    private trimTimer?: ReturnType<typeof setTimeout>;
+    /** A chunk kept only because its save is pending is looked at again after this long. */
+    static readonly SAVE_RETRY_MS = 2_000;
+    /**
+     * Whether a background save (Js5Persistence) still has to copy bytes in [offset, offset +
+     * length): such a chunk is not dropped until the save is done, or its bytes would be lost
+     * to disk (and a later read would fetch them again).
+     */
+    savePending?: (offset: number, length: number) => boolean;
 
     /**
      * Phones: keeps at most `budget` chunks (about 1 MB each) of the on-demand indexes `indexIds`
@@ -141,33 +151,84 @@ export class SparseMemoryStore extends MemoryStore {
         const all = Array.from({ length: 256 }, (_, id) => id);
         const chunks = chunksOfIndexes((id) => this.getIndexFile(id), indexIds);
         for (const c of chunksOfIndexes((id) => this.getIndexFile(id), all.filter((id) => !skip.has(id)))) chunks.delete(c);
-        const sectorsPerChunk = SparseDat2.CHUNK_BYTES / Sector.SIZE;
         let released = 0;
         for (const index of chunks) {
             if (!this.dat2.chunks[index]) continue;
-            this.presence.clearSectors(index * sectorsPerChunk, sectorsPerChunk);
-            this.dat2.dropChunk(index);
+            // Its save is pending: it goes once that is done (trimLooseChunks).
+            if (this.savePending?.(index * SparseDat2.CHUNK_BYTES, SparseDat2.CHUNK_BYTES)) this.releaseLater.add(index);
+            else this.drop(index);
             released++;
         }
+        if (this.releaseLater.size > 0) this.scheduleTrim(SparseMemoryStore.SAVE_RETRY_MS);
         return released;
     }
 
-    private trimLooseChunks(): void {
+    /** Chunks releaseIndexes let go of while a save of them was pending. */
+    private readonly releaseLater = new Set<number>();
+
+    private drop(index: number): void {
+        const sectorsPerChunk = SparseDat2.CHUNK_BYTES / Sector.SIZE;
+        this.presence.clearSectors(index * sectorsPerChunk, sectorsPerChunk);
+        this.dat2.dropChunk(index);
+    }
+
+    /**
+     * Drops the least recently read loose chunks beyond the budget. Only chunks nothing read
+     * lately: a build that misses retries soon and must find the chunks it already read, or a
+     * scene needing more than the budget would never finish; and never a chunk whose save is
+     * pending. While anything is held past the budget a later trim is scheduled, so what a build
+     * read goes once it is done with, not only at the next fetch (a place the player left).
+     */
+    trimLooseChunks(): void {
+        for (const index of this.releaseLater) {
+            if (this.savePending?.(index * SparseDat2.CHUNK_BYTES, SparseDat2.CHUNK_BYTES)) continue;
+            this.releaseLater.delete(index);
+            if (this.dat2.chunks[index]) this.drop(index);
+        }
+        if (this.releaseLater.size > 0) this.scheduleTrim(SparseMemoryStore.SAVE_RETRY_MS);
         const loose = this.looseChunks;
         if (!loose || this.looseChunkBudget <= 0) return;
         const held: number[] = [];
         for (const index of loose) if (this.dat2.chunks[index]) held.push(index);
         if (held.length <= this.looseChunkBudget) return;
         held.sort((a, b) => this.dat2.lastUse(a) - this.dat2.lastUse(b));
-        const sectorsPerChunk = SparseDat2.CHUNK_BYTES / Sector.SIZE;
-        // Only chunks nothing read lately: a build that misses retries soon and must find the
-        // chunks it already read, or a scene needing more than the budget would never finish.
-        const idleBefore = Date.now() - SparseMemoryStore.LOOSE_CHUNK_IDLE_MS;
-        for (let i = 0; i < held.length - this.looseChunkBudget; i++) {
-            if (this.dat2.lastUse(held[i]) > idleBefore) break;
-            this.presence.clearSectors(held[i] * sectorsPerChunk, sectorsPerChunk);
-            this.dat2.dropChunk(held[i]);
+        const now = Date.now();
+        const idleBefore = now - SparseMemoryStore.LOOSE_CHUNK_IDLE_MS;
+        let excess = held.length - this.looseChunkBudget;
+        let retryAt = Infinity;
+        for (const index of held) {
+            if (excess <= 0) break;
+            const lastUse = this.dat2.lastUse(index);
+            if (lastUse > idleBefore) {
+                // Oldest first: every chunk after this one was read later still.
+                retryAt = Math.min(retryAt, lastUse + SparseMemoryStore.LOOSE_CHUNK_IDLE_MS);
+                break;
+            }
+            if (this.savePending?.(index * SparseDat2.CHUNK_BYTES, SparseDat2.CHUNK_BYTES)) {
+                retryAt = Math.min(retryAt, now + SparseMemoryStore.SAVE_RETRY_MS);
+                continue;
+            }
+            this.drop(index);
+            excess--;
         }
+        if (excess > 0 && retryAt < Infinity) this.scheduleTrim(retryAt - now);
+    }
+
+    private scheduleTrim(delayMs: number): void {
+        if (this.trimTimer !== undefined) return;
+        this.trimTimer = setTimeout(() => {
+            this.trimTimer = undefined;
+            this.trimLooseChunks();
+        }, Math.max(100, delayMs + 50));
+        // Node (tests): a pending trim must not keep the process alive.
+        (this.trimTimer as { unref?: () => void }).unref?.();
+    }
+
+    /** Loose chunks held now and the budget (memory checks). */
+    looseChunkStats(): { held: number; budget: number } {
+        let held = 0;
+        for (const index of this.looseChunks ?? []) if (this.dat2.chunks[index]) held++;
+        return { held, budget: this.looseChunkBudget };
     }
 
     static fromSparseFiles(
