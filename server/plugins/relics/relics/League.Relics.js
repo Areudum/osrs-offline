@@ -3,8 +3,7 @@
  * of the relic has that effect ("relics:league-effect" { player, key } -> active), with the Idle
  * World's numbers (data effects[relic].league.fields) read over the Leagues ones for main
  * characters only: they are handed to the Leagues code by effect key, never written into its
- * shared data, so a league character keeps the Leagues numbers. Also here: the Forager's pouch
- * handed out with Friendly Forager, and Superior Tracking (superiors 1 in 50, live and in away
+ * shared data, so a league character keeps the Leagues numbers. Also here: Superior Tracking (superiors 1 in 50, live and in away
  * Slayer runs).
  */
 const Common = require("./Common.Relics");
@@ -27,17 +26,6 @@ function applyOverrides() {
 function leagueEffect(request) {
   const name = KEYS[request.key];
   if (name && Common.has(request.player, name)) request.active = true;
-}
-
-/** Friendly Forager's herbs come in the Forager's pouch: handed out with the relic (and kept handed). */
-function givePouch(player) {
-  const core = api.core;
-  const id = core.ItemIdentifiers.FORAGERS_POUCH;
-  if (!Number.isInteger(id) || !Common.has(player, "Friendly Forager")) return;
-  if (player.getInventory().contains(id) || player.getEquipment().contains(id) || player.getBank?.()?.contains?.(id)) return;
-  if (player.getInventory().getFreeSlots() > 0) player.getInventory().add(new core.Item(id, 1));
-  else if (!LeagueCommon.bank(player, id, 1)) return;
-  player.sendMessage("Friendly Forager: your Forager's pouch finds herbs while you gather.");
 }
 
 function superiorChance(request) {
@@ -70,8 +58,6 @@ function attach(pluginApi) {
   api = pluginApi;
   applyOverrides();
   pluginApi.onCustomEvent("relics:league-effect", leagueEffect);
-  pluginApi.onCustomEvent("relics:unlocked", ({ player, relic }) => relic === "Friendly Forager" && givePouch(player));
-  pluginApi.onPlayerLogin(({ player }) => givePouch(player));
   pluginApi.onCustomEvent("slayer:superior-spawn", superiorChance);
   pluginApi.onCustomEvent("idle-world:away-task-kills", awaySuperiors);
 }

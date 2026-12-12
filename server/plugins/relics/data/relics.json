@@ -3,10 +3,11 @@
  "hardTrialWins": 10,
  "legendTitle": "the Legend",
  "talentCredit": { "$comment": "Talents are replaced in the Idle World: the talent points spent are refunded once as relic points to spend (not earned: they open no tier). 4 a talent point: all three trees (1,461 points) refund 5,844, about every relic of tiers 1-5.", "perPoint": 4 },
+ "retired": { "$comment": "Relics taken out: an owner gets the price back as points to spend, once (Relics.plugin.js).", "Production Prodigy": 75, "Friendly Forager": 450, "Hotfoot": 450 },
  "effects": {
   "$comment": "Each relic's numbers, read by the unit that applies it (relics/*.Relics.js). Percent fields are whole percents, the rest shares of 1 unless named. supplyCuts: the share of an idle boss supply pool saved (they add to the mastery stars' cut). league: the Leagues effect the relic runs on (plugins/modes/leaguerelics, by its data name and key) and the Idle World's numbers set over it for main characters only (a league character keeps the Leagues numbers).",
   "Endless Harvest": { "extraPercent": 100, "league": { "effect": "endlessHarvest", "key": "endless-harvest", "fields": { "extraXp": false } } },
-  "Production Prodigy": { "extraChance": 0.25, "league": { "effect": "productionProdigy", "key": "production-prodigy", "fields": { "levelBoost": 0 } } },
+  "Treasure Hunter": { "$comment": "Live: 1 in oneIn gathers (logs, ore, fish, Hunter catches, thefts); away: one find at most every awayEveryTicks of gathering. finds: [item, weight]: uncut sapphire, emerald, ruby, diamond, dragonstone, a coin pouch.", "oneIn": 150, "awayEveryTicks": 600, "finds": [[1623, 40], [1621, 25], [1619, 12], [1617, 5], [1631, 1], [22521, 17]] },
   "Trickster": { "lootPercent": 100, "league": { "effect": "trickster", "key": "trickster" } },
   "Hearty Meals": { "heal": 0.25, "supplyCuts": { "food": 0.2 } },
   "Konar's Blessing": { "accuracy": 0.05, "damage": 5, "onTask": 15 },
@@ -18,8 +19,8 @@
   "Slay 'n' Pay": { "points": 0.5 },
   "Task Treasure": { "dropRate": 15 },
   "Infernal Gathering": { "tickCut": 1, "league": { "key": "infernal-gathering" } },
-  "Friendly Forager": { "everyTicks": 9, "levelRange": 25, "league": { "effect": "friendlyForager", "key": "friendly-forager" } },
-  "Hotfoot": { "league": { "effect": "hotfoot", "key": "hotfoot", "fields": { "tool": null, "smelt": false, "lapCount": 1, "lapXpMultiplier": 1, "markCourses": [], "markLaps": false, "courseItems": {}, "minigamePoints": {} } } },
+  "Flow State": { "$comment": "Live: the same gathered item with no gap over gapMinutes grows stepPercent extra-resource chance every stepMinutes, to maxPercent. Away runs are long: awayPercent.", "stepPercent": 2, "stepMinutes": 15, "maxPercent": 20, "gapMinutes": 2, "awayPercent": 15 },
+  "Pet Whisperer": { "$comment": "Skilling pet chance: 1 in N becomes 1 in N / (1 + petChance/100).", "petChance": 200 },
   "Nature's Accord": { "league": { "effect": "naturesAccord", "key": "nature-s-accord", "fields": { "yieldMultiplier": 3, "seedSaveChance": 0 } } },
   "Archer's Embrace": { "accuracy": 0.5 },
   "Brawler's Resolve": { "accuracy": 0.5 },
@@ -55,7 +56,7 @@
  "tiers": [
   { "tier": 1, "opens": 0, "name": "First steps", "price": 75, "relics": [
    {"name":"Endless Harvest","sprite":8155,"text":"2x logs, ore and fish (XP for one), straight to the bank, away too"},
-   {"name":"Production Prodigy","sprite":5283,"text":"Whole inventory at once; 25% chance of an extra product"},
+   {"name":"Treasure Hunter","sprite":5283,"text":"1 in 150 logs, ore, fish, catches or thefts also digs up an uncut gem or a coin pouch, away too","new":true},
    {"name":"Trickster","sprite":5969,"text":"100% Thieving, Agility and Hunter success; 2x pickpocket loot"},
    {"name":"Hearty Meals","sprite":2329,"text":"Food heals 25% more, so idle runs eat less","new":true}
   ] },
@@ -73,8 +74,8 @@
   ] },
   { "tier": 4, "opens": 3000, "name": "Craft", "price": 450, "relics": [
    {"name":"Infernal Gathering","sprite":5293,"text":"Gathered resources processed as you go, 1 tick faster"},
-   {"name":"Friendly Forager","sprite":5968,"text":"Herbs while gathering; 90% secondaries saved; 4-dose potions"},
-   {"name":"Hotfoot","sprite":8158,"text":"Never burn food; fish cooked as caught"},
+   {"name":"Flow State","sprite":5968,"text":"Keep one gathering activity going: +2% extra resources every 15 minutes, up to +20%; switching starts over","new":true},
+   {"name":"Pet Whisperer","sprite":8158,"text":"Skilling pets 3x as likely: beaver, heron, rock golem, rocky, chinchompa and the rest","new":true},
    {"name":"Nature's Accord","sprite":8167,"text":"3x farming yield; crops never die"}
   ] },
   { "tier": 5, "opens": 5000, "name": "Style", "price": 600, "relics": [

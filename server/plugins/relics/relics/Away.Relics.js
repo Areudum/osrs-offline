@@ -8,11 +8,8 @@
  *                                 Hearty Meals (food heals 25% more)
  *   "idle-world:gather-modifiers" Endless Harvest (+100% logs, ore, fish), Trickster (+100% pickpocket
  *                                 loot), Infernal Gathering (a tick off each roll; logs burnt, ore
- *                                 smelted and fish cooked as gathered, with that XP), Hotfoot (fish
- *                                 cooked as caught), Friendly Forager (herbs while gathering, with
- *                                 their cleaning XP), Packrat, Tireless, Hearty Meals
- *   "idle-world:production-modifiers"  Production Prodigy (25% extra product, with its XP), Friendly
- *                                 Forager (90% of secondaries kept), as a steady rate
+ *                                 smelted and fish cooked as gathered, with that XP), Packrat,
+ *                                 Tireless, Hearty Meals (Treasure Hunter and Flow State: Gathering.Relics.js)
  *   "skills:action-interval", "fishing:interval"  Infernal Gathering live (a tick faster)
  *   "thieving:stall-roll"         Trickster live and away: every theft from a stall lands (its
  *                                 pickpockets, Agility and Hunter go through the Leagues code)
@@ -33,7 +30,6 @@ const E = (name) => Common.effect(name);
 const GATHER_DOUBLED = new Set(["Fishing", "Woodcutting", "Mining"]);
 const INFERNAL = new Set(["Fishing", "Woodcutting", "Mining"]);
 const INFERNAL_KINDS = new Set(["mine", "chop"]);
-const FORAGING = new Set(["Fishing", "Woodcutting", "Mining", "Hunter"]);
 /** Each supply relic's cut of a pool, as a share (data effects[relic].supplyCuts). */
 const SUPPLY_CUTS = {};
 for (const [name, effect] of Object.entries(Common.DATA.effects)) {
@@ -58,22 +54,9 @@ function awayModifiers(request) {
   if (Common.has(player, "Hearty Meals")) request.healFactor += E("Hearty Meals").heal;
 }
 
-/** Herbs a find could be: those cleanable at Herblore + the relic's range, each equally likely. */
-function foragerFind(player) {
-  const { everyTicks, levelRange } = E("Friendly Forager");
-  const request = { herbs: [] };
-  api?.emitCustomEvent("herblore:herbs", request);
-  const level = player.getSkillManager().getCurrentLevel(api.core.Skill.HERBLORE) + levelRange;
-  const herbs = (request.herbs ?? []).filter((herb) => Number.isInteger(herb.grimyId) && herb.level <= level);
-  if (!herbs.length) return null;
-  const share = 1 / herbs.length;
-  const xp = herbs.reduce((sum, herb) => sum + (Number(herb.xp) || 0), 0) * share;
-  return { name: "Friendly Forager", everyTicks, items: herbs.map((herb) => [herb.grimyId, share]), xp: xp > 0 ? [["Herblore", xp]] : [] };
-}
-
-/** Infernal Gathering's and Hotfoot's processing as gathered (the Leagues code's own lookups). */
+/** Infernal Gathering's processing as gathered (the Leagues code's own lookups). */
 function processor(player, skill) {
-  if (!skill || !(Common.has(player, "Infernal Gathering") || Common.has(player, "Hotfoot"))) return null;
+  if (!skill || !Common.has(player, "Infernal Gathering")) return null;
   let Hotfoot;
   try {
     Hotfoot = require("../../modes/leaguerelics/Hotfoot.LeagueRelics");
@@ -96,27 +79,12 @@ function gatherModifiers(request) {
   if (Common.has(player, "Infernal Gathering") && INFERNAL.has(request.skillName)) request.tickCut += E("Infernal Gathering").tickCut;
   request.bankTripFactor *= bankTrips(player);
   if (Common.has(player, "Hearty Meals")) request.healFactor += E("Hearty Meals").heal;
-  if (Common.has(player, "Friendly Forager") && FORAGING.has(request.skillName) && Array.isArray(request.finds)) {
-    const find = foragerFind(player);
-    if (find) request.finds.push(find);
-  }
   const process = processor(player, request.skill);
   if (process) request.process = process;
 }
 
-/** The production relics' shares away (ProductionAway.IdleWorld.js). */
-function productionModifiers(request) {
-  const player = request.player;
-  if (!Common.owned(player).size) return;
-  const League = require("../../modes/leaguerelics/Common.LeagueRelics");
-  if (Common.has(player, "Production Prodigy")) {
-    const skills = new Set((League.data?.effects?.productionProdigy?.skills ?? []).map((name) => name.charAt(0) + name.slice(1).toLowerCase()));
-    for (const name of Object.keys(request.task?.production?.produced ?? {})) {
-      if (skills.has(name)) request.extra[name] = (request.extra[name] ?? 0) + E("Production Prodigy").extraChance;
-    }
-  }
-  if (Common.has(player, "Friendly Forager")) request.saved += Number(League.data?.effects?.friendlyForager?.secondarySaveChance) || 0;
-}
+/** The production relics' shares away (ProductionAway.IdleWorld.js): none since Production Prodigy was retired. */
+function productionModifiers() {}
 
 /** Trickster: a theft from a stall always lands, live and in the away formula. */
 function stallRoll(request) {

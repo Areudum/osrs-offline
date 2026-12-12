@@ -17,6 +17,8 @@ const { SkillManager } = require("../dist/game/content/skill/SkillManager");
 const Common = require("../plugins/relics/relics/Common.Relics");
 const Away = require("../plugins/relics/relics/Away.Relics");
 const League = require("../plugins/relics/relics/League.Relics");
+const Gathering = require("../plugins/relics/relics/Gathering.Relics");
+const Relics = require("../plugins/relics/Relics.plugin");
 const GatherAway = require("../plugins/idleworld/GatherAway.IdleWorld");
 const ProductionAway = require("../plugins/idleworld/ProductionAway.IdleWorld");
 const Caps = require("../plugins/bonuses/Caps.Bonuses");
@@ -103,21 +105,14 @@ test("every relic's numbers are in data/relics.json; the Leagues data is never w
   assert.equal(Common.effect("Time Dilation").minutesPerHour, 70);
   assert.ok(near(Away.TIME_DILATION, 7 / 6));
   assert.deepEqual(Away.SUPPLY_CUTS.potions, [["Quartermaster", 0.3]]);
-  assert.equal(League.KEYS["production-prodigy"], "Production Prodigy");
-  // The shared Leagues effects keep their numbers; an Idle World main character reads ours.
+  assert.equal(League.KEYS["endless-harvest"], "Endless Harvest");
+  // The shared Leagues effects keep their numbers; an Idle World main character reads ours over them.
   League.applyOverrides();
-  const prodigy = LeagueCommon.data.effects.productionProdigy;
-  assert.equal(prodigy.levelBoost, 12, "the Leagues number is untouched");
-  assert.equal(LeagueCommon.data.effects.hotfoot.lapCount, 2);
+  const harvest = LeagueCommon.data.effects.endlessHarvest;
+  assert.equal(harvest.extraXp, undefined, "the Leagues data is untouched");
   const p = player(t);
-  assert.equal(LeagueCommon.effectFor(p, prodigy).levelBoost, 0, "the Idle World's");
-  assert.equal(LeagueCommon.effectFor(p, prodigy).extraChance, prodigy.extraChance, "the rest is the Leagues'");
-  assert.equal(LeagueCommon.effectFor(p, LeagueCommon.data.effects.hotfoot).tool, null);
-  // A league character: the Leagues numbers.
-  const type = Object.keys(LeagueCommon.data.leagues).map(Number).find((league) => [].concat(prodigy.league).includes(league));
-  const profile = (query) => { if (query.player === p) query.league = type; };
-  Common.api.onCustomEvent("league:profile", profile);
-  if (LeagueCommon.leagueOf(p) !== null) assert.equal(LeagueCommon.effectFor(p, prodigy).levelBoost, 12, "a league character keeps 12");
+  assert.equal(LeagueCommon.effectFor(p, harvest).extraXp, false, "the Idle World's");
+  assert.equal(LeagueCommon.effectFor(p, harvest).multiplier, harvest.multiplier, "the rest is the Leagues'");
 });
 
 // ---------------------------------------------------------------- production away
@@ -130,24 +125,6 @@ function productionTask(extra = {}) {
   };
 }
 
-test("Production Prodigy away: 25% more product and its XP, as a steady rate", (t) => {
-  const plain = player(t);
-  plain.getBank(0).add(new core.Item(436, 5000), true);
-  plain.getBank(0).add(new core.Item(438, 5000), true);
-  const base = Idle._test.payOut(plain, productionTask(), HOUR);
-  const prodigy = player(t);
-  own(prodigy, "Production Prodigy");
-  prodigy.getBank(0).add(new core.Item(436, 5000), true);
-  prodigy.getBank(0).add(new core.Item(438, 5000), true);
-  const more = Idle._test.payOut(prodigy, productionTask(), HOUR);
-  const made = (result) => result.made.get(2349) ?? 0;
-  assert.ok(made(base) > 0);
-  assert.ok(Math.abs(made(more) - made(base) * 1.25) <= 2, `${made(more)} vs ${made(base)} x1.25`);
-  const xp = (result) => result.levels.find(([name]) => name === "Smithing")?.[1] ?? 0;
-  assert.ok(Math.abs(xp(more) - xp(base) * 1.25) <= 2, `${xp(more)} vs ${xp(base)}`);
-  assert.equal(more.used.get(436), base.used.get(436), "the extra product costs nothing");
-});
-
 test("the measured run keeps the skill's own products: a relic's luck is taken back out", () => {
   const session = { xp: new Map([["Smithing", 100]]), produced: { Smithing: { items: { 2349: 8 }, xp: 50 } }, extraItems: { 2349: 3 }, extraXp: { Smithing: 18.75 }, savedItems: { 227: 9 } };
   const items = { 2349: 11, 436: -8, 227: -1 };
@@ -158,21 +135,6 @@ test("the measured run keeps the skill's own products: a relic's luck is taken b
   assert.equal(items[227], -10, "the 9 secondaries kept count as used");
   assert.deepEqual(production.secondaries, { 227: 10 });
   assert.deepEqual(Object.keys(production.produced), ["Smithing"]);
-});
-
-test("Friendly Forager away: 90% of the secondaries kept", (t) => {
-  const p = player(t);
-  own(p, "Friendly Forager");
-  const VIAL = 227;
-  p.getBank(0).add(new core.Item(VIAL, 5000), true);
-  p.getBank(0).add(new core.Item(436, 5000), true);
-  p.getBank(0).add(new core.Item(438, 5000), true);
-  const task = productionTask({ items: { 2349: 1000, 436: -1000, [VIAL]: -1000 }, production: { produced: {}, secondaries: { [VIAL]: 1000 } } });
-  const result = Idle._test.payOut(p, task, HOUR);
-  const used = result.used.get(VIAL) ?? 0;
-  const copper = result.used.get(436) ?? 0;
-  assert.ok(copper > 0);
-  assert.ok(Math.abs(used - copper * 0.1) <= 2, `${used} kept to a tenth of ${copper}`);
 });
 
 // ---------------------------------------------------------------- Trickster away
@@ -206,24 +168,54 @@ test("Trickster away: stall thefts, pickpockets and the measured laps never fail
 
 // ---------------------------------------------------------------- gathering away
 
-test("Friendly Forager away: herbs into the bank while gathering, with their cleaning XP", (t) => {
+test("Treasure Hunter and Flow State away: gems and coin pouches found, 15% more fish", (t) => {
   const p = player(t);
   p.getInventory().adds(303, 1);
   setLevel(p, core.Skill.FISHING, 40);
-  setLevel(p, core.Skill.HERBLORE, 1);
   const spot = { kind: "spot", npcId: 1530, clickType: 1 };
   const plain = GatherAway.perHour(p, spot, true);
-  own(p, "Friendly Forager");
+  own(p, "Treasure Hunter", "Flow State");
   const found = GatherAway.perHour(p, spot, true);
-  const herbs = found.items.filter(([id]) => !plain.items.some(([plainId]) => plainId === id));
-  assert.ok(herbs.length >= 1, "grimy herbs");
-  const perHour = herbs.reduce((sum, [, amount]) => sum + amount, 0);
-  const caught = plain.items.reduce((sum, [, amount]) => sum + amount, 0);
-  assert.ok(perHour > 0 && perHour <= Math.min(caught, 6000 / 9) + 1e-6, `${perHour} a hour, one a catch at most every 9 ticks`);
-  assert.ok(xpOf(found, "Herblore") > 0);
-  // Herbs up to Herblore + 25: guam (3) yes, torstol (75) no.
-  assert.ok(herbs.some(([id]) => core.ItemDefinition.forId(id).getName() === "Grimy guam leaf"));
-  assert.ok(!herbs.some(([id]) => core.ItemDefinition.forId(id).getName() === "Grimy torstol"));
+  const caught = (rate) => rate.items.filter(([id]) => plain.items.some(([plainId]) => plainId === id)).reduce((sum, [, amount]) => sum + amount, 0);
+  assert.ok(near(caught(found), caught(plain) * 1.15, 1e-3), `${caught(found)} vs ${caught(plain)} x1.15`);
+  const finds = found.items.filter(([id]) => !plain.items.some(([plainId]) => plainId === id));
+  const perHour = finds.reduce((sum, [, amount]) => sum + amount, 0);
+  assert.ok(perHour > 0 && perHour <= 6000 / 600 + 1e-6, `${perHour} finds an hour, one every 600 ticks at most`);
+  assert.ok(finds.some(([id]) => core.ItemDefinition.forId(id).getName() === "Uncut sapphire"));
+});
+
+test("Pet Whisperer: skilling pets 3x as likely", (t) => {
+  const p = player(t);
+  const request = { player: p, chance: 3000 };
+  Gathering.petChance(request);
+  assert.equal(request.chance, 3000, "not owned: unchanged");
+  own(p, "Pet Whisperer");
+  Gathering.petChance(request);
+  assert.equal(request.chance, 1000);
+});
+
+test("Flow State live: the same gathered item grows the extra chance every 15 minutes, to 20%", (t) => {
+  const p = player(t);
+  own(p, "Flow State");
+  const now = Date.now();
+  assert.equal(Gathering.flowPercent(p, 317), 0);
+  Gathering._test.streaks.get(p).since = now - 46 * 60_000;
+  assert.equal(Gathering.flowPercent(p, 317), 6, "45 minutes: +6%");
+  assert.ok(p.messages.some((m) => m.includes("Flow State: +6%")));
+  Gathering._test.streaks.get(p).since = now - 10 * 3600_000;
+  assert.equal(Gathering.flowPercent(p, 317), 20, "capped at +20%");
+  assert.equal(Gathering.flowPercent(p, 321), 0, "another item starts over");
+});
+
+test("a retired relic's points come back once", (t) => {
+  const p = player(t);
+  p.setAttribute(Common.OWNED_ATTRIBUTE, ["Hotfoot", "Trickster", "Production Prodigy"]);
+  p.setAttribute(Common.SPENT_ATTRIBUTE, 600);
+  Relics.refundRetired(p);
+  assert.deepEqual(p.getAttribute(Common.OWNED_ATTRIBUTE), ["Trickster"]);
+  assert.equal(Common.spent(p), 600 - 450 - 75);
+  Relics.refundRetired(p);
+  assert.equal(Common.spent(p), 75, "only once");
 });
 
 test("Infernal Gathering away: fish cooked, logs burnt, with the processing XP", (t) => {

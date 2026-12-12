@@ -17,6 +17,19 @@
 const IdleWorld = require("../idleworld/IdleWorld");
 const Common = require("./relics/Common.Relics");
 
+/** Relics taken out (data retired): an owner gets the price back as points to spend, once. */
+function refundRetired(player) {
+  const saved = player.getAttribute(Common.OWNED_ATTRIBUTE);
+  if (!Array.isArray(saved)) return;
+  const retired = Common.DATA.retired ?? {};
+  const gone = saved.filter((name) => Number(retired[name]) > 0);
+  if (!gone.length) return;
+  const refund = gone.reduce((sum, name) => sum + Number(retired[name]), 0);
+  player.setAttribute(Common.OWNED_ATTRIBUTE, saved.filter((name) => !gone.includes(name)));
+  player.setAttribute(Common.SPENT_ATTRIBUTE, Math.max(0, Common.spent(player) - refund));
+  player.sendMessage(`<col=8a6400>${gone.join(", ")} ${gone.length > 1 ? "were" : "was"} replaced: ${Common.fmt(refund)} relic points are back to spend.</col>`);
+}
+
 function legendUnlocked({ player, tier }) {
   if (tier !== Common.LAST_TIER || !Common.legend(player)) return;
   const title = Common.DATA.legendTitle;
@@ -28,6 +41,7 @@ module.exports = {
   name: "Relics",
   description: "Idle World relics: tiers open by the relic points earned in Tasks; buy any relic of an open tier (::relics).",
   has: Common.has,
+  refundRetired,
   register(api) {
     if (!IdleWorld.active()) return;
     Common.init(api);
@@ -46,12 +60,14 @@ module.exports = {
       if (left > 0) request.text = `${Common.fmt(left)} relic points to spend. Tiers open as you earn points.`;
     });
     api.onCustomEvent("relics:unlocked", legendUnlocked);
+    api.onPlayerLogin(({ player }) => refundRetired(player));
     require("./relics/Talents.Relics").attach(api);
     require("./relics/Interface.Relics").attach(api);
     require("./relics/Combat.Relics").attach(api);
     require("./relics/League.Relics").attach(api);
     require("./relics/Away.Relics").attach(api);
     require("./relics/Drops.Relics").attach(api);
+    require("./relics/Gathering.Relics").attach(api);
     require("./relics/SecondSelf.Relics").attach(api);
     require("./relics/Shrine.Relics").attach(api);
     require("./relics/Legend.Relics").attach(api);

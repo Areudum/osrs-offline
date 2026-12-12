@@ -12,10 +12,10 @@ const { COMPONENT, COLOR, uid } = WINDOW;
 const ROW_UIDS = [COMPONENT.CARD_HIT_START, COMPONENT.CARD_NAME_START, COMPONENT.CARD_BORDER_START]
   .flatMap((start) => Array.from({ length: WINDOW.SLOTS }, (_, slot) => uid(start + slot)));
 
-/** Each skill's card picture (an item): its tool or what it makes. */
-const ICONS = {
-  Woodcutting: 1359, Mining: 1275, Fishing: 377, Hunter: 10008, Farming: 952, Thieving: 9777, Agility: 9771,
-  Runecrafting: 561, Cooking: 1949, Smithing: 2363, Crafting: 1733, Firemaking: 590, Prayer: 536, Construction: 2347,
+/** Each skill's card picture: its symbol from the Stats tab (the 25x25 skill icon sprites). */
+const SPRITES = {
+  Agility: 204, Thieving: 206, Crafting: 207, Mining: 209, Smithing: 210, Fishing: 211, Cooking: 212,
+  Firemaking: 213, Woodcutting: 214, Runecrafting: 215, Farming: 217, Hunter: 220, Construction: 221, Prayer: 201,
 };
 // Gathering first (what idles best), then the rest in the order the data lists them.
 const ORDER = ["Woodcutting", "Mining", "Fishing", "Hunter", "Thieving", "Agility", "Farming", "Runecrafting"];
@@ -30,7 +30,7 @@ const SKILLS = (() => {
   return [...bySkill.entries()]
     .sort(([a], [b]) => rank(a) - rank(b))
     .map(([name, spots], index) => ({
-      key: index + 1, name, count: spots.length, icon: ICONS[name] ?? 995,
+      key: index + 1, name, count: spots.length, sprite: SPRITES[name] ?? 222,
       min: Math.min(...spots.map((spot) => spot.level)), max: Math.max(...spots.map((spot) => spot.level)),
     }));
 })();
@@ -51,7 +51,7 @@ function rows(player) {
     const usable = player ? SPOTS.filter((spot) => spot.skill === skill.name && spot.level <= level).length : skill.count;
     const levels = skill.min === skill.max ? `level ${skill.min}` : `levels ${skill.min} to ${skill.max}`;
     return {
-      id: skill.key, name: skill.name, icon: skill.icon, terms: skill.name.toLowerCase(),
+      id: skill.key, name: skill.name, sprite: skill.sprite, terms: skill.name.toLowerCase(),
       panel: {
         title: `${skill.name} teleports`, info: player ? `Your level: ${level}` : "", favourite: "All teleports", rank: `${skill.count} spots`, hit: "",
         description: `${skill.count} spots, ${levels}. You can use ${usable} of them now. Tap the card to see them all.`,

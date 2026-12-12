@@ -59,7 +59,7 @@ test("skill cards: one per skill, each opening the Skilling tab filtered to it",
   const skills = new Set(DATA.destinations.map((spot) => spot.skill));
   assert.equal(Picker.SKILLS.length, skills.size);
   assert.ok(Picker.SKILLS.length <= 40, "fits the card window");
-  for (const card of Picker.rows(null)) assert.ok(Number.isInteger(card.icon) && card.icon > 0, `${card.name} has an icon`);
+  for (const card of Picker.rows(null)) assert.ok(Number.isInteger(card.sprite) && card.sprite !== 222, `${card.name} has its skill symbol`);
   const layout = [{ header: "Woodcutting" }, 1, 2, { header: "Mining" }, 3, 4, 5, { header: "Fishing" }, 6];
   assert.deepEqual(Teleports._test.onlySection(layout, "Mining"), [{ header: "Mining" }, 3, 4, 5]);
   assert.deepEqual(Teleports._test.onlySection(layout, "Fishing"), [{ header: "Fishing" }, 6]);

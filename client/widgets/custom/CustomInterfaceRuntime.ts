@@ -269,6 +269,8 @@ export type CustomInterfaceRow = {
     name: string;
     /** Item shown in the row's icon slot, for lists with separate labels. */
     icon?: number;
+    /** A cache sprite in place of the item icon (the skill cards' skill symbols). */
+    sprite?: number;
     /** Optional cache NPC body preview in the list's icon and selection preview. */
     npc?: number;
     animation?: number;
@@ -299,6 +301,7 @@ function toRow(row: any): CustomInterfaceRow {
         id: row.id | 0,
         name: String(row.name ?? ""),
         icon: Number.isInteger(row.icon) ? row.icon : undefined,
+        sprite: Number.isInteger(row.sprite) && row.sprite >= 0 ? row.sprite : undefined,
         npc: Number.isInteger(row.npc) && row.npc >= 0 ? row.npc : undefined,
         animation: Number.isInteger(row.animation) ? row.animation : undefined,
         examineId: Number.isInteger(row.examineId) ? row.examineId : undefined,
@@ -477,6 +480,8 @@ export class CustomInterfaceRuntime {
     private readonly cardGroupBackdropPool = new CardGroupBackdropPool();
     private expansion = new Map<number, boolean>();
     private rowStyleDefaults = new WeakMap<object, Record<string, unknown>>();
+    // A slot icon's own sprite, put back on rows that show an item instead of a row sprite.
+    private iconSpriteDefaults = new WeakMap<object, number>();
     /** Row shown in each list slot, for clickable lists. */
     private slotRows: (CustomInterfaceRow | undefined)[] = [];
     private labelActions = new Map<number, unknown>();
@@ -1802,13 +1807,16 @@ export class CustomInterfaceRuntime {
                   : list.textOnly
                     ? -1
                     : row.id | 0;
-            icon.itemId = itemId;
-            icon.itemQuantity = itemId >= 0 ? 1 : 0;
-            icon.itemAmount = itemId >= 0 ? 1 : 0;
+            const sprite = text !== icon && row && !row.header ? row.sprite : undefined;
+            if (!this.iconSpriteDefaults.has(icon)) this.iconSpriteDefaults.set(icon, icon.spriteId ?? -1);
+            icon.spriteId = sprite ?? this.iconSpriteDefaults.get(icon)!;
+            icon.itemId = sprite !== undefined ? -1 : itemId;
+            icon.itemQuantity = icon.itemId >= 0 ? 1 : 0;
+            icon.itemAmount = icon.itemId >= 0 ? 1 : 0;
             if (text !== icon && row?.npc !== undefined) this.applyRowPreview(icon, row);
             else if (text !== icon && icon.isNpcChathead) this.applyRowPreview(icon, row);
             if (text !== icon) {
-                icon.hidden = hidden || (itemId < 0 && row?.npc === undefined) || (!!chrome && !!row?.expandable && !isCard);
+                icon.hidden = hidden || (itemId < 0 && sprite === undefined && row?.npc === undefined) || (!!chrome && !!row?.expandable && !isCard);
                 icon.isHidden = icon.hidden;
             }
             text.text = !row
