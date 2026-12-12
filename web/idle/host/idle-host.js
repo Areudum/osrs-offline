@@ -73,12 +73,15 @@
    */
   const RUNNING = "idle-world:running";
   const CRASHES = "idle-world:crashes";
+  /** Set by the lost-graphics reload: it goes through pagehide, which clears the running mark. */
+  const FORCED = "idle-world:forced-reload";
   const SAFE_WINDOW_MS = 5 * 60_000;
   const Crash = (() => {
     let crashed = false;
     let safeMode = false;
     try {
-      crashed = localStorage.getItem(RUNNING) === "1";
+      crashed = localStorage.getItem(RUNNING) === "1" || localStorage.getItem(FORCED) === "1";
+      localStorage.removeItem(FORCED);
       const recent = (JSON.parse(localStorage.getItem(CRASHES) || "[]") || []).filter((t) => Date.now() - t < SAFE_WINDOW_MS);
       if (crashed) recent.push(Date.now());
       safeMode = crashed && recent.length >= 2;
@@ -87,7 +90,8 @@
     } catch { /* no storage: nothing to recover */ }
     const mark = (on) => { try { if (on) localStorage.setItem(RUNNING, "1"); else localStorage.removeItem(RUNNING); } catch {} };
     mark(document.visibilityState !== "hidden");
-    return { crashed, safeMode, mark };
+    const forcedReload = () => { try { localStorage.setItem(FORCED, "1"); } catch {} };
+    return { crashed, safeMode, mark, forcedReload };
   })();
   // Safe mode also draws less of the world for this run (client PerformancePolicy.ts).
   window.__IDLE_SAFE_MODE__ = Crash.safeMode;
@@ -595,7 +599,8 @@
       if (reloading || document.visibilityState === "hidden") return;
       reloading = true;
       console.log(`[world] graphics lost (${why}); saving and reloading`);
-      Crash.mark(true);
+      // Counts as a crash on the next start (safe mode after two), whatever pagehide clears.
+      Crash.forcedReload();
       MemLog.beforeReload(`graphics lost (${why})`).then(() => flush(false)).then(() => location.reload());
     };
     document.addEventListener("webglcontextlost", (e) => {
