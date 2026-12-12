@@ -872,6 +872,19 @@ export class RegionManager {
     }
 
     /** A runtime change to a shared tile that a fresh load would not rebuild keeps its region. */
+    /**
+     * Runs clipping edits a plugin replays itself when their square loads again (its region-loaded
+     * hook rebuilds them), so they don't keep the square in memory.
+     */
+    public static replayable<T>(edit: () => T): T {
+        RegionManager.replayableEdits++;
+        try {
+            return edit();
+        } finally {
+            RegionManager.replayableEdits--;
+        }
+    }
+
     public static noteRuntimeEdit(x: number, y: number): void {
         if (RegionManager.replayableEdits > 0) return;
         const regionId = RegionManager.regionIdForTile(x, y);

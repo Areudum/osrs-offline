@@ -27,11 +27,14 @@ function repairClipping(core,rows){
   // one footprint may clear a neighbouring object's bit. Reapply only standing
   // geometry overlapping the changed footprints, never a saved clip snapshot
   // that would undo legitimate world changes made during the activity.
-  for(const objects of core.MapObjects.mapObjects.values())for(const object of objects){
-    if(!globalObject(object))continue;
-    const box=bounds(object);
-    if(affected.some(r=>box.z===r.z&&box.x<=r.maxX&&box.maxX>=r.x&&box.y<=r.maxY&&box.maxY>=r.y))core.RegionManager.addObjectClipping(object);
-  }
+  // replay() runs this again when a square loads, so these edits don't keep it in memory.
+  core.RegionManager.replayable(()=>{
+    for(const objects of core.MapObjects.mapObjects.values())for(const object of objects){
+      if(!globalObject(object))continue;
+      const box=bounds(object);
+      if(affected.some(r=>box.z===r.z&&box.x<=r.maxX&&box.maxX>=r.x&&box.y<=r.maxY&&box.maxY>=r.y))core.RegionManager.addObjectClipping(object);
+    }
+  });
 }
 function bundleFor(core){
   const counts=core.CacheDefinitions.getCounts(),next={npc:counts.npcs,loc:counts.objects,obj:counts.items};

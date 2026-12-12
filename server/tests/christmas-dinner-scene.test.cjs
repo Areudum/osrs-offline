@@ -899,3 +899,21 @@ test('Christmas music unlocks on active pub entry, restores on exit and respects
   assert.equal(MusicProgress.isUnlocked(player,track.id),true,'closing the event does not erase the earned unlock');
   assert.ok(delivered.length);
 });
+
+test('the open Christmas scene lets Lumbridge unload and puts the same scenery and clipping back on reload',()=>{
+  const RM=c.RegionManager;
+  assert.equal(Scene.open(api).handled,true);
+  try{
+    const regions=[...new Set(data.placements.map(row=>RM.regionIdForTile(row.x,row.y)))];
+    const snapshot=()=>data.placements.map(row=>[
+      ...(c.MapObjects.mapObjects.get(c.MapObjects.getHash(row.x,row.y,row.z))??[]).map(o=>o.getId()+':'+o.getType()+':'+o.getFace()).sort(),
+      RM.getClipping(row.x,row.y,row.z,null)]);
+    const before=snapshot();
+    const far={getLocation:()=>new c.Location(1640,3680,0)};
+    for(let i=0;i<5;i++)RM.unloadIdleRegions([far],2,1);
+    for(const id of regions)assert.equal(RM.getRegionid(id).isLoaded(),false,'region '+id+' unloads while the scene is open');
+    for(const row of data.placements)RM.loadMapFiles(row.x,row.y,false);
+    assert.deepEqual(snapshot(),before,'reloaded squares show the Christmas scenery with the same clipping');
+    assert.equal(Scene.active(),true);
+  }finally{assert.equal(Scene.close(api).handled,true);}
+});
