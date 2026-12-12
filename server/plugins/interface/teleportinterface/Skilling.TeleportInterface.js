@@ -110,6 +110,20 @@ function regionIdsAround(x, y, radius) {
   return [...ids];
 }
 
+/**
+ * An object's names, lower case: its own, and for a multi-loc (farming patches, dense runestone,
+ * foundry moulds) the names of the forms it can show, since the base form is often unnamed.
+ */
+function objectNames(id) {
+  const names = new Set([(core.ObjectDefinition.forId(id)?.getName?.() ?? "").toLowerCase()]);
+  for (const form of core.CacheDefinitions?.getObject?.(id)?.transforms ?? []) {
+    if (form >= 0) names.add((core.ObjectDefinition.forId(form)?.getName?.() ?? "").toLowerCase());
+  }
+  names.delete("");
+  names.delete("null");
+  return [...names];
+}
+
 /** The nearest map object with one of `names` around the anchor, from the cache's map files. */
 function nearestObject(anchor, names, radius) {
   const [ax, ay, az] = anchor;
@@ -125,8 +139,8 @@ function nearestObject(anchor, names, radius) {
       for (const loc of chunk ?? []) {
         const bridge = template.settings[(1 << 12) | (loc.localX << 6) | loc.localY] & 2;
         if (loc.plane - (bridge ? 1 : 0) !== az) continue;
-        if (!nameOf.has(loc.id)) nameOf.set(loc.id, (core.ObjectDefinition.forId(loc.id)?.getName?.() ?? "").toLowerCase());
-        if (!wanted.has(nameOf.get(loc.id))) continue;
+        if (!nameOf.has(loc.id)) nameOf.set(loc.id, objectNames(loc.id));
+        if (!nameOf.get(loc.id).some((name) => wanted.has(name))) continue;
         const x = baseX + loc.localX;
         const y = baseY + loc.localY;
         const distance = Math.hypot(x - ax, y - ay);
@@ -215,4 +229,5 @@ function init(pluginApi) {
 module.exports = {
   LIVE_EVENT, UNLOCKED_ATTRIBUTE, skillingDestinations, init, landing, isUnlocked, unlockLine, offerUnlock, formatCoins,
   byKey: (key) => BY_KEY.get(key),
+  _test: { nearestObject },
 };

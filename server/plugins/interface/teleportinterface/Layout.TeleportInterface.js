@@ -24,7 +24,7 @@ const REWARD_SLOTS = 12;
 const REWARD_COLUMNS = 6;
 // The catalog goes out in parts, one per hidden text component (a text packet holds 64 KB).
 // Training and every monster made the catalog larger, so it has room for more parts.
-const DATA_PARTS = 8;
+const DATA_PARTS = 11;
 const DATA_PART_COMPONENTS = [COMPONENT.DATA, ...Array.from({ length: DATA_PARTS - 1 }, (_, index) => COMPONENT.DATA_PART_START + index)];
 /** The details panel's buttons: hidden until a destination is selected. */
 const BUTTON_COMPONENTS = [COMPONENT.TELEPORT_BORDER, COMPONENT.TELEPORT_BUTTON, COMPONENT.TELEPORT_LABEL,

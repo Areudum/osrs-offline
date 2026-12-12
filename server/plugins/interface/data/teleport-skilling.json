@@ -61,6 +61,46 @@
   },
   {
    "skill": "Woodcutting",
+   "name": "Teak and mahogany - Tai Bwo Wannai",
+   "level": 35,
+   "anchor": [
+    2824,
+    3086,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Teak tree",
+     "Mahogany tree"
+    ]
+   },
+   "icon": "teak_logs",
+   "note": "Teak and mahogany trees in the Tai Bwo Wannai hardwood grove.",
+   "price": 1225000
+  },
+  {
+   "skill": "Woodcutting",
+   "name": "Teak trees - Castle Wars",
+   "level": 35,
+   "anchor": [
+    2334,
+    3049,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Teak tree",
+     "Teak"
+    ]
+   },
+   "icon": "teak_logs",
+   "note": "Teak trees south of Castle Wars.",
+   "price": 1225000
+  },
+  {
+   "skill": "Woodcutting",
    "name": "Maple trees - Seers' Village",
    "level": 45,
    "anchor": [
@@ -77,6 +117,25 @@
    "icon": "maple_logs",
    "note": "Maples north of Seers' Village bank.",
    "price": 2025000
+  },
+  {
+   "skill": "Woodcutting",
+   "name": "Arctic pines - Neitiznot",
+   "level": 54,
+   "anchor": [
+    2330,
+    3848,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Arctic pine tree"
+    ]
+   },
+   "icon": "arctic_pine_log",
+   "note": "Arctic pines on Neitiznot.",
+   "price": 2916000
   },
   {
    "skill": "Woodcutting",
@@ -100,6 +159,26 @@
   },
   {
    "skill": "Woodcutting",
+   "name": "Yew trees - Woodcutting Guild",
+   "level": 60,
+   "anchor": [
+    1592,
+    3485,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Yew tree",
+     "Yew"
+    ]
+   },
+   "icon": "yew_logs",
+   "note": "Yew trees inside the Woodcutting Guild.",
+   "price": 3600000
+  },
+  {
+   "skill": "Woodcutting",
    "name": "Magic trees - Sorcerer's Tower",
    "level": 75,
    "anchor": [
@@ -115,6 +194,25 @@
    },
    "icon": "magic_logs",
    "note": "Magic trees south of Seers' Village.",
+   "price": 5625000
+  },
+  {
+   "skill": "Woodcutting",
+   "name": "Magic trees - Woodcutting Guild",
+   "level": 75,
+   "anchor": [
+    1580,
+    3482,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Magic tree"
+    ]
+   },
+   "icon": "magic_logs",
+   "note": "Magic trees inside the Woodcutting Guild.",
    "price": 5625000
   },
   {
@@ -151,7 +249,7 @@
      "Clay rocks"
     ]
    },
-   "icon": "soft_clay",
+   "icon": "softclay",
    "note": "Clay in the mine south-west of Varrock.",
    "price": 10000
   },
@@ -187,12 +285,52 @@
    "target": {
     "type": "object",
     "names": [
+     "Rune Essence",
      "Essence"
     ]
    },
    "icon": "blankrune_high",
    "note": "The essence mine. Pure essence from level 30 on members worlds.",
    "price": 10000
+  },
+  {
+   "skill": "Mining",
+   "name": "Tin and copper - Lumbridge Swamp",
+   "level": 1,
+   "anchor": [
+    3228,
+    3147,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Copper rocks",
+     "Tin rocks"
+    ]
+   },
+   "icon": "copper_ore",
+   "note": "Copper and tin in the Lumbridge Swamp mine.",
+   "price": 10000
+  },
+  {
+   "skill": "Mining",
+   "name": "Limestone - Paterdomus",
+   "level": 10,
+   "anchor": [
+    3372,
+    3498,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Limestone rock"
+    ]
+   },
+   "icon": "limestone",
+   "note": "Limestone rocks south of the Paterdomus temple.",
+   "price": 100000
   },
   {
    "skill": "Mining",
@@ -215,6 +353,63 @@
   },
   {
    "skill": "Mining",
+   "name": "Iron rocks - Ardougne south",
+   "level": 15,
+   "anchor": [
+    2692,
+    3330,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Iron rocks"
+    ]
+   },
+   "icon": "iron_ore",
+   "note": "Iron rocks in the mine south of Ardougne.",
+   "price": 225000
+  },
+  {
+   "skill": "Mining",
+   "name": "Silver rocks - Al Kharid",
+   "level": 20,
+   "anchor": [
+    3295,
+    3300,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Silver rocks"
+    ]
+   },
+   "icon": "silver_ore",
+   "note": "Silver rocks in the Al Kharid mine.",
+   "price": 400000
+  },
+  {
+   "skill": "Mining",
+   "name": "Volcanic ash - Fossil Island",
+   "level": 22,
+   "anchor": [
+    3790,
+    3770,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Ash pile"
+    ]
+   },
+   "icon": "fossil_volcanic_ash",
+   "note": "Ash piles on Fossil Island's north coast.",
+   "price": 484000
+  },
+  {
+   "skill": "Mining",
    "name": "Coal rocks - Barbarian Village",
    "level": 30,
    "anchor": [
@@ -231,6 +426,66 @@
    "icon": "coal",
    "note": "Coal by Barbarian Village, close to the Edgeville furnace.",
    "price": 900000
+  },
+  {
+   "skill": "Mining",
+   "name": "Motherlode Mine",
+   "level": 30,
+   "anchor": [
+    3760,
+    5666,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Ore vein",
+     "Depleted vein"
+    ]
+   },
+   "icon": "paydirt",
+   "note": "Pay-dirt veins in the Motherlode Mine below Falador.",
+   "price": 900000
+  },
+  {
+   "skill": "Mining",
+   "name": "Sandstone and granite - Desert Quarry",
+   "level": 35,
+   "anchor": [
+    3166,
+    2909,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Sandstone rocks",
+     "Granite rocks",
+     "Rocks"
+    ]
+   },
+   "icon": "enakh_sandstone_small",
+   "note": "Sandstone and granite in the Desert Quarry. Bring water.",
+   "price": 1225000
+  },
+  {
+   "skill": "Mining",
+   "name": "Dense essence - Arceuus",
+   "level": 38,
+   "anchor": [
+    1762,
+    3852,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Dense runestone"
+    ]
+   },
+   "icon": "arceuus_essence_block",
+   "note": "Dense runestone for blood and soul runes.",
+   "price": 1444000
   },
   {
    "skill": "Mining",
@@ -272,6 +527,25 @@
   },
   {
    "skill": "Mining",
+   "name": "Blast mine - Lovakengj",
+   "level": 43,
+   "anchor": [
+    1489,
+    3865,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Hard rock"
+    ]
+   },
+   "icon": "lovakengj_blasted_ore",
+   "note": "The Lovakengj blast mine.",
+   "price": 1849000
+  },
+  {
+   "skill": "Mining",
    "name": "Mithril rocks - Al Kharid",
    "level": 55,
    "anchor": [
@@ -288,6 +562,45 @@
    "icon": "mithril_ore",
    "note": "Mithril in the Al Kharid mine.",
    "price": 3025000
+  },
+  {
+   "skill": "Mining",
+   "name": "Coal and mithril - Mining Guild",
+   "level": 60,
+   "anchor": [
+    3043,
+    9740,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Coal rocks",
+     "Mithril rocks"
+    ]
+   },
+   "icon": "coal",
+   "note": "Coal and mithril rocks in the Mining Guild.",
+   "price": 3600000
+  },
+  {
+   "skill": "Mining",
+   "name": "Lovakite - Lovakengj",
+   "level": 65,
+   "anchor": [
+    1435,
+    3828,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Lovakite rocks"
+    ]
+   },
+   "icon": "lovakite_ore",
+   "note": "Lovakite rocks in Lovakengj.",
+   "price": 4225000
   },
   {
    "skill": "Mining",
@@ -368,6 +681,26 @@
   },
   {
    "skill": "Fishing",
+   "name": "Karambwanji - Karamja",
+   "level": 5,
+   "anchor": [
+    2793,
+    3014,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Fishing spot"
+    ],
+    "option": "Net"
+   },
+   "icon": "tbwt_raw_karambwanji",
+   "note": "Karambwanji in the Karamja lake.",
+   "price": 25000
+  },
+  {
+   "skill": "Fishing",
    "name": "Trout and salmon - Barbarian Village",
    "level": 20,
    "anchor": [
@@ -386,6 +719,48 @@
    "icon": "raw_trout",
    "note": "Fly fishing spots on the river at Barbarian Village.",
    "price": 400000
+  },
+  {
+   "skill": "Fishing",
+   "name": "Salmon and trout - Shilo Village",
+   "level": 20,
+   "anchor": [
+    2855,
+    2973,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Rod Fishing spot",
+     "Fishing spot"
+    ],
+    "option": "Lure"
+   },
+   "icon": "raw_salmon",
+   "note": "Fly fishing spots on the Shilo Village river.",
+   "price": 400000
+  },
+  {
+   "skill": "Fishing",
+   "name": "Pike - Lumbridge river",
+   "level": 25,
+   "anchor": [
+    3240,
+    3242,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Rod Fishing spot",
+     "Fishing spot"
+    ],
+    "option": "Bait"
+   },
+   "icon": "raw_pike",
+   "note": "Bait spots on the river by Lumbridge.",
+   "price": 625000
   },
   {
    "skill": "Fishing",
@@ -409,6 +784,27 @@
   },
   {
    "skill": "Fishing",
+   "name": "Barbarian fishing - Otto's Grotto",
+   "level": 48,
+   "anchor": [
+    2500,
+    3510,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Fishing spot",
+     "Rod Fishing spot"
+    ],
+    "option": "Use-rod"
+   },
+   "icon": "brut_spawning_trout",
+   "note": "Leaping fish at Otto's Grotto.",
+   "price": 2304000
+  },
+  {
+   "skill": "Fishing",
    "name": "Monkfish - Piscatoris",
    "level": 62,
    "anchor": [
@@ -426,6 +822,46 @@
    "icon": "raw_monkfish",
    "note": "Monkfish spots at the Piscatoris Fishing Colony.",
    "price": 3845000
+  },
+  {
+   "skill": "Fishing",
+   "name": "Karambwan - Karamja",
+   "level": 65,
+   "anchor": [
+    2899,
+    3118,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Fishing spot"
+    ],
+    "option": "Fish"
+   },
+   "icon": "tbwt_raw_karambwan",
+   "note": "Karambwan spots on Karamja's north-east coast.",
+   "price": 4225000
+  },
+  {
+   "skill": "Fishing",
+   "name": "Fishing Guild",
+   "level": 68,
+   "anchor": [
+    2604,
+    3420,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Fishing spot"
+    ],
+    "option": "Harpoon"
+   },
+   "icon": "raw_shark",
+   "note": "Lobster, swordfish and shark spots in the Fishing Guild.",
+   "price": 4624000
   },
   {
    "skill": "Fishing",
@@ -469,6 +905,66 @@
    "price": 6725000
   },
   {
+   "skill": "Fishing",
+   "name": "Minnows - Fishing Guild",
+   "level": 82,
+   "anchor": [
+    2611,
+    3443,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Fishing spot"
+    ],
+    "option": "Small Net"
+   },
+   "icon": "minnow",
+   "note": "Minnows on the Fishing Guild platform.",
+   "price": 6724000
+  },
+  {
+   "skill": "Fishing",
+   "name": "Dark crabs - Wilderness",
+   "level": 85,
+   "anchor": [
+    3185,
+    3926,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Fishing spot"
+    ],
+    "option": "Cage"
+   },
+   "icon": "raw_dark_crab",
+   "note": "Dark crab spots by the Resource Area. Level 51 Wilderness.",
+   "price": 7225000
+  },
+  {
+   "skill": "Fishing",
+   "name": "Sacred eels - Zul-Andra",
+   "level": 87,
+   "anchor": [
+    2199,
+    3066,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Fishing spot"
+    ],
+    "option": "Bait"
+   },
+   "icon": "snakeboss_eel",
+   "note": "Sacred eels in the Zul-Andra swamp.",
+   "price": 7569000
+  },
+  {
    "skill": "Runecrafting",
    "name": "Air altar",
    "level": 1,
@@ -486,6 +982,25 @@
    },
    "icon": "airrune",
    "note": "Lands right at the air altar. Bring essence.",
+   "price": 10000
+  },
+  {
+   "skill": "Runecrafting",
+   "name": "Ourania altar",
+   "level": 1,
+   "anchor": [
+    3058,
+    5579,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Altar"
+    ]
+   },
+   "icon": "blankrune_high",
+   "note": "The Ourania altar: any rune from pure essence.",
    "price": 10000
   },
   {
@@ -807,6 +1322,84 @@
    "price": 10000
   },
   {
+   "skill": "Smithing",
+   "name": "Al Kharid furnace",
+   "level": 1,
+   "anchor": [
+    3274,
+    3186,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Furnace"
+    ]
+   },
+   "icon": "steel_bar",
+   "note": "The furnace next to the Al Kharid bank.",
+   "price": 10000
+  },
+  {
+   "skill": "Smithing",
+   "name": "Falador furnace",
+   "level": 1,
+   "anchor": [
+    2975,
+    3369,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Furnace"
+    ]
+   },
+   "icon": "steel_bar",
+   "note": "The furnace in Falador.",
+   "price": 10000
+  },
+  {
+   "skill": "Smithing",
+   "name": "Blast Furnace - Keldagrim",
+   "level": 1,
+   "anchor": [
+    1940,
+    4960,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Conveyor belt",
+     "Bar dispenser"
+    ]
+   },
+   "icon": "gold_bar",
+   "note": "The Blast Furnace under Keldagrim.",
+   "price": 10000
+  },
+  {
+   "skill": "Smithing",
+   "name": "Giants' Foundry",
+   "level": 15,
+   "anchor": [
+    3370,
+    11488,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Crucible (empty)",
+     "Mould jig (Empty)"
+    ]
+   },
+   "icon": "giants_foundry_preform",
+   "note": "The Giants' Foundry under the Kourend castle.",
+   "price": 225000
+  },
+  {
    "skill": "Cooking",
    "name": "Rogues' Den",
    "level": 1,
@@ -846,6 +1439,84 @@
    "price": 10000
   },
   {
+   "skill": "Cooking",
+   "name": "Lumbridge castle range",
+   "level": 1,
+   "anchor": [
+    3211,
+    3215,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Cooking range",
+     "Range"
+    ]
+   },
+   "icon": "chefs_hat",
+   "note": "The Lumbridge castle range.",
+   "price": 10000
+  },
+  {
+   "skill": "Cooking",
+   "name": "Al Kharid range",
+   "level": 1,
+   "anchor": [
+    3273,
+    3180,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Range"
+    ]
+   },
+   "icon": "chefs_hat",
+   "note": "The range by the Al Kharid bank.",
+   "price": 10000
+  },
+  {
+   "skill": "Cooking",
+   "name": "Catherby range",
+   "level": 1,
+   "anchor": [
+    2817,
+    3443,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Range"
+    ]
+   },
+   "icon": "chefs_hat",
+   "note": "The range near Catherby's fishing beach.",
+   "price": 10000
+  },
+  {
+   "skill": "Cooking",
+   "name": "Cooks' Guild",
+   "level": 32,
+   "anchor": [
+    3143,
+    3447,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Range",
+     "Cooking range"
+    ]
+   },
+   "icon": "chefs_hat",
+   "note": "Ranges in the Cooks' Guild.",
+   "price": 1024000
+  },
+  {
    "skill": "Crafting",
    "name": "Pottery - Barbarian Village",
    "level": 1,
@@ -861,9 +1532,68 @@
      "Pottery Oven"
     ]
    },
-   "icon": "soft_clay",
+   "icon": "softclay",
    "note": "A potter's wheel and oven together.",
    "price": 10000
+  },
+  {
+   "skill": "Crafting",
+   "name": "Tanner - Al Kharid",
+   "level": 1,
+   "anchor": [
+    3274,
+    3191,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Ellis"
+    ]
+   },
+   "icon": "leather",
+   "note": "Ellis tans hides in Al Kharid.",
+   "price": 10000
+  },
+  {
+   "skill": "Crafting",
+   "name": "Spinning wheel - Lumbridge",
+   "level": 10,
+   "anchor": [
+    3209,
+    3213,
+    1
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Spinning wheel"
+    ]
+   },
+   "icon": "ball_of_wool",
+   "note": "The spinning wheel in Lumbridge castle.",
+   "price": 100000
+  },
+  {
+   "skill": "Crafting",
+   "name": "Crafting Guild",
+   "level": 40,
+   "anchor": [
+    2933,
+    3287,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Potter's Wheel",
+     "Spinning wheel",
+     "Pottery Oven"
+    ]
+   },
+   "icon": "leather",
+   "note": "Wheels, ovens and gems in the Crafting Guild.",
+   "price": 1600000
   },
   {
    "skill": "Firemaking",
@@ -881,6 +1611,43 @@
    "icon": "tinderbox",
    "note": "Open lanes beside the Grand Exchange bank, the classic place to burn logs.",
    "price": 10000
+  },
+  {
+   "skill": "Firemaking",
+   "name": "Seers' Village bank",
+   "level": 1,
+   "anchor": [
+    2726,
+    3485,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "tinderbox",
+   "note": "Open lanes beside the Seers' Village bank.",
+   "price": 10000
+  },
+  {
+   "skill": "Firemaking",
+   "name": "Wintertodt",
+   "level": 50,
+   "anchor": [
+    1630,
+    3990,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Brazier",
+     "Burning brazier"
+    ]
+   },
+   "icon": "wint_bruma_root",
+   "note": "The Wintertodt camp's braziers.",
+   "price": 2500000
   },
   {
    "skill": "Thieving",
@@ -927,6 +1694,81 @@
   },
   {
    "skill": "Thieving",
+   "name": "Tea stall - Varrock",
+   "level": 5,
+   "anchor": [
+    3270,
+    3411,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Tea stall"
+    ]
+   },
+   "icon": "cup_of_tea",
+   "note": "The tea stall east of Varrock.",
+   "price": 25000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Pyramid Plunder - Sophanem",
+   "level": 21,
+   "anchor": [
+    3289,
+    2801,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "pharaohs_sceptre",
+   "note": "The Pyramid Plunder entrance in Sophanem.",
+   "price": 441000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Fruit stalls - Hosidius",
+   "level": 25,
+   "anchor": [
+    1798,
+    3607,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Fruit Stall",
+     "Fruit stall"
+    ]
+   },
+   "icon": "strawberry",
+   "note": "Fruit stalls in Hosidius.",
+   "price": 625000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Warriors - Al Kharid palace",
+   "level": 25,
+   "anchor": [
+    3293,
+    3172,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Al-Kharid warrior"
+    ]
+   },
+   "icon": "coins",
+   "note": "Al Kharid warriors in the palace.",
+   "price": 625000
+  },
+  {
+   "skill": "Thieving",
    "name": "Master Farmer - Draynor",
    "level": 38,
    "anchor": [
@@ -943,6 +1785,290 @@
    "icon": "ranarr_seed",
    "note": "Pickpocket seeds in Draynor market.",
    "price": 1445000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Guards - Falador",
+   "level": 40,
+   "anchor": [
+    2965,
+    3390,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Guard"
+    ]
+   },
+   "icon": "coins",
+   "note": "Guards in Falador park.",
+   "price": 1600000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Fremennik citizens - Rellekka",
+   "level": 45,
+   "anchor": [
+    2660,
+    3677,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Agnar",
+     "Inga",
+     "Freidir",
+     "Lensa",
+     "Pontak",
+     "Borrokar",
+     "Jennella",
+     "Lanzig",
+     "Sassilik"
+    ]
+   },
+   "icon": "coins",
+   "note": "Fremennik citizens in Rellekka.",
+   "price": 2025000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Rogues' Den safes",
+   "level": 50,
+   "anchor": [
+    3056,
+    4970,
+    1
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Wall safe"
+    ]
+   },
+   "icon": "roguesden_stethoscope",
+   "note": "Wall safes in the Rogues' Den.",
+   "price": 2500000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Wealthy citizens - Civitas illa Fortis",
+   "level": 50,
+   "anchor": [
+    1690,
+    3095,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Wealthy citizen"
+    ]
+   },
+   "icon": "coins",
+   "note": "Wealthy citizens in Varlamore's capital.",
+   "price": 2500000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Desert bandits - Pollnivneach",
+   "level": 53,
+   "anchor": [
+    3365,
+    2985,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Bandit"
+    ]
+   },
+   "icon": "coins",
+   "note": "Bandits in Pollnivneach.",
+   "price": 2809000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Knights of Ardougne",
+   "level": 55,
+   "anchor": [
+    2655,
+    3305,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Knight of Ardougne"
+    ]
+   },
+   "icon": "coins",
+   "note": "Knights in Ardougne market.",
+   "price": 3025000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Menaphite thugs - Pollnivneach",
+   "level": 65,
+   "anchor": [
+    3338,
+    2952,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Menaphite Thug"
+    ]
+   },
+   "icon": "coins",
+   "note": "Menaphite thugs in Pollnivneach.",
+   "price": 4225000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Watchmen - Yanille",
+   "level": 65,
+   "anchor": [
+    2546,
+    3114,
+    1
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Watchman"
+    ]
+   },
+   "icon": "coins",
+   "note": "Watchmen in the Yanille watchtower.",
+   "price": 4225000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Paladins - Ardougne",
+   "level": 70,
+   "anchor": [
+    2655,
+    3315,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Paladin"
+    ]
+   },
+   "icon": "coins",
+   "note": "Paladins in East Ardougne.",
+   "price": 4900000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Gnomes - Gnome Stronghold",
+   "level": 75,
+   "anchor": [
+    2465,
+    3440,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Gnome",
+     "Gnome child",
+     "Gnome woman"
+    ]
+   },
+   "icon": "coins",
+   "note": "Gnomes around the Grand Tree.",
+   "price": 5625000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Heroes - Ardougne",
+   "level": 80,
+   "anchor": [
+    2660,
+    3305,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Hero"
+    ]
+   },
+   "icon": "coins",
+   "note": "Heroes in East Ardougne.",
+   "price": 6400000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Vyres - Darkmeyer",
+   "level": 82,
+   "anchor": [
+    3623,
+    3360,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Vallessia von Pitt",
+     "Vyrewatch",
+     "Caninelle Draynar",
+     "Grigor Rasputin"
+    ]
+   },
+   "icon": "coins",
+   "note": "Vyre citizens in Darkmeyer.",
+   "price": 6724000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Elves - Prifddinas",
+   "level": 85,
+   "anchor": [
+    3275,
+    6075,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Anaire",
+     "Vaire",
+     "Indis",
+     "Elladan",
+     "Guilin",
+     "Ingwe"
+    ]
+   },
+   "icon": "coins",
+   "note": "Elves in Prifddinas.",
+   "price": 7225000
+  },
+  {
+   "skill": "Thieving",
+   "name": "TzHaar-Hur - Mor Ul Rek",
+   "level": 90,
+   "anchor": [
+    2460,
+    5095,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "TzHaar-Hur"
+    ]
+   },
+   "icon": "coins",
+   "note": "TzHaar-Hur in the TzHaar city.",
+   "price": 8100000
   },
   {
    "skill": "Farming",
@@ -1140,6 +2266,144 @@
    "price": 225000
   },
   {
+   "skill": "Farming",
+   "name": "Fruit tree patch - Gnome Stronghold",
+   "level": 27,
+   "anchor": [
+    2475,
+    3446,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Fruit tree patch",
+     "Fruit Tree Patch"
+    ]
+   },
+   "icon": "apple_tree_seed",
+   "note": "The Gnome Stronghold fruit tree patch.",
+   "price": 729000
+  },
+  {
+   "skill": "Farming",
+   "name": "Fruit tree patch - Catherby",
+   "level": 27,
+   "anchor": [
+    2860,
+    3433,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Fruit tree patch",
+     "Fruit Tree Patch"
+    ]
+   },
+   "icon": "apple_tree_seed",
+   "note": "The Catherby fruit tree patch.",
+   "price": 729000
+  },
+  {
+   "skill": "Farming",
+   "name": "Fruit tree patch - Brimhaven",
+   "level": 27,
+   "anchor": [
+    2764,
+    3212,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Fruit tree patch",
+     "Fruit Tree Patch"
+    ]
+   },
+   "icon": "apple_tree_seed",
+   "note": "The Brimhaven fruit tree patch.",
+   "price": 729000
+  },
+  {
+   "skill": "Farming",
+   "name": "Fruit tree patch - Tree Gnome Village",
+   "level": 27,
+   "anchor": [
+    2490,
+    3180,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Fruit tree patch",
+     "Fruit Tree Patch"
+    ]
+   },
+   "icon": "apple_tree_seed",
+   "note": "The Tree Gnome Village fruit tree patch.",
+   "price": 729000
+  },
+  {
+   "skill": "Farming",
+   "name": "Tithe Farm",
+   "level": 34,
+   "anchor": [
+    1802,
+    3501,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Seed table",
+     "Farm door"
+    ]
+   },
+   "icon": "hosidius_tithe_seed_a",
+   "note": "The Tithe Farm in Hosidius.",
+   "price": 1156000
+  },
+  {
+   "skill": "Farming",
+   "name": "Hardwood patches - Fossil Island",
+   "level": 35,
+   "anchor": [
+    3714,
+    3834,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Tree patch"
+    ]
+   },
+   "icon": "teak_seed",
+   "note": "Three hardwood tree patches on Fossil Island.",
+   "price": 1225000
+  },
+  {
+   "skill": "Farming",
+   "name": "Farming Guild",
+   "level": 45,
+   "anchor": [
+    1238,
+    3726,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Herb patch"
+    ]
+   },
+   "icon": "seed_box",
+   "note": "The Farming Guild's patches.",
+   "price": 2025000
+  },
+  {
    "skill": "Prayer",
    "name": "Chaos Temple altar (Wilderness)",
    "level": 1,
@@ -1159,6 +2423,25 @@
    "price": 10000
   },
   {
+   "skill": "Prayer",
+   "name": "Ectofuntus - Port Phasmatys",
+   "level": 1,
+   "anchor": [
+    3659,
+    3519,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Ectofuntus"
+    ]
+   },
+   "icon": "bones",
+   "note": "The Ectofuntus: bones give four times the XP.",
+   "price": 10000
+  },
+  {
    "skill": "Construction",
    "name": "House portal - Rimmington",
    "level": 1,
@@ -1173,8 +2456,46 @@
      "Portal"
     ]
    },
-   "icon": "plank",
+   "icon": "woodplank",
    "note": "Your house portal.",
+   "price": 10000
+  },
+  {
+   "skill": "Construction",
+   "name": "Sawmill - Varrock",
+   "level": 1,
+   "anchor": [
+    3302,
+    3490,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Sawmill operator"
+    ]
+   },
+   "icon": "woodplank",
+   "note": "The sawmill east of Varrock: logs into planks.",
+   "price": 10000
+  },
+  {
+   "skill": "Construction",
+   "name": "Mahogany Homes - Falador",
+   "level": 1,
+   "anchor": [
+    2989,
+    3365,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Amy"
+    ]
+   },
+   "icon": "woodplank",
+   "note": "Amy's contracts in Falador.",
    "price": 10000
   },
   {
@@ -1315,6 +2636,23 @@
   },
   {
    "skill": "Agility",
+   "name": "Ape Atoll Agility",
+   "level": 48,
+   "anchor": [
+    2755,
+    2742,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "grace",
+   "note": "The start of the Ape Atoll Agility course.",
+   "price": 2304000
+  },
+  {
+   "skill": "Agility",
    "name": "Falador Rooftop",
    "level": 50,
    "anchor": [
@@ -1349,6 +2687,23 @@
   },
   {
    "skill": "Agility",
+   "name": "Wilderness Agility",
+   "level": 52,
+   "anchor": [
+    3004,
+    3936,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "grace",
+   "note": "The Wilderness Agility course. Level 52 Wilderness.",
+   "price": 2704000
+  },
+  {
+   "skill": "Agility",
    "name": "Seers' Village Rooftop",
    "level": 60,
    "anchor": [
@@ -1362,6 +2717,23 @@
    },
    "icon": "grace",
    "note": "The start of the Seers' Village Rooftop.",
+   "price": 3600000
+  },
+  {
+   "skill": "Agility",
+   "name": "Werewolf Agility",
+   "level": 60,
+   "anchor": [
+    3542,
+    9873,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "grace",
+   "note": "The Werewolf Agility course under Canifis.",
    "price": 3600000
   },
   {
@@ -1380,6 +2752,23 @@
    "icon": "grace",
    "note": "The start of the Pollnivneach Rooftop.",
    "price": 4900000
+  },
+  {
+   "skill": "Agility",
+   "name": "Prifddinas Agility",
+   "level": 75,
+   "anchor": [
+    3253,
+    6109,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "grace",
+   "note": "The start of the Prifddinas Agility course.",
+   "price": 5625000
   },
   {
    "skill": "Agility",
@@ -1414,6 +2803,234 @@
    "icon": "grace",
    "note": "The start of the Ardougne Rooftop.",
    "price": 8100000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Crimson swifts - Feldip Hills",
+   "level": 1,
+   "anchor": [
+    2608,
+    2930,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Crimson swift"
+    ]
+   },
+   "icon": "hunting_ojibway_bird_snare",
+   "note": "Crimson swifts in the Feldip Hills. Bring bird snares.",
+   "price": 10000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Copper longtails - Isle of Souls",
+   "level": 9,
+   "anchor": [
+    2210,
+    2960,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Copper longtail"
+    ]
+   },
+   "icon": "hunting_ojibway_bird_snare",
+   "note": "Copper longtails. Bring bird snares.",
+   "price": 81000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Cerulean twitches - Rellekka",
+   "level": 11,
+   "anchor": [
+    2730,
+    3770,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Cerulean twitch"
+    ]
+   },
+   "icon": "hunting_ojibway_bird_snare",
+   "note": "Cerulean twitches in the Rellekka hunter area.",
+   "price": 121000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Tropical wagtails - Feldip Hills",
+   "level": 19,
+   "anchor": [
+    2525,
+    2910,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Tropical wagtail"
+    ]
+   },
+   "icon": "hunting_ojibway_bird_snare",
+   "note": "Tropical wagtails in the Feldip Hills.",
+   "price": 361000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Swamp lizards - Canifis swamp",
+   "level": 29,
+   "anchor": [
+    3536,
+    3450,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Swamp lizard"
+    ]
+   },
+   "icon": "net",
+   "note": "Swamp lizards. Bring nets and rope.",
+   "price": 841000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Falconry - Piscatoris",
+   "level": 43,
+   "anchor": [
+    2375,
+    3600,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Matthias"
+    ]
+   },
+   "icon": "falcon_gloves",
+   "note": "Kebbit falconry with Matthias.",
+   "price": 1849000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Orange salamanders - Uzer",
+   "level": 47,
+   "anchor": [
+    3405,
+    3090,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Orange salamander"
+    ]
+   },
+   "icon": "net",
+   "note": "Orange salamanders near Uzer.",
+   "price": 2209000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Grey chinchompas - Piscatoris",
+   "level": 53,
+   "anchor": [
+    2337,
+    3586,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Chinchompa"
+    ]
+   },
+   "icon": "hunting_box_trap",
+   "note": "Grey chinchompas. Bring box traps.",
+   "price": 2809000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Red salamanders - Ourania",
+   "level": 59,
+   "anchor": [
+    2453,
+    3221,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Red salamander"
+    ]
+   },
+   "icon": "net",
+   "note": "Red salamanders by the Ourania cave.",
+   "price": 3481000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Red chinchompas - Feldip Hills",
+   "level": 63,
+   "anchor": [
+    2557,
+    2915,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Carnivorous chinchompa"
+    ]
+   },
+   "icon": "hunting_box_trap",
+   "note": "Red chinchompas. Bring box traps.",
+   "price": 3969000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Black chinchompas - Wilderness",
+   "level": 73,
+   "anchor": [
+    3142,
+    3772,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Black chinchompa"
+    ]
+   },
+   "icon": "hunting_box_trap",
+   "note": "Black chinchompas. Level 32 Wilderness.",
+   "price": 5329000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Herbiboar - Fossil Island",
+   "level": 80,
+   "anchor": [
+    3693,
+    3800,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Herbiboar"
+    ]
+   },
+   "icon": "unidentified_ranarr",
+   "note": "The Herbiboar trail on Fossil Island.",
+   "price": 6400000
   }
  ]
 }
