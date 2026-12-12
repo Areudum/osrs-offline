@@ -182,6 +182,53 @@ function go(player, entry, tile) {
   if (entry.arrival) pluginApi.emitCustomEvent(entry.arrival, { player });
   rememberTeleport(player, entry);
   core.TeleportHandler.teleport(player, destination, core.TeleportType[entry.type], false);
+  if (entry.enter) enterOnArrival(player, entry.enter, destination);
+}
+
+const ARRIVAL_MIN_TICKS = 3;
+const ARRIVAL_WAIT_TICKS = 12;
+
+/**
+ * A boss behind a door, gate or crevice: once the teleport lands, its entrance is used as if the
+ * player clicked it (walk up, then the entrance's own option), so the teleport ends at the boss.
+ * Whatever the entrance asks (enter the lair?) is still asked. Gives up if the player went
+ * elsewhere or the entrance isn't there.
+ */
+function enterOnArrival(player, enter, destination) {
+  const { Task, TaskManager } = core;
+  let waited = 0;
+  TaskManager.submit(new (class extends Task {
+    constructor() {
+      super(1, player, false);
+    }
+    execute() {
+      if (!player.isRegistered?.() || ++waited > ARRIVAL_WAIT_TICKS) return this.stop();
+      // The teleport's cast takes a few ticks; it may land a step off the tile.
+      if (waited < ARRIVAL_MIN_TICKS) return;
+      const here = player.getLocation();
+      if (here.getZ() !== destination.getZ() || Math.abs(here.getX() - destination.getX()) > 2 || Math.abs(here.getY() - destination.getY()) > 2) return;
+      this.stop();
+      useEntrance(player, enter);
+    }
+  })());
+}
+
+function useEntrance(player, enter) {
+  const at = Destinations.location([enter.x, enter.y, enter.z ?? player.getLocation().getZ()]);
+  const object = core.MapObjects.get(enter.id, at, player.getPrivateArea?.() ?? null) ?? core.MapObjects.get(enter.id, at);
+  if (!object) return;
+  // A multi-loc's options are its current form's (the Kings' ladder), as the player sees it.
+  const definition = core.ObjectDefinition.forPlayer?.(object.getId(), player) ?? object.getDefinition?.();
+  const actions = definition?.getInteractions?.() ?? [];
+  const index = actions.findIndex((action) => (action ?? "").toLowerCase() === enter.option.toLowerCase());
+  if (index < 0) return;
+  const where = (location) => ({ x: location.getX(), y: location.getY(), z: location.getZ() });
+  player.getMovementQueue().walkToObject(object, {
+    execute: () => pluginApi.emitObjectInteraction({
+      player, object, objectId: object.getId(), clickType: index + 1, option: actions[index].toLowerCase(),
+      location: where(object.getLocation()), sourceLocation: where(player.getLocation()), handled: false,
+    }),
+  });
 }
 
 /** Where a destination lands now: its tile, or what its owning plugin answers for a live one. */

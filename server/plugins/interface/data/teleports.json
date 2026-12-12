@@ -593,7 +593,14 @@
       "icon": "mossy_key",
       "description": "Outside Bryophyta's gate in the Varrock Sewers. The gate opens without a key; the chest still takes a mossy key.",
       "kc": "Bryophyta",
-      "terms": "moss giant"
+      "terms": "moss giant",
+      "enter": {
+        "id": 32534,
+        "x": 3174,
+        "y": 9901,
+        "z": 0,
+        "option": "Open"
+      }
     },
     {
       "key": "corporeal-beast",
@@ -640,7 +647,14 @@
       "icon": "berzerker_ring",
       "description": "Waterbirth Island Dungeon, by the kings' lair.",
       "kc": "Dagannoth Rex",
-      "terms": "dks rex prime supreme"
+      "terms": "dks rex prime supreme",
+      "enter": {
+        "id": 3831,
+        "x": 1911,
+        "y": 4367,
+        "z": 0,
+        "option": "Standard"
+      }
     },
     {
       "key": "doom-of-mokhaiotl",
@@ -753,7 +767,14 @@
       ],
       "icon": "blessedstar",
       "description": "Outside the broken pew in Ardeaglais cathedral.",
-      "terms": "wyrmscraig"
+      "terms": "wyrmscraig",
+      "enter": {
+        "id": 62250,
+        "x": 2538,
+        "y": 2215,
+        "z": 0,
+        "option": "Climb"
+      }
     },
     {
       "key": "the-mimic",
@@ -828,7 +849,14 @@
       "icon": "hillgiant_boss_key",
       "description": "Outside Obor's gate in Edgeville Dungeon. The gate opens without a key; the chest still takes a giant key.",
       "kc": "Obor",
-      "terms": "hill giant"
+      "terms": "hill giant",
+      "enter": {
+        "id": 29486,
+        "x": 3095,
+        "y": 9833,
+        "z": 0,
+        "option": "Open"
+      }
     },
     {
       "key": "phantom-muspah",
@@ -858,7 +886,14 @@
       "icon": "giantsoul_amulet_charged",
       "description": "Asgarnian Ice Dungeon, by the titans' arena.",
       "kc": "Royal Titans",
-      "terms": "branda eldric"
+      "terms": "branda eldric",
+      "enter": {
+        "id": 55986,
+        "x": 2948,
+        "y": 9573,
+        "z": 0,
+        "option": "Enter"
+      }
     },
     {
       "key": "sarachnis",
@@ -873,7 +908,14 @@
       "icon": "sarachnis_cudgel",
       "description": "The Forthos Dungeon tomb.",
       "kc": "Sarachnis",
-      "terms": "spider"
+      "terms": "spider",
+      "enter": {
+        "id": 34858,
+        "x": 1842,
+        "y": 9912,
+        "z": 0,
+        "option": "Enter-crypt"
+      }
     },
     {
       "key": "scurrius",
@@ -888,7 +930,14 @@
       "icon": "rat_boss_spine",
       "description": "Outside Scurrius' lair in the Varrock Sewers.",
       "kc": "Scurrius",
-      "terms": "rat"
+      "terms": "rat",
+      "enter": {
+        "id": 14203,
+        "x": 3282,
+        "y": 9867,
+        "z": 0,
+        "option": "Climb-through (private)"
+      }
     },
     {
       "key": "skotizo",
@@ -962,7 +1011,14 @@
       "icon": "vorkathpet",
       "description": "Ungael, by Vorkath's crater. No quest needed.",
       "kc": "Vorkath",
-      "terms": "dragon"
+      "terms": "dragon",
+      "enter": {
+        "id": 31990,
+        "x": 2272,
+        "y": 4053,
+        "z": 0,
+        "option": "Climb-over"
+      }
     },
     {
       "key": "yama",
@@ -1020,7 +1076,14 @@
       "icon": "bgs",
       "description": "Outside Bandos' stronghold door. It opens without kill count.",
       "kc": "General Graardor",
-      "terms": "gwd bandos"
+      "terms": "gwd bandos",
+      "enter": {
+        "id": 26503,
+        "x": 2863,
+        "y": 5354,
+        "z": 2,
+        "option": "Open (private)"
+      }
     },
     {
       "key": "gwd-saradomin",
@@ -1065,7 +1128,14 @@
       "icon": "ags",
       "description": "Outside Armadyl's eyrie door. It opens without kill count.",
       "kc": "Kree'arra",
-      "terms": "gwd arma armadyl"
+      "terms": "gwd arma armadyl",
+      "enter": {
+        "id": 26502,
+        "x": 2839,
+        "y": 5295,
+        "z": 2,
+        "option": "Open (private)"
+      }
     },
     {
       "key": "gwd-nex",
@@ -1170,7 +1240,14 @@
       "icon": "hydrapet",
       "description": "Outside the Alchemical Hydra's lair in the Karuulm Slayer Dungeon. No Slayer task or level needed (bring boots of stone for the dungeon floor).",
       "kc": "Alchemical Hydra",
-      "terms": "slayer karuulm"
+      "terms": "slayer karuulm",
+      "enter": {
+        "id": 34553,
+        "x": 1355,
+        "y": 10259,
+        "z": 0,
+        "option": "Open"
+      }
     },
     {
       "key": "duke-sucellus",
@@ -1200,7 +1277,14 @@
       "icon": "leviathanpet",
       "description": "The Scar's camp, by the boat to the Leviathan. No quest needed.",
       "kc": "The Leviathan",
-      "terms": "desert treasure dt2 scar"
+      "terms": "desert treasure dt2 scar",
+      "enter": {
+        "id": 49212,
+        "x": 2065,
+        "y": 6435,
+        "z": 0,
+        "option": "Travel"
+      }
     },
     {
       "key": "the-whisperer",
