@@ -85,6 +85,7 @@ test("every source is real attackable monsters where the window sends you", () =
     const from = Common.source(key);
     assert.ok(from.ids.size > 0, `${key} has monsters`);
     assert.ok(from.spot, `${key} has a spawn to idle at`);
+    if (key === "catacomb-demons") assert.match(core.CacheDefinitions.getNpc(from.spot.npcId).name, /^(Lesser|Greater) demon$/, "Idle picks an easier demon");
     for (const npcId of from.ids) {
       const npc = core.CacheDefinitions.getNpc(npcId);
       assert.ok(names.includes(npc.name), `${key}: ${npc.name}`);

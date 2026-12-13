@@ -107,6 +107,8 @@ function sources() {
     if (source.native) continue;
     const names = new Set((source.names ?? []).map((name) => name.toLowerCase()));
     const gameIds = new Set((source.npcs ?? []).map((name) => core.CacheDefinitions.getNpcId(name)).filter(Number.isInteger));
+    // Idle lands on these monsters when listed (e.g. easier demons than Abyssal ones).
+    const idleNames = new Set((source.idleNames ?? []).map((name) => name.toLowerCase()));
     const squares = new Map();
     for (const spawn of spawns) {
       const id = spawn?.id;
@@ -116,6 +118,7 @@ function sources() {
       const wanted = gameIds.size ? gameIds.has(id) : names.has("*") || names.has(name);
       if (!wanted || !attackable(id)) continue;
       entry.ids.add(id);
+      if (idleNames.size && !idleNames.has(name)) continue;
       const square = `${spawn.x >> 3},${spawn.y >> 3},${z}`;
       const group = squares.get(square) ?? { x: spawn.x, y: spawn.y, z, npcId: id, count: 0 };
       group.count += 1;

@@ -6,7 +6,7 @@
     "cyclopes": { "label": "Cyclopes in the Warriors' Guild", "short": "Cyclopes (Warriors' Guild)", "names": ["Cyclops"], "areas": [[2838, 3534, 2877, 3557, 2]] },
     "cyclopes-basement": { "label": "Cyclopes in the Warriors' Guild basement", "short": "Basement cyclopes", "names": ["Cyclops"], "areas": [[2905, 9957, 2941, 9974, 0]] },
     "trolls": { "label": "Trolls at Trollheim", "short": "Trollheim trolls", "names": ["Mountain troll", "Thrower troll"], "areas": [[2800, 3580, 2950, 3780, 0]] },
-    "catacomb-demons": { "label": "Demons in the Catacombs of Kourend", "short": "Catacomb demons", "names": ["Abyssal demon", "Black demon", "Greater demon", "Lesser demon"], "areas": [[1600, 9980, 1760, 10120, 0]] },
+    "catacomb-demons": { "label": "Demons in the Catacombs of Kourend", "short": "Catacomb demons", "names": ["Abyssal demon", "Black demon", "Greater demon", "Lesser demon"], "idleNames": ["Lesser demon", "Greater demon"], "areas": [[1600, 9980, 1760, 10120, 0]] },
     "saradomin-mages": { "label": "Saradomin battle mages at the Mage Arena", "short": "Saradomin battle mages", "npcs": ["saradomin_mage"], "areas": [[3090, 3915, 3125, 3950, 0]] },
     "zamorak-mages": { "label": "Zamorak battle mages at the Mage Arena", "short": "Zamorak battle mages", "npcs": ["zamorak_mage"], "areas": [[3090, 3915, 3125, 3950, 0]] },
     "guthix-mages": { "label": "Guthix battle mages at the Mage Arena", "short": "Guthix battle mages", "npcs": ["guthix_mage"], "areas": [[3090, 3915, 3125, 3950, 0]] },
