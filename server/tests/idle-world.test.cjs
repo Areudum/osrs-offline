@@ -10,15 +10,15 @@ test("idle-world settings apply only with IDLE_WORLD=1", () => {
   const before = process.env.IDLE_WORLD;
   delete process.env.IDLE_WORLD;
   assert.strictEqual(IdleWorld.active(), false);
-  assert.strictEqual(IdleWorld.setting("tokenRates", "normal"), "normal");
+  assert.deepStrictEqual(IdleWorld.setting("removedShopRoles", []), []);
   process.env.IDLE_WORLD = "1";
   assert.strictEqual(IdleWorld.active(), true);
-  assert.deepStrictEqual(IdleWorld.setting("tokenRates", null), { boss: 0.1, pvm: 0.2, skilling: 0.02 });
+  assert.deepStrictEqual(IdleWorld.setting("removedShopRoles", null), ["store-boss", "store-pvm", "store-skilling"]);
   if (before === undefined) delete process.env.IDLE_WORLD; else process.env.IDLE_WORLD = before;
 });
 
-test("every idle token store item has a price, and no store sells XP lamps", () => {
-  for (const [id, shop] of Object.entries(IdleWorld.DATA.shops)) {
+test("every idle store override item has a price, and no store sells XP lamps", () => {
+  for (const [id, shop] of Object.entries(IdleWorld.DATA.shops ?? {})) {
     for (const item of shop.items) {
       assert.ok(Number.isInteger(shop.prices[String(item)]), `shop ${id}: no price for ${item}`);
       assert.ok(!(Number(item) >= 50005 && Number(item) <= 50009), `shop ${id} sells an XP lamp`);

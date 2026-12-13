@@ -179,7 +179,7 @@ test("stars count from the boss log, so the order of updates doesn't matter", (t
   for (const star of [1, 2, 3, 4]) assert.ok(done.has(`boss-vorkath-star-${star}`), `star ${star}`);
 });
 
-test("Rested bounty: one a day, up to 7, kills fill it, cash in whenever for tokens", (t) => {
+test("Rested bounty: one a day, up to 7, kills fill it, cash in whenever for loot keys", (t) => {
   const p = player(t);
   const day = 20000 * 86_400_000;
   let value = Bounty.refresh(p, day, () => 0);
@@ -188,10 +188,11 @@ test("Rested bounty: one a day, up to 7, kills fill it, cash in whenever for tok
   value = Bounty.refresh(p, day + 30 * 86_400_000, () => 0);
   assert.equal(value.list.length, 7, "a month away fills it to 7, no more");
   const entry = value.list[0];
-  assert.equal(Bounty.cashIn(p), 0, "nothing ready yet");
+  assert.equal(Bounty.cashIn(p).size, 0, "nothing ready yet");
   PM.emitCustomEvent("combat-achievements:kill-added", { player: p, monster: entry.boss, previous: 0, total: entry.need });
-  const tokens = Bounty.cashIn(p);
-  assert.ok(tokens > 0);
+  const keys = Bounty.cashIn(p);
+  assert.ok([...keys.keys()].every((itemId) => itemId >= 50027 && itemId <= 50029), "loot keys, no tokens");
+  assert.ok([...keys.values()].reduce((sum, n) => sum + n, 0) > 0);
   assert.equal(Bounty.state(p).list.length, 6);
 });
 

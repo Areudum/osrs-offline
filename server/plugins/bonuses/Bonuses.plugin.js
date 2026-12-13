@@ -137,23 +137,26 @@ function suppliesRow(player) {
   return r;
 }
 
-const TABS = IdleWorld.active() ? ["Drops", "Tokens", "Combat"] : ["Drops", "Tokens"];
+// The Idle World has no tokens: its tabs are Drops and Combat.
+const TABS = IdleWorld.active() ? ["Drops", "Combat"] : ["Drops", "Tokens"];
+/** The tab's contents: "drops", "tokens" or "combat". */
+const kindOf = (tab) => (IdleWorld.active() ? ["drops", "combat"] : ["drops", "tokens"])[tab] ?? "drops";
 
 const WINDOW = createProgressWindow(GROUP_ID, {
   title: "Bonuses",
   tabs: TABS,
   footer: null,
-  rows: (player, tab) => (tab === 0
+  rows: (player, tab) => (kindOf(tab) === "drops"
     ? [
       dropRow(player),
       chanceRow(player, "Mystery boxes", "mystery-box:chance", 100, {}, Caps.CAPS.boxChance, ICONS.box),
       chanceRow(player, "Loot keys", "loot-chest:key-chance", 100, { tier: 1 }, Caps.CAPS.keyChance, ICONS.key),
       doubleRow(player),
     ]
-    : tab === 2 ? [damageRow(player), reductionRow(player), suppliesRow(player)]
+    : kindOf(tab) === "combat" ? [damageRow(player), reductionRow(player), suppliesRow(player)]
       : ["boss", "pvm", "skilling"].map((kind) => tokenRow(player, kind))),
   summary: (_player, tab) => {
-    if (Caps.additive()) return ["Every bonus to your drops: they all add together, with no cap.", "Every bonus to your tokens: they all add together, with no cap.", "Your combat bonuses, added together, with no cap."][tab] ?? "";
+    if (Caps.additive()) return { drops: "Every bonus to your drops: they all add together, with no cap.", tokens: "Every bonus to your tokens: they all add together, with no cap.", combat: "Your combat bonuses, added together, with no cap." }[kindOf(tab)];
     return tab === 0 ? "Every bonus to your drops, and the most they can add together." : "Every bonus to your tokens, and the most they can add together.";
   },
 });

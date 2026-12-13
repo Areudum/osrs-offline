@@ -5,6 +5,8 @@
  * every resource of its skill comes twice ("storage:gather"; +50% in the Idle World, where
  * bonuses add together). Data: data/golden-tools.json.
  * Loads before the item loader (plugins/items), which reads the custom item rows it registers.
+ * The Idle World has none: its Skilling Token Store is gone, and a golden tool a character owns
+ * there becomes its dragon tool at the first login (once, wherever it is: bank, inventory, worn).
  */
 const DATA = require("./data/golden-tools.json");
 const IdleWorld = require("../idleworld/IdleWorld");
@@ -34,6 +36,28 @@ function holds(player, id) {
 /** The golden tool for `skill` the player holds, or null. */
 function heldTool(player, skill) {
   return DATA.tools.find((tool) => core.Skill[tool.skill] === skill && holds(player, tool.id)) ?? null;
+}
+
+const SWAPPED_ATTRIBUTE = "golden-tools:idle-swapped";
+
+/** Idle World, once: every golden tool becomes its dragon tool, in the same container. */
+function swapForDragon({ player }) {
+  if (!IdleWorld.active() || !isRealPlayer(player) || player.getAttribute(SWAPPED_ATTRIBUTE) === true) return;
+  player.setAttribute(SWAPPED_ATTRIBUTE, true);
+  const swapped = [];
+  for (const container of [player.getInventory(), player.getEquipment?.(), ...(player.getBanks?.() ?? [])]) {
+    const items = container?.getItems?.() ?? [];
+    let changed = false;
+    items.forEach((item, slot) => {
+      const tool = item ? DATA.tools.find((entry) => entry.id === item.getId()) : null;
+      if (!tool) return;
+      container.setItem(slot, new core.Item(tool.base, item.getAmount()));
+      swapped.push(tool.name);
+      changed = true;
+    });
+    if (changed) container.refreshItems?.();
+  }
+  if (swapped.length) player.sendMessage(`<col=ff981f>Golden tools aren't in the Idle World any more: your ${swapped.join(", ").toLowerCase()} ${swapped.length > 1 ? "are now dragon tools" : "is now a dragon tool"}.</col>`);
 }
 
 /** As its dragon tool, with its own id, when the skill found no OSRS tool. */
@@ -80,7 +104,7 @@ function deliverExtra(player, itemId, amount) {
 /** "storage:gather": a golden tool's skill doubles what it gathers. */
 function gathered(request) {
   const player = request.player;
-  if (!isRealPlayer(player) || delivering.has(player) || !request.skill || !(request.amount > 0)) return;
+  if (IdleWorld.active() || !isRealPlayer(player) || delivering.has(player) || !request.skill || !(request.amount > 0)) return;
   if (!heldTool(player, request.skill)) return;
   const { itemId } = request;
   const share = request.amount * extraShare();
@@ -93,11 +117,12 @@ function gathered(request) {
  * extra resources while away (GatherAway.IdleWorld.js), added to the rest.
  */
 function awayExtra(request) {
-  if (!isRealPlayer(request?.player) || !request.skill || !Array.isArray(request.extra)) return;
+  if (IdleWorld.active() || !isRealPlayer(request?.player) || !request.skill || !Array.isArray(request.extra)) return;
   if (heldTool(request.player, request.skill)) request.extra.push({ name: "Golden tool", percent: Math.round(extraShare() * 100) });
 }
 
 module.exports = {
+  _test: { swapForDragon, SWAPPED_ATTRIBUTE },
   name: "GoldenTools",
   description: "Golden axe, pickaxe and harpoon: dragon tools in gold that gather double resources.",
   DATA,
@@ -111,5 +136,7 @@ module.exports = {
     pluginApi.onCustomEvent("fishing:tool", harpoon);
     pluginApi.onCustomEvent("storage:gather", gathered);
     pluginApi.onCustomEvent("idle-world:gather-modifiers", awayExtra);
+    pluginApi.persistAttribute(SWAPPED_ATTRIBUTE, false);
+    pluginApi.onPlayerLogin(swapForDragon);
   },
 };

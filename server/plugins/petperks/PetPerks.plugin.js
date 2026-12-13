@@ -234,7 +234,8 @@ function perkWhere(perk) {
 
 function perkText(perk, power) {
   const p = Math.max(1, power);
-  if (perk.kind === "boss") return `+${V.boss.damage * p}% damage, +${V.boss.dropRate * p}% drops, +${V.boss.tokens * p}% tokens`;
+  // The Idle World has no tokens.
+  if (perk.kind === "boss") return `+${V.boss.damage * p}% damage, +${V.boss.dropRate * p}% drops${IdleWorld.active() ? "" : `, +${V.boss.tokens * p}% tokens`}`;
   if (perk.kind === "skilling") return `+${V.skilling.xp * p}% XP, +${V.skilling.extra * p}% extra resources`;
   return `+${V.activity.reward * p}% ${perk.minigames.length ? "points" : "unique chance"}`;
 }

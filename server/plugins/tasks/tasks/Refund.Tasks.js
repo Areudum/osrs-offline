@@ -3,6 +3,8 @@
  * first login with Tasks, as boss tokens at `refund.tokensPerPoint` normal-world tokens a point
  * (an achievement's own boss-token rate per progress point it paid), at Idle World token rates.
  * Perks already bought were spent and are not refunded: their effects return as relics.
+ * Tokens are gone from the Idle World now (IdleWorld.tokenAmount is 0 there), so a character
+ * logging in for the first time since gets nothing for its points.
  */
 const Common = require("./Common.Tasks");
 const IdleWorld = require("../../idleworld/IdleWorld");

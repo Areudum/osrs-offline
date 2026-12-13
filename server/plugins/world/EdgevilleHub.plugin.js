@@ -105,7 +105,9 @@ function setupHub() {
   taken.add(key(spawnTile.x, spawnTile.y));
   core.WorldDefinition.WORLD_SPAWN.set(spawnTile.x, spawnTile.y, z);
 
+  const removed = removedRoles();
   for (const entry of HUB.npcs) {
+    if (removed.has(entry.role)) continue;
     // "exact": the tile was placed by hand (the AFK zone's gate), outside the flood fill's reach.
     const tile = entry.exact ? { x: entry.x, y: entry.y } : nearestFree(entry.x, entry.y, taken);
     taken.add(key(tile.x, tile.y));
@@ -432,7 +434,7 @@ function applyXpRate(event) {
 function shopsMenu(player) {
   // The token stores have their own NPCs in the hub; the guide lists the rest.
   const OWN_NPC = new Set(["store-boss", "store-pvm", "store-skilling"]);
-  const hidden = new Set(IdleWorld.setting("hiddenShopRoles", []));
+  const hidden = new Set([...IdleWorld.setting("hiddenShopRoles", []), ...removedRoles()]);
   const entries = HUB.shops.filter((shop) => !OWN_NPC.has(shop.role) && !hidden.has(shop.role)).map((shop) => ({ label: shop.name, role: shop.role }));
   pagedMenu(player, "Hub shops", entries, ({ role }) => openShop(player, role), () => guideMenu(player));
 }
@@ -557,9 +559,13 @@ function readQuotes() {
   return quotesCache;
 }
 
+/** Shops a world goes without, with their NPCs (the Idle World's token stores: plugins/gearunlocks). */
+const removedRoles = () => new Set(IdleWorld.setting("removedShopRoles", []));
+
 function hubShops() {
   const idleShops = IdleWorld.setting("shops", {});
-  return HUB.shops.map((shop) => ({ ...shop, ...(idleShops[shop.id] ?? {}) })).map(({ id, name, items, prices, stockAmount, currency, pricing }) => ({
+  const removed = removedRoles();
+  return HUB.shops.filter((shop) => !removed.has(shop.role)).map((shop) => ({ ...shop, ...(idleShops[shop.id] ?? {}) })).map(({ id, name, items, prices, stockAmount, currency, pricing }) => ({
     id, name, items, stockAmount, currency: currency ?? "COINS",
     prices: pricing === "ge" ? gePrices(items, prices) : prices,
   }));
@@ -614,7 +620,7 @@ function initialize(pluginApi) {
 module.exports = {
   name: "EdgevilleHub",
   description: "Edgeville home hub: GE, bank, slayer masters, shops, Hub Guide (teleports, personal XP rate), Quest Broker and a starter box.",
-  _test: { applyXpRate, setCore: (value) => { core = value; } },
+  _test: { applyXpRate, hubShops, setCore: (value) => { core = value; } },
   register(pluginApi) {
     initialize(pluginApi);
     pluginApi.persistAttribute(XP_RATE_ATTRIBUTE, HUB.xpRates.default);

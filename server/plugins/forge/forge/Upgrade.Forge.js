@@ -4,6 +4,8 @@
  * cores from tier III), all from the inventory. The item is replaced in its slot by the next tier.
  */
 const Items = require("./Items.Forge");
+const IdleWorld = require("../../idleworld/IdleWorld");
+const Values = require("../../economy/Values");
 
 const BOSS_TOKEN = 50014; // custom item: Boss token (data/definitions/custom-items.json)
 const HAMMER_ANIMATION = 898; // smithing at an anvil
@@ -26,6 +28,15 @@ function prestigeOf(player, item) {
   const request = { player, ranks: null };
   api.emitCustomEvent("prestige:ranks", request);
   return Math.max(0, Number(request.ranks?.[skillName(item)]) || 0);
+}
+
+/**
+ * A tier's coins and boss tokens. The Idle World has no tokens: there the tokens' worth in coins
+ * (plugins/economy's boss token value) is added to the coins instead.
+ */
+function costOf(tier) {
+  if (!IdleWorld.active()) return { coins: tier.coins, bossTokens: tier.bossTokens };
+  return { coins: tier.coins + Values.valueOf(BOSS_TOKEN, tier.bossTokens), bossTokens: 0 };
 }
 
 /** Every id this player holds of the item's family, as [{ container, slot, tier }]. */
@@ -70,9 +81,10 @@ function refusal(player, item) {
   }
   const next = held.tier + 1;
   const tier = Items.TIERS[next - 1];
+  const cost = costOf(tier);
   const inventory = player.getInventory();
-  if (inventory.getAmount(core.ItemIdentifiers.COINS) < tier.coins) return `Tier ${tier.numeral} costs ${fmt(tier.coins)} coins; carry them in your inventory.`;
-  if (tokenBalance(player) < tier.bossTokens) return `Tier ${tier.numeral} costs ${fmt(tier.bossTokens)} boss tokens; you have ${fmt(tokenBalance(player))}.`;
+  if (inventory.getAmount(core.ItemIdentifiers.COINS) < cost.coins) return `Tier ${tier.numeral} costs ${fmt(cost.coins)} coins; carry them in your inventory.`;
+  if (tokenBalance(player) < cost.bossTokens) return `Tier ${tier.numeral} costs ${fmt(cost.bossTokens)} boss tokens; you have ${fmt(tokenBalance(player))}.`;
   for (const { id, amount } of materialsOf(item, next)) {
     if (inventory.getAmount(id) < amount) return `Tier ${tier.numeral} needs ${fmt(amount)} x ${itemName(id)}; carry them in your inventory.`;
   }
@@ -85,10 +97,10 @@ function forge(player, item) {
   if (reason) return reason;
   const held = forgeable(player, item);
   const next = held.tier + 1;
-  const tier = Items.TIERS[next - 1];
+  const cost = costOf(Items.TIERS[next - 1]);
   const inventory = player.getInventory();
-  inventory.delete(core.ItemIdentifiers.COINS, tier.coins);
-  api.emitCustomEvent("rewards:spend-tokens", { player, kind: "boss", amount: tier.bossTokens });
+  inventory.delete(core.ItemIdentifiers.COINS, cost.coins);
+  if (cost.bossTokens > 0) api.emitCustomEvent("rewards:spend-tokens", { player, kind: "boss", amount: cost.bossTokens });
   for (const { id, amount } of materialsOf(item, next)) inventory.delete(id, amount);
   inventory.setItem(held.slot, new core.Item(Items.itemId(item, next), 1));
   inventory.refreshItems();
@@ -102,4 +114,4 @@ function attach(pluginApi) {
   core = pluginApi.core;
 }
 
-module.exports = { attach, forge, refusal, bestTier, forgeable, prestigeOf, skillName, itemName, materialsOf, BOSS_TOKEN, tokenBalance };
+module.exports = { attach, forge, refusal, bestTier, forgeable, prestigeOf, skillName, itemName, materialsOf, costOf, BOSS_TOKEN, tokenBalance };
