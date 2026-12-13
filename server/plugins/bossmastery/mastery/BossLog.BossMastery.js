@@ -359,7 +359,7 @@ function rows(player) {
 
 function titleLine(player) {
   const unlocked = BOSSES.filter((boss) => trialOf(player, boss.name).unlocked !== false).length;
-  return `Boss log  -  ${unlocked} of ${BOSSES.length} unlocked for idling`;
+  return `${unlocked} of ${BOSSES.length} bosses unlocked for idling`;
 }
 
 function drawCards(player) {
