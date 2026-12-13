@@ -35,6 +35,7 @@ const GatherAway = require("../idleworld/GatherAway.IdleWorld");
 const KillCredit = require("./KillCredit.Idle");
 const BossAway = require("../idleworld/BossAway.IdleWorld");
 const ProductionAway = require("../idleworld/ProductionAway.IdleWorld");
+const Recipe = require("../idleworld/Recipe.IdleWorld");
 // The Idle World pays every minute in full ("watching" and "sending idle" match), for up to a day,
 // keeps all of a fight's kill tokens and adds no idle bonus.
 const IDLE_WORLD_CAP_HOURS = 24;
@@ -115,6 +116,8 @@ function experienceGained({ player, skill, experience }) {
       session.gathering = true;
       player.sendMessage(`<col=8fd1ff>Idle mode: log out now and you'll keep ${activityOf(session)} while you're away.</col>`);
     }
+    // Production (Idle World) is paid by its recipe: this first drop is where its actions start.
+    if (IdleWorld.active()) Recipe.record(player, session, skill.getName(), experience, now);
     return;
   }
   // One drop far above the run's usual (a reward paid outside a marked scope: a quest's closing
@@ -124,7 +127,10 @@ function experienceGained({ player, skill, experience }) {
   (session.lastDrop ??= new Map()).set(activityKind(skill.getName()), now);
   session.xp.set(skill.getName(), (session.xp.get(skill.getName()) ?? 0) + experience);
   session.drops.set(skill.getName(), (session.drops.get(skill.getName()) ?? 0) + 1);
-  if (!session.announced && now - session.start >= minimumSession()) {
+  if (IdleWorld.active()) Recipe.record(player, session, skill.getName(), experience, now);
+  // A production run is safe to leave once its recipe is known (a few actions), not after a time.
+  const byRecipe = recipeRun(session);
+  if (!session.announced && (byRecipe ? Recipe.ready(session) : now - session.start >= minimumSession())) {
     session.announced = true;
     player.sendMessage(`<col=8fd1ff>Idle mode: log out now and you'll keep ${activityOf(session)} while you're away.</col>`);
   }
@@ -216,6 +222,11 @@ function gatherOf(player, session) {
   return { target, toBank: inside.inside === true, rate };
 }
 
+/** An Idle World production run (not a fight): paid by its recipe (Recipe.IdleWorld.js). */
+function recipeRun(session) {
+  return IdleWorld.active() && !!session && !(session.kills > 0) && Recipe.SKILLS.has(mainSkill(session));
+}
+
 function activityOf(session) {
   const skill = mainSkill(session);
   const verb = {
@@ -274,6 +285,8 @@ function taskFrom(player, session) {
   if (core.Wilderness?.isIn?.(player)) return null;
   const gather = gatherOf(player, session);
   if (gather) return gatherTask(session, gather, now);
+  // Production goes by its recipe, never by what the bank did (purchases, deposits): see Recipe.IdleWorld.js.
+  if (recipeRun(session)) return Recipe.task(session, now, activityOf(session));
   if (span < minimumSession()) return null;
   const after = totals(player);
   const items = {};
@@ -487,7 +500,8 @@ function untilNextRate(elapsed) {
  */
 function activityItems(task, needsFood) {
   const entries = Object.entries(task.items ?? {})
-    .filter(([id, delta]) => isActivityItem(id, delta, !!task.gather) && !(CURRENCIES.has(Number(id)) && delta < 0))
+    // A recipe's own inputs and products always count (an unnoted platebody alched, a longbow made).
+    .filter(([id, delta]) => (task.recipe ? true : isActivityItem(id, delta, !!task.gather)) && !(CURRENCIES.has(Number(id)) && delta < 0 && !task.recipe))
     .filter(([id, delta]) => !(delta > 0 && (isCustomItem(id) || isRewardItem(id))))
     .filter(([id, delta]) => delta > 0 || needsFood || !isConsumable(id));
   const inputs = entries.filter(([, delta]) => delta < 0).map(([id, delta]) => [Number(id), -delta]);
@@ -1458,6 +1472,7 @@ module.exports = {
     KillCredit.bind(pluginApi);
     BossAway.bind(pluginApi);
     ProductionAway.attach(pluginApi, sessions);
+    Recipe.attach(pluginApi);
     // Rested and the task board ask the same question of their XP.
     pluginApi.onCustomEvent("rewards:lamp-xp", (request) => { if (request?.player && RewardScope.active()) request.lamp = true; });
     // Items a reward hands over (quest items, coins, lamps) count as already held when the run measures what it made.
