@@ -12,20 +12,15 @@ const active = () => process.env.IDLE_WORLD === "1";
 const setting = (key, fallback) => (active() && DATA[key] !== undefined ? DATA[key] : fallback);
 
 /**
- * A flat token reward (loot chest, task board, collection log, achievements, AFK zone) at the Idle
- * World's token rates: they're sized for the normal world, and the Idle World earns tokens at
- * tokenRates (a fifth), so a reward is worth the same number of kills or XP in both. Other items
- * and the normal world: unchanged. Used for what's shown and what's paid alike.
+ * Tokens (plugins/rewards) don't exist in the Idle World: their stores are gone and what they sold
+ * drops instead (plugins/gearunlocks). A flat token reward elsewhere (loot chest, collection log,
+ * AFK zone, the normal world's task board and achievements) is worth 0 there, and each of those
+ * leaves a 0 out. Other items and the normal world: unchanged.
  */
-const TOKENS = require("../rewards/data/rewards.json").tokens;
-const TOKEN_KIND = new Map(Object.entries(TOKENS).map(([kind, token]) => [token.itemId, kind]));
+const TOKEN_IDS = new Set(Object.values(require("../rewards/data/rewards.json").tokens).map((token) => token.itemId));
+const isToken = (itemId) => TOKEN_IDS.has(Number(itemId));
 function tokenAmount(itemId, amount) {
-  const kind = TOKEN_KIND.get(itemId);
-  if (!active() || !kind || !(amount > 0)) return amount;
-  const base = kind === "skilling" ? TOKENS.skilling.perBaseXp : TOKENS[kind].perCombatLevel;
-  const rate = DATA.tokenRates?.[kind];
-  if (!(base > 0) || !(rate > 0)) return amount;
-  return Math.max(1, Math.round((amount * rate) / base));
+  return active() && isToken(itemId) ? 0 : amount;
 }
 
-module.exports = { active, setting, tokenAmount, DATA };
+module.exports = { active, setting, tokenAmount, isToken, DATA };

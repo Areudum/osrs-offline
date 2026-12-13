@@ -51,7 +51,7 @@ function panelOf(player, item) {
   const refusal = maxed ? null : Upgrade.refusal(player, item);
   const description = maxed ? "Fully forged."
     : `<col=b8ab94>Tier ${tier.numeral}:</col> ${statChanges(item, at)}<br>`
-      + `<col=b8ab94>Costs</col> ${short(tier.coins)} coins, ${short(tier.bossTokens)} boss tokens`
+      + `<col=b8ab94>Costs</col> ${short(Upgrade.costOf(tier).coins)} coins${Upgrade.costOf(tier).bossTokens > 0 ? `, ${short(Upgrade.costOf(tier).bossTokens)} boss tokens` : ""}`
       + Upgrade.materialsOf(item, at + 1).map(({ id, amount }) => `, ${fmt(amount)} x ${Upgrade.itemName(id)}`).join("")
       + (refusal ? `<br><col=ff7a5c>${refusal}</col>` : "");
   return {
@@ -76,11 +76,11 @@ function imbuePanel(player, family) {
   const owned = Imbue.ownsImbued(player, family);
   return {
     title: `${family.name} (i)`,
-    info: scroll ? "Imbue scroll" : `${short(family.price)} PvM tokens`,
-    description: `${family.effect}<br><col=b8ab94>Costs</col> ${short(family.price)} PvM tokens, or one Imbue scroll (used first when carried).`
+    info: scroll ? "Imbue scroll" : Imbue.priceText(family),
+    description: `${family.effect}<br><col=b8ab94>Costs</col> ${Imbue.priceText(family)}, or one Imbue scroll (used first when carried).`
       + (owned ? "<br><col=5fd35f>You have one imbued.</col>" : refusal ? `<br><col=ff7a5c>${refusal}</col>` : ""),
     favourite: scroll ? "Imbue (scroll)" : "Imbue",
-    rank: owned ? "(i)" : short(family.price),
+    rank: owned ? "(i)" : short(Imbue.priceOf(family).amount),
     hit: "",
   };
 }
@@ -117,8 +117,10 @@ function selectedTab(player) {
 
 function titleLine(player) {
   const inventory = player.getInventory();
-  return `The forge  -  Coins: ${short(inventory.getAmount(core.ItemIdentifiers.COINS))}`
-    + `  -  Boss tokens: ${short(Upgrade.tokenBalance(player))}  -  PvM tokens: ${short(Imbue.pvmTokens(player))}`;
+  const coins = `The forge  -  Coins: ${short(inventory.getAmount(core.ItemIdentifiers.COINS))}`;
+  // The Idle World has no tokens: everything there costs coins.
+  if (require("../../idleworld/IdleWorld").active()) return coins;
+  return `${coins}  -  Boss tokens: ${short(Upgrade.tokenBalance(player))}  -  PvM tokens: ${short(Imbue.pvmTokens(player))}`;
 }
 
 function send(player, activeTab = undefined) {
@@ -142,7 +144,9 @@ function showIntro(player) {
   player.getPacketSender()
     .sendString("The forge", uid(COMPONENT.PANEL_TITLE))
     .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString(fitLines("Push key gear through tiers I to V for stronger stats and a brighter glow. Carry the item and coins; boss tokens come from your balance, cores from tier III. Imbue rings and helmets on the Imbue tab.", 358, 3),
+    .sendString(fitLines((require("../../idleworld/IdleWorld").active()
+      ? "Push key gear through tiers I to V for stronger stats and a brighter glow. Carry the item and coins; cores from tier III. Imbue rings and helmets on the Imbue tab."
+      : "Push key gear through tiers I to V for stronger stats and a brighter glow. Carry the item and coins; boss tokens come from your balance, cores from tier III. Imbue rings and helmets on the Imbue tab."), 358, 3),
       uid(COMPONENT.PANEL_DESCRIPTION))
     .sendString("Forge", uid(COMPONENT.ADD_LABEL))
     .sendString("Close", uid(COMPONENT.RESET_LABEL));

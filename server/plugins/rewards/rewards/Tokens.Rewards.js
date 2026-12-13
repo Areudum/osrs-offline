@@ -7,6 +7,8 @@
  *   "rewards:give-token" { player, itemId, amount } -> handled: a reward paying a token item id
  *     (50014-50016) goes to the balance instead (task board, chest, milestones, achievements).
  *   "rewards:token-balance" { player, kind } -> balance;  "rewards:spend-tokens" { player, kind, amount } -> spent
+ * The Idle World has no tokens (IdleWorld.tokenAmount): none are earned or paid there, and a
+ * character's balances and token items from before are removed at its first login there, once.
  */
 const DATA = require("../data/rewards.json");
 const Items = require("./Items.Rewards");
@@ -27,7 +29,7 @@ const skillingOwed = new WeakMap(); // player -> fraction of a skilling token no
 
 const balance = (player, kind) => Math.max(0, Math.floor(Number(player.getAttribute(BALANCE_ATTRIBUTE(kind))) || 0));
 const setBalance = (player, kind, value) => player.setAttribute(BALANCE_ATTRIBUTE(kind), Math.max(0, Math.floor(value)));
-const addTokens = (player, kind, amount) => { if (amount > 0) setBalance(player, kind, balance(player, kind) + amount); };
+const addTokens = (player, kind, amount) => { if (amount > 0 && !IdleWorld.active()) setBalance(player, kind, balance(player, kind) + amount); };
 
 /** Token items still held (inventory and bank, from before tokens were balances) become balance. */
 function convertHeldTokens(player) {
@@ -40,7 +42,7 @@ function convertHeldTokens(player) {
         total += have;
       }
     }
-    if (total > 0) {
+    if (total > 0 && !IdleWorld.active()) {
       addTokens(player, kind, total);
       player.sendMessage(`<col=ff981f>${total.toLocaleString("en-US")} ${DATA.tokens[kind].name.toLowerCase()}s moved to your token balance (Character Summary).</col>`);
     }
@@ -79,6 +81,7 @@ function isBoss(npc) {
 }
 
 function npcKilled({ killer, npc }) {
+  if (IdleWorld.active()) return;
   if (killer?.isPlayer?.() !== true || killer.isPlayerBot?.() === true || !npc) return;
   const level = Math.max(1, npc.getDefinition?.()?.getCombatLevel?.() ?? 1);
   const boss = isBoss(npc);
@@ -95,6 +98,7 @@ function npcKilled({ killer, npc }) {
 }
 
 function skillingXp(event) {
+  if (IdleWorld.active()) return;
   const player = event.player;
   if (player?.isPlayer?.() !== true || player.isPlayerBot?.() === true || event.allow === false) return;
   if (Items.isCombat(event.skill) || Items.isLampXp(player) || !(event.experience > 0)) return;
@@ -158,14 +162,31 @@ function correctBossTokens(player) {
   player.sendMessage(`<col=ff981f>${taken.toLocaleString("en-US")} boss tokens from an unbalanced loot key have been taken back (loot keys now pay at the Idle World's token rates).</col>`);
 }
 
+/**
+ * Idle World, once: tokens are gone there (their stores too: plugins/gearunlocks), so the balances
+ * a character had are removed, with no refund. Token items still held go at every login
+ * (convertHeldTokens adds nothing there).
+ */
+const IDLE_REMOVED_ATTRIBUTE = "rewards:idle-tokens-removed";
+function removeIdleTokens(player) {
+  if (!IdleWorld.active() || player.getAttribute(IDLE_REMOVED_ATTRIBUTE) === true) return;
+  player.setAttribute(IDLE_REMOVED_ATTRIBUTE, true);
+  const had = Object.keys(DATA.tokens).reduce((sum, kind) => sum + balance(player, kind), 0);
+  for (const kind of Object.keys(DATA.tokens)) setBalance(player, kind, 0);
+  player.setAttribute(AFK_ATTRIBUTE, 0);
+  if (had > 0) player.sendMessage("<col=ff981f>The Idle World has no tokens any more: your token balances are gone. The gear the token stores sold now drops from monsters and training (hub menu: Gear unlocks).</col>");
+}
+
 function attach(pluginApi) {
   api = pluginApi;
   core = pluginApi.core;
   pluginApi.persistAttribute(AFK_ATTRIBUTE, 0);
   for (const kind of Object.keys(DATA.tokens)) pluginApi.persistAttribute(BALANCE_ATTRIBUTE(kind), 0);
   pluginApi.persistAttribute(BOSS_TOKEN_CORRECTION.attribute, false);
+  pluginApi.persistAttribute(IDLE_REMOVED_ATTRIBUTE, false);
   pluginApi.onPlayerLogin(({ player }) => {
     if (player?.isPlayerBot?.() === true) return;
+    removeIdleTokens(player);
     convertHeldTokens(player);
     convertAfkPoints(player);
     correctBossTokens(player);
@@ -190,4 +211,4 @@ function attach(pluginApi) {
   pluginApi.onCanGainExperience(skillingXp);
 }
 
-module.exports = { attach, balance, addTokens, correctBossTokens, convertHeldTokens, convertAfkPoints, KIND_BY_ITEM };
+module.exports = { attach, balance, addTokens, correctBossTokens, convertHeldTokens, convertAfkPoints, removeIdleTokens, KIND_BY_ITEM };

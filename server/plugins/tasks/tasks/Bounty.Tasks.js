@@ -2,14 +2,13 @@
  * The Rested bounty (replaces the task board's dailies in the Idle World): each day adds a bounty
  * on one boss, up to `bounty.max` waiting at once. A bounty asks for a few kills of its boss (by
  * the boss's mastery tier, `bounty.kills`); kills while away count like any other boss log kill.
- * Finished bounties wait until you cash them in, whenever you like, for boss tokens (`bounty.tokens`
- * by tier, at Idle World token rates). Missing a day costs nothing: there are no streaks, and the
+ * Finished bounties wait until you cash them in, whenever you like, for loot keys (`bounty.keys` by
+ * the boss's tier: the Idle World has no tokens). Missing a day costs nothing: there are no streaks, and the
  * days you were away fill the board up to its limit.
  * The boss is one you have killed before where there is one, else a tier I boss.
  */
 const Common = require("./Common.Tasks");
 const Catalog = require("./Catalog.Tasks");
-const IdleWorld = require("../../idleworld/IdleWorld");
 const { createProgressWindow } = require("../../interface/progressWindow");
 
 const GROUP_ID = 30147;
@@ -68,10 +67,9 @@ function refresh(player, now = Date.now(), random = Math.random) {
   return value;
 }
 
-/** Normal-world boss tokens a bounty pays, at Idle World rates. */
-function tokensFor(entry) {
-  const amount = RULES.tokens[tierOf(entry.boss)] ?? RULES.tokens[0];
-  return IdleWorld.tokenAmount(RULES.token, amount);
+/** The loot keys a bounty pays: [[itemId, amount]]. */
+function rewardFor(entry) {
+  return RULES.keys[tierOf(entry.boss)] ?? RULES.keys[0];
 }
 
 /** Kills of a boss count toward its oldest unfinished bounty first. */
@@ -93,16 +91,17 @@ function killAdded({ player, monster, previous, total }) {
   if (changed) save(player, value);
 }
 
-/** Pays every finished bounty; returns the tokens paid (0 when none were finished). */
+/** Pays every finished bounty; returns the keys paid, Map(itemId -> amount) (empty when none were finished). */
 function cashIn(player) {
   const value = refresh(player);
   const ready = value.list.filter((entry) => entry.kills >= entry.need);
-  if (!ready.length) return 0;
-  const tokens = ready.reduce((sum, entry) => sum + tokensFor(entry), 0);
+  const paid = new Map();
+  if (!ready.length) return paid;
+  for (const entry of ready) for (const [itemId, amount] of rewardFor(entry)) paid.set(itemId, (paid.get(itemId) ?? 0) + amount);
   value.list = value.list.filter((entry) => entry.kills < entry.need);
   save(player, value);
-  Common.give(player, RULES.token, tokens);
-  return tokens;
+  for (const [itemId, amount] of paid) Common.give(player, itemId, amount);
+  return paid;
 }
 
 function rows(player) {
@@ -113,7 +112,7 @@ function rows(player) {
       name: `${Catalog.bossName(entry.boss)}: ${entry.need} kill${entry.need === 1 ? "" : "s"}`,
       about: done ? "Done. Cash it in whenever you like." : "Kills while you're away count too.",
       have: Math.min(entry.kills, entry.need), need: entry.need, done,
-      rewards: [[RULES.token, tokensFor(entry)]],
+      rewards: rewardFor(entry),
       button: done ? "Cash in" : null,
     };
   });
@@ -126,9 +125,10 @@ function summary(player) {
 }
 
 function cashInClick(player) {
-  const tokens = cashIn(player);
-  player.sendMessage(tokens > 0
-    ? `<col=a35400>You cash in your Rested bounties for ${Common.fmt(tokens)} boss tokens.</col>`
+  const paid = cashIn(player);
+  const names = [...paid].map(([itemId, amount]) => `${Common.fmt(amount)} x ${Common.core.ItemDefinition.forId(itemId)?.getName?.() ?? "loot key"}`);
+  player.sendMessage(names.length
+    ? `<col=a35400>You cash in your Rested bounties for ${names.join(", ")}.</col>`
     : "Finish a bounty first: kill its boss.");
 }
 
@@ -161,4 +161,4 @@ function attach(api) {
   api.onPlayerLogin(login);
 }
 
-module.exports = { attach, refresh, cashIn, rows, tokensFor, state, GROUP_ID, today };
+module.exports = { attach, refresh, cashIn, rows, rewardFor, state, GROUP_ID, today };

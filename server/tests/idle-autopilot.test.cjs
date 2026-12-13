@@ -169,8 +169,8 @@ test("killing a simulated boss counts the kill and brings it back a few ticks la
   const Tokens = require("../plugins/rewards/rewards/Tokens.Rewards");
   BossFight.kill(p, fight, 10);
   assert.equal(fight.kills, 1);
-  // A real kill: boss tokens and the boss's kill count (onNpcDeath, as any kill).
-  assert.ok(Tokens.balance(p, "boss") > 0, "boss tokens paid");
+  // A real kill: the boss's kill count (onNpcDeath, as any kill); the Idle World pays no tokens.
+  assert.equal(Tokens.balance(p, "boss"), 0, "no boss tokens in the Idle World");
   assert.ok(Object.values(p.getAttribute("combat-achievements:kills") ?? {}).some((n) => Number(n) > 0), "kill count");
   assert.equal(fight.respawnAt, 18);
   assert.equal(BossFight.tick(p, fight, 12), null, "waits while it respawns");

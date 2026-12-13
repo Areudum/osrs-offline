@@ -51,7 +51,7 @@
       "icon": 24329,
       "event": "tasks:bounty-open",
       "idleWorldOnly": true,
-      "text": "A new boss bounty each day, up to 7. Cash them in for boss tokens whenever you like."
+      "text": "A new boss bounty each day, up to 7. Cash them in for loot keys whenever you like."
     },
     {
       "name": "Progress",
@@ -91,6 +91,13 @@
       "event": "boss-log:open",
       "idleWorldOnly": true,
       "text": "Bosses you can idle, their trials and stars, and kills and supplies an hour from your gear."
+    },
+    {
+      "name": "Gear unlocks",
+      "icon": 12954,
+      "event": "gear-unlocks:open",
+      "idleWorldOnly": true,
+      "text": "Minigame gear and skilling outfits: which monsters drop them, with teleports there."
     },
     {
       "name": "Boss mastery",
@@ -142,7 +149,8 @@
       "name": "Shops",
       "icon": 995,
       "event": "hub:shops",
-      "text": "The hub's shops and token stores."
+      "text": "The hub's shops and token stores.",
+      "idleWorldText": "The hub's shops."
     },
     {
       "name": "AFK zone",
@@ -166,7 +174,8 @@
       "name": "Collection log rewards",
       "icon": 22711,
       "event": "clog-rewards:open",
-      "text": "Milestones for slots filled, and tokens for every completed page."
+      "text": "Milestones for slots filled, and tokens for every completed page.",
+      "idleWorldText": "Rewards for every milestone of slots filled."
     }
   ]
 }

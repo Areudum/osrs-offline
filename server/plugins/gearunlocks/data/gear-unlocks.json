@@ -1,0 +1,51 @@
+{
+  "$comment": "Gear unlocks (custom, Idle World only; plugins/gearunlocks). The Idle World has no token stores: what they sold (gear OSRS gates behind minigames) drops instead. `combat`: a rare drop from a source's monsters, 1 in `chance` kills, live and while away (the drop-rate bonuses, The Collector and Pity apply); `requires` names an item that must already be owned (bank, inventory or worn) for it to roll. `native`: the item already drops in OSRS as listed (the looting bag), so nothing extra is rolled and the window only shows it. `sources`: the monsters, by NPC name (or `npcs`, gameval names, where names repeat) and `areas` [x1, y1, x2, y2, plane]; only NPCs with an Attack option that spawn in an area count, so a monster of the same name elsewhere doesn't. `teleport` is a key of plugins/interface/data/teleports.json. `outfits`: skilling outfits, a missing piece at a time, in the listed order, about one every `outfitMinutes` minutes of training the skill (time between its XP drops, at most `outfitGapSeconds` each; every minute of a run while away).",
+  "outfitMinutes": 150,
+  "outfitGapSeconds": 120,
+  "sources": {
+    "cyclopes": { "label": "Cyclopes in the Warriors' Guild", "short": "Cyclopes (Warriors' Guild)", "names": ["Cyclops"], "areas": [[2838, 3534, 2877, 3557, 2]] },
+    "cyclopes-basement": { "label": "Cyclopes in the Warriors' Guild basement", "short": "Basement cyclopes", "names": ["Cyclops"], "areas": [[2905, 9957, 2941, 9974, 0]] },
+    "trolls": { "label": "Trolls at Trollheim", "short": "Trollheim trolls", "names": ["Mountain troll", "Thrower troll"], "areas": [[2800, 3580, 2950, 3780, 0]] },
+    "catacomb-demons": { "label": "Demons in the Catacombs of Kourend", "short": "Catacomb demons", "names": ["Abyssal demon", "Black demon", "Greater demon", "Lesser demon"], "areas": [[1600, 9980, 1760, 10120, 0]] },
+    "saradomin-mages": { "label": "Saradomin battle mages at the Mage Arena", "short": "Saradomin battle mages", "npcs": ["saradomin_mage"], "areas": [[3090, 3915, 3125, 3950, 0]] },
+    "zamorak-mages": { "label": "Zamorak battle mages at the Mage Arena", "short": "Zamorak battle mages", "npcs": ["zamorak_mage"], "areas": [[3090, 3915, 3125, 3950, 0]] },
+    "guthix-mages": { "label": "Guthix battle mages at the Mage Arena", "short": "Guthix battle mages", "npcs": ["guthix_mage"], "areas": [[3090, 3915, 3125, 3950, 0]] },
+    "tzhaar": { "label": "TzHaar in the TzHaar city", "short": "TzHaar (city)", "names": ["TzHaar-Ket", "TzHaar-Xil", "TzHaar-Mej", "TzHaar-Hur"], "areas": [[2370, 5050, 2560, 5200, 0]] },
+    "tzhaar-ket": { "label": "TzHaar-Ket in the TzHaar city", "short": "TzHaar-Ket (city)", "names": ["TzHaar-Ket"], "areas": [[2370, 5050, 2560, 5200, 0]] },
+    "slayer-tower": { "label": "monsters in the Slayer Tower", "short": "Slayer Tower monsters", "names": ["*"], "areas": [[3400, 3530, 3450, 3580, 0], [3400, 3530, 3450, 3580, 1], [3400, 3530, 3450, 3580, 2], [3400, 9930, 3450, 9980, 3]] },
+    "wilderness": { "label": "any Wilderness monster", "short": "Wilderness monsters", "native": true }
+  },
+  "combat": [
+    { "item": "Rune defender", "source": "cyclopes", "chance": 60, "teleport": "warriors-guild" },
+    { "item": "Dragon defender", "source": "cyclopes-basement", "chance": 100, "requires": "Rune defender", "teleport": "warriors-guild" },
+    { "item": "Fighter torso", "source": "trolls", "chance": 400, "teleport": "standard-trollheim" },
+    { "item": "Void knight top", "source": "catacomb-demons", "chance": 200, "teleport": "catacombs-of-kourend" },
+    { "item": "Void knight robe", "source": "catacomb-demons", "chance": 200, "teleport": "catacombs-of-kourend" },
+    { "item": "Void knight gloves", "source": "catacomb-demons", "chance": 200, "teleport": "catacombs-of-kourend" },
+    { "item": "Void melee helm", "source": "catacomb-demons", "chance": 200, "teleport": "catacombs-of-kourend" },
+    { "item": "Void ranger helm", "source": "catacomb-demons", "chance": 200, "teleport": "catacombs-of-kourend" },
+    { "item": "Void mage helm", "source": "catacomb-demons", "chance": 200, "teleport": "catacombs-of-kourend" },
+    { "item": "Elite void top", "source": "catacomb-demons", "chance": 600, "requires": "Void knight top", "teleport": "catacombs-of-kourend" },
+    { "item": "Elite void robe", "source": "catacomb-demons", "chance": 600, "requires": "Void knight robe", "teleport": "catacombs-of-kourend" },
+    { "item": "Imbued saradomin cape", "source": "saradomin-mages", "chance": 300, "teleport": "mage-arena" },
+    { "item": "Imbued zamorak cape", "source": "zamorak-mages", "chance": 300, "teleport": "mage-arena" },
+    { "item": "Imbued guthix cape", "source": "guthix-mages", "chance": 300, "teleport": "mage-arena" },
+    { "item": "Fire cape", "source": "tzhaar", "chance": 500, "teleport": "tzhaar-fight-caves" },
+    { "item": "Infernal cape", "source": "tzhaar-ket", "chance": 2500, "requires": "Fire cape", "teleport": "tzhaar-fight-caves" },
+    { "item": "Looting bag", "source": "wilderness", "chance": 30, "teleport": "ferox-enclave" },
+    { "item": "Bonecrusher", "source": "slayer-tower", "chance": 400, "teleport": "slayer-tower" },
+    { "item": "Ash sanctifier", "source": "catacomb-demons", "chance": 400, "teleport": "catacombs-of-kourend" }
+  ],
+  "outfits": [
+    { "name": "Prospector", "skill": "Mining", "pieces": ["Prospector helmet", "Prospector jacket", "Prospector legs", "Prospector boots"] },
+    { "name": "Lumberjack", "skill": "Woodcutting", "pieces": ["Lumberjack hat", "Lumberjack top", "Lumberjack legs", "Lumberjack boots"] },
+    { "name": "Angler", "skill": "Fishing", "pieces": ["Angler hat", "Angler top", "Angler waders", "Angler boots"] },
+    { "name": "Farmer's", "skill": "Farming", "pieces": ["Farmer's strawhat", "Farmer's jacket", "Farmer's boro trousers", "Farmer's boots"] },
+    { "name": "Pyromancer", "skill": "Firemaking", "pieces": ["Pyromancer hood", "Pyromancer garb", "Pyromancer robe", "Pyromancer boots"] },
+    { "name": "Smiths", "skill": "Smithing", "pieces": ["Smiths tunic", "Smiths trousers", "Smiths boots", "Smiths gloves"] },
+    { "name": "Zealot's", "skill": "Prayer", "pieces": ["Zealot's helm", "Zealot's robe top", "Zealot's robe bottom", "Zealot's boots"] },
+    { "name": "Rogue", "skill": "Thieving", "pieces": ["Rogue mask", "Rogue top", "Rogue trousers", "Rogue gloves", "Rogue boots"] },
+    { "name": "Raiments of the Eye", "skill": "Runecrafting", "pieces": ["Hat of the eye", "Robe top of the eye", "Robe bottoms of the eye", "Boots of the eye"] },
+    { "name": "Graceful", "skill": "Agility", "pieces": ["Graceful hood", "Graceful top", "Graceful legs", "Graceful gloves", "Graceful boots", "Graceful cape"] }
+  ]
+}

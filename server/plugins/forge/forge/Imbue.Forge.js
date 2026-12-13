@@ -4,9 +4,14 @@
  * Zone's list), for PvM tokens (combat imbues, combat currency) or one Imbue scroll. Prices are
  * about 1.25 to 3 hours of slayer at ~28,000 PvM tokens an hour (plugins/rewards). The Imbue scroll
  * (custom item 51000) trades on the Grand Exchange; achievements' points shop sells it too. The
- * Nightmare Zone's own imbue shop still works.
+ * Nightmare Zone's own imbue shop still works. The Idle World has no tokens: there an imbue costs
+ * the price's worth in coins (plugins/economy's PvM token value) instead.
  */
+const IdleWorld = require("../../idleworld/IdleWorld");
+const Values = require("../../economy/Values");
+
 const IMBUE_SCROLL = 51000;
+const PVM_TOKEN = 50015; // custom item: PvM token (data/definitions/custom-items.json)
 const IMBUE_ENUM = 815;
 
 /** One card per family: every base item it takes (charges, recolours) and its price in PvM tokens. */
@@ -40,6 +45,12 @@ function pvmTokens(player) {
   return request.balance;
 }
 
+/** What an imbue costs without a scroll: { amount, coins } (coins in the Idle World, else PvM tokens). */
+function priceOf(family) {
+  return IdleWorld.active() ? { amount: Values.valueOf(PVM_TOKEN, family.price), coins: true } : { amount: family.price, coins: false };
+}
+const priceText = (family) => (priceOf(family).coins ? `${short(priceOf(family).amount)} coins` : `${short(family.price)} PvM tokens`);
+
 /** The first base item of the family in the inventory: { slot, id } or null. */
 function heldBase(player, family) {
   const items = player.getInventory().getItems();
@@ -61,6 +72,11 @@ function ownsImbued(player, family) {
 function refusal(player, family) {
   if (!heldBase(player, family)) return `Carry a ${family.name} in your inventory to imbue it.`;
   if (player.getInventory().getAmount(IMBUE_SCROLL) > 0) return null;
+  const price = priceOf(family);
+  if (price.coins) {
+    const coins = player.getInventory().getAmount(core.ItemIdentifiers.COINS);
+    return coins < price.amount ? `Imbuing costs ${fmt(price.amount)} coins in your inventory (you have ${fmt(coins)}) or an Imbue scroll.` : null;
+  }
   const have = pvmTokens(player);
   if (have < family.price) return `Imbuing costs ${fmt(family.price)} PvM tokens (you have ${fmt(have)}) or an Imbue scroll.`;
   return null;
@@ -76,6 +92,9 @@ function imbue(player, family) {
   if (inventory.getAmount(IMBUE_SCROLL) > 0) {
     inventory.delete(IMBUE_SCROLL, 1);
     paid = "an Imbue scroll";
+  } else if (priceOf(family).coins) {
+    inventory.delete(core.ItemIdentifiers.COINS, priceOf(family).amount);
+    paid = `${fmt(priceOf(family).amount)} coins`;
   } else {
     const spend = { player, kind: "pvm", amount: family.price, spent: false };
     api.emitCustomEvent("rewards:spend-tokens", spend);
@@ -107,4 +126,4 @@ function load() {
   if (!imbues.size) imbues = new Map(core.CacheDefinitions.getEnumValues(IMBUE_ENUM) ?? []);
 }
 
-module.exports = { attach, load, FAMILIES, IMBUE_SCROLL, refusal, imbue, heldBase, ownsImbued, iconOf, pvmTokens, short };
+module.exports = { attach, load, FAMILIES, IMBUE_SCROLL, refusal, imbue, heldBase, ownsImbued, iconOf, pvmTokens, priceOf, priceText, short };

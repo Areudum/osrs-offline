@@ -45,11 +45,11 @@ function rollTier(key, atLeastRare = false, random = Math.random, odds = key.odd
 }
 
 function rollReward(tierKey, random = Math.random) {
-  const rewards = tierOf(tierKey).rewards;
+  // The Idle World has no tokens: its chest never rolls (or shows on the reel) a token reward.
+  const rewards = tierOf(tierKey).rewards.filter((entry) => IdleWorld.tokenAmount(entry.id, 1) > 0);
   const reward = rewards[Math.floor(random() * rewards.length)];
   const [min, max] = reward.amount;
-  // Token rewards at the Idle World's token rates (the reel shows the same amounts).
-  return { tier: tierKey, reward, amount: IdleWorld.tokenAmount(reward.id, min + Math.floor(random() * (max - min + 1))) };
+  return { tier: tierKey, reward, amount: min + Math.floor(random() * (max - min + 1)) };
 }
 
 /** Keys until a guaranteed Rare: DATA.pity, which content may shorten ("loot-chest:pity" { player, pity }). */

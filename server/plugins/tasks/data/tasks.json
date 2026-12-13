@@ -1,5 +1,5 @@
 {
-  "$comment": "Tasks (custom, Idle World only; plugins/tasks). Every task pays relic points once, by its tier (`tiers`: the Leagues amounts). The list is built in code (tasks/Catalog.Tasks.js) from game data: Skills from the skills (`skills.levels`, `skills.totalLevels`), Quests from the registered quests and the cache quest table's difficulty (`quests.tiers`, by difficulty name), Bosses from boss mastery's tiered bosses (`bosses.tasks`: trials and stars), Combat from the 655 combat achievements (their own tiers, `combat.points`), Collection milestones (`collection.milestones`) and General from the achievements and feats that are left (`general`). `category` is the list's Type: the Leagues task list's six types, renamed (`categoryNames`). Combat achievements use the list's tiers 6-11 (`combat.listTiers`), drawn with the tier icons in `combat.icons`, so they show their own points. Hard, Elite and Master tasks also pay `rewards` (mystery boxes 51001-51005, loot keys 50027-50029). Collection slots pay by rarity (collection-rates.json, generated); `bands` are the 1-in rates each amount needs at least. `refund`: the progress shop's unspent points, paid once as `tokensPerPoint` normal-world boss tokens (an achievement's own boss-token rate per progress point), at Idle World token rates. `bounty`: the Rested bounty.",
+  "$comment": "Tasks (custom, Idle World only; plugins/tasks). Every task pays relic points once, by its tier (`tiers`: the Leagues amounts). The list is built in code (tasks/Catalog.Tasks.js) from game data: Skills from the skills (`skills.levels`, `skills.totalLevels`), Quests from the registered quests and the cache quest table's difficulty (`quests.tiers`, by difficulty name), Bosses from boss mastery's tiered bosses (`bosses.tasks`: trials and stars), Combat from the 655 combat achievements (their own tiers, `combat.points`), Collection milestones (`collection.milestones`) and General from the achievements and feats that are left (`general`). `category` is the list's Type: the Leagues task list's six types, renamed (`categoryNames`). Combat achievements use the list's tiers 6-11 (`combat.listTiers`), drawn with the tier icons in `combat.icons`, so they show their own points. Hard, Elite and Master tasks also pay `rewards` (mystery boxes 51001-51005, loot keys 50027-50029). Collection slots pay by rarity (collection-rates.json, generated); `bands` are the 1-in rates each amount needs at least. `refund`: the progress shop's unspent points were refunded once as `tokensPerPoint` boss tokens; the Idle World has no tokens any more, so nothing is refunded now. `bounty`: the Rested bounty; `keys` are the loot keys a finished bounty pays, by its boss's mastery tier.",
   "tiers": [
     { "name": "Easy", "points": 10 },
     { "name": "Medium", "points": 30 },
@@ -78,7 +78,6 @@
   "bounty": {
     "max": 7,
     "kills": [10, 5, 3],
-    "tokens": [15000, 30000, 60000],
-    "token": 50014
+    "keys": [[[50027, 1]], [[50028, 1]], [[50028, 2]]]
   }
 }

@@ -81,8 +81,8 @@ function rewardsOf(entry) {
   const tier = DATA.rewards[entry.tier];
   const keys = tier.items.filter(([id]) => id >= 50027 && id <= 50029);
   const rest = tier.items.filter(([id]) => !(id >= 50027 && id <= 50029));
-  // Tokens at the Idle World's rates there (IdleWorld.tokenAmount), shown and paid alike.
-  return [[DATA.orbItems[entry.orb], tier.orbs], ...keys, tokensOf(entry), ...rest].map(([itemId, amount]) => [itemId, IdleWorld.tokenAmount(itemId, amount)]);
+  // No tokens in the Idle World (IdleWorld.tokenAmount): left out there, shown and paid alike.
+  return [[DATA.orbItems[entry.orb], tier.orbs], ...keys, tokensOf(entry), ...rest].map(([itemId, amount]) => [itemId, IdleWorld.tokenAmount(itemId, amount)]).filter(([, amount]) => amount > 0);
 }
 
 const BONUS_ATTRIBUTE = "achievements:tier-bonus"; // [tier index] paid

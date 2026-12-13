@@ -1251,12 +1251,22 @@ function tableForNpc(npcId, player = null, npc = null) {
   return tables[0];
 }
 
-/** Read-only effective sources. Never run kill selectors, RNG, reward commits or drop hooks. */
+/**
+ * Read-only effective sources. Never run kill selectors, RNG, reward commits or drop hooks.
+ * "npc-drops:describe-rows" { player, npcId, npc, rows }: plugins that roll their own drops for
+ * this NPC beside its table (the Idle World's gear unlocks) add them as tertiary rows, so the drop
+ * viewer, the simulator and Pity see them.
+ */
 function describeDrops(event) {
   ensureDropsLoaded?.();
   const table = tableForNpc(event.npcId, event.player, event.npc);
+  const extra = { player: event.player ?? null, npcId: event.npcId, npc: event.npc ?? null, rows: [] };
+  pluginApi?.emitCustomEvent("npc-drops:describe-rows", extra);
+  const described = table ? withoutOtherLocations(table, event.npc) : null;
   event.source = structuredClone({
-    table: table ? withoutOtherLocations(table, event.npc) : null,
+    table: extra.rows.length
+      ? { ...(described ?? { entries: [] }), tertiary: [...(described?.tertiary ?? []), ...extra.rows] }
+      : described,
     shared: Object.fromEntries(sharedTables),
     combatLevel: npcCombatLevel(event.npc),
     categories: Object.fromEntries([...sharedCategories].map(([name, split]) => [name, {

@@ -51,10 +51,11 @@ function give(player, itemId, amount) {
 }
 
 const categoryToken = (category) => DATA.categories.tokenByTab[category.tab] ?? DATA.categories.defaultToken;
-// Token amounts at the Idle World's rates there (IdleWorld.tokenAmount), shown and paid alike.
+// The Idle World has no tokens (IdleWorld.tokenAmount): token rewards are left out there, shown and paid alike.
 const IdleWorld = require("../idleworld/IdleWorld");
-const scaled = (rewards) => rewards.map(([itemId, amount]) => [itemId, IdleWorld.tokenAmount(itemId, amount)]);
-const categoryReward = (category) => scaled([[categoryToken(category), category.size * DATA.categories.perSlot]])[0];
+const scaled = (rewards) => rewards.map(([itemId, amount]) => [itemId, IdleWorld.tokenAmount(itemId, amount)]).filter(([, amount]) => amount > 0);
+/** A completed page's token reward, or null where there are no tokens. */
+const categoryReward = (category) => scaled([[categoryToken(category), category.size * DATA.categories.perSlot]])[0] ?? null;
 
 /** "collection-log:slot-filled": pays any page this item completed, and points out new milestones. */
 function slotFilled({ player, itemId }) {
@@ -65,9 +66,11 @@ function slotFilled({ player, itemId }) {
   for (const entry of request.categories) {
     if (paid.includes(entry.name) || filled(player, entry.name) < entry.size) continue;
     const category = allCategories().find((candidate) => candidate.name === entry.name) ?? entry;
-    const [token, amount] = categoryReward(category);
-    give(player, token, amount);
+    const reward = categoryReward(category);
     paid.push(entry.name);
+    if (!reward) continue;
+    const [token, amount] = reward;
+    give(player, token, amount);
     player.sendMessage(`<col=ef1020>Collection log: ${entry.name} complete! ${fmt(amount)} ${core.ItemDefinition.forId(token).getName()} paid.</col>`);
     celebrate(api, player, { title: "Collection log page complete!", text: `${entry.name}: ${fmt(amount)} ${core.ItemDefinition.forId(token).getName()}s`, big: true });
   }
@@ -112,7 +115,7 @@ function categoryRows(player) {
     const have = filled(player, category.name);
     return {
       name: category.name, about: `${category.tab} - ${paid.includes(category.name) ? "complete, paid" : "paid when complete"}`,
-      have, need: category.size, done: paid.includes(category.name), rewards: [categoryReward(category)], button: null,
+      have, need: category.size, done: paid.includes(category.name), rewards: categoryReward(category) ? [categoryReward(category)] : [], button: null,
     };
   }).sort((a, b) => Number(a.done) - Number(b.done) || b.have / b.need - a.have / a.need);
 }

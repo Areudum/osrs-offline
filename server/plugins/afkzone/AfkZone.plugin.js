@@ -27,7 +27,9 @@ function createZone(pluginApi) {
     }
 
     postEnter(mobile) {
-      if (mobile?.isPlayer?.() === true) mobile.sendMessage("You enter the AFK zone: nothing runs out, your gathering goes to the bank, and training earns bonus skilling tokens.");
+      if (mobile?.isPlayer?.() === true) mobile.sendMessage(require("../idleworld/IdleWorld").active()
+        ? "You enter the AFK zone: nothing runs out, and your gathering goes to the bank."
+        : "You enter the AFK zone: nothing runs out, your gathering goes to the bank, and training earns bonus skilling tokens.");
     }
 
     postLeave(mobile) {
@@ -46,7 +48,8 @@ function tickPlayer(player) {
   }
   ticks.set(player, 0);
   const active = Date.now() - (lastXp.get(player) ?? 0) <= DATA.activeWithinSeconds * 1000;
-  if (active) api.emitCustomEvent("rewards:give-token", { player, itemId: SKILLING_TOKEN, amount: require("../idleworld/IdleWorld").tokenAmount(SKILLING_TOKEN, DATA.skillingTokensPerMinute) });
+  const amount = require("../idleworld/IdleWorld").tokenAmount(SKILLING_TOKEN, DATA.skillingTokensPerMinute);
+  if (active && amount > 0) api.emitCustomEvent("rewards:give-token", { player, itemId: SKILLING_TOKEN, amount });
 }
 
 function noteXp({ player }) {

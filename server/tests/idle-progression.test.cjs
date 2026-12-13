@@ -90,12 +90,11 @@ test("Idle World talents: the PvM tree is reset once, the others kept", (t) => {
   assert.equal(Talents.rank(p, pvm.key), 1);
 });
 
-test("Idle World token rewards are paid at its token rates (a fifth)", () => {
+test("Idle World has no tokens: token rewards are worth nothing (plugins/gearunlocks)", () => {
   const IdleWorld = require("../plugins/idleworld/IdleWorld");
-  assert.equal(IdleWorld.tokenAmount(50014, 15000), 3000, "boss tokens");
-  assert.equal(IdleWorld.tokenAmount(50015, 4000), 800, "PvM tokens");
-  assert.equal(IdleWorld.tokenAmount(50016, 50), 10, "skilling tokens");
-  assert.equal(IdleWorld.tokenAmount(50014, 1), 1, "never below 1");
+  assert.equal(IdleWorld.tokenAmount(50014, 15000), 0, "boss tokens");
+  assert.equal(IdleWorld.tokenAmount(50015, 4000), 0, "PvM tokens");
+  assert.equal(IdleWorld.tokenAmount(50016, 50), 0, "skilling tokens");
   assert.equal(IdleWorld.tokenAmount(995, 1000000), 1000000, "other items unchanged");
 });
 
@@ -115,15 +114,13 @@ test("Idle World: the unbalanced key's 15,000 boss tokens are taken back once", 
   assert.equal(Tokens.balance(q, "boss"), 20000, "only once");
 });
 
-test("the loot chest's token rewards are scaled where they're rolled", () => {
+test("the loot chest never rolls tokens in the Idle World", () => {
   const Chest = require("../plugins/lootchest/LootChest.plugin.js");
   const roll = Chest._test.rollReward;
-  let seen = 0;
   for (let i = 0; i < 200; i++) {
     const result = roll("uncommon");
-    if (result.reward.id === 50014) { seen += 1; assert.ok(result.amount >= 2400 && result.amount <= 3600, `boss tokens ${result.amount}`); }
+    assert.ok(![50014, 50015, 50016].includes(result.reward.id), `token ${result.reward.id} rolled`);
   }
-  assert.ok(seen > 0, "rolled boss tokens at least once");
 });
 
 test("Idle World talents: quest points add Utility points", (t) => {
