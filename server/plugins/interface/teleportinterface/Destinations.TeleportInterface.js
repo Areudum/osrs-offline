@@ -20,6 +20,13 @@ const TAB = Object.fromEntries(TABS.map(({ key }) => [key.toUpperCase(), key]));
 const TAB_ORDER = TABS.map(({ key }) => key);
 const TAB_LABELS = Object.fromEntries(TABS.map(({ key, label }) => [key, label]));
 
+/**
+ * Other game modes' copies of a monster (Deadman's, the PvM Arena's, Leagues' Echo bosses): the
+ * Wiki names them "General Graardor (Deadman) (Apocalypse)". They have more hitpoints and no drop
+ * table here, so they are never the one a destination stands for while the real one exists.
+ */
+const MODE_VARIANT = /\((Deadman|PvM Arena|Echo)\b/i;
+
 /** The attackable monster a boss destination is for, by its `npc`, kill-count or own name (the toughest of that name): name -> { id, hitpoints }. */
 function monstersByName(monsters) {
   const byName = new Map();
@@ -27,7 +34,10 @@ function monstersByName(monsters) {
     if (!monster?.name || !(monster.combat_level > 0) || !(monster.hitpoints > 0)) continue;
     const key = monster.name.toLowerCase();
     const best = byName.get(key);
-    if (!best || monster.hitpoints > best.hitpoints) byName.set(key, { id: monster.id, hitpoints: monster.hitpoints });
+    const variant = MODE_VARIANT.test(monster.wiki_name ?? "");
+    if (!best || (best.variant && !variant) || (best.variant === variant && monster.hitpoints > best.hitpoints)) {
+      byName.set(key, { id: monster.id, hitpoints: monster.hitpoints, variant });
+    }
   }
   return byName;
 }
@@ -174,4 +184,6 @@ module.exports = {
   byId: (id) => BY_ID.get(id),
   byKey: (key) => BY_KEY.get(key),
   monsterOf,
+  /** The attackable monster by name ("Dagannoth Prime"), as a destination picks its own: its NPC id, or null. */
+  monsterNamed: (name) => npcIdFor({ npc: name }),
 };

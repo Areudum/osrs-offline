@@ -126,6 +126,18 @@ export function setPortraitModalHeight(height: number): boolean {
     return true;
 }
 
+/**
+ * Whether the open window may also cover the chat (portraitCover: the Boss log): the main modal's
+ * host then starts at the top of the screen and the chat with its buttons steps out of view until
+ * the window closes. Set by the Phone layout plugin, which relayouts the gameframe after a change.
+ */
+let modalCoversChat = false;
+export function setPortraitModalCoversChat(value: boolean): boolean {
+    if (value === modalCoversChat) return false;
+    modalCoversChat = value;
+    return true;
+}
+
 let active = false;
 /** The tab group containers and their child containers, whose children are transposed into rows. */
 const transposedParents = new Set<number>();
@@ -213,7 +225,7 @@ export function adjustMobilePortraitWidget(node: WidgetLike, parentW: number, pa
             // whole width and the space between the chat and the bottom HUD. A screen too
             // short for both lets the modal cover the chat rather than its own inventory.
             const hudTop = portraitBottomHudTop(parentH);
-            const top = Math.max(0, Math.min(CHAT_HEIGHT, hudTop - MAIN_MODAL_HEIGHT));
+            const top = modalCoversChat ? 0 : Math.max(0, Math.min(CHAT_HEIGHT, hudTop - MAIN_MODAL_HEIGHT));
             w.x = 0;
             w.y = top;
             w.width = parentW;
@@ -227,7 +239,10 @@ export function adjustMobilePortraitWidget(node: WidgetLike, parentW: number, pa
             if (modalHeight > MAIN_MODAL_HEIGHT && uid === PORTRAIT_COMPONENTS.mainModal) {
                 w.height = Math.min(modalHeight, Math.max(MAIN_MODAL_HEIGHT, parentH - EDGE * 2));
             }
-            w.y = Math.max(0, (parentH - (w.height ?? 0)) >> 1);
+            // Over the chat it starts at the top: the hotkey row sits under it, not above.
+            w.y = modalCoversChat && uid === PORTRAIT_COMPONENTS.mainModal
+                ? EDGE * 2
+                : Math.max(0, (parentH - (w.height ?? 0)) >> 1);
             break;
         }
         case PORTRAIT_COMPONENTS.notifications: {
@@ -239,16 +254,17 @@ export function adjustMobilePortraitWidget(node: WidgetLike, parentW: number, pa
             break;
         }
         case PORTRAIT_COMPONENTS.chatContainer: {
-            // Across the top, full width.
+            // Across the top, full width; above the screen while a window covers it.
             w.x = 0;
-            w.y = 0;
+            w.y = modalCoversChat ? -(w.height ?? CHAT_HEIGHT) - EDGE : 0;
             w.width = parentW;
             break;
         }
         case PORTRAIT_COMPONENTS.sideLeftChat: {
             // The logout / chat / keyboard buttons stay on the left edge, over the chat's
-            // left end, where the chatbox leaves room for them.
+            // left end, where the chatbox leaves room for them; with the chat while it's covered.
             w.x = 0;
+            if (modalCoversChat) w.y = -(w.height ?? CHAT_HEIGHT) - EDGE;
             break;
         }
         case PORTRAIT_COMPONENTS.sideRightTabs: {

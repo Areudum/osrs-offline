@@ -406,10 +406,12 @@ module.exports = {
     api.registerCommand("teleports", openTeleports, undefined, "Browse teleport destinations (Ctrl+;, optional search text, or 'last')");
     api.onCustomEvent("teleports:open", openTeleports);
     // "teleports:to-boss" { player, boss } -> found: teleports to the destination whose kill count is that boss log name.
-    // "teleports:boss-npc" { boss } -> npcId: the monster of the destination whose kill count is that boss log name.
+    // "teleports:boss-npc" { boss, byName? } -> npcId: the monster of the destination whose kill count is that boss log
+    // name; with `byName`, else the monster of that name ("Dagannoth Prime", whose destination is the Kings').
     api.onCustomEvent("teleports:boss-npc", (request) => {
       const entry = Destinations.DESTINATIONS.find((destination) => destination.kc === request?.boss && Number.isInteger(destination.npcId));
       if (entry) request.npcId = entry.npcId;
+      else if (request?.byName && request.boss && request.npcId == null) request.npcId = Destinations.monsterNamed(request.boss);
     });
     api.onCustomEvent("teleports:to-boss", (request) => {
       const entry = Destinations.DESTINATIONS.find((destination) => destination.kc === request?.boss);

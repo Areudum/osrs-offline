@@ -249,6 +249,55 @@ function attackClicked(event) {
   begin(player, { kind: "combat", npcId: npc.getId(), name: npcName(npc, player), anchor: where(location) });
 }
 
+// ---------------------------------------------------------------- a boss picked from the Boss log
+
+/** How long the autopilot looks for a boss it was sent to (the teleport, its entrance and a lair's door). */
+const SEEK_TICKS = 100;
+const seeking = new Map(); // player -> { npcId, name, until }
+
+/**
+ * "autopilot:fight-boss" { player, npcId } -> started: the Boss log's Idle button. Whatever the
+ * autopilot was doing stops; once the boss is in reach (after the teleport and its entrance) its
+ * simulated fight starts as if it were attacked. Not found in time: it says so and stops.
+ */
+function fightBoss(request) {
+  const { player, npcId } = request ?? {};
+  if (!player || !Number.isInteger(npcId) || !enabled(player)) return;
+  const name = core.NpcDefinition.forId(npcId)?.getName?.();
+  if (!name) return;
+  stop(player, null);
+  seeking.set(player, { npcId, name, until: tick + SEEK_TICKS });
+  request.started = true;
+}
+
+/** Each tick while looking: the boss near the player (the Boss log's own NPC first, else one of its name). */
+function seek(player) {
+  const wanted = seeking.get(player);
+  if (tick > wanted.until) {
+    seeking.delete(player);
+    message(player, `Autopilot: ${wanted.name} isn't here, so it didn't start.`);
+    api.emitCustomEvent("autopilot:stopped", { player });
+    return;
+  }
+  if (player.isTeleportingReturn?.()) return;
+  const here = player.getLocation();
+  const found = core.World.getNpcsNear(here, RADIUS * 2, player.getPrivateArea?.() ?? null)
+    .filter((npc) => live(npc) && (npc.getId() === wanted.npcId || npcName(npc, player) === wanted.name))
+    .sort((a, b) => (a.getId() === wanted.npcId ? 0 : 1) - (b.getId() === wanted.npcId ? 0 : 1)
+      || here.getDistance(a.getLocation()) - here.getDistance(b.getLocation()));
+  const npc = found[0];
+  if (!npc) return;
+  seeking.delete(player);
+  const gate = bossGate(player, npc.getId());
+  if (!gate.allowed) {
+    message(player, gate.reason);
+    api.emitCustomEvent("autopilot:stopped", { player });
+    return;
+  }
+  player.getCombat().reset?.();
+  begin(player, { kind: "boss", npcId: npc.getId(), name: npcName(npc, player), anchor: where(here), fight: BossFight.start(player, npc) });
+}
+
 /** In a simulated boss fight nobody attacks for real: not the boss, its minions, nor you (auto-retaliate). */
 function canAttack(event) {
   const { attacker, target } = event;
@@ -313,6 +362,7 @@ function walked({ player }) {
 let tick = 0;
 
 function process({ player }) {
+  if (seeking.has(player)) return seek(player);
   const run = runs.get(player);
   if (!run || run.phase !== "run") return;
   if (player.getHitpoints() <= 0 || player.isDyingReturn?.()) return stop(player, null);
@@ -901,7 +951,7 @@ function attach(pluginApi) {
     const run = success === false ? runs.get(player) : null;
     if (run?.kind === "course") run.fell = true;
   });
-  api.onPlayerDeath(({ player }) => stop(player, null));
+  api.onPlayerDeath(({ player }) => { seeking.delete(player); stop(player, null); });
   api.onCustomEvent("autopilot:stop", ({ player, why }) => player && stop(player, why ?? null));
   // "autopilot:resume" { player, run, resumed }: picks a run back up (`run`, as "autopilot:resume" saved it, else the
   // saved one) once content that took the character away (the Ghost Raid) brings it back; `resumed` says if it did.
@@ -917,7 +967,8 @@ function attach(pluginApi) {
     const name = core.NpcDefinition.forId(npcId)?.getName?.() ?? "monster";
     begin(player, { kind: "combat", npcId, name, anchor: where(player.getLocation()), hold });
   });
-  api.onPlayerLogout(({ player }) => { runs.delete(player); resumeDue.delete(player); });
+  api.onCustomEvent("autopilot:fight-boss", fightBoss);
+  api.onPlayerLogout(({ player }) => { runs.delete(player); resumeDue.delete(player); seeking.delete(player); });
   // "autopilot:gather-target" { player, target }: the tree, rock or spot option the autopilot was
   // last gathering ({ kind: "object", objectName } or { kind: "spot", npcId, clickType }), for idle mode.
   api.onCustomEvent("autopilot:gather-target", (request) => {
@@ -937,4 +988,4 @@ function attach(pluginApi) {
   });
 }
 
-module.exports = { attach, _test: { describe, resume, RESUME_ATTRIBUTE, runs, bank, defaultSetup, saveSetup, nextNpc, loot, skipped, drink, attackClicked, canAttack, process } };
+module.exports = { attach, _test: { describe, resume, seeking, seek, RESUME_ATTRIBUTE, runs, bank, defaultSetup, saveSetup, nextNpc, loot, skipped, drink, attackClicked, canAttack, process } };

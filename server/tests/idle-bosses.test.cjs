@@ -364,14 +364,16 @@ test("the Boss log: a card per boss, red while locked, and an unlocked boss's id
   const vorkath = BossLog.BOSSES.find((boss) => boss.name === "Vorkath");
   const panel = BossLog.panelOf(p, vorkath);
   assert.equal(panel.info, "260 kills  -  2/4 stars");
-  assert.match(panel.description, /Trial won/);
-  assert.match(panel.description, /Idle: [\d.]+ kills\/h, bank lasts \d/);
-  assert.match(panel.description, /next star in /);
-  assert.match(panel.description, /Per hour: .*HP of food/);
-  assert.match(panel.description, /Stars: 2 Hard \+ fewer supplies, 3 Elite \+ trophy, 4 shiny pet/);
-  assert.doesNotMatch(panel.description, /loot|gp\/h/i, "no loot per hour");
+  const plain = panel.description.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+  assert.match(plain, /Trial: won/);
+  assert.match(plain, /Idle: [\d.]+ kills\/h, bank lasts \d/);
+  assert.match(plain, /Next star: 1,000 kills, in /);
+  assert.match(plain, /Per hour: .*HP of food/);
+  assert.match(plain, /Stars: 2 Hard \+ fewer supplies, 3 Elite \+ trophy, 4 shiny pet/);
+  assert.doesNotMatch(plain, /loot|gp\/h/i, "no loot per hour");
+  assert.equal(panel.plan.canIdle, true, "the Idle button goes by the plan");
   const zulrah = BossLog.panelOf(p, BossLog.BOSSES.find((boss) => boss.name === "Zulrah"));
-  assert.match(zulrah.description, /Locked: win its trial/);
+  assert.match(zulrah.description.replace(/<[^>]*>/g, ""), /Trial: locked: win its trial/);
 });
 
 test("the Boss log window: five tall cards a page with their models, tabs, pages and a picked boss's details", (t) => {
@@ -411,6 +413,68 @@ test("the Boss log window: five tall cards a page with their models, tabs, pages
   // Opened on a boss: straight to its card.
   open({ player: p, boss: "Zulrah" });
   assert.equal(strings.get(uid(C.TITLE)), "Zulrah");
+});
+
+test("the Boss log's details and loot fit their widgets for every boss, uniques first with their drop rates", (t) => {
+  const p = vorkathSetup(t);
+  const { width, wrap } = require("../plugins/interface/textFit");
+  const Loot = require("../plugins/bossmastery/mastery/Loot.BossMastery");
+  const { TEXT_WIDTH, CARD_TEXT, npcOf } = BossLog._test;
+  const lootApi = { core, emitCustomEvent: (name, payload) => PM.emitCustomEvent(name, payload) };
+  const noDrops = [];
+  for (const boss of BossLog.BOSSES) {
+    const panel = BossLog.panelOf(p, boss);
+    for (const line of panel.lines) assert.ok(width(line) <= TEXT_WIDTH, `${boss.name}: "${line}" is ${width(line)} wide`);
+    assert.ok(width(panel.title, 495) <= 250, `${boss.name}'s title`);
+    assert.ok(wrap(BossLog.cardOf(p, boss).name, CARD_TEXT.width).length <= 2, `${boss.name}'s card name fits two lines`);
+    const loot = Loot.lootOf(lootApi, boss.name, npcOf(boss.name));
+    if (!loot.uniques.length) noDrops.push(boss.name);
+  }
+  // Every boss has its uniques: a drop table's rows, or its collection log page (raids, chests).
+  assert.deepEqual(noDrops, ["Mimic, The"], "only the Mimic has no page of its own");
+  const graardor = Loot.lootOf(lootApi, "General Graardor", npcOf("General Graardor"));
+  const names = graardor.uniques.map((drop) => core.ItemDefinition.forId(drop.itemId).getName());
+  for (const name of ["Bandos chestplate", "Bandos tassets", "Bandos boots", "Bandos hilt"]) assert.ok(names.includes(name), `${name} is a Graardor unique`);
+  const chestplate = graardor.uniques.find((drop) => core.ItemDefinition.forId(drop.itemId).getName() === "Bandos chestplate");
+  assert.match(Loot.rateText(chestplate.rate), /1\/381/);
+  assert.ok(graardor.uniques.every((drop, i, all) => i === 0 || (drop.rate ?? 2) >= (all[i - 1].rate ?? 2)), "rarest first");
+  assert.ok(graardor.others.length > 0 && graardor.others.every((drop) => !names.includes(core.ItemDefinition.forId(drop.itemId).getName())));
+  // Each Dagannoth King shows its own model, not Rex's.
+  assert.notEqual(npcOf("DK: Prime"), npcOf("DK: Rex"));
+  assert.equal(core.NpcDefinition.forId(npcOf("DK: Supreme")).getName(), "Dagannoth Supreme");
+});
+
+test("the Boss log's Idle button: off to the boss, and logging out at once keeps fighting it with no kill made", (t) => {
+  const p = vorkathSetup(t);
+  p.setAttribute("boss-trial:wins", { Vorkath: { normal: Date.now() } });
+  Trial.migrate(p);
+  const { open, click, stateOf, part, C, uid } = BossLog._test;
+  const sought = spy(t, "autopilot:fight-boss");
+  const teleported = spy(t, "teleports:to-boss");
+  open({ player: p, boss: "Vorkath" });
+  const vorkath = BossLog.BOSSES.find((boss) => boss.name === "Vorkath");
+  assert.equal(stateOf(p).selected, vorkath.key);
+  click({ player: p, buttonId: uid(C.IDLE), opId: 1 });
+  assert.equal(sought.length, 1, "the autopilot is sent to the boss");
+  assert.equal(sought[0].npcId, VORKATH);
+  assert.equal(teleported.length, 1);
+  const task = Idle._test.leavingTask(p);
+  assert.ok(task, "safe to leave at once");
+  assert.equal(task.kills, 0);
+  assert.deepEqual(task.boss, { npcId: VORKATH, boss: "Vorkath" });
+  assert.equal(task.activity, "fighting Vorkath");
+  assert.equal(Idle._test.awayStatus(p), "fighting Vorkath");
+  // A crash checkpoint keeps the same run.
+  Idle._test.checkpoint(p);
+  assert.equal(p.getAttribute(Idle._test.CHECKPOINT_ATTRIBUTE)?.boss?.boss, "Vorkath");
+  // Two hours away pay the boss by the maths.
+  const result = Idle._test.payOut(p, { ...task, logoutAt: Date.now() - 2 * HOUR }, null);
+  assert.ok(result.kills > 0, `paid ${result.kills} kills`);
+  // The autopilot stopping before a kill ends the run.
+  Idle._test.startBoss({ player: p, npcId: VORKATH, boss: "Vorkath" });
+  PM.emitCustomEvent("autopilot:stopped", { player: p });
+  assert.equal(Idle._test.leavingTask(p), null);
+  assert.ok(part); // the card parts stay exported
 });
 
 // ---------------------------------------------------------------- star rewards (Rewards.BossMastery.js)

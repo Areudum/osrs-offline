@@ -148,6 +148,8 @@ const SWITCH_MS = 60_000;
  * count, and the time away paid kills instead of fish.
  */
 function switchedActivity(session, skill, now) {
+  // A boss run started from the Boss log is a fight from its first moment: anything else ends it.
+  if (session.bossRun && activityKind(skill.getName()) !== "combat") return true;
   const current = activityKind(mainSkill(session));
   if (session.xp.size === 0 || current === activityKind(skill.getName())) return false;
   return now - (session.lastDrop?.get(current) ?? session.start) > SWITCH_MS;
@@ -167,6 +169,34 @@ function tokenBalances(player) {
     api.emitCustomEvent("rewards:token-balance", request);
     return [kind, Number(request.balance) || 0];
   }));
+}
+
+/**
+ * "idle:start-boss" { player, npcId, boss } (the Boss log's Idle button, Idle World): a boss run
+ * from this moment, before any kill. Logging out right away keeps fighting the boss by the maths
+ * and supplies (BossAway.IdleWorld.js), and the "safe to leave" badge says so at once. The run then
+ * goes on as any fight: its kills are measured, XP in another skill starts a new run, and if the
+ * autopilot stops before a kill (it didn't find the boss, you walked off) the run ends.
+ */
+function startBoss({ player, npcId, boss }) {
+  if (!IdleWorld.active() || !isTrackable(player) || !Number.isInteger(npcId) || !boss) return;
+  const now = Date.now();
+  sessions.set(player, {
+    start: now, last: now, skill: "Attack", xp: new Map(), drops: new Map(), before: totals(player), tokensBefore: tokenBalances(player),
+    announced: true, kills: 0, taskKills: 0, damageTaken: 0, killed: new Map(), bankTrips: 0, bossRun: { npcId, boss },
+  });
+  carried.delete(player);
+  lastFight.set(player, now);
+  player.sendMessage(`<col=8fd1ff>Idle mode: log out now and you'll keep fighting ${boss} while you're away.</col>`);
+  updateBadge(player, true);
+}
+
+/** The autopilot stopped: a Boss log run that never made a kill has nothing to keep doing. */
+function autopilotStopped({ player }) {
+  if (!player) return;
+  carried.delete(player);
+  const session = sessions.get(player);
+  if (session?.bossRun && !(session.kills > 0)) sessions.delete(player);
 }
 
 function hitNpc({ player, target }) {
@@ -287,7 +317,8 @@ function taskFrom(player, session) {
   if (gather) return gatherTask(session, gather, now);
   // Production goes by its recipe, never by what the bank did (purchases, deposits): see Recipe.IdleWorld.js.
   if (recipeRun(session)) return Recipe.task(session, now, activityOf(session));
-  if (span < minimumSession()) return null;
+  // A Boss log run is a boss run from the start: no measuring time needed.
+  if (span < minimumSession() && !session.bossRun) return null;
   const after = totals(player);
   const items = {};
   for (const id of new Set([...session.before.keys(), ...after.keys()])) {
@@ -319,9 +350,12 @@ function taskFrom(player, session) {
   }
   // The Idle World pays a production relic's luck as a steady rate, not as measured (ProductionAway).
   const production = taskKills > 0 || session.kills > 0 ? null : ProductionAway.measure(session, items, xp);
-  const measured = span + bankTime(session, items);
-  // The Idle World idles a boss by the maths and its supplies (BossAway.IdleWorld.js).
-  const boss = IdleWorld.active() && session.kills > 0 && !(taskKills > 0) ? BossAway.target(player, Object.fromEntries(session.killed ?? [])) : null;
+  // A Boss log run's first moments: no span yet, but the maths pay it, not the measure.
+  const measured = Math.max(span + bankTime(session, items), session.bossRun ? MINUTE : 0);
+  // The Idle World idles a boss by the maths and its supplies (BossAway.IdleWorld.js): the boss the
+  // run killed most, or the one the Boss log sent it to.
+  const killedBoss = session.kills > 0 ? BossAway.target(player, Object.fromEntries(session.killed ?? [])) : null;
+  const boss = IdleWorld.active() && !(taskKills > 0) ? killedBoss ?? (session.bossRun ? { ...session.bossRun } : null) : null;
   const activity = boss ? `fighting ${boss.boss}` : taskKills > 0 ? "doing your Slayer task" : session.kills > 0 ? `fighting (${mainSkill(session)})` : activityOf(session);
   return {
     id: `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
@@ -397,9 +431,10 @@ const BADGE_FRESH_MS = 60_000;
 function awayStatus(player) {
   const session = sessions.get(player);
   // A gathering run is paid by its rate, not measured: a slow catch at a low level doesn't end it.
-  const fresh = session?.gathering ? DATA.sessionGapMinutes * MINUTE : BADGE_FRESH_MS;
+  // A Boss log run is paid by the maths too: the walk in, respawns and bank trips don't end it.
+  const fresh = session?.gathering || session?.bossRun ? DATA.sessionGapMinutes * MINUTE : BADGE_FRESH_MS;
   if (!session?.announced || Date.now() - session.last > fresh) return null;
-  return activityOf(session);
+  return session.bossRun ? `fighting ${session.bossRun.boss}` : activityOf(session);
 }
 
 const badges = new WeakMap(); // player -> the badge text the page shows now
@@ -1458,7 +1493,8 @@ module.exports = {
     pluginApi.persistAttribute(LAST_ATTRIBUTE);
     pluginApi.persistAttribute(REPORT_ATTRIBUTE);
     pluginApi.persistAttribute(CHECKPOINT_ATTRIBUTE);
-    pluginApi.onCustomEvent("autopilot:stopped", ({ player }) => player && carried.delete(player));
+    pluginApi.onCustomEvent("autopilot:stopped", autopilotStopped);
+    pluginApi.onCustomEvent("idle:start-boss", startBoss);
     // "idle:busy" { player, busy }: a Welcome back recap is waiting or up (the autopilot holds its fight).
     pluginApi.onCustomEvent("idle:busy", (query) => {
       if (query?.player && (waiting.has(query.player) || Recap.isShowing(query.player))) query.busy = true;
@@ -1516,5 +1552,5 @@ module.exports = {
     }
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },
-  _test: { checkpoint, crashTask, carried, CHECKPOINT_ATTRIBUTE, isOutlierDrop, loggedIn, pendingTask, payOut, leavingTask, awayStatus, updateBadge, checkinOf, postCheckin, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
+  _test: { startBoss, checkpoint, crashTask, carried, CHECKPOINT_ATTRIBUTE, isOutlierDrop, loggedIn, pendingTask, payOut, leavingTask, awayStatus, updateBadge, checkinOf, postCheckin, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
 };

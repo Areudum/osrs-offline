@@ -20,6 +20,8 @@
  *   ask "collection-log:categories-of" { itemId } -> categories: [{ name, tab, size }] the item is logged in
  *   ask "collection-log:total-slots" {} -> total: every unique slot in the log
  *   ask "collection-log:all-categories" {} -> categories: [{ name, tab, size }] every page of the log
+ *   ask "collection-log:category-items" { name } -> category, items: the page a category or NPC name fills
+ *     ("Dagannoth Prime" -> "Dagannoth Kings") and its item ids, in the log's order
  *   ask "collection-log:stored-count" { player, category } -> count: the log's own fallback tally (migration)
  *   hear "collection-log:slot-filled" { player, itemId }: any slot filled, silent and ensured ones too
  *   hear "collection-log:new-item" { player, itemId }: an item newly earned and announced, from any source
@@ -149,6 +151,15 @@ function allCategoriesQuery(request) {
   request.categories = Data.tabs().flatMap((tab) => tab.categories.map((category) => ({ name: category.name, tab: tab.name, size: new Set(category.items).size })));
 }
 
+/** "collection-log:category-items" { name }: the page that name opens (a category, or an NPC's) and its items. */
+function categoryItemsQuery(request) {
+  if (!request?.name) return;
+  const category = categoriesForNpc(String(request.name))[0];
+  if (!category) return;
+  request.category = category.name;
+  request.items = [...new Set(category.items)];
+}
+
 /** "collection-log:total-slots": every unique item the log has a slot for. */
 function totalSlotsQuery(request) {
   if (!request) return;
@@ -217,6 +228,7 @@ module.exports = {
     api.onCustomEvent("collection-log:categories-of", categoriesOfQuery);
     api.onCustomEvent("collection-log:total-slots", totalSlotsQuery);
     api.onCustomEvent("collection-log:all-categories", allCategoriesQuery);
+    api.onCustomEvent("collection-log:category-items", categoryItemsQuery);
     api.onCustomEvent("collection-log:stored-count", storedCountQuery);
     api.onCustomEvent("shop:purchase", onPurchase);
     api.registerCommand("clog", clogCommand, api.core.PlayerRights.ADMINISTRATOR, "Collection log: ::clog <item> [amount] | count <category> <n> | reset");

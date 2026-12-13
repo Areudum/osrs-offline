@@ -9,6 +9,7 @@ import {
     PORTRAIT_COMPONENTS,
     isMobilePortraitLayoutActive,
     setPortraitModalHeight,
+    setPortraitModalCoversChat,
 } from "../portraitmode/PortraitLayout";
 import { ConfigChanged } from "@runelite/api/events";
 import { ConfigManager } from "@runelite/client/config/ConfigManager";
@@ -177,7 +178,8 @@ export class TouchHotkeysPlugin extends Plugin implements ClientPlugin {
      * Upright, our windows (portraitFill: progress and card windows) may use the free height
      * between the chat and the bottom HUD, as the Window size upright setting asks. The height is
      * sent to the server (progress windows show more rows for it) and applied to the main modal
-     * while such a window is open.
+     * while such a window is open. One that may cover the chat too (portraitCover: the Boss log)
+     * starts at the top of the screen at Full height, with the chat moved out of its way.
      */
     private updateModalHeight(): void {
         const manager = this.client.widgetManager;
@@ -185,10 +187,23 @@ export class TouchHotkeysPlugin extends Plugin implements ClientPlugin {
             this.sentModalHeight = -1; // the server forgets it at logout: send again next login
             return;
         }
+        // Only while one of our windows that can grow is the open modal.
+        const group = manager.interfaceParents?.get(PORTRAIT_COMPONENTS.mainModal)?.group;
+        const definition = typeof group === "number" ? getCustomInterface(group) : undefined;
+        const grows = definition?.portraitFill === true;
+        // A window that may cover the chat too (portraitCover) at Full height: the host starts at
+        // the top, so it gets the chat's height on top of the free height below it.
+        const covers = grows && definition?.portraitCover === true && isMobilePortraitLayoutActive()
+            && this.settings.windowSize === WindowSize.FULL;
         let height = NORMAL_MODAL_HEIGHT;
         if (isMobilePortraitLayoutActive() && this.settings.windowSize !== WindowSize.COMPACT) {
             const host = manager.getWidgetByUid?.(PORTRAIT_COMPONENTS.hudContainerFront);
-            const free = Math.max(NORMAL_MODAL_HEIGHT, ((host?.height ?? 0) | 0) - 4 - (this.touchDevice ? Math.round(HOTKEY_ROW_RESERVE * (HOTKEY_SCALE[this.settings.hotkeySize] ?? 1)) : 0));
+            const reserve = this.touchDevice ? Math.round(HOTKEY_ROW_RESERVE * (HOTKEY_SCALE[this.settings.hotkeySize] ?? 1)) : 0;
+            // Covering the chat, the window sits at the top: from there down to the hotkey row,
+            // which hangs half its reserve above the host's bottom (a centred window splits it).
+            const free = covers
+                ? Math.max(NORMAL_MODAL_HEIGHT, (((host?.y ?? 0) + (host?.height ?? 0)) | 0) - 8 - Math.round(reserve / 2))
+                : Math.max(NORMAL_MODAL_HEIGHT, ((host?.height ?? 0) | 0) - 4 - reserve);
             height = this.settings.windowSize === WindowSize.FULL ? free : Math.round((NORMAL_MODAL_HEIGHT + free) / 2);
         }
         if (height !== this.sentModalHeight) {
@@ -197,9 +212,12 @@ export class TouchHotkeysPlugin extends Plugin implements ClientPlugin {
                 send({ type: "plugin_message", payload: { channel: "phone-layout", data: { modalHeight: height } } } as any);
             } catch {}
         }
-        // Only while one of our windows that can grow is the open modal.
-        const group = manager.interfaceParents?.get(PORTRAIT_COMPONENTS.mainModal)?.group;
-        const grows = typeof group === "number" && getCustomInterface(group)?.portraitFill === true;
+        if (setPortraitModalCoversChat(covers)) {
+            for (const uid of [PORTRAIT_COMPONENTS.hudContainerFront, PORTRAIT_COMPONENTS.chatContainer, PORTRAIT_COMPONENTS.sideLeftChat]) {
+                const widget = manager.getWidgetByUid?.(uid);
+                if (widget) manager.invalidateWidget?.(widget, "phone layout window covers chat");
+            }
+        }
         if (setPortraitModalHeight(grows && height > NORMAL_MODAL_HEIGHT ? height : 0)) {
             const modal = manager.getWidgetByUid?.(PORTRAIT_COMPONENTS.mainModal);
             if (modal) manager.invalidateWidget?.(modal, "phone layout window size");
