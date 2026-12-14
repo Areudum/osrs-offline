@@ -19,6 +19,24 @@ try {
   if (previous !== "-") old = JSON.parse(fs.readFileSync(previous, "utf8")).apps?.[0]?.versions ?? [];
 } catch {}
 
+// Keep only builds whose download still exists: the workflow deletes old releases, and a source
+// entry pointing at a deleted .ipa can make SideStore drop the app from the source.
+async function exists(url) {
+  try {
+    const res = await fetch(url, { method: "HEAD", redirect: "follow" });
+    return res.status !== 404;
+  } catch {
+    return true;
+  }
+}
+const kept = [];
+for (const v of old) {
+  if (v.version === version) continue;
+  if (await exists(v.downloadURL)) kept.push(v);
+  else console.log(`source: dropping ${v.version}, its download is gone`);
+}
+kept.sort((a, b) => Number(b.buildVersion) - Number(a.buildVersion));
+
 const entry = {
   version,
   buildVersion: String(build),
@@ -47,7 +65,7 @@ const source = {
       iconURL: "https://raw.githubusercontent.com/Areudum/osrs-offline/claude/idle-world/ios-idle/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       tintColor: "#ff981f",
       category: "games",
-      versions: [entry, ...old.filter((v) => v.version !== version)].slice(0, 3),
+      versions: [entry, ...kept].slice(0, 3),
       appPermissions: { entitlements: [], privacy: {} },
     },
   ],
