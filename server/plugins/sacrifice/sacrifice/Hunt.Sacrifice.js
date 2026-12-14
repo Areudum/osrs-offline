@@ -5,7 +5,6 @@
  * - Patron Boss / Second Patron: +25% drop rate and 25% harder hits against the chosen bosses.
  * - Hot Streak: +2% drop rate per 100 kills of the same monster in one run, up to +20%.
  * - Pity: 2x past a unique's drop rate without it, its chance doubles until it drops.
- * - Golden Hour: the first hour of live play each day, live kills +50% drop rate and a gold aura.
  * - Twin Kill: a kill sometimes counts twice: loot, kill count, Slayer, a ghostly second death.
  * - Soul Harvest: each boss kill gives a soul of that boss (Souls.Sacrifice.js spends them).
  * - Gilded Drops: 1 in 200 gear drops worth 50k or more arrives gilded (Gilded.Sacrifice.js).
@@ -19,19 +18,15 @@ const Favour = require("./Favour.Sacrifice");
 const PATRONS_ATTRIBUTE = "sacrifice:patrons"; // [boss name, second patron's boss name]
 const PATRON_SWITCH_AT_ATTRIBUTE = "sacrifice:patron-switch-at";
 const PITY_ATTRIBUTE = "sacrifice:pity"; // { "npcId:itemId": kills without it }
-const GOLDEN_ATTRIBUTE = "sacrifice:golden"; // { day: "YYYY-MM-DD", ms: live play counted today }
 const COINS = 995;
 const BONUS_TAG = "Sacrifice";
 const SPECIAL_MAX_CHANCE = 1 / 10;
 const UNIQUE_SECTION = /unique/i;
-/** Live play counted between two kills at most: a longer gap was time away, not play. */
-const LIVE_GAP_MS = 2 * 60_000;
 
 let api;
 let core;
 let gildedOf = () => null;
 const streaks = new WeakMap(); // player -> Map(npc name -> kills this run)
-const lastKill = new WeakMap(); // player -> Date.now() of the last live kill
 const away = new WeakMap(); // player -> the away run being rolled: { hot: Map(name -> bonus), pity: Map(item name -> multiplier) }
 const uniqueCache = new Map(); // npcId -> [{ itemId, name, outOf }]
 
@@ -87,7 +82,7 @@ function patronHit(event) {
   event.damage = Math.floor(event.damage * (1 + boon("patron-boss").values[0]));
 }
 
-// ---------------------------------------------------------------- Hot Streak and Golden Hour
+// ---------------------------------------------------------------- Hot Streak
 
 /** Hot Streak's bonus after `kills` kills of one monster in a run (0.02 per 100, up to 0.2). */
 function hotStreakBonus(kills) {
@@ -108,33 +103,6 @@ function hotStreakAverage(kills, start = 0) {
     done += step;
   }
   return sum / kills;
-}
-
-const today = () => new Date().toISOString().slice(0, 10);
-function goldenState(player) {
-  const saved = player.getAttribute(GOLDEN_ATTRIBUTE);
-  return saved?.day === today() ? { day: saved.day, ms: Number(saved.ms) || 0 } : { day: today(), ms: 0 };
-}
-/** Whether Golden Hour is running for the player now: the boon, and under an hour of live play today. */
-const goldenActive = (player) => Favour.has(player, "golden-hour") && goldenState(player).ms < boon("golden-hour").minutes * 60_000;
-const goldenLeftMs = (player) => Math.max(0, boon("golden-hour").minutes * 60_000 - goldenState(player).ms);
-
-/** Counts a live kill's play time toward today's Golden Hour (gaps over 2 minutes were time away). */
-function countLivePlay(player, now = Date.now()) {
-  const last = lastKill.get(player);
-  lastKill.set(player, now);
-  if (!Favour.has(player, "golden-hour")) return;
-  const state = goldenState(player);
-  const wasActive = state.ms < boon("golden-hour").minutes * 60_000;
-  if (last && now - last > 0) state.ms += Math.min(LIVE_GAP_MS, now - last);
-  player.setAttribute(GOLDEN_ATTRIBUTE, state);
-  if (wasActive) aura(player);
-  if (wasActive && state.ms >= boon("golden-hour").minutes * 60_000) player.sendMessage("<col=8a6400>Golden Hour is over for today.</col>");
-}
-
-function aura(player) {
-  const id = core.CacheDefinitions.getSpotanimId?.("premier_club_emote_spotanim_gold");
-  if (Number.isInteger(id)) player.performGraphic(new core.Graphic(id));
 }
 
 // ---------------------------------------------------------------- Pity
@@ -227,9 +195,9 @@ function pityAverage(player, npcId, kills) {
 
 /**
  * The drop-rate bonus against a monster, for other plugins and the window: { patron, hotStreak,
- * golden, total } as fractions (0.25 = +25%). `live` false leaves out Golden Hour.
+ * total } as fractions (0.25 = +25%). Live and away kills get the same bonus.
  */
-function dropBonus(player, name, { live = true, kills = null } = {}) {
+function dropBonus(player, name, { kills = null } = {}) {
   const patron = isPatron(player, name) ? boon("patron-boss").values[0] : 0;
   let hotStreak = 0;
   if (Favour.has(player, "hot-streak")) {
@@ -237,8 +205,7 @@ function dropBonus(player, name, { live = true, kills = null } = {}) {
     if (run) hotStreak = run.hot.get(lower(name)) ?? 0;
     else hotStreak = hotStreakBonus(kills ?? streaks.get(player)?.get(lower(name)) ?? 0);
   }
-  const golden = live && !away.has(player) && goldenActive(player) ? boon("golden-hour").values[0] : 0;
-  return { patron, hotStreak, golden, total: patron + hotStreak + golden };
+  return { patron, hotStreak, total: patron + hotStreak };
 }
 
 /** "npc-drops:chance" and "drops:chance" (raid chests, named by `source`). */
@@ -289,7 +256,7 @@ function gild(player, drops, location) {
 /** Twin Kill's chance for the player (0 without it). */
 const twinChance = (player) => Favour.valueOf(player, "twin-kill");
 
-/** A live kill: Hot Streak counts it, Golden Hour its play time; Twin Kill may count it twice. */
+/** A live kill: Hot Streak counts it; Twin Kill may count it twice. */
 function npcKilled({ killer, npc, npcId }) {
   const player = killer;
   if (!Favour.isReal(player) || !npc) return;
@@ -298,7 +265,6 @@ function npcKilled({ killer, npc, npcId }) {
   if (!streaks.has(player)) streaks.set(player, new Map());
   const counts = streaks.get(player);
   counts.set(name, (counts.get(name) ?? 0) + 1);
-  countLivePlay(player);
   const harvest = { player, npcId: id, name: npcName(npc, id), kills: 1 };
   if (Math.random() < twinChance(player)) {
     twinKill(player, npc, id);
@@ -348,12 +314,6 @@ function runEnded({ player }) {
   if (player) streaks.delete(player);
 }
 
-function loggedIn({ player }) {
-  if (!Favour.isReal(player) || !goldenActive(player)) return;
-  const minutes = Math.ceil(goldenLeftMs(player) / 60_000);
-  player.sendMessage(`<col=8a6400>Golden Hour: your own kills get +50% drop rate for ${minutes} more minute${minutes === 1 ? "" : "s"} of play today.</col>`);
-}
-
 function attach(pluginApi, gilded) {
   api = pluginApi;
   core = pluginApi.core;
@@ -361,7 +321,6 @@ function attach(pluginApi, gilded) {
   pluginApi.persistAttribute(PATRONS_ATTRIBUTE, []);
   pluginApi.persistAttribute(PATRON_SWITCH_AT_ATTRIBUTE, 0);
   pluginApi.persistAttribute(PITY_ATTRIBUTE, {});
-  pluginApi.persistAttribute(GOLDEN_ATTRIBUTE, {});
   pluginApi.onCustomEvent("npc-drops:chance", dropChance);
   pluginApi.onCustomEvent("drops:chance", dropChance);
   pluginApi.onCustomEvent("npc-drops:roll", lootRolled);
@@ -370,12 +329,11 @@ function attach(pluginApi, gilded) {
   pluginApi.onCustomEvent("autopilot:stopped", runEnded);
   pluginApi.onNpcDeath(npcKilled);
   pluginApi.onPlayerLogout(runEnded);
-  pluginApi.onPlayerLogin(loggedIn);
 }
 
 module.exports = {
   attach, patrons, patronSlots, isPatron, setPatron, patronReadyAt, hotStreakBonus, hotStreakAverage,
-  goldenActive, goldenLeftMs, uniquesOf, pityAverage, countPity, dropBonus, twinChance, twinsOf,
+  uniquesOf, pityAverage, countPity, dropBonus, twinChance, twinsOf,
   beginAwayRolls, endAwayRolls, npcName,
-  _test: { gild, dropChance, npcKilled, idleSlayerKills, patronHit, countLivePlay, pityRules, streaks, away },
+  _test: { gild, dropChance, npcKilled, idleSlayerKills, patronHit, pityRules, streaks, away },
 };

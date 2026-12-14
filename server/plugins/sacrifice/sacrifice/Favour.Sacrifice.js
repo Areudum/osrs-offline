@@ -360,8 +360,32 @@ function takeFromTray(player, index) {
 
 const trayLeftMs = (entry, now = Date.now()) => Math.max(0, TRAY_MS - (now - entry.at));
 
+/**
+ * Boons taken out of the altar (data/sacrifice.json `retiredBoons`: Golden Hour, replaced by Bounty
+ * Hunter): a player who owned one loses it and gets every point of favour spent on it back, once.
+ * The refund doesn't use up the weekly refund. Returns the favour given back.
+ */
+function refundRetired(player) {
+  const levels = ownedLevels(player);
+  let back = 0;
+  for (const [key, retired] of Object.entries(DATA.retiredBoons ?? {})) {
+    if (key.startsWith("$") || !(Number(levels[key]) > 0)) continue;
+    const spent = (retired.costs ?? []).slice(0, Number(levels[key])).reduce((sum, cost) => sum + cost, 0);
+    delete levels[key];
+    back += spent;
+    player.sendMessage(`<col=a35400>${retired.name} has left the altar: your ${fmt(spent)} favour for it is back. Try Bounty Hunter at rank 15.</col>`);
+  }
+  if (back > 0) {
+    player.setAttribute(BOONS_ATTRIBUTE, levels);
+    player.setAttribute(BALANCE_ATTRIBUTE, balance(player) + back);
+  }
+  return back;
+}
+
 function loggedIn({ player }) {
-  if (isReal(player)) burnTray(player);
+  if (!isReal(player)) return;
+  refundRetired(player);
+  burnTray(player);
 }
 
 function attach(pluginApi, gilded) {
@@ -383,7 +407,7 @@ module.exports = {
   attach, DATA, BOONS, boon, fmt, isReal, nameOf, baseIdOf, geValue,
   balance, lifetime, rank, rankFor, maxRank, nextRankAt,
   refusal, sweepable, favourFor, earn, burn, inventoryOffer, offerFromInventory, logSlotFilled, isGear,
-  level, has, valueOf, groupOpen, spentOn, buy, refund, refundReadyAt,
+  level, has, valueOf, groupOpen, spentOn, buy, refund, refundReadyAt, refundRetired,
   autoOfferList, autoOfferSlots, toggleAutoOffer, tray, addToTray, burnTray, takeFromTray, trayLeftMs,
   offeredCount: (player, itemId) => Number(objectAttribute(player, OFFERED_ATTRIBUTE)[baseIdOf(itemId)]) || 0,
   ATTRIBUTES: { BALANCE_ATTRIBUTE, LIFETIME_ATTRIBUTE, BOONS_ATTRIBUTE, OFFERED_ATTRIBUTE, AUTO_OFFER_ATTRIBUTE, TRAY_ATTRIBUTE, REFUND_AT_ATTRIBUTE },

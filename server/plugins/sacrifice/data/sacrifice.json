@@ -1,5 +1,6 @@
 {
  "$comment": "Sacrifice (custom, not OSRS). Offer gear and unique drops at the altar for favour (1 per `coinsPerFavour` coins of GE value, `firstOfferBonus` more the first time an item is offered). Favour goes to the balance (spent on boons) and to lifetime favour (sets the rank: `ranks[i]` is the lifetime favour rank i + 1 needs; spending never lowers it). A rank opens the boon group of that rank; inside an open group boons are bought in any order, and once a week one boon can be refunded for all its favour. `costs` is the favour of each level. `values` (where given) is the boon's effect at each level.",
+ "retiredBoons": { "$comment": "Boons taken out of the altar: anyone who bought one gets its favour back once, at login (Favour.Sacrifice.js).", "golden-hour": { "name": "Golden Hour", "costs": [400000] } },
  "coinsPerFavour": 1000,
  "minimumValue": 50000,
  "firstOfferBonus": 0.5,
@@ -232,19 +233,18 @@
    "text": "50% chance that the most valuable drop of an away run is doubled."
   },
   {
-   "key": "golden-hour",
+   "key": "bounty-hunter",
    "rank": 15,
-   "name": "Golden Hour",
-   "short": "First hour of play a day: +50% drop rate on your kills.",
-   "icon": 6585,
+   "name": "Bounty Hunter",
+   "short": "Weekly bounties: a fourth boss each week.",
+   "icon": 12746,
    "costs": [
     400000
    ],
    "values": [
-    0.5
+    1
    ],
-   "minutes": 60,
-   "text": "Your first hour of live play each day: the kills you do yourself get +50% drop rate, and you wear a gold aura."
+   "text": "Weekly bounties (Idle World, the hub menu) put a fourth boss on your list each week, with its own Bounty chest. The Grand bounty chest then needs all four."
   },
   {
    "key": "echo-gate",

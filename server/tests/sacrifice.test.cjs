@@ -176,22 +176,37 @@ test("the tray burns swept items after a day, and you can take one back", (t) =>
   assert.equal(Favour.tray(p).length, 0);
 });
 
-test("Patron Boss, Hot Streak and Golden Hour feed the drop rules, tagged for the cap", (t) => {
-  const p = player(t, { "patron-boss": 1, "hot-streak": 1, "golden-hour": 1 }, { lifetime: 600_000 });
+test("Patron Boss and Hot Streak feed the drop rules, tagged for the cap", (t) => {
+  const p = player(t, { "patron-boss": 1, "hot-streak": 1 }, { lifetime: 600_000 });
   assert.equal(Hunt.setPatron(p, 0, "Vorkath"), null);
   const vorkath = { player: p, npc: null, npcId: VORKATH, source: "Vorkath", rules: [] };
   PM.emitCustomEvent("npc-drops:chance", vorkath);
   const tagged = vorkath.rules.filter((rule) => rule.bonus === "Sacrifice");
   assert.equal(tagged.length, 1);
-  assert.ok(Math.abs(tagged[0].multiplier - 1.75) < 1e-9 || tagged[0].multiplier <= 1.5 + 1e-9, `patron + golden (capped): ${tagged[0].multiplier}`);
-  assert.ok(Math.abs(Hunt.dropBonus(p, "Vorkath").total - 0.75) < 1e-9);
-  assert.ok(Math.abs(Hunt.dropBonus(p, "Vorkath", { live: false }).total - 0.25) < 1e-9, "no Golden Hour away");
+  assert.ok(Math.abs(tagged[0].multiplier - 1.25) < 1e-9, `patron: ${tagged[0].multiplier}`);
+  assert.ok(Math.abs(Hunt.dropBonus(p, "Vorkath").total - 0.25) < 1e-9);
+  assert.equal(Hunt.dropBonus(p, "Vorkath").golden, undefined, "Golden Hour is gone");
   assert.equal(Hunt.hotStreakBonus(99), 0);
   assert.equal(Hunt.hotStreakBonus(250), 0.04);
   assert.equal(Hunt.hotStreakBonus(5000), 0.2);
   assert.ok(Math.abs(Hunt.hotStreakAverage(200) - 0.01) < 1e-9, "100 kills at 0, 100 at 2%");
   // Switching patron costs 5M coins.
   assert.match(Hunt.setPatron(p, 0, "Zulrah"), /5,000,000 coins/);
+});
+
+test("Golden Hour is retired: its favour comes back once at login, and Bounty Hunter takes its place", (t) => {
+  const p = player(t, { "golden-hour": 1, "hot-streak": 1 }, { lifetime: 600_000 });
+  const before = Favour.balance(p);
+  assert.equal(Favour.refundRetired(p), 400_000);
+  assert.equal(Favour.balance(p), before + 400_000);
+  assert.equal(Favour.level(p, "golden-hour"), 0);
+  assert.equal(Favour.level(p, "hot-streak"), 1, "other boons stay");
+  assert.equal(Favour.refundRetired(p), 0, "only once");
+  assert.equal(Favour.boon("golden-hour"), null);
+  const hunter = Favour.boon("bounty-hunter");
+  assert.equal(hunter.rank, 15);
+  assert.equal(hunter.costs[0], 400_000);
+  assert.match(p.messages.join("\n"), /Golden Hour has left the altar/);
 });
 
 test("patron bosses take 25% harder hits", (t) => {

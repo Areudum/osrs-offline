@@ -1,6 +1,6 @@
 /**
- * "the Legend" (owning all four Legendary relics): a lasting gold aura, the gold glow Golden Hour
- * already uses (premier_club_emote_spotanim_gold), every 25 ticks while you aren't fighting or
+ * "the Legend" (owning all four Legendary relics): a lasting gold aura, the premier club gold glow
+ * (premier_club_emote_spotanim_gold), every 25 ticks while you aren't fighting or
  * teleporting (::aura switches it off and on), and the title, shown where the Idle World shows who
  * you are: the hub menu's status line and the Relics window's header. The game has no title next
  * to names in chat, and in a world of one nobody else would read it there.

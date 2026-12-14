@@ -278,7 +278,7 @@ function boonRows(player, page) {
       const chosen = Hunt.patrons(player)[slot];
       if (at > 0) sub = chosen ? `Patron: ${chosen}. Tap Choose to change.` : "No patron yet: tap Choose.";
     }
-    if (boon.key === "golden-hour" && at > 0) sub = Hunt.goldenActive(player) ? `Running: ${hours(Hunt.goldenLeftMs(player))} of play left today.` : "Used up today. Back tomorrow.";
+    if (boon.key === "bounty-hunter" && at > 0) sub = "Four weekly bounties a week. The Grand chest needs all four.";
     if (boon.key === "ghost-raid" && at > 0) sub = GhostRaid()?.readyLine?.(player) ?? sub;
     const actions = [];
     if (!boon.free && at < max) actions.push("Buy");
