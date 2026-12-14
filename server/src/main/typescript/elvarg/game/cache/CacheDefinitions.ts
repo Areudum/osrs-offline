@@ -388,6 +388,11 @@ export class CacheDefinitions {
         return this.idByName(GamevalKind.LOC).get(name) ?? null;
     }
 
+    /** A loc's gameval name (`ent_totems_site_1_base`), or null when the cache has none for it. */
+    static getLocName(id: number): string | null {
+        return this.getGamevals().namesOf(GamevalKind.LOC).get(id) ?? null;
+    }
+
     /** An NPC's id by its gameval name (`ent_totems_ent`), or null. */
     static getNpcId(name: string): number | null {
         return this.idByName(GamevalKind.NPC).get(name) ?? null;

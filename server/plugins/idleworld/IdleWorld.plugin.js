@@ -75,6 +75,7 @@ module.exports = {
     })();
     core.TaskManager.submit(task);
     Autopilot.attach(api);
+    require("./GatherMethods.IdleWorld").attach(api);
     require("./SlayerAway.IdleWorld").attachContracts(api);
     require("./HubEscape.IdleWorld").attach(api);
     require("./Trial.IdleWorld").attach(api);

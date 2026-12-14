@@ -355,7 +355,7 @@
       case "ws-close": sockets.get(m.id)?._closed(m.code, m.reason); break;
       case "flushed": flushed.get(m.id)?.(); flushed.delete(m.id); break;
       case "host": if (m.action === "backup") Backup.open(); break;
-      case "idle-status": Badge.show(m.safe, m.activity, m.second); break;
+      case "idle-status": Badge.show(m.safe, m.activity, m.second, m.notice); break;
       case "mem": MemLog.answered(m.id, m.sample); break;
       case "checkin": Checkin.save(m.checkin); break;
       case "http-response": {
@@ -636,6 +636,8 @@
       #idle-badge .main{display:flex;gap:4px;min-width:0}
       #idle-badge .second{display:none;font-weight:400;font-size:11px;color:#d6c8ff;overflow:hidden;text-overflow:ellipsis}
       #idle-badge.two{border-radius:14px}
+      #idle-badge.notice{border-color:rgba(220,170,90,.6);color:#f5ead6}
+      #idle-badge.notice .dot{background:#d9a441;animation:none}
       #idle-badge.two .second{display:block}
       @keyframes idle-pulse{0%{box-shadow:0 0 0 0 rgba(95,211,95,.6)}70%{box-shadow:0 0 0 7px rgba(95,211,95,0)}100%{box-shadow:0 0 0 0 rgba(95,211,95,0)}}
       @media (max-width: 520px){#idle-badge{top:calc(env(safe-area-inset-top, 0px) + 2px);font-size:11px;padding:4px 10px 4px 7px}}
@@ -647,17 +649,25 @@
     el.innerHTML = '<span class="dot"></span><span class="lines"><span class="main"><span>Safe to leave</span><span class="what"></span></span><span class="second"></span></span>';
     const mountBadge = () => document.body ? document.body.appendChild(el) : requestAnimationFrame(mountBadge);
     mountBadge();
+    const label = el.querySelector(".main > span");
     const what = el.querySelector(".what");
     const second = el.querySelector(".second");
     return {
       // `secondLine`: Second Self's line under it ("Second Self · Lobsters · 74/h · bait for 6 h").
-      show(safe, activity, secondLine = null) {
+      // `notice`: not safe, and why ("Thieving doesn't continue while you're away").
+      show(safe, activity, secondLine = null, notice = null) {
+        const noticed = !safe && !!notice;
         if (safe) {
+          label.textContent = "Safe to leave";
           what.textContent = activity ? `· keeps ${activity}` : "";
           second.textContent = secondLine || "";
+        } else if (noticed) {
+          label.textContent = notice;
+          what.textContent = "";
         }
+        el.classList.toggle("notice", noticed);
         el.classList.toggle("two", !!(safe && secondLine));
-        el.classList.toggle("on", !!safe);
+        el.classList.toggle("on", !!safe || noticed);
       },
     };
   })();

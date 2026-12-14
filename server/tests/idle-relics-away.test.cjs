@@ -319,6 +319,9 @@ test("Second Self's line under the idle badge: activity, rate, how long its bait
   globalThis.__idleWorldStatus = (status) => sent.push(status);
   t.after(() => { globalThis.__idleWorldStatus = before; });
   Idle._test.sessions.set(p, { start: Date.now(), last: Date.now(), skill: "Woodcutting", xp: new Map(), drops: new Map(), announced: true, gathering: true });
+  // The main run continues away only at a tree it knows (no measured pace): one chopped.
+  p.getInventory().adds(1351, 1); // bronze axe
+  require("../plugins/idleworld/GatherMethods.IdleWorld").note(p, { type: "object", name: "Tree", option: "Chop down", objectId: 1276 });
   Idle._test.updateBadge(p, true);
   assert.equal(sent.at(-1).safe, true);
   assert.equal(sent.at(-1).second, line);
