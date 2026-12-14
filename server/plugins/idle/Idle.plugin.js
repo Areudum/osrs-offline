@@ -32,6 +32,7 @@ const IdleWorld = require("../idleworld/IdleWorld");
 const RewardScope = require("./RewardScope.Idle");
 const SlayerAway = require("../idleworld/SlayerAway.IdleWorld");
 const GatherAway = require("../idleworld/GatherAway.IdleWorld");
+const GatherMethods = require("../idleworld/GatherMethods.IdleWorld");
 const KillCredit = require("./KillCredit.Idle");
 const BossAway = require("../idleworld/BossAway.IdleWorld");
 const ProductionAway = require("../idleworld/ProductionAway.IdleWorld");
@@ -135,7 +136,8 @@ function experienceGained({ player, skill, experience }) {
   const byRecipe = recipeRun(session);
   if (!session.announced && (byRecipe ? Recipe.ready(session, mainSkill(session), player) : !fixedOnlyRun(session) && now - session.start >= minimumSession())) {
     session.announced = true;
-    player.sendMessage(`<col=8fd1ff>Idle mode: log out now and you'll keep ${activityOf(session)} while you're away.</col>`);
+    const notice = awayNotice(player, session);
+    player.sendMessage(notice ? `<col=8fd1ff>Idle mode: ${notice}.</col>` : `<col=8fd1ff>Idle mode: log out now and you'll keep ${activityOf(session)} while you're away.</col>`);
   }
 }
 
@@ -246,13 +248,36 @@ function gatherOf(player, session) {
   if (!IdleWorld.active() || !session || session.kills > 0 || !GATHERING.has(mainSkill(session))) return null;
   const request = { player, target: null };
   api.emitCustomEvent("autopilot:gather-target", request);
-  const target = GatherAway.targetFor(player, mainSkill(session), request.target);
+  const target = GatherAway.targetFor(player, mainSkill(session), request.target, session.start - METHOD_LEAD_MS);
   if (!target) return null;
   const inside = { player, inside: false };
   api.emitCustomEvent("afk-zone:inside", inside);
   const rate = GatherAway.perHour(player, target, inside.inside === true);
   if (!rate || rate.skill !== mainSkill(session)) return null;
   return { target, toBank: inside.inside === true, rate };
+}
+
+/** A method's first click comes before its first XP: how long before the run it still counts. */
+const METHOD_LEAD_MS = 5 * MINUTE;
+
+/**
+ * Whether the run can keep going while you're away. In the Idle World the gathering skills
+ * (GatherMethods.fixedOnly) only ever pay by a fixed rate, never by what was measured: a run
+ * with none for it doesn't continue. Checked at most every few seconds (the badge asks often).
+ */
+const FIXED_CHECK_MS = 10_000;
+function continuesAway(player, session) {
+  if (!IdleWorld.active() || !session || session.kills > 0 || session.bossRun || !GatherMethods.fixedOnly(mainSkill(session))) return true;
+  const now = Date.now();
+  if (!session.fixedCheck || now - session.fixedCheck.at > FIXED_CHECK_MS) session.fixedCheck = { at: now, ok: !!gatherOf(player, session) };
+  return session.fixedCheck.ok;
+}
+
+/** "Thieving doesn't continue while you're away" for a run that won't, else null. */
+function awayNotice(player, session) {
+  if (continuesAway(player, session)) return null;
+  const activity = activityOf(session);
+  return `${activity[0].toUpperCase()}${activity.slice(1)} doesn't continue while you're away`;
 }
 
 /** An Idle World production run (not a fight): paid by its recipe (Recipe.IdleWorld.js). */
@@ -262,7 +287,7 @@ function recipeRun(session) {
 
 /** An Idle World run of a skill paid away only at a fixed pace, never as measured (not a fight). */
 function fixedOnlyRun(session) {
-  return IdleWorld.active() && !!session && !(session.kills > 0) && !session.bossRun && !session.fighting && AwaySpeeds.fixedOnly(mainSkill(session));
+  return IdleWorld.active() && !!session && !(session.kills > 0) && !session.bossRun && !session.fighting && (AwaySpeeds.fixedOnly(mainSkill(session)) || GatherMethods.fixedOnly(mainSkill(session)));
 }
 
 function activityOf(session) {
@@ -1528,7 +1553,9 @@ function undoLast({ player }) {
 function idleStatus({ player }) {
   const session = sessions.get(player);
   const task = taskFrom(player, session);
+  const notice = !task && session ? awayNotice(player, session) : null;
   if (task) player.sendMessage(`<col=8fd1ff>Log out now and you'll keep ${task.activity} (measured over ${hours(task.span)}).</col>`);
+  else if (notice) player.sendMessage(`${notice}.`);
   else if (session) player.sendMessage(`Keep going: idle mode needs ${DATA.minimumSessionMinutes} minutes of one activity first.`);
   else player.sendMessage("You aren't training anything idle mode can carry on.");
   return true;
@@ -1605,5 +1632,5 @@ module.exports = {
     }
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },
-  _test: { startBoss, checkpoint, crashTask, carried, CHECKPOINT_ATTRIBUTE, isOutlierDrop, loggedIn, pendingTask, payOut, leavingTask, awayStatus, awayNote, updateBadge, checkinOf, postCheckin, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
+  _test: { taskFrom, awayNotice, continuesAway, startBoss, checkpoint, crashTask, carried, CHECKPOINT_ATTRIBUTE, isOutlierDrop, loggedIn, pendingTask, payOut, leavingTask, awayStatus, awayNote, updateBadge, checkinOf, postCheckin, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
 };

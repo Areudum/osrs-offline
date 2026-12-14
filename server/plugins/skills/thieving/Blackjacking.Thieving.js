@@ -162,7 +162,7 @@ function knockOut(event) {
 }
 
 function pickpocketTarget(request) {
-  if (!supported(request.npcId)) return;
+  if (!supported(request.npcId) || !request.npc) return;
   aggression.delete(request.npc);
   if (request.npc.getCombat().getTarget() === request.player) request.npc.getCombat().reset();
   const state = unconscious.get(request.npc);

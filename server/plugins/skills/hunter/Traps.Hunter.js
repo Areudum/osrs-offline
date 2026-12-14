@@ -669,6 +669,12 @@ function huntStats(player, kind) {
   return { creatureNpc };
 }
 
+/** The trap kind that has caught most this session, laid by hand or by the autopilot, or null. */
+function mostCaught(player) {
+  const best = [...(tallies.get(player) ?? [])].filter(([, tally]) => tally.results >= AWAY_MIN_RESULTS).sort((a, b) => b[1].results - a[1].results)[0];
+  return best?.[0] ?? null;
+}
+
 /** A target saved before the pace was fixed may still carry a measured `ticksPerResult`: it's ignored. */
 function awayRate(player, { trapKind, creatureNpc }) {
   const def = H.data.traps[trapKind];
@@ -699,5 +705,5 @@ function awayRate(player, { trapKind, creatureNpc }) {
   };
 }
 
-module.exports = { awayRate, huntStats, autopilot, activate, groundActivate, build, check, dismantle, reset, investigate, bait, process, cleanup,
+module.exports = { awayRate, huntStats, mostCaught, autopilot, activate, groundActivate, build, check, dismantle, reset, investigate, bait, process, cleanup,
   find, owned, limit, materials, remove, lay, setState, setPitState, returnedItems, catchRewards };

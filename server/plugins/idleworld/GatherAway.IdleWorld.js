@@ -38,6 +38,7 @@ const skills = () => ({
 });
 const Food = () => require("../items/Food.plugin");
 const AwaySpeeds = require("./AwaySpeeds.IdleWorld");
+const Methods = require("./GatherMethods.IdleWorld");
 
 let api = null;
 /** Idle.plugin.js binds the plugin api, for the modifiers below. */
@@ -66,9 +67,17 @@ function modifiers(player, skillName, target = null) {
   return request;
 }
 
-/** The skill's per-roll rate for a target, or null (no tool, the level's too low, unknown target). */
+/**
+ * The skill's per-roll rate for a target, or null (no tool, the level's too low, unknown target).
+ * What the skills' own formulas don't know (Motherlode's ore veins, implings, chests, Plunder) is a
+ * fixed method rate (GatherMethods.IdleWorld.js).
+ */
 function perRoll(player, target) {
   if (!target) return null;
+  return skillRoll(player, target) ?? Methods.awayRate(player, target);
+}
+
+function skillRoll(player, target) {
   const s = skills();
   switch (target.kind) {
     case "spot": return s.Fishing.awayRate?.(player, target) ?? s.Pickpocket.awayRate?.(player, target) ?? null;
@@ -114,8 +123,21 @@ function spotOf(player, objectName) {
  * The away target for a skill that isn't the autopilot's tree, rock or spot, with what was
  * seen while playing: the food last cooked, the creature the trap line caught most. A rock or
  * stall also gets how many of it stand around the player and how long each stays empty (spotOf).
+ * A method of the skill done by hand since `since` (the run's start: a chest, implings, Plunder)
+ * goes before an autopilot target the autopilot isn't running now; traps laid by hand go by the
+ * trap kind that caught most.
  */
-function targetFor(player, skill, autopilotTarget) {
+function targetFor(player, skill, autopilotTarget, since = null) {
+  if (since !== null && Methods.fixedOnly(skill)) {
+    const method = Methods.targetFor(player, skill, since);
+    if (method && !autopilotRunning(player, autopilotTarget)) return method;
+    if (skill === "Hunter" && autopilotTarget?.kind !== "hunt") {
+      const trapKind = skills().Hunter.mostCaught?.(player);
+      if (trapKind) autopilotTarget = { kind: "hunt", trapKind };
+    }
+    // The autopilot off: what was last clicked, if the skill's own formula knows it.
+    if (!autopilotTarget) autopilotTarget = Methods.recentTargets(player, since).find((target) => skillRoll(player, target)?.skill === skill) ?? null;
+  }
   if (skill === "Cooking") {
     const cook = skills().Cooking.lastCook?.(player);
     return cook ? { kind: "cook", ...cook } : null;
@@ -128,6 +150,14 @@ function targetFor(player, skill, autopilotTarget) {
     return { ...autopilotTarget, ...spotOf(player, autopilotTarget.objectName) };
   }
   return autopilotTarget ?? null;
+}
+
+/** Whether the autopilot is gathering `target` right now. */
+function autopilotRunning(player, target) {
+  if (!api || !target) return false;
+  const request = { player, run: null };
+  api.emitCustomEvent("autopilot:running", request);
+  return !!request.run?.target;
 }
 
 /** HP back an hour (1 every 100 ticks), and the food to cover the rest: the kind you hold most of. */
@@ -165,7 +195,9 @@ function perHour(player, target, toBank = false) {
   const gathered = roll.perRoll.reduce((sum, [, amount]) => sum + amount, 0) * rolls;
   // Inputs used up (cooking): a bank trip in place every inventory of them. Gathering: one per
   // load to the hub bank and back, none in the AFK zone.
-  const trips = roll.perTrip ? rolls / roll.perTrip : toBank ? 0 : gathered / INVENTORY_LOAD;
+  // A method's own logistics (GatherMethods: Motherlode's sack, a Plunder run) say how much of it fills the inventory.
+  const load = roll.loadPerRoll !== undefined ? roll.loadPerRoll * rolls : gathered;
+  const trips = roll.perTrip ? rolls / roll.perTrip : toBank ? 0 : load / INVENTORY_LOAD;
   const tripMs = (roll.perTrip ? INPUT_TRIP_MS : BANK_TRIP_MS) * Math.max(0, mods.bankTripFactor);
   const working = HOUR / (HOUR + trips * tripMs);
   const scale = rolls * working;
@@ -181,6 +213,7 @@ function perHour(player, target, toBank = false) {
   let items = roll.perRoll.map(([id, amount]) => [id, amount * scale * extra]);
   const otherXp = new Map();
   const addXp = (name, amount) => { if (name && amount > 0) otherXp.set(name, (otherXp.get(name) ?? 0) + amount); };
+  for (const [name, amount] of roll.otherXpPerRoll ?? []) addXp(name, amount * scale);
   // Finds on a successful gather (one a gather, at most one every `everyTicks`).
   const successes = (roll.caughtPerRoll ?? roll.perRoll.reduce((sum, [, amount]) => sum + amount, 0)) * rolls;
   for (const find of mods.finds) {

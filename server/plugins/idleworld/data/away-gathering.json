@@ -1,0 +1,239 @@
+{
+  "$comment": "Idle World away pay for the gathering methods the skills' own away formulas don't cover (custom, IDLE_WORLD=1 only; GatherMethods.IdleWorld.js). Play only says WHICH method was being done (the last object or NPC option of one of these, `match`); the pace is fixed here: `ticks` an attempt, a success chance by level (`chance`, the OSRS skilling roll out of 256 between `low` at level 1 and `high` at 99, or `of`: 1 / 100 for a plain linear chance), XP and loot a success, and `cycle` time for what isn't the action itself (a bank run, a lobby, a reset). `formula` names a method whose rolls come from its own plugin (Motherlode's pay-dirt and ore rolls, the Hunter catch charts, Pyramid Plunder's urn chart, the chests' loot tables). The audit of every method of the six skills is server/plugins/idleworld/docs/away-gathering-audit.md.",
+
+  "fixedOnly": ["Fishing", "Woodcutting", "Mining", "Hunter", "Thieving", "Agility"],
+
+  "catchTicks": {
+    "$comment": "Ticks between catch attempts of one kind of creature (formula catch). Implings, Puro-Puro: the Wiki's spawn tables (Puro-Puro: low-tier implings respawn 50 ticks after a catch for earth and essence, 7 for the rest, but only a few of each kind wander the wheat at once), about 180 an hour of the commonest down to a few an hour of the rarest. Butterflies: a catch about every 12 ticks with the walk to the next (Wiki Butterfly: ~350 an hour where they're dense). Falconry: a catch and the falcon's return, about 15 ticks (Wiki Falconry: ~350 attempts an hour).",
+    "impling": { "BABY": 20, "YOUNG": 20, "GOURMET": 20, "EARTH": 25, "ESSENCE": 25, "ECLECTIC": 30, "NATURE": 40, "MAGPIE": 60, "NINJA": 90, "DRAGON": 300, "CRYSTAL": 120, "LUCKY": 600 },
+    "butterfly": 12,
+    "falconry": 15
+  },
+
+  "birdhouse": {
+    "$comment": "A bird house run (formula birdhouse; Wiki Bird house trapping): four houses on Fossil Island every 50 minutes, plus about 3 minutes to run them. Each house: its tier's Hunter XP and Birdhouses.Hunter.js's own loot roll (nests, feathers, seeds back), the tier's logs used up (the clockwork is reused). The best tier your Hunter and Crafting levels and banked logs allow.",
+    "houses": 4,
+    "runTicks": 5300
+  },
+
+  "aerial": {
+    "$comment": "Aerial fishing (formula aerial; Wiki Aerial fishing): a cast every 5 ticks (~700 an hour), the fish from Aerial.Hunter.js's own combined-level roll, Hunter and Fishing XP each catch, a king worm or fish offcut used about every 3 catches.",
+    "ticks": 5,
+    "baitPerCatch": 0.375
+  },
+
+  "motherlode": {
+    "$comment": "Motherlode Mine (formula motherlode): a pay-dirt roll every pickaxe swing at the plugin's own chance (60-105/256), 60 XP a pay-dirt, then the plugin's own ore roll for each one cleaned, with the ore's XP. `loadTicks`: the deposit run for each inventory of 26 pay-dirt and the walk between veins as they run out; `sackTicks`: emptying the sack (81) to the bank. Wiki Motherlode Mine: ~25-35k XP an hour in the 70s on the lower level, ~45k+ upper.",
+    "payDirtLow": 60,
+    "payDirtHigh": 105,
+    "payDirtXp": 60,
+    "load": 26,
+    "loadTicks": 90,
+    "veinTicks": 2,
+    "sack": 81,
+    "sackTicks": 60
+  },
+
+  "plunder": {
+    "$comment": "Pyramid Plunder (formula plunder; Wiki Pyramid Plunder): a 5-minute run (500 ticks) plus 40 to get back in. Rooms below the last two are passed through their tomb door (`doorTicks` each, the door chart); the last two rooms open (by level) have their urns searched (`urnsPerRoom` of them, `urnTicks` an urn with the walk, the room's urn chart from the plugin, a bite on a failure) and the Grand Gold Chest opened. Each urn and chest artefact is the plugin's own roll. Wiki: ~100k XP an hour at 71, ~200-250k at 91.",
+    "runTicks": 500,
+    "entryTicks": 40,
+    "doorTicks": 14,
+    "urnTicks": 7,
+    "urnsPerRoom": 10,
+    "biteDamage": 2
+  },
+
+  "sepulchre": {
+    "$comment": "Hallowed Sepulchre (formula sepulchre; Wiki Hallowed Sepulchre): a run of every floor your Agility opens (52/62/72/77/87), each taking `floorTicks` (the Wiki's typical times: 0:50, 1:05, 1:25, 1:45, 2:15) plus `lobbyTicks`. Agility XP a floor: the stairs' completion XP and its obstacles (`floorXp`, the Wiki's Stairs page plus each floor's obstacles). One coffin a floor (Thieving 200 XP each, the plugin's marks and tier tables) once your Thieving reaches 66.",
+    "floorTicks": [83, 108, 142, 175, 225],
+    "floorXp": [575, 925, 1600, 2875, 5725],
+    "lobbyTicks": 25,
+    "coffinThieving": 66
+  },
+
+  "methods": [
+    {
+      "id": "motherlode", "skill": "Mining", "label": "Motherlode Mine", "formula": "motherlode", "level": 30, "members": true,
+      "match": [{ "object": "Ore vein", "option": "Mine" }],
+      "source": "Veins.MotherlodeMine.js PAY_DIRT_CHANCE, State.MotherlodeMine.js rollOre; Wiki Motherlode Mine"
+    },
+    {
+      "id": "shooting-star", "skill": "Mining", "label": "mining a shooting star", "level": 10, "ticks": "pickaxe",
+      "chance": { "low": 29, "high": 46, "of": 100 }, "xp": 32, "items": [["STARDUST", 1]],
+      "match": [{ "object": "Crashed Star", "option": "Mine" }],
+      "source": "Mining.ShootingStars.js (29-46% a swing, 32 XP); Wiki Crashed star"
+    },
+    {
+      "id": "dense-runestone", "skill": "Mining", "label": "chipping dense essence", "level": 38, "ticks": 9, "members": true,
+      "requires": { "pickaxe": true, "items": ["CHISEL"] }, "xp": 12, "otherXp": { "Crafting": 8 }, "items": [["DENSE_ESSENCE_BLOCK", 1]],
+      "cycle": { "every": 4, "ticks": 27 },
+      "match": [{ "object": "Dense runestone", "option": "Chip" }],
+      "source": "DenseRunestone.Mining.js (9 ticks a block, 12 Mining + 8 Crafting XP, 25-29 tick respawn); Wiki Dense runestone"
+    },
+    {
+      "id": "volcanic-mine", "skill": "Mining", "label": "Volcanic Mine", "level": 50, "members": true,
+      "ticks": 1100, "xp": { "byLevel": [[50, 5500], [70, 11000], [85, 14500], [99, 16500]] },
+      "match": [{ "loc": "/^fossil_volcano_(hotspot|chamber_blocked|large_rock)$/", "option": "/./" }],
+      "source": "Wiki Volcanic Mine: a 10-minute game and its lobby; ~30k XP an hour at 50 to ~90k at 99 (points not paid away)"
+    },
+
+    {
+      "id": "tempoross", "skill": "Fishing", "label": "Tempoross", "level": 35, "members": true,
+      "ticks": 800, "xp": { "byLevel": [[35, 4000], [60, 6500], [80, 8500], [99, 10000]] },
+      "match": [{ "npc": "/Spirit pool|Ammunition crate|^Fire$/", "option": "/^(Harpoon|Fill|Douse)$/" }, { "object": "/^(Damaged )?(Mast|Totem pole)$/", "option": "/^(Tether|Repair)$/" }],
+      "source": "Wiki Tempoross: ~8 minutes a game, ~30k XP an hour at 35 to ~75k at 99 (reward permits not paid away)"
+    },
+    {
+      "id": "fishing-trawler", "skill": "Fishing", "label": "Fishing Trawler", "level": 15, "members": true,
+      "ticks": 1300, "xp": { "byLevel": [[15, 1500], [50, 4500], [80, 7500], [99, 9500]] },
+      "match": [{ "object": "/^(Leak|Trawler net|Bailing buckets)$/", "option": "/./" }],
+      "source": "Wiki Fishing Trawler: ~13 minutes a voyage with the wait; XP by level (the catch is not paid away)"
+    },
+    {
+      "id": "drift-net", "skill": "Fishing", "label": "drift net fishing", "level": 47, "members": true,
+      "ticks": 8.6, "xp": { "byLevel": [[44, 46.2], [47, 49.3], [70, 77], [99, 77]] }, "otherXp": { "Hunter": { "byLevel": [[44, 52.3], [70, 101.5], [99, 101.5]] } },
+      "bait": [["DRIFT_NET", 0.1]],
+      "match": [{ "npc": "Fish shoal", "option": "Chase" }, { "object": "/^Drift net/", "option": "/./" }],
+      "source": "DriftNets.Hunter.js experience(); Wiki Drift net fishing: ~700 fish an hour, a net every 10 fish (the fish themselves are not paid away)"
+    },
+    {
+      "id": "aerial", "skill": "Hunter", "alsoSkill": "Fishing", "label": "aerial fishing", "formula": "aerial", "level": 35, "members": true,
+      "match": [{ "npc": "Fishing spot", "option": "Catch" }, { "npc": "Alry the Angler", "option": "Get bird" }],
+      "source": "Aerial.Hunter.js fish(); Wiki Aerial fishing"
+    },
+
+    {
+      "id": "tai-bwo-light", "skill": "Woodcutting", "label": "hacking light jungle", "level": 10, "members": true,
+      "ticks": 6, "chance": { "low": 48, "high": 180 }, "xp": 32, "cycle": { "every": 1, "ticks": 3 },
+      "match": [{ "object": "Light Jungle", "option": "Hack" }],
+      "source": "tai-bwo-wannai-cleanup.json jungle (light 10, 32 XP, 48-180/256), hack every 6 ticks, 3-tick pause"
+    },
+    {
+      "id": "tai-bwo-medium", "skill": "Woodcutting", "label": "hacking medium jungle", "level": 20, "members": true,
+      "ticks": 6, "chance": { "low": 32, "high": 160 }, "xp": 55, "cycle": { "every": 1, "ticks": 3 },
+      "match": [{ "object": "Medium Jungle", "option": "Hack" }],
+      "source": "tai-bwo-wannai-cleanup.json jungle (medium 20, 55 XP, 32-160/256)"
+    },
+    {
+      "id": "tai-bwo-dense", "skill": "Woodcutting", "label": "hacking dense jungle", "level": 35, "members": true,
+      "ticks": 6, "chance": { "low": 8, "high": 90 }, "xp": 80, "cycle": { "every": 1, "ticks": 3 },
+      "match": [{ "object": "Dense Jungle", "option": "Hack" }],
+      "source": "tai-bwo-wannai-cleanup.json jungle (dense 35, 80 XP, 8-90/256)"
+    },
+
+    {
+      "id": "catching", "skill": "Hunter", "label": "catching creatures", "formula": "catch",
+      "match": [{ "npc": "/^(?!Fishing spot$)/", "option": "Catch" }],
+      "source": "Data.Hunter.js implings/butterflies/falconry charts, Context.Hunter.js probability(); catchTicks above"
+    },
+    {
+      "id": "birdhouse", "skill": "Hunter", "label": "bird house runs", "formula": "birdhouse", "level": 5, "members": true,
+      "match": [{ "object": "Space", "option": "Build" }, { "object": "/[Bb]ird ?house/", "option": "/^(Interact|Empty|Reset|Seeds)$/" }],
+      "source": "Birdhouses.Hunter.js (50-minute timer, loot()), Data.Hunter.js birdhouses; Wiki Bird house trapping"
+    },
+    {
+      "id": "herbiboar", "skill": "Hunter", "label": "herbiboar", "level": 80, "members": true,
+      "ticks": 210, "xp": { "byLevel": [[80, 1950], [94, 2370], [95, 2385], [99, 2461]] },
+      "match": [{ "npc": "Herbiboar", "option": "Harvest" }, { "object": "Tunnel", "option": "Attack" }],
+      "source": "Herbiboar.Hunter.js experience() plus 50 a trail step; Wiki Herbiboar: ~17 an hour (herbs not paid away)"
+    },
+    {
+      "id": "rumours", "skill": "Hunter", "label": "hunter rumours", "level": 46, "members": true,
+      "ticks": 860, "xp": { "byLevel": [[46, 3000], [57, 4400], [72, 6800], [91, 11000]] },
+      "match": [{ "npc": "/^(Huntmaster Gilman|Guild Hunter)/", "option": "Rumour" }],
+      "source": "Wiki Hunter Rumours: ~7 rumours an hour, the rumour's XP by tier (sacks not paid away)"
+    },
+
+    {
+      "id": "pyramid-plunder", "skill": "Thieving", "label": "Pyramid Plunder", "formula": "plunder", "level": 21, "members": true,
+      "match": [{ "loc": "/^ntk_(urn|golden_chest|tomb_door|speartrap|sarcophagus)/", "option": "/./" }],
+      "source": "PyramidPlunder Common.chanceOf/rollUrnArtefact/rollChestArtefact, pyramid-plunder.json rooms; Wiki Pyramid Plunder"
+    },
+    {
+      "id": "dark-chest", "skill": "Thieving", "label": "opening the Dark Chest", "formula": "chest", "loot": "dark", "level": 28, "members": true,
+      "ticks": 4, "xp": 1500, "bait": [["DARK_KEY", 1]],
+      "match": [{ "object": "Dark Chest", "option": "Open" }],
+      "source": "DarkChest.Thieving.js (28, 1,500 XP, a dark key each, rollLoot)"
+    },
+    {
+      "id": "soul-chest", "skill": "Thieving", "label": "picklocking the Isle of Souls chest", "formula": "chest", "loot": "soul", "level": 28, "members": true,
+      "ticks": 4, "xp": 150,
+      "match": [{ "loc": ["sw_dungeon_thieving_chest_closed"], "option": "Picklock" }],
+      "source": "SoulChest.Thieving.js (28, 150 XP, 2-tick open, rollLoot); Wiki Chest (Isle of Souls)"
+    },
+    {
+      "id": "dorgesh-rich", "skill": "Thieving", "label": "picklocking Dorgesh-Kaan rich chests", "formula": "chest", "loot": "dorgesh-rich", "level": 78, "members": true,
+      "ticks": 4, "xp": 650, "cycle": { "every": 1, "ticks": 245 },
+      "match": [{ "loc": ["dorgesh_rich_chest_closed"], "option": "Pick-lock" }],
+      "source": "DorgeshKaanChests.Thieving.js (78, 650 XP, refills 499 ticks, two chests worked in turn)"
+    },
+    {
+      "id": "dorgesh-average", "skill": "Thieving", "label": "picklocking Dorgesh-Kaan chests", "formula": "chest", "loot": "dorgesh-average", "level": 52, "members": true,
+      "ticks": 4, "xp": 200, "cycle": { "every": 1, "ticks": 70 },
+      "match": [{ "loc": ["dorgesh_average_chest_closed"], "option": "Pick-lock" }],
+      "source": "DorgeshKaanChests.Thieving.js (52, 200 XP, refills 149 ticks, two chests worked in turn)"
+    },
+    {
+      "id": "aldarin-chest", "skill": "Thieving", "label": "picklocking Aldarin villa chests", "formula": "chest", "loot": "aldarin", "level": 36, "members": true,
+      "ticks": 5, "xp": 200,
+      "match": [{ "loc": ["aldarin_thieving_chest"], "option": "Picklock" }],
+      "source": "PicklockChests.Thieving.js KINDS aldarin (36, 200 XP, 55->151/256 from 36 to 99, rollLoot)"
+    },
+    {
+      "id": "rusty-chest", "skill": "Thieving", "label": "picklocking rusty chests", "formula": "chest", "loot": "rusty", "level": 33, "members": true,
+      "ticks": 5, "xp": 90,
+      "match": [{ "loc": ["rusty_pirate_thieving_chest_dognose", "rusty_pirate_thieving_chest_vatrachos"], "option": "Picklock" }],
+      "source": "PicklockChests.Thieving.js KINDS rusty"
+    },
+    {
+      "id": "tarnished-chest", "skill": "Thieving", "label": "picklocking tarnished chests", "formula": "chest", "loot": "tarnished", "level": 54, "members": true,
+      "ticks": 5, "xp": 122.5,
+      "match": [{ "loc": ["tarnished_pirate_thieving_chest_crown_jewel", "tarnished_pirate_thieving_chest_shimmering_atoll"], "option": "Picklock" }],
+      "source": "PicklockChests.Thieving.js KINDS tarnished"
+    },
+    {
+      "id": "reinforced-chest", "skill": "Thieving", "label": "picklocking reinforced chests", "formula": "chest", "loot": "reinforced", "level": 76, "members": true,
+      "ticks": 5, "xp": 182.5,
+      "match": [{ "loc": ["reinforced_pirate_thieving_chest_ynysdail", "reinforced_pirate_thieving_chest_brittle"], "option": "Picklock" }],
+      "source": "PicklockChests.Thieving.js KINDS reinforced"
+    },
+    {
+      "id": "stone-chest", "skill": "Thieving", "label": "picklocking Lizardman Temple stone chests", "formula": "chest", "loot": "lizardman", "level": 64, "members": true,
+      "ticks": 5, "xp": 280,
+      "match": [{ "loc": ["molch_temple_chest_theiving"], "option": "Picklock" }],
+      "source": "PicklockChests.Thieving.js KINDS stone (64, 280 XP)"
+    },
+    {
+      "id": "rogues-den-safe", "skill": "Thieving", "label": "cracking Rogues' Den safes", "level": 50, "members": true,
+      "ticks": 6, "chance": { "low": 0.33203125, "high": 0.62890625, "of": 1 }, "xp": 70, "failDamage": 1,
+      "table": [["COINS", 25, 10, 10], ["COINS", 15, 20, 20], ["COINS", 5, 40, 40], ["UNCUT_SAPPHIRE", 8, 1, 1], ["UNCUT_EMERALD", 4, 1, 1], ["UNCUT_RUBY", 2, 1, 1], ["UNCUT_DIAMOND", 1, 1, 1]],
+      "match": [{ "object": "Wall safe", "option": "Crack" }],
+      "source": "rogues-den.json lobbySafe (50, 70 XP, 0.332-0.629, 4-tick retry, 25% trap for 2-6), its drops"
+    },
+    {
+      "id": "rogues-den-maze", "skill": "Thieving", "label": "Rogues' Den", "level": 50, "members": true,
+      "ticks": 300, "xp": { "perLevel": 12 },
+      "match": [{ "npc": "Brian O'Richard", "option": "/./" }, { "loc": "/^roguesden_(?!walldecor_safe)/", "option": "/./" }],
+      "source": "rogues-den.json xp.perLevel (12 x Thieving a run); Wiki Rogues' Den: a clean run ~5 minutes (rogue equipment not paid away)"
+    },
+
+    {
+      "id": "sepulchre", "skill": "Agility", "label": "Hallowed Sepulchre", "formula": "sepulchre", "level": 52, "members": true,
+      "match": [{ "loc": "/^hallowed_/", "option": "/./" }],
+      "source": "hallowed-sepulchre.json floors/loot/thieving; Wiki Hallowed Sepulchre"
+    },
+    {
+      "id": "brimhaven-arena", "skill": "Agility", "label": "the Brimhaven Agility Arena", "level": 1, "members": true,
+      "ticks": 80, "xp": { "perTenLevels": 30, "max": 300, "plus": 60 }, "items": [["AGILITY_ARENA_TICKET", 1]],
+      "match": [{ "object": "Ticket Dispenser", "option": "Tag" }, { "loc": "/^agilityarena_/", "option": "/./" }],
+      "source": "Shared.BrimhavenAgilityArena.js (30 XP a tag a 10 levels, capped 300; obstacles ~60 a tag); Wiki: the dispenser moves every 60 s, a tag ~48 s"
+    },
+    {
+      "id": "werewolf-skullball", "skill": "Agility", "label": "Werewolf Skullball", "level": 25, "members": true,
+      "ticks": 400, "xp": 750,
+      "match": [{ "npc": "Skullball", "option": "/./" }],
+      "source": "WerewolfSkullball.plugin.js (750 XP under par); Wiki Werewolf Skullball: ~4 minutes a game"
+    }
+  ]
+}
