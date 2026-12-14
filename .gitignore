@@ -15,6 +15,7 @@
 # production
 /build
 /client/build
+/client/build-notes
 /client/public/browser-host/interfaces/
 
 # misc
