@@ -14,7 +14,8 @@
  * Five kills of a bounty boss you make yourself (Momentum.IdleWorld.js "idleworld:own-boss-kill":
  * not the autopilot's simulated fights, not kills paid while away) finish it and put a Bounty chest
  * aside; all of them put a Grand bounty chest aside too. Chests wait, past the week's end, until
- * opened from the window, each with the roll window's reveal (interface/rollWindow.js):
+ * opened at the Bounty chest in the hub (BountyChest.IdleWorld.js), each with the roll window's
+ * reveal (interface/rollWindow.js):
  * - Bounty chest: a loot key, relic points and favour by the boss's tier, and one roll for one of
  *   the boss's uniques (pets aside): the unique is picked by the boss's own drop weights, then
  *   lands with chance min(20%, 3M gp / its value). The window shows that chance before opening.
@@ -210,13 +211,13 @@ function ownKill({ player, boss }, now = Date.now()) {
     player.sendMessage(`<col=a35400>Weekly bounty: ${name} ${entry.kills}/${DATA.kills}.</col>`);
   } else {
     state.chests.push({ kind: "bounty", boss, tier: tierOf(boss), bonus: state.bonus, week: state.week });
-    player.sendMessage(`<col=2f8f2f>Weekly bounty done: ${name}! Its Bounty chest waits in Weekly bounties (hub menu).</col>`);
-    celebrate(api, player, { title: "Weekly bounty done!", text: `${name}<br>Open its Bounty chest` });
+    player.sendMessage(`<col=2f8f2f>Weekly bounty done! Your ${name} Bounty chest is waiting at the hub.</col>`);
+    celebrate(api, player, { title: "Weekly bounty done!", text: `${name}<br>Its Bounty chest waits at the hub` });
   }
   if (allDone(state) && !state.grandGiven) {
     state.grandGiven = true;
     state.chests.push({ kind: "grand", bosses: state.bosses.map((each) => each.boss), bonus: state.bonus, week: state.week });
-    player.sendMessage(`<col=2f8f2f>Every weekly bounty done! A Grand bounty chest waits for you, and your streak goes on.</col>`);
+    player.sendMessage(`<col=2f8f2f>Every weekly bounty done! Your Grand bounty chest is waiting at the hub, and your streak goes on.</col>`);
     celebrate(api, player, { title: "Grand bounty chest!", text: "Every weekly bounty done", big: true });
   }
   const { weekEnd, bonus, ...saved } = state;

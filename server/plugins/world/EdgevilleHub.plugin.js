@@ -136,9 +136,11 @@ function footprint(x, y, sizeX, sizeY) {
 
 /**
  * A hub object (the altars) on the free ground nearest its preferred tile, where its whole
- * footprint is walkable and clear, with a free tile left beside it to stand on.
+ * footprint is walkable and clear, with a free tile left beside it to stand on. An `idleWorld`
+ * object (the Bounty chest) is placed only in the Idle World.
  */
 function placeObject(entry, taken) {
+  if (entry.idleWorld && !IdleWorld.active()) return;
   const definition = core.ObjectDefinition.forId(entry.id);
   const turned = (entry.face ?? 0) % 2 === 1;
   const sizeX = Math.max(1, (turned ? definition?.getSizeY?.() : definition?.getSizeX?.()) ?? 1);

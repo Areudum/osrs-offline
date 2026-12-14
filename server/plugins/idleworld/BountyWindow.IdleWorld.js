@@ -5,16 +5,20 @@
  * Built like the Boss log: a card per bounty boss with its model, its kills out of five and whether
  * its chest waits; under them a panel for the boss picked (or the week, with none picked): what its
  * Bounty chest pays and every unique it can roll with its chance ("1 in 400"), so you see the odds
- * before you open; then Teleport, Trial and Open chest. Upright on a phone the window is taller
- * (portraitFill) and may cover the chat (portraitCover); the panel takes the extra height.
+ * before you open; then Teleport, Trial and the chest button. Upright on a phone the window is
+ * taller (portraitFill) and may cover the chat (portraitCover); the panel takes the extra height.
  *
+ * Chests open at the Bounty chest in the hub (BountyChest.IdleWorld.js), not from here: away from it
+ * the chest button is "To chest (2)", a teleport next to it; standing at it, "Open chest (2)".
  * A Grand bounty chest waiting (every bounty done) turns the panel into its choice: tap a boss (a
  * card, or its name in the row) and, if you like, one of its uniques you don't own yet; the chance
- * shows before Open chest rolls it. Chests open in the roll window's reveal (interface/rollWindow.js).
+ * shows before Open chest rolls it at the chest. Chests open in the roll window's reveal
+ * (interface/rollWindow.js).
  */
 const { FLAG_OP1, TYPE_GRAPHIC, TYPE_MODEL, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("../interface/widgetGroup");
 const { fit } = require("../interface/textFit");
 const Bounties = require("./Bounties.IdleWorld");
+const BountyChest = require("./BountyChest.IdleWorld");
 
 const GROUP_ID = 30171;
 const MAIN_MODAL_UID = (161 << 16) | 16;
@@ -118,7 +122,7 @@ function definition() {
   add(C.LINES, root, text(x + 8, y + 28, width - 16, ROW.line * 8, { lineHeight: ROW.line }));
   button(add, root, [C.TELEPORT_EDGE, C.TELEPORT, C.TELEPORT_LABEL], MARGIN, 76, "Teleport");
   button(add, root, [C.TRIAL_EDGE, C.TRIAL, C.TRIAL_LABEL], MARGIN + 80, 56, "Trial");
-  button(add, root, [C.OPEN_EDGE, C.OPEN, C.OPEN_LABEL], WIDTH - MARGIN - 128, 128, "Open chest");
+  button(add, root, [C.OPEN_EDGE, C.OPEN, C.OPEN_LABEL], WIDTH - MARGIN - 128, 128, "To chest");
   add(C.STATUS, root, text(MARGIN + 140, BAR.y, WIDTH - MARGIN * 2 - 140 - 132, BAR.height, { textColor: COLOR.muted, xTextAlignment: 1, yTextAlignment: 1, ...fromBottom(BAR.y, BAR.height) }));
   return { groupId: GROUP_ID, widgets, portraitFill: true, portraitCover: true };
 }
@@ -213,7 +217,7 @@ function drawBoss(player, entry, view) {
   const iconsHeight = drawIcons(player, roll.list, ROW.chips);
   const best = [...roll.list].sort((a, b) => a.chance - b.chance)[0];
   const lines = [
-    waiting ? col(COLOR.gold, "Its Bounty chest is ready: tap Open chest.") : entry.kills >= Bounties.DATA.kills ? col(COLOR.green, "Done, chest opened.") : "Kill it yourself 5 times this week (not the autopilot, not away).",
+    waiting ? col(COLOR.gold, `Its Bounty chest is ready: ${BountyChest.isAt(player) ? "tap Open chest." : "open it at the Bounty chest in the hub."}`) : entry.kills >= Bounties.DATA.kills ? col(COLOR.green, "Done, chest opened.") : "Kill it yourself 5 times this week (not the autopilot, not away).",
     payLine(Bounties.payOf(chest), chest.bonus),
     `${col(COLOR.muted, "Unique roll:")} ${roll.list.length ? `any unique ${Bounties.oneIn(roll.chance)}` : "none known"}${best ? `  -  ${Bounties.itemName(best.itemId)}: ${Bounties.oneIn(best.chance)}` : ""}`,
   ];
@@ -234,6 +238,7 @@ function drawGrand(player, chest) {
   const iconsHeight = drawIcons(player, unowned, ROW.chips + chipsHeight, st.grandItem);
   const pay = Bounties.payOf(chest);
   const lines = [payLine(pay, chest.bonus)];
+  if (!BountyChest.isAt(player)) lines.push(col(COLOR.gold, "Open it at the Bounty chest in the hub (To chest)."));
   if (!roll) lines.push(col(COLOR.gold, "Pick the boss it rolls for (a name above, or a card)."));
   else {
     lines.push(roll.aimed
@@ -257,7 +262,7 @@ function drawWeek(player, view) {
     "favour and one roll for one of its uniques (pricier ones are longer shots).",
     "Tap a card to see its chances.",
     `All ${view.bosses.length} in one week: the Grand bounty chest, with 5x the unique budget on a boss you pick.`,
-    `Unbroken full weeks add 10% relic points each, up to +50%.${waiting ? col(COLOR.gold, `  ${waiting} chest${waiting === 1 ? "" : "s"} waiting!`) : ""}`,
+    `Unbroken full weeks add 10% relic points each, up to +50%.${waiting ? col(COLOR.gold, `  ${waiting} chest${waiting === 1 ? "" : "s"} waiting at the hub!`) : ""}`,
   ]);
 }
 
@@ -294,7 +299,8 @@ function draw(player) {
   else if (selected) drawBoss(player, selected, view);
   else drawWeek(player, view);
   const count = view.chests.length;
-  sender.sendString(count ? `Open chest (${count})` : "Open chest", uid(C.OPEN_LABEL));
+  const label = BountyChest.isAt(player) ? "Open chest" : "To chest";
+  sender.sendString(count ? `${label} (${count})` : label, uid(C.OPEN_LABEL));
   sender.sendString(selected ? fit(`${shortName(selected.boss)} picked`, 180) : "Tap a boss", uid(C.STATUS));
 }
 
@@ -369,7 +375,10 @@ function trial(player) {
   ask("boss-trial:start", { player, boss });
 }
 
-/** Open chest: the picked boss's chest, else the first Bounty chest, else the Grand chest (its boss picked). */
+/**
+ * Open chest, at the Bounty chest (its Open, or this window's button there): the picked boss's chest,
+ * else the first Bounty chest, else the Grand chest (its boss picked).
+ */
 function openChest(player) {
   const RollWindow = require("../interface/rollWindow");
   if (RollWindow.isRolling(player)) return;
@@ -387,7 +396,18 @@ function openChest(player) {
     return;
   }
   if (chest.kind === "grand") { st.grandBoss = null; st.grandItem = null; }
+  BountyChest.playOpen(player);
+  const name = chest.kind === "grand" ? "Grand bounty chest" : `${shortName(chest.boss)} Bounty chest`;
+  player.sendMessage(`You open your ${name}: unique roll ${Bounties.oneIn(result.roll.chance)}${result.roll.aimed ? ` (aimed: ${Bounties.itemName(result.roll.aimed.itemId)})` : ""}.`);
+  api.emitCustomEvent("idleworld:bounty-chest-opened", { player, kind: chest.kind });
   reveal(player, result);
+}
+
+/** The chest button: Open chest at the Bounty chest, else a teleport to it while one waits. */
+function chestButton(player) {
+  if (BountyChest.isAt(player)) { openChest(player); return; }
+  if (!Bounties.chests(player).length) { player.sendMessage(`No bounty chest is waiting. ${BountyChest.weekLine(player)}`); return; }
+  if (!BountyChest.teleport(player)) player.sendMessage("Open your chest at the Bounty chest in the hub.");
 }
 
 /** The roll window: a reel through the chest's uniques and keys, stopping on the unique won or the key. */
@@ -445,7 +465,7 @@ function click({ player, buttonId }) {
   else if (CHIP_HITS.includes(id)) clickChip(player, CHIP_HITS.indexOf(id));
   else if (id === uid(C.TELEPORT)) teleport(player);
   else if (id === uid(C.TRIAL)) trial(player);
-  else if (id === uid(C.OPEN)) openChest(player);
+  else if (id === uid(C.OPEN)) chestButton(player);
   return true;
 }
 
@@ -455,7 +475,7 @@ function hubStatus(request) {
   const waiting = Bounties.chests(request.player).length;
   const view = Bounties.refresh(request.player);
   const done = view.bosses.filter((entry) => entry.kills >= Bounties.DATA.kills).length;
-  request.text = `${done}/${view.bosses.length} done this week, ends in ${Bounties.timeLeft(view.weekEnd - Date.now())}.${waiting ? ` ${waiting} chest${waiting === 1 ? "" : "s"} waiting!` : ""}`;
+  request.text = `${done}/${view.bosses.length} done this week, ends in ${Bounties.timeLeft(view.weekEnd - Date.now())}.${waiting ? ` ${waiting} chest${waiting === 1 ? "" : "s"} waiting at the hub!` : ""}`;
 }
 
 /** Redraws an open window when a bounty moves. */
@@ -474,4 +494,4 @@ function attach(pluginApi) {
   pluginApi.onInterfaceActionButton([...CARD_HITS, ...ICON_HITS, ...CHIP_HITS, uid(C.TELEPORT), uid(C.TRIAL), uid(C.OPEN)], click);
 }
 
-module.exports = { attach, definition, open, GROUP_ID, _test: { stateOf, click, uid, C, part, draw, openChest, clickCard, clickChip, clickIcon } };
+module.exports = { attach, definition, open, GROUP_ID, openChest, _test: { stateOf, click, uid, C, part, draw, openChest, chestButton, clickCard, clickChip, clickIcon } };

@@ -103,6 +103,7 @@ module.exports = {
     require("./AutoPrayer.IdleWorld").attach(api);
     require("./Momentum.IdleWorld").attach(api);
     require("./Bounties.IdleWorld").attach(api);
+    require("./BountyChest.IdleWorld").attach(api);
     require("./BountyWindow.IdleWorld").attach(api);
     require("./HunterRepair.IdleWorld").attach(api, core);
     // The hub menu's "Reclaim items": Death's Office retrieval, wherever you are.

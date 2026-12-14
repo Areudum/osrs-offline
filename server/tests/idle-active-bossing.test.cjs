@@ -276,7 +276,7 @@ test("bounty progress counts your own kills only; five finish it, all of them gi
   for (let i = 0; i < 6; i++) own(p, "Vorkath", Date.now());
   assert.equal(Bounties.load(p).bosses[0].kills, 5, "stops at 5");
   assert.deepEqual(Bounties.chests(p).map((chest) => [chest.kind, chest.boss]), [["bounty", "Vorkath"]]);
-  assert.match(p.messages.join("\n"), /Weekly bounty done: Vorkath!/);
+  assert.match(p.messages.join("\n"), /Weekly bounty done! Your Vorkath Bounty chest is waiting at the hub\./);
   for (const boss of ["Zulrah", "King Black Dragon"]) for (let i = 0; i < 5; i++) own(p, boss, Date.now());
   const kinds = Bounties.chests(p).map((chest) => chest.kind);
   assert.deepEqual(kinds, ["bounty", "bounty", "bounty", "grand"]);
@@ -364,6 +364,120 @@ test("the Grand chest rolls with 5x the budget for the boss you pick, aimed at a
   assert.equal(result.won.itemId, target.itemId);
   result.deliver(p);
   assert.equal(held(p, 50029), 2, "two gold keys");
+});
+
+// ---------------------------------------------------------------- the Bounty chest in the hub
+
+const BountyChest = require("../plugins/idleworld/BountyChest.IdleWorld");
+const RollWindow = require("../plugins/interface/rollWindow");
+const ANCIENT_CHEST = 30028; // Chambers of Xeric's reward chest: the Bounty chest's look
+const chestObject = () => core.ObjectManager.objectsAt(BountyChest.location()).find((object) => object.getId() === BountyChest.CHEST.id);
+const atChest = (p) => {
+  const spot = BountyChest.location();
+  p.setLocation(new core.Location(spot.getX(), spot.getY() - 1, spot.getZ()));
+  return p;
+};
+const clickChest = (p, clickType) => {
+  const object = chestObject();
+  const spot = BountyChest.location();
+  return PM.emitObjectInteraction({ player: p, object, objectId: object.getId(), location: { x: spot.getX(), y: spot.getY(), z: spot.getZ() }, clickType, handled: false });
+};
+const finishRoll = () => { for (let tick = 0; tick <= RollWindow.SPIN_TICKS + 1; tick++) core.TaskManager.process(); };
+/** The strings the window sends while `run` runs. */
+function strings(p, run) {
+  const shown = [];
+  const sender = p.getPacketSender();
+  const send = sender.sendString;
+  sender.sendString = (value, id) => { shown.push(String(value)); return send.call(sender, value, id); };
+  try { run(); } finally { sender.sendString = send; }
+  return shown;
+}
+
+test("the Bounty chest stands in the hub (Idle World): its own loc with the Ancient chest's look, Open and Check", () => {
+  const object = chestObject();
+  assert.ok(object, "placed by the hub");
+  const definition = object.getDefinition();
+  assert.equal(definition.getName(), "Bounty chest");
+  assert.deepEqual(definition.getInteractions().slice(0, 2), ["Open", "Check"]);
+  assert.deepEqual(core.CacheDefinitions.getObject(BountyChest.CHEST.id).models, core.CacheDefinitions.getObject(ANCIENT_CHEST).models);
+  assert.equal(core.ObjectDefinition.forId(ANCIENT_CHEST).getName(), "Ancient chest", "the raid's chest is unchanged");
+  const hub = require("../plugins/world/data/edgeville-hub.json");
+  const lootChest = hub.objects.find((entry) => entry.name === "Loot chest");
+  const spot = BountyChest.location();
+  assert.ok(Math.abs(spot.getX() - lootChest.x) + Math.abs(spot.getY() - lootChest.y) <= 4, "beside the Loot chest");
+});
+
+test("Open at the Bounty chest opens a waiting chest once, with the open-chest animation and its chance", (t) => {
+  const p = atChest(vorkathSetup(t));
+  const animations = [];
+  p.performAnimation = (animation) => animations.push(animation.getId?.() ?? animation.id);
+  weekWith(p, ["Vorkath", "Zulrah", "King Black Dragon"], Date.now());
+  for (let i = 0; i < 5; i++) own(p, "Vorkath", Date.now());
+  assert.equal(Bounties.chests(p).length, 1);
+  assert.equal(clickChest(p, 1), true, "Open is handled");
+  assert.equal(RollWindow.isRolling(p), true, "the reveal spins");
+  assert.equal(Bounties.chests(p).length, 0, "taken off the list");
+  assert.deepEqual(animations, [536], "human_openchest");
+  assert.match(p.messages.join("\n"), /You open your Vorkath Bounty chest: unique roll 1 in \d/);
+  finishRoll();
+  assert.equal(held(p, 50028), 1, "the silver key, paid at the reveal");
+  // Again: nothing waits now, and nothing more is paid.
+  p.messages.length = 0;
+  clickChest(p, 1);
+  finishRoll();
+  assert.equal(held(p, 50028), 1, "paid once");
+  assert.match(p.messages.join("\n"), /No bounty chest is waiting\. This week's bounties: Vorkath 5\/5 \(opened\), Zulrah 0\/5, King Black Dragon 0\/5\./);
+});
+
+test("Open with nothing waiting gives this week's bounties and the window; Check opens the window", (t) => {
+  const p = atChest(player(t));
+  weekWith(p, ["Vorkath", "Zulrah", "King Black Dragon"], Date.now());
+  for (let i = 0; i < 2; i++) own(p, "Zulrah", Date.now());
+  clickChest(p, 1);
+  assert.match(p.messages.join("\n"), /No bounty chest is waiting\. This week's bounties: Vorkath 0\/5, Zulrah 2\/5, King Black Dragon 0\/5\./);
+  assert.equal(p.getInterfaceId(), BountyWindow.GROUP_ID);
+  p.setInterfaceId(-1);
+  clickChest(p, 2);
+  assert.equal(p.getInterfaceId(), BountyWindow.GROUP_ID, "Check");
+});
+
+test("the window no longer opens chests away from the Bounty chest: its button takes you there", (t) => {
+  const p = vorkathSetup(t); // in Varrock
+  weekWith(p, ["Vorkath", "Zulrah", "King Black Dragon"], Date.now());
+  for (let i = 0; i < 5; i++) own(p, "Vorkath", Date.now());
+  const shown = strings(p, () => BountyWindow.open({ player: p }));
+  assert.ok(shown.includes("To chest (1)"), shown.filter((line) => /chest/i.test(line)).join(" | "));
+  const { click, uid, C } = BountyWindow._test;
+  click({ player: p, buttonId: uid(C.OPEN) });
+  assert.equal(Bounties.chests(p).length, 1, "still waiting");
+  assert.equal(RollWindow.isRolling(p), false);
+  // At the chest the same button opens it.
+  atChest(p);
+  BountyWindow.open({ player: p });
+  assert.ok(strings(p, () => BountyWindow._test.draw(p)).includes("Open chest (1)"));
+  click({ player: p, buttonId: uid(C.OPEN) });
+  assert.equal(Bounties.chests(p).length, 0, "opened at the chest");
+  finishRoll();
+});
+
+test("the Grand chest at the Bounty chest: Open shows its choice, the pick and chance, then rolls it", (t) => {
+  const p = atChest(vorkathSetup(t));
+  weekWith(p, ["Vorkath", "Zulrah", "King Black Dragon"], Date.now());
+  for (const boss of ["Vorkath", "Zulrah", "King Black Dragon"]) for (let i = 0; i < 5; i++) own(p, boss, Date.now());
+  for (let i = 0; i < 3; i++) { clickChest(p, 1); finishRoll(); }
+  assert.deepEqual(Bounties.chests(p).map((chest) => chest.kind), ["grand"]);
+  clickChest(p, 1);
+  assert.equal(p.getInterfaceId(), BountyWindow.GROUP_ID, "the window, on the Grand chest's choice");
+  assert.equal(Bounties.chests(p).length, 1, "not rolled before a boss is picked");
+  const shown = strings(p, () => BountyWindow._test.clickChip(p, 0));
+  assert.ok(shown.some((line) => /any unique 1 in/.test(line)), "the chance shows before rolling");
+  const { click, uid, C } = BountyWindow._test;
+  const gold = held(p, 50029);
+  click({ player: p, buttonId: uid(C.OPEN) });
+  assert.equal(Bounties.chests(p).length, 0);
+  assert.match(p.messages.join("\n"), /You open your Grand bounty chest: unique roll 1 in/);
+  finishRoll();
+  assert.equal(held(p, 50029) - gold, 2, "the Grand chest's two gold keys");
 });
 
 test("streak: each unbroken full week adds 10% relic points, up to +50%; a missed week ends it; a new week rolls over", (t) => {

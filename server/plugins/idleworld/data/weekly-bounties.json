@@ -1,5 +1,5 @@
 {
-  "$comment": "Weekly bounties (Idle World, custom; Bounties.IdleWorld.js). Each week (Monday 00:00 local time in the browser and iPhone builds, UTC elsewhere) `count` bosses you can idle get a bounty; `kills` kills of each made yourself (not the autopilot's, not while away) finish it and give a Bounty chest; all of them give the Grand bounty chest. Per-boss values are by boss mastery tier (I, II, III). A chest rolls once for one of the boss's uniques: the unique is picked by the boss's own drop weights, then lands with chance min(`uniqueCap`, `uniqueBudget` / its value) (GE price; untradeables use `untradeableValue`). The Grand chest aims at the boss (and, if you like, a unique you don't own) you pick, with the bigger budget and cap. Relic points rise `streakStep` a week of unbroken full weeks, up to `streakMax`. Bounty Hunter (Sacrifice, rank 15) adds `bountyHunterExtra` bosses.",
+  "$comment": "Weekly bounties (Idle World, custom; Bounties.IdleWorld.js). Each week (Monday 00:00 local time in the browser and iPhone builds, UTC elsewhere) `count` bosses you can idle get a bounty; `kills` kills of each made yourself (not the autopilot's, not while away) finish it and give a Bounty chest; all of them give the Grand bounty chest. Per-boss values are by boss mastery tier (I, II, III). A chest rolls once for one of the boss's uniques: the unique is picked by the boss's own drop weights, then lands with chance min(`uniqueCap`, `uniqueBudget` / its value) (GE price; untradeables use `untradeableValue`). The Grand chest aims at the boss (and, if you like, a unique you don't own) you pick, with the bigger budget and cap. Relic points rise `streakStep` a week of unbroken full weeks, up to `streakMax`. Bounty Hunter (Sacrifice, rank 15) adds `bountyHunterExtra` bosses. Chests are opened at the Bounty chest in the hub (`chest`: a loc of its own, `baseId`'s look under `name` with Open and Check; placed by world/data/edgeville-hub.json \"objects\"; BountyChest.IdleWorld.js).",
   "count": 3,
   "kills": 5,
   "bountyHunterExtra": 1,
@@ -52,5 +52,12 @@
   "streakMax": 0.5,
   "exclude": [
     "The Mimic"
-  ]
+  ],
+  "chest": {
+    "$comment": "The Chambers of Xeric Ancient chest's look (30028, 1x1), as a loc id of its own so the raid's chest keeps its handler.",
+    "id": 65000,
+    "baseId": 30028,
+    "name": "Bounty chest",
+    "hintHeight": 60
+  }
 }
