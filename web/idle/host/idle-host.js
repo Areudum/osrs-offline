@@ -42,8 +42,15 @@
       #idle-boot .checkin .state.going{color:#7fff7f}
       #idle-boot .checkin .state.stopped{color:#ffd166}
       #idle-boot .checkin .note{margin-top:6px;color:#9f9a8a;font-size:11px;text-align:center}
+      #idle-boot .sync{display:none;width:min(340px,90vw);margin:0 0 14px;background:#3e3529;border:2px solid #000;box-shadow:inset 0 0 0 1px #5a5245;padding:12px 14px;box-sizing:border-box;font:13px/1.4 "RuneScape Small",Verdana,sans-serif;text-align:center}
+      #idle-boot .sync.on{display:block}
+      #idle-boot .sync h2{margin:0 0 6px;color:#ff981f;font-size:16px}
+      #idle-boot .sync p{margin:4px 0;color:#c8c0a8;font-size:12px}
+      #idle-boot .sync button{display:block;width:100%;margin-top:8px;background:#5a5245;color:#ff981f;border:1px solid #000;padding:9px;font:inherit;border-radius:3px}
+      #idle-boot .sync button.primary{background:#2f6b2f;color:#fff}
     </style>
     <div class="checkin"></div>
+    <div class="sync"></div>
     <div class="title">${window.__IDLE_NEUTRAL__ ? "Loading" : "Idle World"}</div>
     <div class="note"></div>
     <div class="bar"><div class="fill"></div><div class="text">Loading - 0%</div></div>
@@ -288,10 +295,17 @@
       return true;
     }
 
+    /** A save from the other device replaced this one's: this device's card and kept task belong to the old save. */
+    const drop = () => {
+      try { localStorage.removeItem(CHECKIN); localStorage.removeItem(PENDING); } catch {}
+      overlay.querySelector(".checkin").classList.remove("on");
+      shown = false;
+    };
     return {
       save,
       pending,
       seen,
+      drop,
       /** Shows the card when there's something to show; true when it's up. */
       open() { shown = render(read()); return shown; },
       get shown() { return shown; },
@@ -441,7 +455,12 @@
       case "ws-close": sockets.get(m.id)?._closed(m.code, m.reason); break;
       case "flushed": flushed.get(m.id)?.(); flushed.delete(m.id); break;
       case "saved": Crash.saved(m.at); break;
-      case "host": if (m.action === "backup") Backup.open(); break;
+      case "host":
+        if (m.action === "backup") Backup.open();
+        else if (m.action === "savesync") SyncUI.open();
+        else if (m.action === "logout") SyncUI.loggedOut();
+        else if (m.action === "login") SyncUI.loggedIn();
+        break;
       case "idle-status": Badge.show(m.safe, m.activity, m.second, m.note); break;
       case "mem": MemLog.answered(m.id, m.sample); break;
       case "checkin": Checkin.save(m.checkin); break;
@@ -461,6 +480,9 @@
   Promise.resolve()
     .then(() => (typeof appSave === "string" && appSave ? Backup.restoreIfEmpty(appSave) : false))
     .catch((e) => console.warn("[idle] app save restore failed", e))
+    // Save sync (save-sync.js): the newest save comes in, and this device takes the lease, before the world loads it.
+    .then(() => SyncUI.beforeBoot())
+    .catch((e) => console.warn("[idle] save sync at start failed", e?.message ?? e))
     .then(() => BootLog.mark("world boot sent"))
     .then(() => worker.postMessage({ type: "boot", serverUrl: `${base}${files.server}`, cacheUrl: `${base}${files.cache}`, cacheDat2Url: DAT2, env: {}, pending: Checkin.pending(), crashed: Crash.crashed, safeMode: Crash.safeMode, testHooks: window.__IDLE_TEST_HOOKS__ === true, rangeReads: window.__IDLE_APP__ === true }))
     .then(() => { if (!Crash.safeMode) startClient(); });
@@ -652,19 +674,25 @@
   // ---- Save when the app goes to the background ------------------------------------------
   let flushId = 0;
   const flushed = new Map();
+  let worldStopped = false; // save sync gave the character to the other device (SyncUI pause)
   const flush = (suspend = false) => {
+    if (worldStopped) return Promise.resolve();
     const id = ++flushId;
     worker.postMessage({ type: "flush", id, suspend });
     return new Promise((resolve) => { flushed.set(id, resolve); setTimeout(resolve, 5000); });
   };
+  // With save sync on, going away also uploads the save, and coming back pays the time away only
+  // while this device still holds the lease (SyncUI below): never when the other device took over.
+  const goingAway = () => { Crash.mark(false); if (SyncUI.active()) SyncUI.hidden(); else flush(true); };
+  const resume = () => SyncUI.visible().then((ok) => { if (ok) worker.postMessage({ type: "resume" }); });
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") { Crash.mark(false); flush(true); }
-    else { Crash.mark(true); worker.postMessage({ type: "resume" }); }
+    if (document.visibilityState === "hidden") goingAway();
+    else if (!SyncUI.paused) { Crash.mark(true); resume(); }
   });
-  window.addEventListener("pagehide", () => { Crash.mark(false); flush(true); });
+  window.addEventListener("pagehide", goingAway);
   // Every 10 s (a save is ~40 KB), and the world also saves right after a teleport: a crash loses
   // seconds, not the trip you just took (IdleWorld.plugin.js).
-  setInterval(() => flush(false), 10_000);
+  setInterval(() => { if (!SyncUI.paused) flush(false); }, 10_000);
 
   // ---- Lost graphics ---------------------------------------------------------------------
   /**
@@ -829,6 +857,7 @@
         <p class="muted">Your progress is stored in this browser on this phone. A backup file keeps it safe if Safari clears its data: save it to Files or iCloud Drive.</p>
         <button type="button" class="primary save">Save backup file</button>
         <button type="button" class="restore">Restore from a backup file</button>
+        <button type="button" class="sync">Save sync (iPhone and browser)</button>
         <button type="button" class="close">Close</button>
         <p class="msg"></p>
         <input type="file" accept=".json,application/json" style="display:none">
@@ -844,6 +873,7 @@
     const open = () => { refresh(); say(""); box.style.display = "flex"; };
     const close = () => { box.style.display = "none"; };
     $(".close").onclick = close;
+    $(".sync").onclick = () => { close(); SyncUI.open(); };
     box.addEventListener("click", (e) => { if (e.target === box) close(); });
 
     $(".save").onclick = async () => {
@@ -946,11 +976,318 @@
     return { open, remind: window.__IDLE_APP__ ? async () => {} : remind, exportJson, restoreIfEmpty };
   })();
 
+  // ---- Save sync -------------------------------------------------------------------------
+  /**
+   * One character on the iPhone app and the browser, through the player's private GitHub repo
+   * (save-sync.js has the rules). This part is the page's: the access key kept in this page's
+   * localStorage (never in the saves, so never in a backup file or the app's copy, and never
+   * logged), the saves read and written in IndexedDB while the world isn't running, the start-up
+   * step (pull, handover wait, "which save do you keep?"), the "not synced" pill, the Save sync
+   * window, and the pause when the other device takes over: the world stops here, and "Play here"
+   * starts this page again, which pulls the other device's save.
+   */
+  const SyncUI = (() => {
+    const Lib = window.IdleSaveSync;
+    if (!Lib) {
+      const off = async () => {};
+      return { active: () => false, paused: false, beforeBoot: off, hidden: off, visible: async () => true, loggedOut: off, loggedIn: off, open: () => {} };
+    }
+    const DB = "osrs-idle-world";
+    const DIR = "/srv/data/saves/characters/";
+    const idb = () => new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("files");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const done = (tx) => new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error); });
+    let booted = false; // the world has read the saves: from here on only it writes them
+    const local = {
+      async characters() {
+        const db = await idb();
+        const out = [];
+        await new Promise((resolve, reject) => {
+          const request = db.transaction("files").objectStore("files").openCursor();
+          request.onsuccess = () => {
+            const cursor = request.result;
+            if (!cursor) return resolve();
+            const key = String(cursor.key);
+            const name = key.startsWith(DIR) ? key.slice(DIR.length) : "";
+            if (name.endsWith(".json") && !name.includes("/") && !cursor.value?.dir) out.push({ key: name.slice(0, -5), mtimeMs: cursor.value?.mtimeMs ?? 0 });
+            cursor.continue();
+          };
+          request.onerror = () => reject(request.error);
+        });
+        db.close();
+        return out;
+      },
+      async read(key) {
+        const db = await idb();
+        const value = await new Promise((resolve, reject) => {
+          const request = db.transaction("files").objectStore("files").get(`${DIR}${key}.json`);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        db.close();
+        if (!value?.data) return null;
+        return { text: new TextDecoder().decode(value.data), mtimeMs: value.mtimeMs ?? null };
+      },
+      async write(key, text) {
+        if (booted) throw new Error("the world is already running");
+        const db = await idb();
+        const tx = db.transaction("files", "readwrite");
+        const store = tx.objectStore("files");
+        // The folders too, as the world's file system stores them (runtime/vfs.js).
+        for (const dir of ["/srv/data/saves", "/srv/data/saves/characters"]) store.put({ dir: true }, dir);
+        store.put({ data: new TextEncoder().encode(text).buffer, mtimeMs: Date.now() }, `${DIR}${key}.json`);
+        await done(tx);
+        db.close();
+      },
+    };
+    const storage = {
+      get: (key) => { const text = localStorage.getItem(key); return text == null ? null : JSON.parse(text); },
+      set: (key, value) => localStorage.setItem(key, JSON.stringify(value)),
+      remove: (key) => localStorage.removeItem(key),
+    };
+    let paused = false;
+
+    // The "not synced" pill: only while sync is on and something is wrong. Tapping it opens the window.
+    const pill = document.createElement("button");
+    pill.type = "button";
+    pill.id = "idle-sync-pill";
+    pill.textContent = "Not synced";
+    const pillStyle = document.createElement("style");
+    pillStyle.textContent = `
+      #idle-sync-pill{position:fixed;left:calc(env(safe-area-inset-left, 0px) + 6px);top:calc(env(safe-area-inset-top, 0px) + 6px);z-index:9001;display:none;
+        padding:4px 9px;border-radius:999px;background:rgba(40,28,10,.85);border:1px solid rgba(230,170,70,.7);color:#ffd28a;
+        font:600 11px/1.2 system-ui,-apple-system,sans-serif;cursor:pointer}
+      #idle-sync-pill.on{display:block}
+      #idle-sync-stop{position:fixed;inset:0;z-index:2147483645;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:16px}
+      #idle-sync-stop.on{display:flex}
+      #idle-sync-stop .panel,#idle-sync .panel{background:#3e3529;border:2px solid #000;box-shadow:inset 0 0 0 1px #5a5245;color:#ff981f;max-width:360px;width:100%;padding:14px;font:13px/1.4 "RuneScape Small",Verdana,sans-serif;text-align:center;box-sizing:border-box}
+      #idle-sync-stop h2,#idle-sync h2{margin:0 0 6px;font-size:16px}
+      #idle-sync-stop p,#idle-sync p{margin:6px 0;color:#fff}
+      #idle-sync-stop .muted,#idle-sync .muted{color:#c8c0a8;font-size:12px}
+      #idle-sync-stop button,#idle-sync button{display:block;width:100%;margin-top:8px;background:#5a5245;color:#ff981f;border:1px solid #000;padding:10px;font:inherit;border-radius:3px}
+      #idle-sync-stop button.primary,#idle-sync button.primary{background:#2f6b2f;color:#fff}
+      #idle-sync{position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px}
+      #idle-sync.on{display:flex}
+      #idle-sync .panel{text-align:left}
+      #idle-sync h2{text-align:center}
+      #idle-sync label{display:block;margin-top:8px;color:#ff981f;font-size:12px}
+      #idle-sync input{display:block;width:100%;box-sizing:border-box;margin-top:3px;padding:8px;background:#2a241c;color:#fff;border:1px solid #000;border-radius:3px;font:13px ui-monospace,monospace}
+      #idle-sync .line{color:#fff}
+      #idle-sync .line.bad{color:#ffb060}
+      #idle-sync .warn{color:#ffd166;font-size:12px}
+      #idle-sync .msg{min-height:1em;color:#7fff7f}
+      #idle-sync .msg.bad{color:#ff6060}`;
+    document.head.appendChild(pillStyle);
+
+    const stop = document.createElement("div");
+    stop.id = "idle-sync-stop";
+    stop.innerHTML = `<div class="panel"><h2></h2><p class="muted"></p><button type="button" class="primary">Play here</button></div>`;
+    stop.querySelector("button").onclick = () => { stop.querySelector("button").disabled = true; location.reload(); };
+
+    const box = document.createElement("div");
+    box.id = "idle-sync";
+    box.innerHTML = `
+      <div class="panel">
+        <h2>Save sync</h2>
+        <p class="muted">The same character on your iPhone and in the browser, through your own private GitHub repo. One device plays at a time; opening the game on one hands over from the other. It plays offline as always and syncs when it can.</p>
+        <p class="line"></p>
+        <p class="warn"></p>
+        <label>Repo (owner/name)<input class="repo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label>Access key<input class="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_..."></label>
+        <p class="muted">A fine-grained key for that repo only, with Contents: Read and write (GitHub: Settings, Developer settings, Personal access tokens). It is kept on this device only: not in your save, not in backups.</p>
+        <button type="button" class="primary test">Save and test</button>
+        <button type="button" class="now">Sync now</button>
+        <button type="button" class="choose">Choose which save to keep (restarts)</button>
+        <button type="button" class="off">Turn off on this device</button>
+        <button type="button" class="close">Close</button>
+        <p class="msg"></p>
+      </div>`;
+    const mount = () => {
+      if (!document.body) return requestAnimationFrame(mount);
+      document.body.appendChild(pill);
+      document.body.appendChild(stop);
+      document.body.appendChild(box);
+    };
+    mount();
+    const $ = (sel) => box.querySelector(sel);
+    const say = (text, bad = false) => { $(".msg").textContent = text; $(".msg").className = bad ? "msg bad" : "msg"; };
+
+    const show = (status) => {
+      pill.classList.toggle("on", !!status?.on && !status.ok && !paused);
+      if (!box.classList.contains("on")) return;
+      $(".line").textContent = status.line;
+      $(".line").className = status.ok ? "line" : "line bad";
+      $(".warn").textContent = status.warning ?? "";
+      $(".now").style.display = status.on && !paused ? "block" : "none";
+      $(".off").style.display = status.on ? "block" : "none";
+      $(".choose").style.display = status.kind === "conflict" ? "block" : "none";
+    };
+
+    const sync = Lib.createSaveSync({
+      storage,
+      local,
+      fetch: (...args) => nativeFetch(...args),
+      device: { label: window.__IDLE_APP__ ? "iPhone" : "Browser" },
+      flush: (suspend) => (ready && !paused ? flush(suspend) : Promise.resolve()),
+      imported: () => Checkin.drop(),
+      onStatus: show,
+      async pause({ device, handedOver }) {
+        paused = true;
+        worldStopped = true;
+        Crash.mark(false);
+        // The world stops here: nothing more is saved, and its time away is never paid on this device.
+        try { worker.terminate(); } catch {}
+        pill.classList.remove("on");
+        box.classList.remove("on");
+        stop.querySelector("h2").textContent = `You're playing on ${device} now`;
+        stop.querySelector(".muted").textContent = handedOver
+          ? "Your progress here went to it first. Play here to bring the character back."
+          : "The game stopped here so the two don't play the same character at once. Play here to bring the character back.";
+        stop.classList.add("on");
+        console.info(`[idle-sync] paused: playing on ${device} now`);
+      },
+    });
+
+    // ---- Start-up: before the world loads the character ----
+    const card = overlay.querySelector(".sync");
+    const ask = (html, buttons) => new Promise((resolve) => {
+      card.innerHTML = html;
+      for (const [label, value, primary] of buttons) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        if (primary) button.className = "primary";
+        button.onclick = () => resolve(value);
+        card.appendChild(button);
+      }
+      card.classList.add("on");
+    });
+    const escape = (text) => String(text ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const when = (t) => (t ? new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "unknown time");
+    async function beforeBoot() {
+      if (!sync.configured()) return;
+      setProgress(0, "Checking your save sync");
+      // A slow connection: after a few seconds the player may start with this device's save.
+      let offline = null;
+      const giveUp = new Promise((resolve) => { offline = setTimeout(() => ask("<h2>Save sync</h2><p>GitHub is slow to answer.</p>", [["Play with this device's save", "skip"]]).then(resolve), 8000); });
+      const opened = await Promise.race([
+        sync.open({ waiting: (device) => (clearTimeout(offline), ask(`<h2>Taking over from ${escape(device)}</h2><p>Asking ${escape(device)} to save and stop (up to a minute)...</p>`, [["Play now without waiting", "now"]])) }),
+        giveUp.then(() => ({ result: "skipped" })),
+      ]);
+      clearTimeout(offline);
+      card.classList.remove("on");
+      if (opened.result === "conflict") {
+        const keep = await ask(
+          `<h2>Which save do you keep?</h2><p>Your save here and the one from ${escape(opened.remote.device)} both changed since the last sync. The other one stays in your repo's history.</p>`,
+          [
+            [`This ${opened.local.device}: total level ${opened.local.totalLevel}, saved ${when(opened.local.savedAt)}`, "local", false],
+            [`${opened.remote.device}: total level ${opened.remote.totalLevel}, saved ${when(opened.remote.savedAt)}`, "remote", false],
+          ],
+        );
+        card.innerHTML = "<p>Saving your choice...</p>";
+        const chosen = await sync.choose(keep);
+        card.classList.remove("on");
+        console.info(`[idle-sync] at start: kept the ${keep === "local" ? "save here" : "other save"} (${chosen.result})`);
+      } else {
+        console.info(`[idle-sync] at start: ${opened.result}${opened.from ? ` from ${opened.from}` : ""}`);
+      }
+      booted = true;
+    }
+
+    // ---- While playing ----
+    let lastHidden = 0;
+    const hidden = () => {
+      if (paused || Date.now() - lastHidden < 3000) return; // visibilitychange then pagehide
+      lastHidden = Date.now();
+      sync.hidden().catch(() => {});
+    };
+    const visible = async () => {
+      if (paused) return false;
+      if (!sync.configured()) return true;
+      try { return await sync.visible(); } catch { return true; }
+    };
+    setInterval(() => {
+      if (!ready || paused || !sync.configured()) return;
+      sync.tick({ visible: document.visibilityState !== "hidden" }).catch(() => {});
+    }, Lib.POLL_MS);
+    // The world's logout (IdleWorld.plugin.js): upload and leave the lease as away; a login takes it back.
+    const loggedOut = () => { if (!paused && sync.configured()) sync.loggedOut().catch(() => {}); };
+    const loggedIn = () => { if (!paused && sync.configured()) sync.checkLease({ inFront: true }).catch(() => {}); };
+
+    // ---- The window ----
+    const open = () => {
+      $(".repo").value = sync.repo() ?? Lib.DEFAULT_REPO;
+      $(".key").value = "";
+      $(".key").placeholder = sync.configured() ? "kept on this device (paste a new one to replace it)" : "github_pat_...";
+      say("");
+      box.classList.add("on");
+      show(sync.describe());
+    };
+    const close = () => box.classList.remove("on");
+    $(".close").onclick = close;
+    box.addEventListener("click", (e) => { if (e.target === box) close(); });
+    /** The repo and key from the window, or the RuneLite Save sync panel (client SaveSyncPlugin). */
+    const configure = (repo, token) => {
+      const key = String(token ?? "").trim();
+      const kept = !key && sync.configured() ? undefined : key;
+      if (kept === undefined) {
+        // A new repo with the key already kept here.
+        const current = JSON.parse(localStorage.getItem("idle-world:sync-config") || "null");
+        sync.configure({ repo, token: current?.token });
+      } else {
+        sync.configure({ repo, token: key });
+      }
+    };
+    $(".test").onclick = async () => {
+      try {
+        configure($(".repo").value, $(".key").value);
+        $(".key").value = "";
+        $(".key").placeholder = "kept on this device (paste a new one to replace it)";
+      } catch (e) {
+        say(e?.message ?? String(e), true);
+        return;
+      }
+      say("Testing...");
+      const result = await sync.test();
+      say(result.message, !result.ok);
+      // The first device with no save in the repo uploads its character now.
+      if (result.ok && ready && !paused) sync.tick({ visible: true }).then(() => show(sync.describe())).catch(() => {});
+    };
+    $(".now").onclick = async () => {
+      say("Syncing...");
+      const lease = await sync.tick({ visible: true });
+      const pushed = lease === "mine" ? await sync.push() : lease;
+      const words = { uploaded: "Uploaded.", unchanged: "Up to date.", mine: "Up to date.", offline: "GitHub unreachable (offline?).", conflict: "Both saves changed: choose which to keep.", lost: "Playing on the other device now." };
+      say(words[pushed] ?? String(pushed), !["uploaded", "unchanged", "mine"].includes(pushed));
+    };
+    $(".choose").onclick = async () => { say("Restarting..."); await flush(false); location.reload(); };
+    $(".off").onclick = () => {
+      if (!confirm("Turn save sync off on this device? The access key is removed from it; your saves stay where they are.")) return;
+      sync.forget();
+      say("Save sync is off on this device.");
+      show(sync.describe());
+    };
+    show(sync.describe());
+
+    return {
+      active: () => sync.configured(),
+      get paused() { return paused; },
+      beforeBoot, hidden, visible, loggedOut, loggedIn, open,
+      configure: (repo, token) => { configure(repo, token); return sync.test(); },
+    };
+  })();
+
   window.__idleWorld = {
     worker, flush, badge: Badge, memlog: MemLog,
     // The phone hotkey bar's Hub button (three taps): HubEscape.IdleWorld.js, through the worker.
     hubNow: () => worker.postMessage({ type: "hub" }),
     // The iPhone app, going to the background (the page's own visibilitychange suspends the run): save,
     // then take the whole save as text for its Documents copy.
-    exportSave: async () => { await flush(false); return Backup.exportJson(); }, checkin: Checkin, backup: () => Backup.open(), resume: () => worker.postMessage({ type: "resume" }) };
+    exportSave: async () => { await flush(false); return Backup.exportJson(); }, checkin: Checkin, backup: () => Backup.open(), resume,
+    // The Save sync window, and the RuneLite Save sync panel's repo and key (client SaveSyncPlugin).
+    saveSync: { open: () => SyncUI.open(), configure: (repo, token) => SyncUI.configure(repo, token) } };
 })();

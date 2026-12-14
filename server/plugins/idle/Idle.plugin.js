@@ -1418,12 +1418,26 @@ function pendingTask(player, saved) {
   return task;
 }
 
+/**
+ * Whether the save already paid this task: its id is among the paid ones, or a task at least as
+ * late was paid. Goes by the save's own record, so a save carried to another device (the Idle
+ * World's save sync, web/idle/host/save-sync.js) is paid once, whichever device opens it.
+ */
+function alreadyPaid(player, task) {
+  if (!task || typeof task !== "object") return false;
+  if (task.id && paidIds(player).includes(task.id)) return true;
+  const logoutAt = Number(task.logoutAt) || 0;
+  return logoutAt > 0 && logoutAt <= (Number(player.getAttribute(PAID_UNTIL_ATTRIBUTE)) || 0);
+}
+
 function loggedIn({ player }) {
   if (!isTrackable(player)) return;
   const checkpointed = player.getAttribute(CHECKPOINT_ATTRIBUTE);
   player.setAttribute(CHECKPOINT_ATTRIBUTE, undefined);
   const saved = player.getAttribute(TASK_ATTRIBUTE);
-  const task = pendingTask(player, saved) ?? saved ?? crashTask(player, checkpointed);
+  if (alreadyPaid(player, saved)) player.setAttribute(TASK_ATTRIBUTE, undefined);
+  const unpaid = alreadyPaid(player, saved) ? null : saved;
+  const task = pendingTask(player, saved) ?? unpaid ?? crashTask(player, checkpointed);
   if (!task || typeof task !== "object") return;
   player.setAttribute(TASK_ATTRIBUTE, undefined);
   if (task.id) player.setAttribute(PAID_ATTRIBUTE, [...paidIds(player).filter((id) => id !== task.id), task.id].slice(-10));
@@ -1632,5 +1646,5 @@ module.exports = {
     }
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },
-  _test: { taskFrom, awayNotice, continuesAway, startBoss, checkpoint, crashTask, carried, CHECKPOINT_ATTRIBUTE, isOutlierDrop, loggedIn, pendingTask, payOut, leavingTask, awayStatus, awayNote, updateBadge, checkinOf, postCheckin, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
+  _test: { alreadyPaid, taskFrom, awayNotice, continuesAway, startBoss, checkpoint, crashTask, carried, CHECKPOINT_ATTRIBUTE, isOutlierDrop, loggedIn, pendingTask, payOut, leavingTask, awayStatus, awayNote, updateBadge, checkinOf, postCheckin, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
 };

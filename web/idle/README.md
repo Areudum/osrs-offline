@@ -3,6 +3,34 @@
 The game server runs in a worker of the page (`runtime/`), next to the client; `host/` starts
 both. `scripts/build-site.mjs` assembles a site from a client build (see its header).
 
+## Save sync (iPhone app and browser)
+
+One character on both, through the player's private GitHub repo (`host/save-sync.js`, wired up in
+`host/idle-host.js` SyncUI; the built site has both in one script). Set up once per device in the
+Save sync window (Backup window, or `::savesync`): repo (default `Areudum/osrs-saves`) and a
+fine-grained access key with Contents: read and write on that repo only. The key stays in that
+page's localStorage: not in the saves (so not in backup files or the app's Documents copy), not in
+the worker, never logged. Files in the repo: `idle-world/<name>.json` (one commit per upload; the
+history keeps every older save) and `idle-world/<name>.active.json`, the lease saying which device
+plays now.
+
+- Opening the game pulls the newest save before the world loads the character, when this device's
+  hasn't changed since the last sync, and takes the lease. If the other device is playing right now,
+  it is asked to hand over (it uploads, then stops) and this one waits up to 75 s for that save.
+- While playing, the lease is read every 30 s and the save uploaded every 2 minutes if it changed;
+  also when the page goes to the background (keepalive when the request fits 64 KB) and on logout.
+- A device that finds the lease taken stops its world and shows "You're playing on <device> now";
+  Play here reloads the page, which pulls the other save and takes the lease back. Coming back to
+  the front, the world is told to pay the time away only while this device still holds the lease:
+  the device that took over pays it, from the save's own task (`Idle.plugin.js`, `alreadyPaid`).
+- Both changed since the last sync (played on both without internet): the loading screen asks
+  which to keep (total level and save time of each); the other stays in the repo's history.
+- Offline the game plays as always; the "Not synced" pill (top left) says sync isn't working.
+
+Tests: `node --test web/idle/tests/save-sync.test.cjs` (against a fake GitHub,
+`tests/fake-github.cjs`) and `server/tests/idle-save-sync.test.cjs` (time away paid once across two
+devices).
+
 ## Memory check before a deploy
 
 iOS closes the app's page at about 1.5 GB. Before deploying the iPhone app, run the memory check

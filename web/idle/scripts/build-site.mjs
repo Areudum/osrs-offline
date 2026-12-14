@@ -48,11 +48,13 @@ const hashed = (file) => {
   fs.writeFileSync(path.join(idleDir, name), data);
   return name;
 };
+// The page's script: save sync (host/save-sync.js, window.IdleSaveSync) first, then the host that uses it.
+fs.writeFileSync(path.join(work, "idle-host.js"), ["save-sync.js", "idle-host.js"].map((name) => fs.readFileSync(path.join(HERE, "../host", name), "utf8")).join("\n"));
 const files = {
   worker: hashed(path.join(work, "server-worker.js")),
   server: hashed(path.join(work, "server.pack")),
   cache: hashed(path.join(work, "cache.pack")),
-  host: hashed(path.join(HERE, "../host/idle-host.js")),
+  host: hashed(path.join(work, "idle-host.js")),
 };
 fs.rmSync(work, { recursive: true, force: true });
 fs.writeFileSync(path.join(idleDir, "files.json"), JSON.stringify(files, null, 2));

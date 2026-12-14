@@ -31,6 +31,27 @@ function sweep(player) {
   }
 }
 
+/**
+ * Save sync between the iPhone app and the browser is the page's (web/idle/host/save-sync.js): its
+ * window (::savesync), and a word when the character logs in or out (upload, and who plays now).
+ */
+function openSaveSync({ player }) {
+  if (typeof globalThis.__idleWorldHost !== "function") {
+    player.sendMessage("Save sync is set up from the browser or iPhone version of the Idle World.");
+    return true;
+  }
+  globalThis.__idleWorldHost("savesync");
+  return true;
+}
+const PAGE_LOGIN_DELAY_MS = 4000;
+const PAGE_LOGOUT_DELAY_MS = 1500; // after the logout's own save reaches storage
+function tellPage(player, action, delay) {
+  if (player?.isPlayerBot?.() === true || typeof globalThis.__idleWorldHost !== "function") return;
+  setTimeout(() => { try { globalThis.__idleWorldHost(action); } catch { /* the page's own checks still run */ } }, delay);
+}
+const tellPageLogin = ({ player }) => tellPage(player, "login", PAGE_LOGIN_DELAY_MS);
+const tellPageLogout = ({ player }) => tellPage(player, "logout", PAGE_LOGOUT_DELAY_MS);
+
 module.exports = {
   name: "IdleWorld",
   description: "Idle World (IDLE_WORLD=1): the autopilot, reclaiming from Death through the hub menu, and removing reward items of the systems the 1x world leaves out.",
@@ -92,6 +113,9 @@ module.exports = {
     };
     api.onCustomEvent("idleworld:backup", backup);
     api.registerCommand("backup", backup, undefined, "Back up or restore your Idle World save (browser version)");
+    api.registerCommand("savesync", openSaveSync, undefined, "Save sync: the same character on your iPhone and in the browser, through your private GitHub repo");
+    api.onPlayerLogin(tellPageLogin);
+    api.onPlayerLogout(tellPageLogout);
     api.onCustomEvent("idleworld:reclaim", ({ player }) => {
       const held = (player.getAttribute("gravestones:office") ?? []).filter(Boolean);
       if (held.length === 0) {

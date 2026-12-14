@@ -57,6 +57,17 @@ export class SaveSyncPlugin extends Plugin implements ClientPlugin {
         const repo = String(config?.repo() ?? "").trim();
         const token = String(config?.accessKey() ?? "").trim();
         if (!repo || !token) return;
+        // The Idle World's page syncs its saves itself (web/idle/host/save-sync.js) and keeps the
+        // key on this device: it goes there, never to the world.
+        const pageSync = (globalThis as any).__idleWorld?.saveSync;
+        if (pageSync && typeof pageSync.configure === "function") {
+            try {
+                pageSync.configure(repo, token);
+            } catch {}
+            this.clearKey();
+            pageSync.open?.();
+            return;
+        }
         this.pending = { repo, token };
         this.trySend();
     }
@@ -76,6 +87,10 @@ export class SaveSyncPlugin extends Plugin implements ClientPlugin {
             return;
         }
         // Kept only by the server from here on.
+        this.clearKey();
+    }
+
+    private clearKey(): void {
         try {
             this.configManager?.setConfiguration(SaveSyncConfig.group, "accessKey", "");
         } catch {}
