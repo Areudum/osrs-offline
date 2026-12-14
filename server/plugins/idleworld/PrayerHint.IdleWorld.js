@@ -1,25 +1,30 @@
 "use strict";
 
 /**
- * The Boss trial's attack hint (Idle World, custom): a large prayer icon in the middle of the game
- * view, the prayer book's own Protect from Magic/Missiles/Melee sprite with its name under it,
- * shown for a moment as the boss starts an attack. It sits in the game view's atmosphere layer
- * (toplevel overlay_atmosphere), lets clicks through, and steps aside when something else (a
- * fade) is using that layer.
+ * The fight hint line (Idle World, custom): one slim line at the top of the game view, under the
+ * boss's health bar, with the prayer book's small Protect from Magic/Missiles/Melee icon and a
+ * couple of words ("Magic next", "Auto: Missiles"), tinted by the attack style. It shows for a
+ * moment as the boss starts an attack; the prayer's head icon over the boss does the rest
+ * (Trial.IdleWorld.js). No box in the middle of the screen: on an upright phone the game view is
+ * narrow and the fight has to stay visible.
+ *
+ * It sits in the game view's atmosphere layer (toplevel overlay_atmosphere), lets clicks through,
+ * and steps aside when something else (a fade) is using that layer.
  */
 const { TYPE_GRAPHIC, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("../interface/widgetGroup");
 
 const GROUP_ID = 30077;
 const HOST_UID = (161 << 16) | 1; // toplevel_osrs_stretch:overlay_atmosphere
-const SHOW_TICKS = 2;
+const SHOW_TICKS = 3;
 const STYLES = ["magic", "ranged", "melee"];
 // The prayer book's icons: "prayeron,12" (Protect from Magic), 13 (Missiles), 14 (Melee).
 const SPRITE_NAMES = { magic: "prayeron,12", ranged: "prayeron,13", melee: "prayeron,14" };
 const PRAYER_NAMES = { melee: "Protect from Melee", ranged: "Protect from Missiles", magic: "Protect from Magic" };
-const C = { ROOT: 0, BACK: 1, NAME: 2, ICON_START: 3 };
-const ICON = 64;
-// Wide enough for the longest name ("Protect from Missiles", about 140px in the bold font 496) with a margin.
-const BOX_WIDTH = 168;
+const SHORT = { melee: "Melee", ranged: "Missiles", magic: "Magic" };
+const TINT = { melee: 0xff7a66, ranged: 0x8fdc6a, magic: 0x7cc4ff };
+const C = { ROOT: 0, BACK: 1, TEXT: 2, ICON_START: 3 };
+/** The line: slim, centred, under the boss health bar (hpbar_hud, about 40 px at the top). */
+const LINE = { y: 44, width: 132, height: 20, icon: 16 };
 const uid = (component) => (GROUP_ID << 16) | component;
 
 let api;
@@ -32,19 +37,21 @@ function definition() {
   const { widgets, add } = createWidgetGroup(GROUP_ID);
   // The whole game view (size mode 1: parent minus raw), drawn but never taking clicks.
   const root = add(C.ROOT, -1, { widthMode: 1, heightMode: 1, rawWidth: 0, rawHeight: 0, width: 512, height: 334 });
-  // Centred, a little above the middle (position mode 1 centres; the raw y moves it up).
-  const centred = (width, height, dy) => ({ rawX: 0, rawY: dy, rawWidth: width, rawHeight: height, width, height, xPositionMode: 1, yPositionMode: 1 });
-  add(C.BACK, root, { type: TYPE_RECTANGLE, filled: true, color: 0x000000, opacity: 140, ...centred(BOX_WIDTH, ICON + 34, -60) });
-  add(C.NAME, root, {
-    type: TYPE_TEXT, text: "", fontId: 496, textColor: 0xffd27a, textShadowed: true, xTextAlignment: 1, yTextAlignment: 1,
-    ...centred(BOX_WIDTH - 8, 16, -60 + (ICON + 34) / 2 - 10),
+  // Centred across (x mode 1), a fixed distance from the top.
+  const top = (dx, dy, width, height) => ({ rawX: dx, rawY: LINE.y + dy, rawWidth: width, rawHeight: height, width, height, xPositionMode: 1 });
+  add(C.BACK, root, { type: TYPE_RECTANGLE, filled: true, color: 0x000000, opacity: 150, ...top(0, 0, LINE.width, LINE.height) });
+  add(C.TEXT, root, {
+    type: TYPE_TEXT, text: "", fontId: 494, textColor: 0xffd27a, textShadowed: true, xTextAlignment: 1, yTextAlignment: 1,
+    ...top(LINE.icon / 2 + 2, 0, LINE.width - LINE.icon - 10, LINE.height),
   });
   STYLES.forEach((style, index) => {
-    add(C.ICON_START + index, root, { type: TYPE_GRAPHIC, spriteId: spriteOf(style), hidden: true, isHidden: true, ...centred(ICON, ICON, -66) });
+    add(C.ICON_START + index, root, {
+      type: TYPE_GRAPHIC, spriteId: spriteOf(style), hidden: true, isHidden: true,
+      ...top(-(LINE.width / 2) + LINE.icon / 2 + 4, (LINE.height - LINE.icon) / 2, LINE.icon, LINE.icon),
+    });
   });
   return { groupId: GROUP_ID, widgets, overlay: true };
 }
-
 
 /** Whether another interface holds the atmosphere layer (a fade): the hint then waits its turn. */
 function layerBusy(sender) {
@@ -54,8 +61,14 @@ function layerBusy(sender) {
   return false;
 }
 
-/** Shows the prayer for `style` ("melee" | "ranged" | "magic") for a moment. Returns whether it showed. */
-function show(player, style) {
+/** The line's words: "Magic next", or "Auto: Magic" when auto-prayer switched it. */
+const lineText = (style, auto = false) => (auto ? `Auto: ${SHORT[style]}` : `${SHORT[style]} next`);
+
+/**
+ * Shows the line for `style` ("melee" | "ranged" | "magic") for a moment; `auto` when auto-prayer
+ * switched to it. Returns whether it showed.
+ */
+function show(player, style, { auto = false } = {}) {
   if (!SPRITE_NAMES[style]) return false;
   const sender = player.getPacketSender();
   if (!sender.isSubInterfaceOpen(GROUP_ID)) {
@@ -63,7 +76,7 @@ function show(player, style) {
     sender.sendSubInterface(HOST_UID, GROUP_ID, 1);
   }
   STYLES.forEach((each, index) => sender.sendInterfaceDisplayState(uid(C.ICON_START + index), each !== style));
-  sender.sendString(PRAYER_NAMES[style], uid(C.NAME));
+  sender.sendString(`<col=${TINT[style].toString(16).padStart(6, "0")}>${lineText(style, auto)}</col>`, uid(C.TEXT));
   // The newest hint hides it: an older hint's timer finding a newer one leaves it be.
   const token = { style };
   shown.set(player, token);
@@ -83,10 +96,14 @@ function hide(player) {
 }
 
 function attach(pluginApi) {
+  if (api) return;
   api = pluginApi;
   core = pluginApi.core;
   api.registerCustomInterface(definition());
   api.onPlayerLogout(({ player }) => shown.delete(player));
 }
 
-module.exports = { attach, show, hide, definition, GROUP_ID, HOST_UID, SPRITE_NAMES, BOX_WIDTH, _test: { shown, spriteOf } };
+module.exports = {
+  attach, show, hide, definition, lineText, GROUP_ID, HOST_UID, SPRITE_NAMES, PRAYER_NAMES, LINE,
+  _test: { shown, spriteOf },
+};

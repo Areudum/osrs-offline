@@ -171,6 +171,7 @@ const SELECTED_SETTING_ATTRIBUTE = "settings:selected";
 // The values the player chose for the rows in data/settings.json, and the category shown
 // ({ "varbit:<id>": value, "varp:<id>": value }), restored on login as live does.
 const SETTINGS_VALUES_ATTRIBUTE = "settings:values";
+const IdleWorld = require("../idleworld/IdleWorld");
 // The varps the browser client transmits whole when a row changes its varbit in the client: the
 // cache's toggle script (3965) flips Anti Drag (115), precise timing (82) and Esc closes (57)
 // there before the click is sent, and the buff bar's relic op (script 3231) flips Display Relics
@@ -585,6 +586,10 @@ function restoreSettings({ player }) {
   }
   for (const row of Object.values(SETTINGS)) {
     if (row.default !== undefined && saved[varKey(row)] === undefined) sendSettingVar(player, varKey(row), row.default);
+  }
+  // A world's own defaults (the Idle World: NPC 'Attack' always left-click), until the player chooses.
+  for (const [key, value] of Object.entries(IdleWorld.setting("settingDefaults", {}))) {
+    if (/^(varp|varbit):\d+$/.test(key) && Number.isInteger(value) && saved[key] === undefined) sendSettingVar(player, key, value);
   }
 }
 

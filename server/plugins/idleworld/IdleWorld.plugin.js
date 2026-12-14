@@ -100,6 +100,10 @@ module.exports = {
     require("./SlayerAway.IdleWorld").attachContracts(api);
     require("./HubEscape.IdleWorld").attach(api);
     require("./Trial.IdleWorld").attach(api);
+    require("./AutoPrayer.IdleWorld").attach(api);
+    require("./Momentum.IdleWorld").attach(api);
+    require("./Bounties.IdleWorld").attach(api);
+    require("./BountyWindow.IdleWorld").attach(api);
     require("./HunterRepair.IdleWorld").attach(api, core);
     // The hub menu's "Reclaim items": Death's Office retrieval, wherever you are.
     // The browser page holds the save; it shows the backup window (web/idle/host/idle-host.js).

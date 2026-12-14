@@ -13,6 +13,8 @@
  *   ask  "tasks:points-earned" { player } -> points (and value): relic points earned so far
  *   ask  "tasks:hard-trial-wins" { player } -> wins (and value): bosses won on a Hard or Master trial
  *   ask  "tasks:status" { player } -> completed (ids), points, total (tasks in the list)
+ *   tell "tasks:grant-points" { player, points } -> added: relic points from a reward outside the
+ *        list (the Idle World's weekly bounty chests); Relics hears "tasks:points-changed"
  */
 const Common = require("./Common.Tasks");
 const Catalog = require("./Catalog.Tasks");
@@ -52,6 +54,15 @@ const rewardsOf = (task) => (task.tier >= 1 && task.tier <= 5 ? DATA.rewards[tas
 
 function addPoints(player, amount) {
   player.setAttribute(Common.POINTS_ATTRIBUTE, points(player) + amount);
+}
+
+/** "tasks:grant-points" { player, points } -> added. */
+function grantPoints(request) {
+  const amount = Math.floor(Number(request?.points) || 0);
+  if (!Common.isRealPlayer(request?.player) || amount <= 0) return;
+  addPoints(request.player, amount);
+  request.added = amount;
+  Common.api.emitCustomEvent("tasks:points-changed", { player: request.player, points: points(request.player) });
 }
 
 /**
@@ -247,6 +258,7 @@ function attach(api) {
   api.onCustomEvent("idle:paid-out", onGroups(ALL_GROUPS));
   api.onCustomEvent("agility:lap", onGroups(["general"]));
   api.onCustomEvent("tasks:points-earned", pointsQuery);
+  api.onCustomEvent("tasks:grant-points", grantPoints);
   api.onCustomEvent("tasks:hard-trial-wins", hardTrialsQuery);
   api.onCustomEvent("tasks:status", statusQuery);
 }

@@ -14,12 +14,15 @@
  *   pick up, and tokens, kill count, the Slayer task, the collection log and the rest count it; the
  *   boss comes back a few ticks later.
  * The boss stands there with its real model and animations; its script never targets you.
+ * Momentum (Momentum.IdleWorld.js) stored for the boss is used up tick by tick while it's alive, and
+ * your hits deal 25% more meanwhile.
  */
 let api;
 let core;
 const Talents = () => require("../talents/talents/Combat.Talents");
 // The Idle World's relics (plugins/relics) as in live combat: speed, added damage, minimum hits, Executioner, damage taken.
 const Relics = () => require("../relics/relics/Combat.Relics");
+const Momentum = require("./Momentum.IdleWorld");
 
 const RESPAWN_TICKS = 8;
 const DAMAGE_SPLAT = { mine: 16, others: 17 };
@@ -50,11 +53,20 @@ function start(player, npc) {
     bossHp: npc.getMaxHitpoints?.() ?? npc.getDefinition().getHitpoints(),
     bossMax: npc.getMaxHitpoints?.() ?? npc.getDefinition().getHitpoints(),
     bossMaxHit: bossMaxHit(npc, player),
+    bossName: momentumBoss(player, npc),
     nextPlayerHit: 0,
     nextBossHit: 2,
     respawnAt: null,
     kills: 0,
   };
+}
+
+function momentumBoss(player, npc) {
+  try {
+    return Momentum.bossOf(player, npc);
+  } catch {
+    return null;
+  }
 }
 
 function bossMaxHit(npc, player) {
@@ -156,6 +168,8 @@ function tick(player, fight, now) {
     npc.performAnimation(new core.Animation(-1));
   }
   autoPray(player, fight, bossType(npc, player));
+  // Momentum: a tick of it used while the boss is up, your hits 25% harder meanwhile.
+  const momentum = Momentum.liveTick(player, fight.bossName);
   // Your attack.
   if (now >= fight.nextPlayerHit) {
     const type = playerType(player);
@@ -166,7 +180,8 @@ function tick(player, fight, now) {
     // Your PvM talents and relics as in live combat: damage %, Headshot, Consistency, minimum hits, Executioner.
     const style = Talents().styleOf(type);
     const talented = style ? Talents().talentHit(player, style, npc, rolled, accurate, fight.bossHp, fight.bossMax) : rolled;
-    const hit = Relics().relicHit(player, style, npc, talented, accurate, maxHit, fight.bossHp, fight.bossMax);
+    const relicHit = Relics().relicHit(player, style, npc, talented, accurate, maxHit, fight.bossHp, fight.bossMax);
+    const hit = momentum > 1 && relicHit > 0 ? Math.floor(relicHit * momentum + Math.random()) : relicHit;
     const dealt = Math.min(hit, fight.bossHp);
     fight.bossHp -= dealt;
     npc.showHitsplat(dealt, dealt > 0 ? DAMAGE_SPLAT : BLOCK_SPLAT, { current: fight.bossHp, max: fight.bossMax });

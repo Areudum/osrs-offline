@@ -1,0 +1,21 @@
+{
+  "$comment": "Weekly bounties (Idle World, custom; Bounties.IdleWorld.js). Each week (Monday 00:00 local time in the browser and iPhone builds, UTC elsewhere) `count` bosses you can idle get a bounty; `kills` kills of each made yourself (not the autopilot's, not while away) finish it and give a Bounty chest; all of them give the Grand bounty chest. Per-boss values are by boss mastery tier (I, II, III). A chest rolls once for one of the boss's uniques: the unique is picked by the boss's own drop weights, then lands with chance min(`uniqueCap`, `uniqueBudget` / its value) (GE price; untradeables use `untradeableValue`). The Grand chest aims at the boss (and, if you like, a unique you don't own) you pick, with the bigger budget and cap. Relic points rise `streakStep` a week of unbroken full weeks, up to `streakMax`. Bounty Hunter (Sacrifice, rank 15) adds `bountyHunterExtra` bosses.",
+  "count": 3,
+  "kills": 5,
+  "bountyHunterExtra": 1,
+  "lootKeys": [[[50027, 1]], [[50028, 1]], [[50029, 1]]],
+  "relicPoints": [40, 100, 250],
+  "favour": [10000, 25000, 60000],
+  "uniqueBudget": 3000000,
+  "uniqueCap": 0.2,
+  "untradeableValue": 25000000,
+  "grand": {
+    "lootKeys": [[50029, 2]],
+    "relicPoints": 600,
+    "favour": 150000,
+    "uniqueBudget": 15000000,
+    "uniqueCap": 0.5
+  },
+  "streakStep": 0.1,
+  "streakMax": 0.5
+}

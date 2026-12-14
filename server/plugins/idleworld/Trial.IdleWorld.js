@@ -8,12 +8,12 @@
  * - damage you deal stays on the boss for `stickyMinutes` across attempts: the next attempt's
  *   boss starts with that much less HP;
  * - attack hints (on unless switched off): before each of the boss's attacks the prayer that
- *   blocks it shows large in the middle of the screen for a moment (PrayerHint.IdleWorld.js) and
- *   over the boss's head. Read from the attack being started (onCombatHitPrepare); a
+ *   blocks it shows over the boss's head, and on one slim line at the top of the game view
+ *   (PrayerHint.IdleWorld.js). Read from the attack being started (onCombatHitPrepare); a
  *   boss script that attacks by itself can tell us with "boss-trial:attack-style"
  *   { player, npc, style: "melee" | "ranged" | "magic" }.
- * Difficulties: Normal (any win), Hard (no hints on any attempt that counted), Master (Hard and no
- * carried damage: one attempt). Each newly won one is saved and announced with
+ * Difficulties: Normal (any win), Hard (no hints and no auto-prayer on any attempt that counted),
+ * Master (Hard and no carried damage: one attempt). Each newly won one is saved and announced with
  * "bosstrial:won" { player, boss, difficulty, first }; "bosstrial:wins" { player, wins } is filled with
  * each boss's best difficulty won.
  *
@@ -25,6 +25,7 @@
  */
 const IdleWorld = require("./IdleWorld");
 const PrayerHint = require("./PrayerHint.IdleWorld");
+const AutoPrayer = require("./AutoPrayer.IdleWorld");
 const DATA = require("./data/boss-trial.json");
 
 const WINS_ATTRIBUTE = "boss-trial:wins"; // { boss: { normal, hard, master } } (when each was first won)
@@ -35,7 +36,6 @@ const STICKY_ATTRIBUTE = "boss-trial:sticky"; // { boss, damage, until, hinted }
 const DIFFICULTIES = ["normal", "hard", "master"];
 const DIFFICULTY_NAMES = { normal: "Boss trial", hard: "Hard trial", master: "Master trial" };
 const HEAD_ICON = { melee: 0, ranged: 1, magic: 2 }; // headicons_prayer frames
-const PRAYER_NAMES = { melee: "Protect from Melee", ranged: "Protect from Missiles", magic: "Protect from Magic" };
 const MINUTE = 60_000;
 
 let api;
@@ -140,14 +140,13 @@ function begin(player, npc, boss) {
   if (damage > 0) npc.setHitpoints(Math.max(1, max - damage));
   const attempt = {
     boss, npc, npcId: npc.getId(), entrance: player.getLocation().clone(), snapshot: consumables(player),
-    carried: damage, dealt: 0, hints: hintsOn(player), hinted: carried.hinted || hintsOn(player), lastHit: Date.now(),
+    carried: damage, dealt: 0, hints: hintsOn(player), hinted: carried.hinted || hintsOn(player) || AutoPrayer.isOn(player), lastHit: Date.now(),
   };
   trials.set(player, attempt);
   readied.delete(player);
   api.emitCustomEvent("autopilot:stop", { player, why: null });
-  player.sendMessage(`<col=a35400>${boss} - Boss trial: you fight it yourself. At 0 HP you're knocked out at the entrance and keep everything, food and potions included.</col>`);
-  if (damage > 0) player.sendMessage(`<col=a35400>Your earlier attempts left it ${damage.toLocaleString("en-US")} HP down.</col>`);
-  if (attempt.hints) player.sendMessage("<col=7f7f7f>Attack hints are on: the prayer to use shows over the boss before each attack. Switch them off in the Boss log for the Hard trial.</col>");
+  const carriedText = damage > 0 ? ` It starts ${damage.toLocaleString("en-US")} HP down.` : "";
+  player.sendMessage(`<col=a35400>${boss} trial: at 0 HP you wake at the entrance with everything.${carriedText}</col>`);
   return attempt;
 }
 
@@ -271,8 +270,8 @@ function hint(player, npc, style) {
   const attempt = trials.get(player);
   if (!attempt || !attempt.hints || npc !== attempt.npc || HEAD_ICON[style] === undefined) return;
   npc.setHeadIcon(HEAD_ICON[style]);
-  PrayerHint.show(player, style);
-  if (attempt.lastHint !== style) player.sendMessage(`<col=ef1020>${PRAYER_NAMES[style]}!</col>`);
+  // Auto-prayer shows its own line ("Auto: Magic") as it switches.
+  if (!AutoPrayer.isOn(player)) PrayerHint.show(player, style);
   attempt.lastHint = style;
 }
 
@@ -281,6 +280,8 @@ function attackStarting({ attacker, target, combatType }) {
   // A locked boss attacking first (an aggressive one, or again after a knock-out) is a trial
   // attempt as well, so its hits never kill you for real.
   if (!current(target, attacker)) attack({ player: target, npc: attacker, claimed: false });
+  const attempt = trials.get(target);
+  if (attempt && attempt.npc === attacker && AutoPrayer.isOn(target)) attempt.hinted = true;
   hint(target, attacker, STYLE_OF().get(combatType));
 }
 

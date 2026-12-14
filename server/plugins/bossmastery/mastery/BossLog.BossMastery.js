@@ -11,6 +11,8 @@
  * Trial readies the boss's trial (a locked boss's trial starts by attacking it); Teleport goes
  * there; Idle (an unlocked boss you can idle now) goes there, starts the autopilot on it and makes
  * it safe to log out at once; a card's second option turns the attack hints on or off.
+ * Momentum (Idle World: hours of +25% idle kill speed banked by your own kills,
+ * idleworld/Momentum.IdleWorld.js) shows on the card and in the details.
  * Upright on a phone the window is taller (portraitFill) and may cover the chat (portraitCover):
  * the details panel takes all the extra height.
  */
@@ -230,6 +232,8 @@ function ask(name, request) {
   return request;
 }
 
+/** Momentum stored for the boss (ms), 0 outside the Idle World. */
+const momentumOf = (player, boss) => Number(ask("idleworld:momentum", { player, boss, ms: 0 }).ms) || 0;
 const trialOf = (player, boss) => ask("boss-trial:status", { player, boss, unlocked: true, hasTrial: false, wins: {}, sticky: 0, hints: true });
 /** The boss's NPC: the monster its name stands for (the Dagannoth Kings), else its teleport's. */
 const npcOf = (boss) => (Data.DATA.npcs?.[boss] ? ask("teleports:boss-npc", { boss: Data.DATA.npcs[boss], byName: true, npcId: null }).npcId : null)
@@ -315,6 +319,8 @@ function panelOf(player, boss, withPlan = true) {
     paragraphs.push(`${label("Per hour:")} ${suppliesLine(plan)}`);
     if (next !== null && rate > 0) paragraphs.push(`${label("Next star:")} ${plural(next, "kill")}, in ${hoursText(((next - kills) / rate) * HOUR)}`);
   } else if (!unlocked) paragraphs.push(`${label("To unlock:")} attack it yourself. You can't lose, and its damage stays for 30 minutes.`);
+  const momentum = momentumOf(player, boss.name);
+  paragraphs.push(`${label("Momentum:")} ${momentum > 0 ? `<col=${hex(COLOR.green)}>${hoursText(momentum)}</col> of +25% idle kill speed` : "none: each kill you make yourself stores 1h of +25% idle kill speed (up to 24h)"}`);
   if (next === null) paragraphs.push(`${label("Next star:")} none, all ${line.length} reached`);
   paragraphs.push(`${label("Stars:")} ${rewardsLine(boss.name)}`);
   const lines = wrapped(paragraphs);
@@ -337,11 +343,14 @@ function cardOf(player, boss) {
   const locked = trial.unlocked === false;
   const colors = locked ? COLOR.locked : stars >= line.length ? COLOR.maxed : COLOR.open;
   const veteran = Data.veteranMark(kills, boss.name);
+  const momentum = locked ? 0 : momentumOf(player, boss.name);
   return {
     colors, name: shortName(boss.name),
     stars: `${stars}/${line.length} stars${veteran ? ` +${veteran}%` : ""}`,
     kills: plural(kills, "kill"),
-    state: locked ? `<col=${hex(COLOR.red)}>Locked</col>` : trial.wins?.master ? "Master trial" : trial.wins?.hard ? "Hard trial" : "Unlocked",
+    state: locked ? `<col=${hex(COLOR.red)}>Locked</col>` : momentum > 0 ? `<col=${hex(COLOR.green)}>Momentum ${Math.ceil(momentum / HOUR)}h</col>`
+      : trial.wins?.master ? "Master trial" : trial.wins?.hard ? "Hard trial" : "Unlocked",
+    momentum,
     npcId: modelOf(boss.name),
   };
 }
@@ -656,6 +665,6 @@ function attach(pluginApi) {
 }
 
 module.exports = {
-  attach, rows, panelOf, cardOf, definition, BOSSES, GROUP_ID, TAB_NAMES, PER_PAGE, COLOR,
+  attach, rows, panelOf, cardOf, definition, BOSSES, GROUP_ID, TAB_NAMES, PER_PAGE, COLOR, npcOf, modelOf, shortName, teleportTo,
   _test: { open, click, stateOf, part, C, uid, layoutDetails, npcOf, TEXT_WIDTH, VIEW, UNIQUE_TEXT_WIDTH, STATUS, CARD_TEXT },
 };

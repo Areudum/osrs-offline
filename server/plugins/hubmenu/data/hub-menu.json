@@ -93,6 +93,22 @@
       "text": "Bosses you can idle, their trials and stars, and kills and supplies an hour from your gear."
     },
     {
+      "name": "Weekly bounties",
+      "icon": 50029,
+      "event": "idleworld:bounties-open",
+      "idleWorldOnly": true,
+      "statusEvent": "idleworld:bounties-status",
+      "text": "Three bosses a week: five kills of each, made yourself, open a Bounty chest; all of them, the Grand chest."
+    },
+    {
+      "name": "Auto-prayer",
+      "icon": 2434,
+      "event": "idleworld:auto-prayer",
+      "idleWorldOnly": true,
+      "statusEvent": "idleworld:auto-prayer-status",
+      "text": "Switch your protection prayer automatically before each boss attack (off by default)."
+    },
+    {
       "name": "Gear unlocks",
       "icon": 12954,
       "event": "gear-unlocks:open",

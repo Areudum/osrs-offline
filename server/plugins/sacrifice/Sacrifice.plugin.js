@@ -7,6 +7,8 @@
  * - "sacrifice:query" { player, npc?: name } -> rank, balance, lifetime, boons { key: level },
  *   dropBonus (fraction, live), awayDropBonus, killMultiplier (expected kills per idle kill, Twin
  *   Kill) and killSpeed (patron bosses die 1.25x as fast).
+ * - "sacrifice:grant-favour" { player, favour } -> added: favour from a reward elsewhere (the Idle
+ *   World's weekly bounty chests), to the balance and lifetime alike.
  * - Emitted: "sacrifice:rank" { player, rank } at ranks 5, 10, 15 and 20; "sacrifice:offered"
  *   { player, source, favour, lines }; "sacrifice:boon" { player, key, level }.
  */
@@ -43,6 +45,11 @@ function query(request) {
   request.killSpeed = Sacrifice.killSpeed(player, request.npc ?? null);
 }
 
+function grantFavour(request) {
+  if (!Favour.isReal(request?.player)) return;
+  request.added = Favour.earn(request.player, request.favour);
+}
+
 module.exports = {
   name: "Sacrifice",
   description: "Offer gear and unique drops for favour, and spend it on boons (::sacrifice).",
@@ -56,5 +63,6 @@ module.exports = {
     GhostRaid.attach(api);
     Interface.attach(api, GhostRaid);
     api.onCustomEvent("sacrifice:query", query);
+    api.onCustomEvent("sacrifice:grant-favour", grantFavour);
   },
 };

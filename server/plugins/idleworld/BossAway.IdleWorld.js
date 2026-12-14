@@ -27,6 +27,7 @@
  */
 const DATA = require("./data/boss-supplies.json");
 const SlayerAway = require("./SlayerAway.IdleWorld");
+const Momentum = require("./Momentum.IdleWorld");
 
 const TICKS_PER_HOUR = 6000;
 const TICK_SECONDS = 0.6;
@@ -413,7 +414,9 @@ function payOut(player, task, away, limit, killStop, deps) {
   const supplies = suppliesPerKill(player, npcId, fight);
   if (supplies.missing.length) return empty(`${fight.boss} can't be idled without ${supplies.missing.map(needName).join(" and ")}: your character didn't start.`);
   const msPerKill = HOUR / fight.killsPerHour;
-  let kills = Math.floor(limit / msPerKill + 1e-9);
+  // Momentum (Momentum.IdleWorld.js): its stored hours, at the start of the run, go 25% faster.
+  const momentum = Momentum.of(player, fight.boss);
+  let kills = Momentum.killsIn(limit, msPerKill, momentum);
   if (killStop !== null) kills = Math.min(kills, killStop);
   // The first supply to run out caps the kills.
   let counts = held(player);
@@ -437,7 +440,8 @@ function payOut(player, task, away, limit, killStop, deps) {
   }
   const used = new Map();
   for (const pool of list) if (kills > 0) pool.take(pool.perKill * kills, used);
-  const elapsed = Math.min(away, kills * msPerKill);
+  const elapsed = Math.min(away, Momentum.timeFor(kills, msPerKill, momentum));
+  const momentumUsed = Momentum.consume(player, fight.boss, Math.min(momentum, elapsed));
   let stopped = null;
   let planDone = false;
   if (short) stopped = `You ran out of ${short.label} after ${hoursText(elapsed)} (${kills.toLocaleString("en-US")} kills): your character stopped safely.`;
@@ -455,6 +459,7 @@ function payOut(player, task, away, limit, killStop, deps) {
   return {
     away, elapsed, effective: elapsed, levels, made, used, tokens: 0, bonusKind: "skilling", killTokens, stopped,
     activity: task.activity, slayer: { left: null, kills: 0, completed: false }, kills, planDone, timeUp, credited,
+    momentum: momentumUsed > 0 ? { boss: fight.boss, usedMs: momentumUsed, leftMs: Momentum.of(player, fight.boss) } : null,
     // No endAt: the autopilot picks its saved boss run back up by itself (a plain fight would be a real one).
   };
 }

@@ -303,15 +303,18 @@ test("hints off in one attempt wins the Hard and Master trials; hints show the p
   sender.sendSubInterface = (target, group, type, ...rest) => { mounted.push([target, group, type]); return sub(target, group, type, ...rest); };
   Trial._test.hint(p, npc, "magic");
   assert.deepEqual(icons, [2], "Protect from Magic over the boss");
-  // And large in the middle of the game view: the prayer book's own icon, for a moment.
+  // And on one slim line at the top of the game view: the prayer book's small icon and two words.
   const PrayerHint = require("../plugins/idleworld/PrayerHint.IdleWorld");
   assert.deepEqual(mounted, [[PrayerHint.HOST_UID, PrayerHint.GROUP_ID, 1]]);
   assert.equal(PrayerHint._test.spriteOf("magic"), 127, "the prayer book's Protect from Magic sprite");
   const icon = PrayerHint.definition().widgets.find((widget) => widget.spriteId === 128);
-  assert.ok(icon && icon.width === 64, "Protect from Missiles drawn large");
+  assert.ok(icon && icon.width <= 18 && icon.height <= 18, "Protect from Missiles drawn small");
   const back = PrayerHint.definition().widgets.find((widget) => widget.filled);
-  const name = PrayerHint.definition().widgets.find((widget) => widget.fontId === 496);
-  assert.ok(back.width >= 160 && name.width <= back.width, "the black box holds the longest name");
+  assert.ok(back.height <= 22 && back.width <= 140, "a slim line, not a box");
+  assert.ok(back.yPositionMode !== 1 && back.rawY < 60, "at the top, not the middle");
+  assert.equal(PrayerHint.lineText("magic"), "Magic next");
+  assert.equal(PrayerHint.lineText("ranged", true), "Auto: Missiles");
+  assert.ok(!p.messages.some((m) => /Protect from Magic!/.test(m)), "no chat line per hint");
   assert.equal(sender.isSubInterfaceOpen(PrayerHint.GROUP_ID), true);
   PrayerHint.hide(p);
   assert.equal(sender.isSubInterfaceOpen(PrayerHint.GROUP_ID), false);
