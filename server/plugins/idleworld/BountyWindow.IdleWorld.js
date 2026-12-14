@@ -253,8 +253,9 @@ function drawWeek(player, view) {
   drawIcons(player, [], 0);
   const waiting = view.chests.filter((chest) => chest.kind === "bounty").length;
   setLines(player, 28, [
-    `Kill each bounty boss ${Bounties.DATA.kills} times yourself for its Bounty chest: a loot key, relic points, favour`,
-    "and one roll for one of its uniques (a pricier unique is a longer shot). Tap a card for its chances.",
+    `Kill each bounty boss ${Bounties.DATA.kills} times yourself for its Bounty chest: a loot key, relic points,`,
+    "favour and one roll for one of its uniques (pricier ones are longer shots).",
+    "Tap a card to see its chances.",
     `All ${view.bosses.length} in one week: the Grand bounty chest, with 5x the unique budget on a boss you pick.`,
     `Unbroken full weeks add 10% relic points each, up to +50%.${waiting ? col(COLOR.gold, `  ${waiting} chest${waiting === 1 ? "" : "s"} waiting!`) : ""}`,
   ]);

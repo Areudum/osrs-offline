@@ -4,8 +4,10 @@ import { ConfigManager } from "@runelite/client/config/ConfigManager";
 import { inject } from "@runelite/client/plugins/PluginInjector";
 import { Plugin, type PluginDescriptor } from "@runelite/client/plugins/Plugin";
 import { isNativeApp } from "../../../common/utils/DeviceUtil";
+import { getCustomInterface } from "../../../common/gamemode/GamemodeContentStore";
 import {
     PORTRAIT_MODE_CONFIG_KEY,
+    setPortraitBelowChatLookup,
     setPortraitModeEnabled,
     setPortraitLeftHanded,
 } from "./PortraitLayout";
@@ -46,6 +48,7 @@ export class PortraitModePlugin extends Plugin {
 
     protected override async startUp(): Promise<void> {
         setPortraitLeftHanded(this.config.leftHanded());
+        setPortraitBelowChatLookup((groupId) => getCustomInterface(groupId)?.portraitBelowChat);
         setPortraitModeEnabled(true);
     }
 

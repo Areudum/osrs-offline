@@ -7,6 +7,7 @@ import {
     setPortraitLeftHanded,
     setPortraitModeEnabled,
     isMobilePortraitLayoutActive,
+    setPortraitBelowChatLookup,
 } from "../game/plugins/portraitmode/PortraitLayout";
 import { getForcedLandscapeRotation } from "../game/useSafariLandscapeLock";
 import { layoutWidgets, setWidgetLayoutAdjuster, type WidgetLike } from "../widgets/layout/WidgetLayout";
@@ -216,4 +217,28 @@ test("the Portrait Mode plugin is off by default and switches the layout state",
     await restarted.stop();
     config.setConfigValue(PortraitModeConfig, "leftHanded", false);
     setPortraitLeftHanded(false);
+});
+
+test("an overlay that asks for it (portraitBelowChat) sits under the chat when upright", () => {
+    setPortraitBelowChatLookup((group) => (group === 30077 ? true : group === 30079 ? 70 : undefined));
+    const overlay = (group: number) => ({ uid: (group << 16) >>> 0, parentUid: uid(4), x: 0, y: 0, width: 512, height: 334 } as Node);
+    try {
+        setMobilePortraitLayoutActive(true);
+        const hint = overlay(30077);
+        const other = overlay(30078);
+        adjustMobilePortraitWidget(hint, 523, 1131);
+        adjustMobilePortraitWidget(other, 523, 1131);
+        assert.equal(hint.y, 167, "just under the 165px chat");
+        assert.equal(other.y, 0, "other overlays keep their place");
+        const roomy = overlay(30079);
+        adjustMobilePortraitWidget(roomy, 523, 1131);
+        assert.equal(roomy.y, 97, "its empty top 70px may stay behind the chat");
+        setMobilePortraitLayoutActive(false);
+        const sideways = overlay(30077);
+        adjustMobilePortraitWidget(sideways, 1131, 523);
+        assert.equal(sideways.y, 0, "sideways the chat is at the bottom: the line stays at the top");
+    } finally {
+        setMobilePortraitLayoutActive(false);
+        setPortraitBelowChatLookup(() => false);
+    }
 });

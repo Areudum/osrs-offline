@@ -8,13 +8,14 @@
  * (Trial.IdleWorld.js). No box in the middle of the screen: on an upright phone the game view is
  * narrow and the fight has to stay visible.
  *
- * It sits in the game view's atmosphere layer (toplevel overlay_atmosphere), lets clicks through,
- * and steps aside when something else (a fade) is using that layer.
+ * It sits in the HUD overlay layer (toplevel overlay_hud; the atmosphere layer is not drawn on the
+ * phone gameframe), lets clicks through, and steps aside when another overlay (a minigame's) is
+ * using that layer.
  */
 const { TYPE_GRAPHIC, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("../interface/widgetGroup");
 
 const GROUP_ID = 30077;
-const HOST_UID = (161 << 16) | 1; // toplevel_osrs_stretch:overlay_atmosphere
+const HOST_UID = (161 << 16) | 8; // toplevel_osrs_stretch:overlay_hud (601:14 on the phone gameframe)
 const SHOW_TICKS = 3;
 const STYLES = ["magic", "ranged", "melee"];
 // The prayer book's icons: "prayeron,12" (Protect from Magic), 13 (Missiles), 14 (Melee).
@@ -23,8 +24,8 @@ const PRAYER_NAMES = { melee: "Protect from Melee", ranged: "Protect from Missil
 const SHORT = { melee: "Melee", ranged: "Missiles", magic: "Magic" };
 const TINT = { melee: 0xff7a66, ranged: 0x8fdc6a, magic: 0x7cc4ff };
 const C = { ROOT: 0, BACK: 1, TEXT: 2, ICON_START: 3 };
-/** The line: slim, centred, under the boss health bar (hpbar_hud, about 40 px at the top). */
-const LINE = { y: 44, width: 132, height: 20, icon: 16 };
+/** The line: slim, centred, just under the boss health bar (hpbar_hud, which ends about 97 px down). */
+const LINE = { y: 100, width: 132, height: 20, icon: 16 };
 const uid = (component) => (GROUP_ID << 16) | component;
 
 let api;
@@ -50,10 +51,13 @@ function definition() {
       ...top(-(LINE.width / 2) + LINE.icon / 2 + 4, (LINE.height - LINE.icon) / 2, LINE.icon, LINE.icon),
     });
   });
-  return { groupId: GROUP_ID, widgets, overlay: true };
+  // portraitBelowChat: on a phone held upright the chat runs across the top, with the boss health
+  // bar just under it; the client moves the overlay down so the line sits under both. Its top
+  // (above the line, less the health bar's 30 px) is empty and may stay behind the chat.
+  return { groupId: GROUP_ID, widgets, overlay: true, portraitBelowChat: LINE.y - 30 };
 }
 
-/** Whether another interface holds the atmosphere layer (a fade): the hint then waits its turn. */
+/** Whether another interface holds the HUD overlay layer (a minigame's): the hint then waits its turn. */
 function layerBusy(sender) {
   const mounts = sender.subInterfaceTargets;
   if (!(mounts instanceof Map)) return false;

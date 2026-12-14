@@ -306,12 +306,14 @@ test("hints off in one attempt wins the Hard and Master trials; hints show the p
   // And on one slim line at the top of the game view: the prayer book's small icon and two words.
   const PrayerHint = require("../plugins/idleworld/PrayerHint.IdleWorld");
   assert.deepEqual(mounted, [[PrayerHint.HOST_UID, PrayerHint.GROUP_ID, 1]]);
+  // The HUD overlay layer: the atmosphere layer is not drawn on the phone gameframe.
+  assert.equal(PrayerHint.HOST_UID, core.CacheDefinitions.getComponentId("toplevel_osrs_stretch:overlay_hud"));
   assert.equal(PrayerHint._test.spriteOf("magic"), 127, "the prayer book's Protect from Magic sprite");
   const icon = PrayerHint.definition().widgets.find((widget) => widget.spriteId === 128);
   assert.ok(icon && icon.width <= 18 && icon.height <= 18, "Protect from Missiles drawn small");
   const back = PrayerHint.definition().widgets.find((widget) => widget.filled);
   assert.ok(back.height <= 22 && back.width <= 140, "a slim line, not a box");
-  assert.ok(back.yPositionMode !== 1 && back.rawY < 60, "at the top, not the middle");
+  assert.ok(back.yPositionMode !== 1 && back.rawY >= 98 && back.rawY < 120, "at the top under the health bar, not the middle");
   assert.equal(PrayerHint.lineText("magic"), "Magic next");
   assert.equal(PrayerHint.lineText("ranged", true), "Auto: Missiles");
   assert.ok(!p.messages.some((m) => /Protect from Magic!/.test(m)), "no chat line per hint");

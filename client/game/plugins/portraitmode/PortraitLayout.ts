@@ -186,10 +186,31 @@ function transpose(w: LayoutNode, parentW: number, parentH: number): void {
  * The layout adjuster (widgets/layout/WidgetLayout.ts): runs after each widget's cache
  * alignment, with the parent size it was aligned against.
  */
+/**
+ * Whether a server-defined overlay asks to sit below the chat when upright (its definition's
+ * portraitBelowChat, e.g. the Idle World's fight hint line): drawn at the top of the game view
+ * it would be under the chat. `true` puts its top under the chat; a number is how many of its
+ * top pixels are empty and may stay behind the chat. Set by the Portrait Mode plugin; tests
+ * may replace it.
+ */
+let belowChatLookup: (groupId: number) => boolean | number | undefined = () => false;
+export function setPortraitBelowChatLookup(lookup: (groupId: number) => boolean | number | undefined): void {
+    belowChatLookup = lookup;
+}
+
 export function adjustMobilePortraitWidget(node: WidgetLike, parentW: number, parentH: number): void {
     const w = node as LayoutNode;
     const uid = w.uid;
-    if (typeof uid !== "number" || uid >>> 16 !== ROOT) return;
+    if (typeof uid !== "number") return;
+    if (uid >>> 16 !== ROOT) {
+        // An overlay's root (child 0) that asks for it moves down from under the chat.
+        const below = active && (uid & 0xffff) === 0 ? belowChatLookup(uid >>> 16) : false;
+        if (below === true || (typeof below === "number" && below >= 0)) {
+            const hidden = below === true ? 0 : Math.min(below, CHAT_HEIGHT);
+            w.y = Math.max(w.y ?? 0, CHAT_HEIGHT + EDGE - hidden);
+        }
+        return;
+    }
     // The native left/right arrow becomes down/up, and resets when the phone turns sideways.
     if (uid === PORTRAIT_COMPONENTS.tabsToggleArrow) w.spriteAngle = active ? 16384 : 0;
     if (!active) {

@@ -93,6 +93,13 @@
       "text": "Bosses you can idle, their trials and stars, and kills and supplies an hour from your gear."
     },
     {
+      "name": "Gear unlocks",
+      "icon": 12954,
+      "event": "gear-unlocks:open",
+      "idleWorldOnly": true,
+      "text": "Minigame gear and skilling outfits: which monsters drop them, with teleports there."
+    },
+    {
       "name": "Weekly bounties",
       "icon": 50029,
       "event": "idleworld:bounties-open",
@@ -107,13 +114,6 @@
       "idleWorldOnly": true,
       "statusEvent": "idleworld:auto-prayer-status",
       "text": "Switch your protection prayer automatically before each boss attack (off by default)."
-    },
-    {
-      "name": "Gear unlocks",
-      "icon": 12954,
-      "event": "gear-unlocks:open",
-      "idleWorldOnly": true,
-      "text": "Minigame gear and skilling outfits: which monsters drop them, with teleports there."
     },
     {
       "name": "Boss mastery",
