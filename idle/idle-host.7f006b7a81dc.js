@@ -63,42 +63,128 @@
     fill.style.width = `${pct}%`;
     label.textContent = `${stage ?? "Loading"} - ${pct}%`;
   };
+  // ---- The iPhone app's watchdog ----------------------------------------------------------
+  /**
+   * ios-idle (GameViewController) covers a page that ended or went black with its own loading
+   * screen, and reloads it until the page says it draws: {type:"frame"} once the loading screen is
+   * up and again at the client's first login-screen/world frame, then {type:"heartbeat"} every 3 s
+   * while frames are being drawn. Heartbeats stopping while the app is in front reads as a frozen or
+   * black page, and the app starts it again. A reload the app made carries `?crash=<why>&crashes=N`
+   * (crashes it counted in the last 10 minutes), read by Crash below. Only inside the app: the
+   * handler doesn't exist anywhere else (the website and the home screen app send nothing).
+   */
+  const AppWatch = (() => {
+    const handler = window.webkit?.messageHandlers?.idle;
+    const send = (message) => { try { handler?.postMessage(message); } catch {} };
+    const query = new URLSearchParams(location.search);
+    const reload = { reason: query.get("crash"), crashes: Number(query.get("crashes")) || 0 };
+    if (query.has("crash") || query.has("crashes")) {
+      // Off the address: a reload of the page itself (Try again, lost graphics) isn't the app's.
+      query.delete("crash");
+      query.delete("crashes");
+      try { history.replaceState(history.state, "", `${location.pathname}${query.toString() ? `?${query}` : ""}${location.hash}`); } catch {}
+    }
+    if (!handler) return { reload, send };
+    let ticks = 0;
+    const tick = () => { ticks += 1; requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    // The loading screen is on screen: two animation frames after it's in the page.
+    const bootDrawn = () => {
+      if (!overlay.isConnected) return requestAnimationFrame(bootDrawn);
+      requestAnimationFrame(() => requestAnimationFrame(() => send({ type: "frame", stage: "boot" })));
+    };
+    bootDrawn();
+    let clientDrawn = false;
+    let lastTicks = -1;
+    setInterval(() => {
+      if (document.visibilityState === "hidden") return;
+      const client = window.__osrsClient;
+      const state = client?.gameState;
+      const frames = client?.renderer?.stats?.frameCount;
+      if (!clientDrawn && (state === 10 || state === 30) && frames > 0) {
+        clientDrawn = true;
+        send({ type: "frame", stage: state === 30 ? "world" : "login" });
+      }
+      // No animation frame since the last beat: nothing is being drawn, so no heartbeat.
+      if (ticks === lastTicks) return;
+      lastTicks = ticks;
+      send({ type: "heartbeat", state: state ?? null, frames: frames ?? null });
+    }, 3000);
+    return { reload, send };
+  })();
+
   // ---- Crash recovery -------------------------------------------------------------------
   /**
    * The page marks itself running while it's in front, and clears the mark when it goes to the
    * background or closes. A mark still there at start means the last session ended without that:
-   * iOS killed the page (its memory limit) and the app reloaded it. The world saves every 10 s and
-   * right after teleports, so it picks up where you were; two such restarts within a few minutes
-   * start you at the hub instead (safe mode), so a place that keeps crashing can't trap you.
+   * iOS killed the page (its memory limit) and the app reloaded it. The iPhone app also says so
+   * itself (AppWatch `?crash=`), for a page it found frozen or black, whose mark pagehide cleared.
+   * The world saves every 10 s and right after teleports, so it picks up where you were. Safe mode
+   * starts you at the hub instead, so a place that keeps crashing can't trap you:
+   * - two crashes within 10 minutes (here, or as the app counted them), or
+   * - a crash where the save put you at the last crash too (the save written right after a
+   *   teleport would otherwise send you back to the spot every time), or
+   * - a crash at a spot that already sent you to the hub in the last 12 hours.
+   * The spot is where the last save put the character (the worker reports it with each save).
    */
   const RUNNING = "idle-world:running";
-  const CRASHES = "idle-world:crashes";
+  const CRASHES = "idle-world:crashes"; // [{ t, at: [x, y, z] | null }]
+  const SPOT = "idle-world:spot"; // [x, y, z]: where the last save put the character
+  const AVOID = "idle-world:crash-spots"; // [{ t, at }]: spots that sent you to the hub
   /** Set by the lost-graphics reload: it goes through pagehide, which clears the running mark. */
   const FORCED = "idle-world:forced-reload";
-  const SAFE_WINDOW_MS = 5 * 60_000;
+  const SAFE_WINDOW_MS = 10 * 60_000;
+  const SAME_SPOT_MS = 60 * 60_000;
+  const AVOID_MS = 12 * 60 * 60_000;
+  const NEAR_TILES = 64;
   const Crash = (() => {
     let crashed = false;
     let safeMode = false;
+    let why = null;
+    const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; } catch { return fallback; } };
+    const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+    const near = (a, b) => Array.isArray(a) && Array.isArray(b) && Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) <= NEAR_TILES;
     try {
-      crashed = localStorage.getItem(RUNNING) === "1" || localStorage.getItem(FORCED) === "1";
+      const now = Date.now();
+      crashed = localStorage.getItem(RUNNING) === "1" || localStorage.getItem(FORCED) === "1" || !!AppWatch.reload.reason;
       localStorage.removeItem(FORCED);
-      const recent = (JSON.parse(localStorage.getItem(CRASHES) || "[]") || []).filter((t) => Date.now() - t < SAFE_WINDOW_MS);
-      if (crashed) recent.push(Date.now());
-      safeMode = crashed && recent.length >= 2;
+      const spot = read(SPOT, null);
+      // Older pages kept bare times.
+      const list = read(CRASHES, []);
+      const crashes = (Array.isArray(list) ? list : []).map((c) => (typeof c === "number" ? { t: c, at: null } : c)).filter((c) => c && now - c.t < SAME_SPOT_MS);
+      const avoidList = read(AVOID, []);
+      const avoid = (Array.isArray(avoidList) ? avoidList : []).filter((a) => a && now - a.t < AVOID_MS);
+      if (crashed) {
+        const previous = crashes[crashes.length - 1];
+        crashes.push({ t: now, at: spot });
+        const recent = crashes.filter((c) => now - c.t < SAFE_WINDOW_MS).length;
+        if (recent >= 2) why = `${recent} crashes in ${SAFE_WINDOW_MS / 60_000} minutes`;
+        else if (AppWatch.reload.crashes >= 2) why = `the app counted ${AppWatch.reload.crashes} crashes in 10 minutes`;
+        else if (near(spot, previous?.at)) why = "the last crash was at the same spot";
+        else if (avoid.some((a) => near(a.at, spot))) why = "this spot crashed the game before";
+        safeMode = why != null;
+        if (safeMode) for (const c of crashes) if (c.at && !avoid.some((a) => near(a.at, c.at))) avoid.push({ t: now, at: c.at });
+        console.info(`[idle-crash] restarted after a crash${AppWatch.reload.reason ? ` (app: ${AppWatch.reload.reason}, ${AppWatch.reload.crashes} in 10 min)` : ""}; save at ${spot ? spot.join(",") : "unknown"}; ${safeMode ? `safe mode: ${why}` : `${recent} in ${SAFE_WINDOW_MS / 60_000} min, no safe mode`}`);
+      }
       // Safe mode spends the streak: the next crash starts a new count instead of looping to the hub.
-      localStorage.setItem(CRASHES, JSON.stringify(safeMode ? [] : recent));
+      write(CRASHES, safeMode ? [] : crashes);
+      write(AVOID, avoid);
     } catch { /* no storage: nothing to recover */ }
     const mark = (on) => { try { if (on) localStorage.setItem(RUNNING, "1"); else localStorage.removeItem(RUNNING); } catch {} };
     mark(document.visibilityState !== "hidden");
     const forcedReload = () => { try { localStorage.setItem(FORCED, "1"); } catch {} };
-    return { crashed, safeMode, mark, forcedReload };
+    /** The worker saved: where the save puts the character now. */
+    const saved = (at) => { if (Array.isArray(at) && at.length >= 2) write(SPOT, at); };
+    // The app's own count starts again too.
+    if (safeMode) AppWatch.send({ type: "safe-mode", why });
+    return { crashed, safeMode, mark, forcedReload, saved };
   })();
   // Safe mode also draws less of the world for this run (client PerformancePolicy.ts).
   window.__IDLE_SAFE_MODE__ = Crash.safeMode;
   if (Crash.crashed) {
     const note = overlay.querySelector(".note");
     note.textContent = Crash.safeMode
-      ? "The game closed twice in a few minutes, so you'll start at the hub. Your progress is saved."
+      ? "The game kept closing here, so you'll start at the hub. Your progress is saved."
       : "The game closed unexpectedly. Picking up where you left off.";
     note.style.display = "block";
   }
@@ -273,7 +359,7 @@
    * The client loads (its code, the game cache, the login screen) while the world's worker starts:
    * they don't wait on each other until the login, which the client holds until the world is up
    * (window.__idleWorldReady, OsrsClient tryAutoLogin; its socket and requests would wait in the
-   * worker anyway). In safe mode (two crashes in a few minutes) the client starts only once the
+   * worker anyway). In safe mode (repeated crashes) the client starts only once the
    * world is up, as it always used to, so the two loading peaks of memory never stack.
    */
   let worldReady;
@@ -354,8 +440,9 @@
       case "ws-data": sockets.get(m.id)?._data(m.data, m.text); break;
       case "ws-close": sockets.get(m.id)?._closed(m.code, m.reason); break;
       case "flushed": flushed.get(m.id)?.(); flushed.delete(m.id); break;
+      case "saved": Crash.saved(m.at); break;
       case "host": if (m.action === "backup") Backup.open(); break;
-      case "idle-status": Badge.show(m.safe, m.activity, m.second); break;
+      case "idle-status": Badge.show(m.safe, m.activity, m.second, m.note); break;
       case "mem": MemLog.answered(m.id, m.sample); break;
       case "checkin": Checkin.save(m.checkin); break;
       case "http-response": {
@@ -637,6 +724,8 @@
       #idle-badge .second{display:none;font-weight:400;font-size:11px;color:#d6c8ff;overflow:hidden;text-overflow:ellipsis}
       #idle-badge.two{border-radius:14px}
       #idle-badge.two .second{display:block}
+      #idle-badge.note{border-color:rgba(220,170,90,.6)}
+      #idle-badge.note .dot{background:#d9a441;animation:none}
       @keyframes idle-pulse{0%{box-shadow:0 0 0 0 rgba(95,211,95,.6)}70%{box-shadow:0 0 0 7px rgba(95,211,95,0)}100%{box-shadow:0 0 0 0 rgba(95,211,95,0)}}
       @media (max-width: 520px){#idle-badge{top:calc(env(safe-area-inset-top, 0px) + 2px);font-size:11px;padding:4px 10px 4px 7px}}
       @media (prefers-reduced-motion: reduce){#idle-badge,#idle-badge .dot{transition:none;animation:none}}`;
@@ -647,17 +736,25 @@
     el.innerHTML = '<span class="dot"></span><span class="lines"><span class="main"><span>Safe to leave</span><span class="what"></span></span><span class="second"></span></span>';
     const mountBadge = () => document.body ? document.body.appendChild(el) : requestAnimationFrame(mountBadge);
     mountBadge();
+    const label = el.querySelector(".main span");
     const what = el.querySelector(".what");
     const second = el.querySelector(".second");
     return {
       // `secondLine`: Second Self's line under it ("Second Self · Lobsters · 74/h · bait for 6 h").
-      show(safe, activity, secondLine = null) {
+      // `note`: not safe, and why ("Crafting runes doesn't continue while you're away").
+      show(safe, activity, secondLine = null, note = null) {
         if (safe) {
+          label.textContent = "Safe to leave";
           what.textContent = activity ? `· keeps ${activity}` : "";
           second.textContent = secondLine || "";
+        } else if (note) {
+          label.textContent = note;
+          what.textContent = "";
+          second.textContent = "";
         }
         el.classList.toggle("two", !!(safe && secondLine));
-        el.classList.toggle("on", !!safe);
+        el.classList.toggle("note", !safe && !!note);
+        el.classList.toggle("on", !!safe || !!note);
       },
     };
   })();
