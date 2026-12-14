@@ -44,7 +44,7 @@
       #idle-boot .checkin .note{margin-top:6px;color:#9f9a8a;font-size:11px;text-align:center}
     </style>
     <div class="checkin"></div>
-    <div class="title">Idle World</div>
+    <div class="title">${window.__IDLE_NEUTRAL__ ? "Loading" : "Idle World"}</div>
     <div class="note"></div>
     <div class="bar"><div class="fill"></div><div class="text">Loading - 0%</div></div>
     <div class="err"></div><button type="button">Try again</button>

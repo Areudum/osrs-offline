@@ -23,6 +23,10 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = process.argv.includes("--app");
 const UPDATE = APP && process.argv.includes("--update");
+// --neutral: a plain-looking site (the research-notes copy): "Research notes" tab and app name,
+// a document icon, no game name on the loading screen or in the tab after login.
+const NEUTRAL = process.argv.includes("--neutral");
+const SITE_NAME = NEUTRAL ? "Research notes" : "Idle World";
 const [clientBuild, outArg] = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
 if (!clientBuild || !outArg) throw new Error("usage: build-site.mjs <client build> <out> [--app [--update]]");
 const OUT = path.resolve(outArg);
@@ -76,14 +80,14 @@ if (APP) {
   }
   appCache = `window.__IDLE_DAT2__=${JSON.stringify(`${publicPath}/caches/${name}/main_file_cache.dat2`)};window.__IDLE_APP__=true;`;
 }
-const inject = `<script>${portraitDefault}${appCache}window.__IDLE_FILES__=${JSON.stringify(files)};</script><script src="${publicPath}/idle/${files.host}"></script>`;
+const inject = `<script>${portraitDefault}${appCache}${NEUTRAL ? "window.__IDLE_NEUTRAL__=true;" : ""}window.__IDLE_FILES__=${JSON.stringify(files)};</script><script src="${publicPath}/idle/${files.host}"></script>`;
 html = html.replace(/<head>/i, `<head>${inject}`);
 // The host script starts the client (idle-host.js startClient): next to the world's boot, or once
 // the world is up in safe mode, where the two memory peaks must not stack.
 html = html.replace(/<script defer="defer" src="([^"]+)"><\/script>/g, '<script type="text/plain" data-idle-client="$1"></script>');
 if (!html.includes("data-idle-client")) throw new Error("index.html: client script tag not found");
-html = html.replace(/<title>[^<]*<\/title>/i, "<title>Idle World</title>");
-html = html.replace(/(apple-mobile-web-app-title" content=")[^"]*/, "$1Idle World");
+html = html.replace(/<title>[^<]*<\/title>/i, `<title>${SITE_NAME}</title>`);
+html = html.replace(/(apple-mobile-web-app-title" content=")[^"]*/, `$1${SITE_NAME}`);
 html = html.replace(/<meta name="viewport"[^>]*>/i, '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />');
 fs.writeFileSync(indexPath, html);
 fs.writeFileSync(path.join(OUT, "404.html"), html);
@@ -96,8 +100,8 @@ const manifestPath = path.join(OUT, "favicon", "site.webmanifest");
 let manifest = {};
 try { manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")); } catch {}
 Object.assign(manifest, {
-  name: "Idle World",
-  short_name: "Idle World",
+  name: SITE_NAME,
+  short_name: SITE_NAME,
   start_url: `${publicPath}/`,
   scope: `${publicPath}/`,
   display: "standalone",
@@ -108,6 +112,12 @@ Object.assign(manifest, {
 manifest.icons = (manifest.icons ?? []).map((icon) => ({ ...icon, src: icon.src.startsWith("/") || icon.src.startsWith("http") ? icon.src : `${publicPath}/favicon/${icon.src}` }));
 fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
 fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+
+// The neutral site's icons: a plain document (web/idle/neutral-icons), over the game's.
+if (NEUTRAL) {
+  const icons = path.join(HERE, "../neutral-icons");
+  for (const file of fs.readdirSync(icons)) fs.copyFileSync(path.join(icons, file), path.join(OUT, "favicon", file));
+}
 
 if (!APP) fs.writeFileSync(path.join(OUT, "service-worker.js"), fs.readFileSync(path.join(HERE, "../host/service-worker.js"), "utf8").replace("__VERSION__", version));
 fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
