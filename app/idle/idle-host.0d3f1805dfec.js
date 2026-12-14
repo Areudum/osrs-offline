@@ -1,4 +1,655 @@
 /**
+ * Idle World save sync: one character shared between the iPhone app and the browser site, through
+ * a private GitHub repo the player owns. Runs in the page (idle-host.js wires it up); the access key
+ * stays in the page's own storage and is only ever sent to GitHub, in the Authorization header.
+ * The world's worker never sees it, and it is never in the save, a backup file or the log.
+ *
+ * In the repo (the normal world's Deck/iPhone sync keeps saves/<name>.json; this world's live apart):
+ *   idle-world/<name>.json         { format, game, username, device, deviceId, savedAt, totalLevel, totalXp, save }
+ *                                  one commit per upload, so the history keeps every older save
+ *   idle-world/<name>.active.json  the lease: { deviceId, deviceLabel, takenAt, heartbeat, state,
+ *                                  handoverFrom?, handoverUntil? }: which device plays now
+ *
+ * One device plays at a time:
+ * - Opening the game (before the world loads the character): the newest save comes in when this
+ *   device's own save hasn't changed since the last sync, and this device takes the lease. When the
+ *   other device holds it and is playing right now (it saved in the last few minutes), the lease
+ *   asks it to hand over and this device waits up to HANDOVER_MS for that save.
+ * - While playing, the lease is read every POLL_MS (the page calls tick()). Finding it taken, the
+ *   device uploads its save if it was asked to hand over, then pauses (the page stops its world and
+ *   shows "You're playing on <device> now"). Its own time away is never paid: the page only tells the
+ *   world it's back (Idle.plugin.js resume) once the lease is still this device's.
+ * - Away time is paid once, by the device that takes over, from the save's own task (its logoutAt).
+ *   A pulled save drops this device's kept task (idle-host.js Checkin) since it belongs to the old save.
+ * - Uploads: every UPLOAD_EVERY_MS while playing, when the page goes to the background (keepalive
+ *   when the request fits KEEPALIVE_MAX) and on logout. A save that hasn't changed isn't uploaded.
+ * - Both saves changed since the last sync (played on both without internet in between): nothing is
+ *   overwritten; open() answers "conflict" and the page asks which to keep. The other stays in the
+ *   repo's history.
+ *
+ * Plain script in the page (window.IdleSaveSync) and a CommonJS module for the tests.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.IdleSaveSync = api;
+})(typeof self !== "undefined" ? self : this, () => {
+  const FOLDER = "idle-world";
+  const FORMAT = 1;
+  const TOKENS = "login:tokens"; // the device's remembered logins: never carried across
+  const POLL_MS = 30_000;
+  const UPLOAD_EVERY_MS = 2 * 60_000;
+  const LIVE_MS = 3.5 * 60_000; // the other device counts as playing when it saved this recently
+  const HANDOVER_MS = 75_000;
+  const HANDOVER_GRACE_MS = 60_000; // clocks of two devices disagree a little
+  const KEEPALIVE_MAX = 63 * 1024; // browsers refuse a keepalive body over 64 KB
+  const TIMEOUT_MS = 15_000;
+  const EXPIRY_WARN_MS = 7 * 86_400_000;
+  const DEFAULT_REPO = "Areudum/osrs-saves";
+
+  // ---- Helpers ----------------------------------------------------------------------------
+  function utf8ToBase64(text) {
+    const bytes = new TextEncoder().encode(text);
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(binary);
+  }
+  function base64ToUtf8(text) {
+    const binary = atob(String(text).replace(/\s/g, ""));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  /** cyrb53: a quick 53-bit hash, as hex. Only compares saves; nothing secret. */
+  function hashText(text) {
+    let h1 = 0xdeadbeef;
+    let h2 = 0x41c6ce57;
+    for (let i = 0; i < text.length; i += 1) {
+      const ch = text.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+  }
+  const withoutTokens = (save) => {
+    const copy = { ...save, attributes: { ...(save?.attributes ?? {}) } };
+    delete copy.attributes[TOKENS];
+    return copy;
+  };
+  const hashSave = (save) => hashText(JSON.stringify(withoutTokens(save)));
+  function summaryOf(save) {
+    const levels = save?.skills?.maxLevel ?? [];
+    const xp = save?.skills?.experience ?? [];
+    return {
+      totalLevel: levels.reduce((sum, level) => sum + (Number(level) || 0), 0),
+      totalXp: xp.reduce((sum, value) => sum + (Number(value) || 0), 0),
+    };
+  }
+  /** "owner/name" from what was pasted (a URL, .git), or null. */
+  function normalizeRepo(raw) {
+    const repo = String(raw ?? "").trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+    return /^[\w.-]+\/[\w.-]+$/.test(repo) ? repo : null;
+  }
+  const looksLikeKey = (token) => /^[\w-]{20,}$/.test(String(token ?? "").trim());
+  const savePath = (key) => `${FOLDER}/${encodeURIComponent(key)}.json`;
+  const leasePath = (key) => `${FOLDER}/${encodeURIComponent(key)}.active.json`;
+  const offlineError = () => Object.assign(new Error("GitHub unreachable"), { offline: true });
+
+  // ---- GitHub -----------------------------------------------------------------------------
+  function explain(status, json) {
+    if (status === 401) return "GitHub refused the access key (wrong or expired)";
+    if (status === 403) return "the access key may not read or write that repo (it needs Contents: read and write)";
+    if (status === 404) return "repo not found (check the name, and that the key can see it)";
+    return `GitHub answered ${status}${json?.message ? `: ${json.message}` : ""}`;
+  }
+
+  /** The contents API of one repo. `fetch` is the page's (tests pass a fake GitHub). */
+  function createGitHub({ repo, token, fetch, api = "https://api.github.com", onExpiry }) {
+    const base = api.replace(/\/$/, "");
+    async function request(method, path, body, { keepalive = false } = {}) {
+      const headers = { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}` };
+      let payload;
+      if (body !== undefined) {
+        payload = JSON.stringify(body);
+        headers["Content-Type"] = "application/json";
+      }
+      // A keepalive request outlives the page going away, but only with a body that fits.
+      const kept = keepalive && payload !== undefined && new TextEncoder().encode(payload).length <= KEEPALIVE_MAX;
+      const abort = typeof AbortController === "function" && !kept ? new AbortController() : null;
+      const timer = abort ? setTimeout(() => abort.abort(), TIMEOUT_MS) : null;
+      let response;
+      try {
+        response = await fetch(`${base}${path}`, { method, headers, body: payload, cache: "no-store", keepalive: kept, signal: abort?.signal });
+      } catch {
+        throw offlineError();
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+      let json = null;
+      try { json = await response.json(); } catch { /* no body */ }
+      // Fine-grained keys carry their expiry (where the browser lets the page read the header).
+      const expires = response.headers?.get?.("github-authentication-token-expiration");
+      if (expires) onExpiry?.(expires);
+      return { status: response.status, json, kept };
+    }
+    const contents = (path) => `/repos/${repo}/contents/${path}`;
+    const fail = (status, json) => Object.assign(new Error(explain(status, json)), { status });
+
+    /** { sha, text } of a file, or null when there's none. */
+    async function readFile(path) {
+      const { status, json } = await request("GET", contents(path));
+      if (status === 404) {
+        // No file yet ("Not Found", or "This repository is empty.") or no repo: ask for the repo.
+        const repoAnswer = await request("GET", `/repos/${repo}`);
+        if (repoAnswer.status === 200) return null;
+        throw fail(repoAnswer.status, repoAnswer.json);
+      }
+      if (status !== 200) throw fail(status, json);
+      return { sha: json.sha, text: base64ToUtf8(json.content ?? "") };
+    }
+    /** Writes a file over the version `sha` (null: a new file). { sha } or { conflict: true }. */
+    async function writeFile(path, text, sha, message, options = {}) {
+      const body = { message, content: utf8ToBase64(text), ...(sha ? { sha } : {}) };
+      const { status, json, kept } = await request("PUT", contents(path), body, options);
+      if (status === 409 || status === 422) return { conflict: true };
+      if (status !== 200 && status !== 201) throw fail(status, json);
+      return { sha: json?.content?.sha, kept };
+    }
+    /** File names in a folder ([] when there's none). */
+    async function list(path) {
+      const { status, json } = await request("GET", contents(path));
+      if (status === 404) return [];
+      if (status !== 200) throw fail(status, json);
+      return Array.isArray(json) ? json.filter((e) => e?.type === "file").map((e) => e.name) : [];
+    }
+    /** Checks the repo and that the key may write to it (GitHub says so in the repo's permissions). */
+    async function check() {
+      const { status, json } = await request("GET", `/repos/${repo}`);
+      if (status !== 200) throw fail(status, json);
+      if (json?.permissions && json.permissions.push !== true) throw fail(403, json);
+      return { private: json?.private === true };
+    }
+    return { readFile, writeFile, list, check };
+  }
+
+  // ---- The sync ---------------------------------------------------------------------------
+  /**
+   * options:
+   *   storage  { get(key), set(key, value), remove(key) }: JSON values kept on this device only
+   *   local    { characters(): [{ key, mtimeMs }], read(key): { text, mtimeMs } | null, write(key, text) }
+   *   fetch    the page's fetch
+   *   device   { id?, label }: label "iPhone" / "Browser"
+   *   flush(suspend)   the world saves now (suspend: as when the app goes away) and storage has it
+   *   pause({ device, handedOver })  stop playing here: the world stops and the page says why
+   *   imported(key)    a save from the other device replaced this one's
+   *   onStatus(status) what the indicator and the Save sync window show
+   *   now      clock (tests)
+   */
+  function createSaveSync(options) {
+    const { storage, local, device = {}, now = () => Date.now() } = options;
+    const CONFIG = "idle-world:sync-config";
+    const STATE = "idle-world:sync-state";
+    const STATUS = "idle-world:sync-status";
+    const DEVICE = "idle-world:sync-device";
+    const read = (key, fallback) => { try { return storage.get(key) ?? fallback; } catch { return fallback; } };
+    const write = (key, value) => { try { storage.set(key, value); } catch { /* storage full or off */ } };
+
+    let deviceId = device.id ?? read(DEVICE, null);
+    if (!deviceId) {
+      deviceId = `${Math.random().toString(36).slice(2, 10)}${now().toString(36)}`;
+      write(DEVICE, deviceId);
+    }
+    const label = device.label ?? "Browser";
+    let holding = false; // this page took the lease (and hasn't lost it)
+    let leaseSha = null;
+    let paused = false;
+    let lastUpload = 0;
+    let running = Promise.resolve();
+    let github = null;
+
+    const config = () => {
+      const value = read(CONFIG, null);
+      return value?.repo && value?.token ? value : null;
+    };
+    const state = () => read(STATE, {});
+    const setState = (entry) => write(STATE, { ...state(), ...entry });
+    const status = () => read(STATUS, {});
+    function setStatus(entry) {
+      const next = { ...status(), ...entry };
+      write(STATUS, next);
+      try { options.onStatus?.(describe(next)); } catch { /* the page's display */ }
+    }
+    function client() {
+      const cfg = config();
+      if (!cfg) return null;
+      github ??= createGitHub({
+        repo: cfg.repo, token: cfg.token, fetch: options.fetch, api: options.api,
+        onExpiry: (expires) => { const at = Date.parse(String(expires).replace(" UTC", "Z").replace(" ", "T")); if (at > 0) setStatus({ expiresAt: at }); },
+      });
+      return github;
+    }
+    /** Serializes the sync's steps: an upload never runs beside a lease check. */
+    const serial = (job) => {
+      const next = running.then(() => job(), () => job());
+      running = next.catch(() => {});
+      return next;
+    };
+
+    /** The character this device syncs: the one synced before, else the newest here, else the repo's. */
+    async function character(gh) {
+      const known = state().character;
+      if (known) return known;
+      const here = (await local.characters()).sort((a, b) => (b.mtimeMs ?? 0) - (a.mtimeMs ?? 0));
+      if (here.length) return here[0].key;
+      if (!gh) return null;
+      const names = (await gh.list(FOLDER)).filter((n) => n.endsWith(".json") && !n.endsWith(".active.json"));
+      return names.length ? decodeURIComponent(names[0].slice(0, -5)) : null;
+    }
+
+    async function readRemote(gh, key) {
+      const file = await gh.readFile(savePath(key));
+      if (!file) return null;
+      return { sha: file.sha, doc: JSON.parse(file.text) };
+    }
+    async function readLease(gh, key) {
+      const file = await gh.readFile(leasePath(key));
+      leaseSha = file?.sha ?? null;
+      if (!file) return null;
+      try { return JSON.parse(file.text); } catch { return null; }
+    }
+    async function readLocal(key) {
+      const file = await local.read(key);
+      if (!file?.text) return null;
+      const save = JSON.parse(file.text);
+      return { save, hash: hashSave(save), mtimeMs: file.mtimeMs ?? null };
+    }
+    /** Writes the lease; on a race (another device wrote it meanwhile) reads and tries once more. */
+    async function writeLease(gh, key, lease, opts = {}) {
+      const text = JSON.stringify(lease);
+      const message = `${key}: ${lease.state === "away" ? `put away on ${label}` : `playing on ${label}`}`;
+      let result = await gh.writeFile(leasePath(key), text, leaseSha, message, opts);
+      if (result.conflict && opts.retry !== false) {
+        const current = await readLease(gh, key);
+        if (opts.onlyIfMine && current?.deviceId && current.deviceId !== deviceId) return { lost: current };
+        result = await gh.writeFile(leasePath(key), text, leaseSha, message, opts);
+      }
+      if (result.conflict) return { conflict: true };
+      leaseSha = result.sha ?? null;
+      return result;
+    }
+    const myLease = (extra = {}) => ({ deviceId, deviceLabel: label, takenAt: now(), heartbeat: now(), state: "playing", ...extra });
+
+    /** The other device is playing now: its lease says so and it saved (or took it) a moment ago. */
+    function isLive(lease, remote) {
+      if (!lease || lease.state !== "playing") return false;
+      let seen = Number(lease.heartbeat) || Number(lease.takenAt) || 0;
+      if (remote?.doc?.deviceId === lease.deviceId) seen = Math.max(seen, Number(remote.doc.savedAt) || 0);
+      return now() - seen < LIVE_MS;
+    }
+
+    async function importRemote(key, remote) {
+      const mine = await readLocal(key).catch(() => null);
+      const save = { ...remote.doc.save, attributes: { ...(remote.doc.save?.attributes ?? {}) } };
+      if (mine?.save?.attributes?.[TOKENS] !== undefined) save.attributes[TOKENS] = mine.save.attributes[TOKENS];
+      else delete save.attributes[TOKENS];
+      await local.write(key, JSON.stringify(save));
+      setState({ character: key, sha: remote.sha, hash: hashSave(save), at: now(), abandonedHash: null, offlineChanges: false });
+      try { await options.imported?.(key, remote.doc); } catch { /* the page's own bookkeeping */ }
+    }
+
+    async function upload(gh, key, mine, sha, opts = {}) {
+      const doc = { format: FORMAT, game: "idle-world", username: mine.save?.username ?? key, device: label, deviceId, savedAt: now(), ...summaryOf(mine.save), save: mine.save };
+      const result = await gh.writeFile(savePath(key), JSON.stringify(doc), sha, `${key}: saved on ${label}`, opts);
+      if (result.conflict) return false;
+      lastUpload = now();
+      setState({ character: key, sha: result.sha, hash: mine.hash, at: now(), abandonedHash: null, offlineChanges: false });
+      return true;
+    }
+
+    function failed(error, key) {
+      if (error?.offline) {
+        setStatus({ kind: "offline", message: "GitHub unreachable (offline?)", failedAt: now() });
+        // Played here without a connection: what changed meanwhile is real progress, kept for a choice.
+        if (key) readLocal(key).then((mine) => { if (mine && mine.hash !== state().hash) setState({ offlineChanges: true }); }).catch(() => {});
+      } else {
+        setStatus({ kind: "error", message: String(error?.message ?? error), failedAt: now() });
+      }
+    }
+    const synced = () => setStatus({ kind: "ok", message: null, okAt: now() });
+
+    /**
+     * Before the world loads the character. Returns { result, ... }:
+     *   "off" | "none" | "same" | "downloaded" | "uploaded" | "offline" | "error"
+     *   "conflict" with { local, remote } summaries: call choose("local" | "remote") next.
+     * `waiting(deviceLabel)` (optional) is called while the other device is asked to hand over; it
+     * returns a promise that resolves when the player won't wait any longer.
+     */
+    async function open({ waiting } = {}) {
+      const gh = client();
+      if (!gh) return { result: "off" };
+      let key = null;
+      try {
+        key = await character(gh);
+        if (!key) return { result: "none" };
+        let [remote, lease] = await Promise.all([readRemote(gh, key), readLease(gh, key)]);
+        if (lease?.deviceId && lease.deviceId !== deviceId && isLive(lease, remote)) {
+          remote = await handover(gh, key, lease, remote, waiting);
+        }
+        const outcome = await decide(gh, key, remote);
+        if (outcome.result !== "conflict") await take(gh, key);
+        synced();
+        return outcome;
+      } catch (error) {
+        failed(error, key);
+        return { result: error?.offline ? "offline" : "error", message: String(error?.message ?? error) };
+      }
+    }
+
+    /** Asks the device that's playing to save and stop, and waits for that save (or the player). */
+    async function handover(gh, key, lease, remote, waiting) {
+      const until = now() + HANDOVER_MS;
+      const asked = await writeLease(gh, key, myLease({ state: "opening", handoverFrom: lease.deviceId, handoverUntil: until }));
+      if (asked.conflict) return remote;
+      holding = true;
+      let gaveUp = false;
+      if (waiting) Promise.resolve(waiting(lease.deviceLabel ?? "the other device")).then(() => { gaveUp = true; }, () => {});
+      const pause = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+      while (!gaveUp && now() < until) {
+        await pause(2500);
+        const fresh = await readRemote(gh, key).catch(() => null);
+        if (fresh && fresh.sha !== remote?.sha) return fresh;
+      }
+      return remote;
+    }
+
+    /** Local against remote, since the last sync: take, give, nothing, or ask. */
+    async function decide(gh, key, remote) {
+      const mine = await readLocal(key);
+      const was = state();
+      if (!remote && !mine) return { result: "none" };
+      if (!remote) return (await upload(gh, key, mine, null)) ? { result: "uploaded" } : { result: "error", message: "the repo changed while uploading" };
+      if (!mine) {
+        await importRemote(key, remote);
+        return { result: "downloaded", from: remote.doc.device };
+      }
+      if (hashSave(remote.doc.save) === mine.hash) {
+        setState({ character: key, sha: remote.sha, hash: mine.hash, at: now(), abandonedHash: null, offlineChanges: false });
+        return { result: "same" };
+      }
+      // Left behind when this device gave way (yieldTo): the repo's save is the one to play.
+      const abandoned = mine.hash === was.abandonedHash;
+      const localChanged = mine.hash !== was.hash && !abandoned;
+      const remoteChanged = remote.sha !== was.sha;
+      if ((!localChanged && remoteChanged) || abandoned) {
+        await importRemote(key, remote);
+        return { result: "downloaded", from: remote.doc.device };
+      }
+      if (localChanged && !remoteChanged) {
+        if (await upload(gh, key, mine, remote.sha)) return { result: "uploaded" };
+      }
+      if (!localChanged && !remoteChanged) return { result: "same" };
+      pending = { key, remote };
+      return {
+        result: "conflict",
+        local: { device: label, ...summaryOf(mine.save), savedAt: mine.mtimeMs },
+        remote: { device: remote.doc.device ?? "the other device", totalLevel: remote.doc.totalLevel, totalXp: remote.doc.totalXp, savedAt: remote.doc.savedAt },
+      };
+    }
+    let pending = null;
+
+    /** After a conflict: keep this device's save ("local") or the other's ("remote"). */
+    async function choose(which) {
+      const gh = client();
+      if (!gh || !pending) return { result: "none" };
+      const { key, remote } = pending;
+      try {
+        if (which === "remote") {
+          await importRemote(key, remote);
+        } else {
+          const mine = await readLocal(key);
+          // Over the other's version: it stays in the repo's history.
+          if (!mine || !(await upload(gh, key, mine, remote.sha))) {
+            return { result: "error", message: "the other save changed again: open the game again to choose" };
+          }
+        }
+        pending = null;
+        await take(gh, key);
+        synced();
+        return { result: which === "remote" ? "downloaded" : "uploaded" };
+      } catch (error) {
+        failed(error, key);
+        return { result: error?.offline ? "offline" : "error", message: String(error?.message ?? error) };
+      }
+    }
+
+    async function take(gh, key) {
+      const result = await writeLease(gh, key, myLease());
+      holding = !result.conflict;
+    }
+
+    /**
+     * The lease isn't this device's any more: hand the save over when asked to, then stop. Whatever
+     * changed here since the last upload is left behind (the other device has paid that time as time
+     * away), unless it was played without a connection: then it's kept, and the next open asks.
+     */
+    async function yieldTo(gh, key, lease) {
+      const asked = lease.handoverFrom === deviceId && now() < (Number(lease.handoverUntil) || 0) + HANDOVER_GRACE_MS;
+      let handedOver = false;
+      if (asked) {
+        try {
+          await options.flush?.(true);
+          const mine = await readLocal(key);
+          handedOver = !mine || mine.hash === state().hash || (await upload(gh, key, mine, state().sha));
+        } catch (error) {
+          failed(error, key);
+        }
+      }
+      holding = false;
+      paused = true;
+      setStatus({ kind: "paused", message: `Playing on ${lease.deviceLabel ?? "another device"}` });
+      try { await options.pause?.({ device: lease.deviceLabel ?? "another device", handedOver }); } catch { /* the page's display */ }
+      try {
+        const mine = await readLocal(key);
+        if (mine && mine.hash !== state().hash && !state().offlineChanges) setState({ abandonedHash: mine.hash });
+      } catch { /* nothing kept here */ }
+      return "lost";
+    }
+
+    /**
+     * The lease, checked: "mine" (still this device's, or taken now), "lost" (paused), "offline",
+     * "conflict" (both saves changed: the next open asks), "off".
+     */
+    async function checkLease({ inFront = true } = {}) {
+      const gh = client();
+      if (!gh || paused) return paused ? "lost" : "off";
+      let key = null;
+      try {
+        key = await character(gh);
+        if (!key) return "off";
+        const lease = await readLease(gh, key);
+        if (lease?.deviceId && lease.deviceId !== deviceId) {
+          if (holding) return await yieldTo(gh, key, lease);
+          // Opened without a connection, so the lease was never this page's.
+          const remote = await readRemote(gh, key);
+          if (isLive(lease, remote)) return await yieldTo(gh, key, lease);
+          if (remote && remote.sha !== state().sha) return conflictLater(remote);
+        } else if (!holding) {
+          const remote = await readRemote(gh, key);
+          if (remote && remote.sha !== state().sha) {
+            const mine = await readLocal(key);
+            if (!mine || hashSave(remote.doc.save) !== mine.hash) return conflictLater(remote);
+            setState({ character: key, sha: remote.sha, hash: mine.hash, at: now() });
+          }
+        }
+        const want = inFront ? "playing" : "away";
+        if (!holding || lease?.state !== want) {
+          const result = await writeLease(gh, key, myLease({ state: want, ...(holding ? { takenAt: lease?.takenAt ?? now() } : {}) }), { onlyIfMine: holding });
+          if (result.lost) return await yieldTo(gh, key, result.lost);
+          holding = !result.conflict;
+        }
+        synced();
+        return "mine";
+      } catch (error) {
+        failed(error, key);
+        return error?.offline ? "offline" : "error";
+      }
+    }
+    function conflictLater(remote) {
+      setStatus({ kind: "conflict", message: `Your save here and the one from ${remote.doc?.device ?? "the other device"} both changed: restart the game to choose which to keep` });
+      return "conflict";
+    }
+
+    /** Uploads this device's save when it changed. `suspend`: the app is going away. */
+    async function push({ suspend = false, keepalive = false } = {}) {
+      const gh = client();
+      if (!gh || paused) return "off";
+      let key = null;
+      try {
+        await options.flush?.(suspend);
+        key = await character(gh);
+        if (!key) return "none";
+        const mine = await readLocal(key);
+        if (!mine) return "none";
+        const was = state();
+        if (mine.hash === was.hash) { lastUpload = now(); return "unchanged"; }
+        // Only while this device holds the lease (opened offline: once tick() has taken it).
+        if (!holding) return "not-holding";
+        if (await upload(gh, key, mine, was.sha ?? null, { keepalive })) {
+          synced();
+          return "uploaded";
+        }
+        // Someone else wrote the save: lost the lease, or both changed.
+        const lease = await readLease(gh, key);
+        if (lease?.deviceId && lease.deviceId !== deviceId) return await yieldTo(gh, key, lease);
+        return conflictLater(await readRemote(gh, key) ?? { doc: {} });
+      } catch (error) {
+        failed(error, key);
+        return error?.offline ? "offline" : "error";
+      }
+    }
+
+    /** Going to the background (or closing): upload, then mark the lease as away (not playing). */
+    async function hidden() {
+      if (!config() || paused) return "off";
+      return serial(async () => {
+        const result = await push({ suspend: true, keepalive: true });
+        if (holding && result !== "lost") {
+          const gh = client();
+          const key = state().character;
+          if (gh && key) {
+            try {
+              const lease = myLease({ state: "away" });
+              const written = await writeLease(gh, key, lease, { keepalive: true, retry: false });
+              if (written.conflict) holding = false; // someone took it meanwhile: visible() finds out
+            } catch (error) { failed(error, key); }
+          }
+        }
+        return result;
+      });
+    }
+
+    /** Back in front: whether the world may pay this device's time away (the lease is still its own). */
+    async function visible() {
+      if (!config()) return true;
+      if (paused) return false;
+      const result = await serial(() => checkLease({ inFront: true }));
+      return result !== "lost";
+    }
+
+    /** Every POLL_MS from the page: the lease, then an upload when one is due. */
+    async function tick({ visible: inFront = true } = {}) {
+      if (!config() || paused) return paused ? "lost" : "off";
+      return serial(async () => {
+        const lease = await checkLease({ inFront });
+        if (lease !== "mine" || !inFront) return lease;
+        if (now() - lastUpload < UPLOAD_EVERY_MS) return lease;
+        return push();
+      });
+    }
+
+    /** Logged out: upload and leave the lease as away. */
+    const loggedOut = () => hidden();
+
+    /** Repo and key from the Save sync window (the key is kept on this device only). */
+    function configure({ repo, token }) {
+      const name = normalizeRepo(repo);
+      if (!name) throw new Error("Write the repo as owner/name, for example myname/osrs-saves.");
+      const key = String(token ?? "").trim();
+      if (!looksLikeKey(key)) throw new Error("That access key looks incomplete. Copy it again from GitHub.");
+      const before = config();
+      write(CONFIG, { repo: name, token: key });
+      github = null;
+      if (before?.repo !== name) { write(STATE, {}); holding = false; leaseSha = null; }
+      setStatus({ kind: "unknown", message: null, expiresAt: null });
+    }
+    /** Sync off on this device: the key is removed from it. */
+    function forget() {
+      try { storage.remove(CONFIG); storage.remove(STATE); storage.remove(STATUS); } catch { /* nothing kept */ }
+      github = null;
+      holding = false;
+      paused = false;
+      try { options.onStatus?.(describe({})); } catch { /* the page's display */ }
+    }
+    /** The Save sync window's Test: the repo, the key's rights, and what's in it. */
+    async function test() {
+      const gh = client();
+      if (!gh) return { ok: false, message: "Paste the repo and the access key first." };
+      try {
+        const repoInfo = await gh.check();
+        const names = (await gh.list(FOLDER)).filter((n) => n.endsWith(".json") && !n.endsWith(".active.json"));
+        synced();
+        const saves = names.length ? `saves in it: ${names.map((n) => decodeURIComponent(n.slice(0, -5))).join(", ")}` : "no save in it yet (this device's goes up first)";
+        return { ok: true, message: `Works${repoInfo.private ? "" : " (the repo is public: make it private)"}; ${saves}.` };
+      } catch (error) {
+        failed(error, null);
+        return { ok: false, message: error?.offline ? "GitHub unreachable (offline?)" : String(error?.message ?? error) };
+      }
+    }
+
+    /** What the indicator and the window show: { on, ok, line, warning }. */
+    function describe(s = status()) {
+      const on = !!config();
+      if (!on) return { on, ok: true, line: "Save sync is off on this device." };
+      const ago = (t) => {
+        const minutes = Math.round((now() - t) / 60000);
+        if (minutes < 2) return "just now";
+        if (minutes < 120) return `${minutes} minutes ago`;
+        const h = Math.round(minutes / 60);
+        return h < 48 ? `${h} hours ago` : `${Math.round(h / 24)} days ago`;
+      };
+      let line;
+      let ok = true;
+      if (s.kind === "offline") { ok = false; line = `Not synced: offline / GitHub unreachable${s.okAt ? ` (last synced ${ago(s.okAt)})` : ""}.`; }
+      else if (s.kind === "error") { ok = false; line = `Not synced: ${s.message}.`; }
+      else if (s.kind === "conflict") { ok = false; line = `Not synced: ${s.message}.`; }
+      else if (s.kind === "paused") line = `${s.message} now.`;
+      else line = s.okAt ? `Last synced ${ago(s.okAt)}.` : "Not synced yet.";
+      let warning = null;
+      if (s.expiresAt && s.expiresAt - now() < EXPIRY_WARN_MS) {
+        warning = s.expiresAt <= now()
+          ? "Your access key has expired: make a new one on GitHub and paste it here."
+          : `Your access key expires ${new Date(s.expiresAt).toISOString().slice(0, 10)}: make a new one on GitHub before then.`;
+      }
+      return { on, ok, line, warning, repo: config()?.repo ?? null, kind: s.kind ?? null };
+    }
+
+    return {
+      open, choose, tick, hidden, visible, loggedOut, push: (o) => serial(() => push(o)), checkLease: (o) => serial(() => checkLease(o)),
+      configure, forget, test, describe: () => describe(), configured: () => !!config(),
+      repo: () => config()?.repo ?? null,
+      get paused() { return paused; }, get holding() { return holding; }, deviceId, label,
+    };
+  }
+
+  return {
+    createSaveSync, createGitHub, hashSave, hashText, summaryOf, normalizeRepo, utf8ToBase64, base64ToUtf8,
+    FOLDER, POLL_MS, UPLOAD_EVERY_MS, LIVE_MS, HANDOVER_MS, KEEPALIVE_MAX, DEFAULT_REPO, savePath, leasePath,
+  };
+});
+
+/**
  * Runs before the game client. Starts the game server in a Web Worker and points the client's
  * socket and HTTP requests for the virtual host (idle.world) at it. Shows an OSRS-style loading
  * bar until the world is up, and saves to IndexedDB when the app goes to the background.
@@ -42,9 +693,16 @@
       #idle-boot .checkin .state.going{color:#7fff7f}
       #idle-boot .checkin .state.stopped{color:#ffd166}
       #idle-boot .checkin .note{margin-top:6px;color:#9f9a8a;font-size:11px;text-align:center}
+      #idle-boot .sync{display:none;width:min(340px,90vw);margin:0 0 14px;background:#3e3529;border:2px solid #000;box-shadow:inset 0 0 0 1px #5a5245;padding:12px 14px;box-sizing:border-box;font:13px/1.4 "RuneScape Small",Verdana,sans-serif;text-align:center}
+      #idle-boot .sync.on{display:block}
+      #idle-boot .sync h2{margin:0 0 6px;color:#ff981f;font-size:16px}
+      #idle-boot .sync p{margin:4px 0;color:#c8c0a8;font-size:12px}
+      #idle-boot .sync button{display:block;width:100%;margin-top:8px;background:#5a5245;color:#ff981f;border:1px solid #000;padding:9px;font:inherit;border-radius:3px}
+      #idle-boot .sync button.primary{background:#2f6b2f;color:#fff}
     </style>
     <div class="checkin"></div>
-    <div class="title">Idle World</div>
+    <div class="sync"></div>
+    <div class="title">${window.__IDLE_NEUTRAL__ ? "Loading" : "Idle World"}</div>
     <div class="note"></div>
     <div class="bar"><div class="fill"></div><div class="text">Loading - 0%</div></div>
     <div class="err"></div><button type="button">Try again</button>
@@ -288,10 +946,17 @@
       return true;
     }
 
+    /** A save from the other device replaced this one's: this device's card and kept task belong to the old save. */
+    const drop = () => {
+      try { localStorage.removeItem(CHECKIN); localStorage.removeItem(PENDING); } catch {}
+      overlay.querySelector(".checkin").classList.remove("on");
+      shown = false;
+    };
     return {
       save,
       pending,
       seen,
+      drop,
       /** Shows the card when there's something to show; true when it's up. */
       open() { shown = render(read()); return shown; },
       get shown() { return shown; },
@@ -441,7 +1106,12 @@
       case "ws-close": sockets.get(m.id)?._closed(m.code, m.reason); break;
       case "flushed": flushed.get(m.id)?.(); flushed.delete(m.id); break;
       case "saved": Crash.saved(m.at); break;
-      case "host": if (m.action === "backup") Backup.open(); break;
+      case "host":
+        if (m.action === "backup") Backup.open();
+        else if (m.action === "savesync") SyncUI.open();
+        else if (m.action === "logout") SyncUI.loggedOut();
+        else if (m.action === "login") SyncUI.loggedIn();
+        break;
       case "idle-status": Badge.show(m.safe, m.activity, m.second, m.note); break;
       case "mem": MemLog.answered(m.id, m.sample); break;
       case "checkin": Checkin.save(m.checkin); break;
@@ -461,6 +1131,9 @@
   Promise.resolve()
     .then(() => (typeof appSave === "string" && appSave ? Backup.restoreIfEmpty(appSave) : false))
     .catch((e) => console.warn("[idle] app save restore failed", e))
+    // Save sync (save-sync.js): the newest save comes in, and this device takes the lease, before the world loads it.
+    .then(() => SyncUI.beforeBoot())
+    .catch((e) => console.warn("[idle] save sync at start failed", e?.message ?? e))
     .then(() => BootLog.mark("world boot sent"))
     .then(() => worker.postMessage({ type: "boot", serverUrl: `${base}${files.server}`, cacheUrl: `${base}${files.cache}`, cacheDat2Url: DAT2, env: {}, pending: Checkin.pending(), crashed: Crash.crashed, safeMode: Crash.safeMode, testHooks: window.__IDLE_TEST_HOOKS__ === true, rangeReads: window.__IDLE_APP__ === true }))
     .then(() => { if (!Crash.safeMode) startClient(); });
@@ -652,19 +1325,25 @@
   // ---- Save when the app goes to the background ------------------------------------------
   let flushId = 0;
   const flushed = new Map();
+  let worldStopped = false; // save sync gave the character to the other device (SyncUI pause)
   const flush = (suspend = false) => {
+    if (worldStopped) return Promise.resolve();
     const id = ++flushId;
     worker.postMessage({ type: "flush", id, suspend });
     return new Promise((resolve) => { flushed.set(id, resolve); setTimeout(resolve, 5000); });
   };
+  // With save sync on, going away also uploads the save, and coming back pays the time away only
+  // while this device still holds the lease (SyncUI below): never when the other device took over.
+  const goingAway = () => { Crash.mark(false); if (SyncUI.active()) SyncUI.hidden(); else flush(true); };
+  const resume = () => SyncUI.visible().then((ok) => { if (ok) worker.postMessage({ type: "resume" }); });
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") { Crash.mark(false); flush(true); }
-    else { Crash.mark(true); worker.postMessage({ type: "resume" }); }
+    if (document.visibilityState === "hidden") goingAway();
+    else if (!SyncUI.paused) { Crash.mark(true); resume(); }
   });
-  window.addEventListener("pagehide", () => { Crash.mark(false); flush(true); });
+  window.addEventListener("pagehide", goingAway);
   // Every 10 s (a save is ~40 KB), and the world also saves right after a teleport: a crash loses
   // seconds, not the trip you just took (IdleWorld.plugin.js).
-  setInterval(() => flush(false), 10_000);
+  setInterval(() => { if (!SyncUI.paused) flush(false); }, 10_000);
 
   // ---- Lost graphics ---------------------------------------------------------------------
   /**
@@ -829,6 +1508,7 @@
         <p class="muted">Your progress is stored in this browser on this phone. A backup file keeps it safe if Safari clears its data: save it to Files or iCloud Drive.</p>
         <button type="button" class="primary save">Save backup file</button>
         <button type="button" class="restore">Restore from a backup file</button>
+        <button type="button" class="sync">Save sync (iPhone and browser)</button>
         <button type="button" class="close">Close</button>
         <p class="msg"></p>
         <input type="file" accept=".json,application/json" style="display:none">
@@ -844,6 +1524,7 @@
     const open = () => { refresh(); say(""); box.style.display = "flex"; };
     const close = () => { box.style.display = "none"; };
     $(".close").onclick = close;
+    $(".sync").onclick = () => { close(); SyncUI.open(); };
     box.addEventListener("click", (e) => { if (e.target === box) close(); });
 
     $(".save").onclick = async () => {
@@ -946,11 +1627,318 @@
     return { open, remind: window.__IDLE_APP__ ? async () => {} : remind, exportJson, restoreIfEmpty };
   })();
 
+  // ---- Save sync -------------------------------------------------------------------------
+  /**
+   * One character on the iPhone app and the browser, through the player's private GitHub repo
+   * (save-sync.js has the rules). This part is the page's: the access key kept in this page's
+   * localStorage (never in the saves, so never in a backup file or the app's copy, and never
+   * logged), the saves read and written in IndexedDB while the world isn't running, the start-up
+   * step (pull, handover wait, "which save do you keep?"), the "not synced" pill, the Save sync
+   * window, and the pause when the other device takes over: the world stops here, and "Play here"
+   * starts this page again, which pulls the other device's save.
+   */
+  const SyncUI = (() => {
+    const Lib = window.IdleSaveSync;
+    if (!Lib) {
+      const off = async () => {};
+      return { active: () => false, paused: false, beforeBoot: off, hidden: off, visible: async () => true, loggedOut: off, loggedIn: off, open: () => {} };
+    }
+    const DB = "osrs-idle-world";
+    const DIR = "/srv/data/saves/characters/";
+    const idb = () => new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("files");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const done = (tx) => new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error); });
+    let booted = false; // the world has read the saves: from here on only it writes them
+    const local = {
+      async characters() {
+        const db = await idb();
+        const out = [];
+        await new Promise((resolve, reject) => {
+          const request = db.transaction("files").objectStore("files").openCursor();
+          request.onsuccess = () => {
+            const cursor = request.result;
+            if (!cursor) return resolve();
+            const key = String(cursor.key);
+            const name = key.startsWith(DIR) ? key.slice(DIR.length) : "";
+            if (name.endsWith(".json") && !name.includes("/") && !cursor.value?.dir) out.push({ key: name.slice(0, -5), mtimeMs: cursor.value?.mtimeMs ?? 0 });
+            cursor.continue();
+          };
+          request.onerror = () => reject(request.error);
+        });
+        db.close();
+        return out;
+      },
+      async read(key) {
+        const db = await idb();
+        const value = await new Promise((resolve, reject) => {
+          const request = db.transaction("files").objectStore("files").get(`${DIR}${key}.json`);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        db.close();
+        if (!value?.data) return null;
+        return { text: new TextDecoder().decode(value.data), mtimeMs: value.mtimeMs ?? null };
+      },
+      async write(key, text) {
+        if (booted) throw new Error("the world is already running");
+        const db = await idb();
+        const tx = db.transaction("files", "readwrite");
+        const store = tx.objectStore("files");
+        // The folders too, as the world's file system stores them (runtime/vfs.js).
+        for (const dir of ["/srv/data/saves", "/srv/data/saves/characters"]) store.put({ dir: true }, dir);
+        store.put({ data: new TextEncoder().encode(text).buffer, mtimeMs: Date.now() }, `${DIR}${key}.json`);
+        await done(tx);
+        db.close();
+      },
+    };
+    const storage = {
+      get: (key) => { const text = localStorage.getItem(key); return text == null ? null : JSON.parse(text); },
+      set: (key, value) => localStorage.setItem(key, JSON.stringify(value)),
+      remove: (key) => localStorage.removeItem(key),
+    };
+    let paused = false;
+
+    // The "not synced" pill: only while sync is on and something is wrong. Tapping it opens the window.
+    const pill = document.createElement("button");
+    pill.type = "button";
+    pill.id = "idle-sync-pill";
+    pill.textContent = "Not synced";
+    const pillStyle = document.createElement("style");
+    pillStyle.textContent = `
+      #idle-sync-pill{position:fixed;left:calc(env(safe-area-inset-left, 0px) + 6px);top:calc(env(safe-area-inset-top, 0px) + 6px);z-index:9001;display:none;
+        padding:4px 9px;border-radius:999px;background:rgba(40,28,10,.85);border:1px solid rgba(230,170,70,.7);color:#ffd28a;
+        font:600 11px/1.2 system-ui,-apple-system,sans-serif;cursor:pointer}
+      #idle-sync-pill.on{display:block}
+      #idle-sync-stop{position:fixed;inset:0;z-index:2147483645;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:16px}
+      #idle-sync-stop.on{display:flex}
+      #idle-sync-stop .panel,#idle-sync .panel{background:#3e3529;border:2px solid #000;box-shadow:inset 0 0 0 1px #5a5245;color:#ff981f;max-width:360px;width:100%;padding:14px;font:13px/1.4 "RuneScape Small",Verdana,sans-serif;text-align:center;box-sizing:border-box}
+      #idle-sync-stop h2,#idle-sync h2{margin:0 0 6px;font-size:16px}
+      #idle-sync-stop p,#idle-sync p{margin:6px 0;color:#fff}
+      #idle-sync-stop .muted,#idle-sync .muted{color:#c8c0a8;font-size:12px}
+      #idle-sync-stop button,#idle-sync button{display:block;width:100%;margin-top:8px;background:#5a5245;color:#ff981f;border:1px solid #000;padding:10px;font:inherit;border-radius:3px}
+      #idle-sync-stop button.primary,#idle-sync button.primary{background:#2f6b2f;color:#fff}
+      #idle-sync{position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px}
+      #idle-sync.on{display:flex}
+      #idle-sync .panel{text-align:left}
+      #idle-sync h2{text-align:center}
+      #idle-sync label{display:block;margin-top:8px;color:#ff981f;font-size:12px}
+      #idle-sync input{display:block;width:100%;box-sizing:border-box;margin-top:3px;padding:8px;background:#2a241c;color:#fff;border:1px solid #000;border-radius:3px;font:13px ui-monospace,monospace}
+      #idle-sync .line{color:#fff}
+      #idle-sync .line.bad{color:#ffb060}
+      #idle-sync .warn{color:#ffd166;font-size:12px}
+      #idle-sync .msg{min-height:1em;color:#7fff7f}
+      #idle-sync .msg.bad{color:#ff6060}`;
+    document.head.appendChild(pillStyle);
+
+    const stop = document.createElement("div");
+    stop.id = "idle-sync-stop";
+    stop.innerHTML = `<div class="panel"><h2></h2><p class="muted"></p><button type="button" class="primary">Play here</button></div>`;
+    stop.querySelector("button").onclick = () => { stop.querySelector("button").disabled = true; location.reload(); };
+
+    const box = document.createElement("div");
+    box.id = "idle-sync";
+    box.innerHTML = `
+      <div class="panel">
+        <h2>Save sync</h2>
+        <p class="muted">The same character on your iPhone and in the browser, through your own private GitHub repo. One device plays at a time; opening the game on one hands over from the other. It plays offline as always and syncs when it can.</p>
+        <p class="line"></p>
+        <p class="warn"></p>
+        <label>Repo (owner/name)<input class="repo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label>Access key<input class="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_..."></label>
+        <p class="muted">A fine-grained key for that repo only, with Contents: Read and write (GitHub: Settings, Developer settings, Personal access tokens). It is kept on this device only: not in your save, not in backups.</p>
+        <button type="button" class="primary test">Save and test</button>
+        <button type="button" class="now">Sync now</button>
+        <button type="button" class="choose">Choose which save to keep (restarts)</button>
+        <button type="button" class="off">Turn off on this device</button>
+        <button type="button" class="close">Close</button>
+        <p class="msg"></p>
+      </div>`;
+    const mount = () => {
+      if (!document.body) return requestAnimationFrame(mount);
+      document.body.appendChild(pill);
+      document.body.appendChild(stop);
+      document.body.appendChild(box);
+    };
+    mount();
+    const $ = (sel) => box.querySelector(sel);
+    const say = (text, bad = false) => { $(".msg").textContent = text; $(".msg").className = bad ? "msg bad" : "msg"; };
+
+    const show = (status) => {
+      pill.classList.toggle("on", !!status?.on && !status.ok && !paused);
+      if (!box.classList.contains("on")) return;
+      $(".line").textContent = status.line;
+      $(".line").className = status.ok ? "line" : "line bad";
+      $(".warn").textContent = status.warning ?? "";
+      $(".now").style.display = status.on && !paused ? "block" : "none";
+      $(".off").style.display = status.on ? "block" : "none";
+      $(".choose").style.display = status.kind === "conflict" ? "block" : "none";
+    };
+
+    const sync = Lib.createSaveSync({
+      storage,
+      local,
+      fetch: (...args) => nativeFetch(...args),
+      device: { label: window.__IDLE_APP__ ? "iPhone" : "Browser" },
+      flush: (suspend) => (ready && !paused ? flush(suspend) : Promise.resolve()),
+      imported: () => Checkin.drop(),
+      onStatus: show,
+      async pause({ device, handedOver }) {
+        paused = true;
+        worldStopped = true;
+        Crash.mark(false);
+        // The world stops here: nothing more is saved, and its time away is never paid on this device.
+        try { worker.terminate(); } catch {}
+        pill.classList.remove("on");
+        box.classList.remove("on");
+        stop.querySelector("h2").textContent = `You're playing on ${device} now`;
+        stop.querySelector(".muted").textContent = handedOver
+          ? "Your progress here went to it first. Play here to bring the character back."
+          : "The game stopped here so the two don't play the same character at once. Play here to bring the character back.";
+        stop.classList.add("on");
+        console.info(`[idle-sync] paused: playing on ${device} now`);
+      },
+    });
+
+    // ---- Start-up: before the world loads the character ----
+    const card = overlay.querySelector(".sync");
+    const ask = (html, buttons) => new Promise((resolve) => {
+      card.innerHTML = html;
+      for (const [label, value, primary] of buttons) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        if (primary) button.className = "primary";
+        button.onclick = () => resolve(value);
+        card.appendChild(button);
+      }
+      card.classList.add("on");
+    });
+    const escape = (text) => String(text ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const when = (t) => (t ? new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "unknown time");
+    async function beforeBoot() {
+      if (!sync.configured()) return;
+      setProgress(0, "Checking your save sync");
+      // A slow connection: after a few seconds the player may start with this device's save.
+      let offline = null;
+      const giveUp = new Promise((resolve) => { offline = setTimeout(() => ask("<h2>Save sync</h2><p>GitHub is slow to answer.</p>", [["Play with this device's save", "skip"]]).then(resolve), 8000); });
+      const opened = await Promise.race([
+        sync.open({ waiting: (device) => (clearTimeout(offline), ask(`<h2>Taking over from ${escape(device)}</h2><p>Asking ${escape(device)} to save and stop (up to a minute)...</p>`, [["Play now without waiting", "now"]])) }),
+        giveUp.then(() => ({ result: "skipped" })),
+      ]);
+      clearTimeout(offline);
+      card.classList.remove("on");
+      if (opened.result === "conflict") {
+        const keep = await ask(
+          `<h2>Which save do you keep?</h2><p>Your save here and the one from ${escape(opened.remote.device)} both changed since the last sync. The other one stays in your repo's history.</p>`,
+          [
+            [`This ${opened.local.device}: total level ${opened.local.totalLevel}, saved ${when(opened.local.savedAt)}`, "local", false],
+            [`${opened.remote.device}: total level ${opened.remote.totalLevel}, saved ${when(opened.remote.savedAt)}`, "remote", false],
+          ],
+        );
+        card.innerHTML = "<p>Saving your choice...</p>";
+        const chosen = await sync.choose(keep);
+        card.classList.remove("on");
+        console.info(`[idle-sync] at start: kept the ${keep === "local" ? "save here" : "other save"} (${chosen.result})`);
+      } else {
+        console.info(`[idle-sync] at start: ${opened.result}${opened.from ? ` from ${opened.from}` : ""}`);
+      }
+      booted = true;
+    }
+
+    // ---- While playing ----
+    let lastHidden = 0;
+    const hidden = () => {
+      if (paused || Date.now() - lastHidden < 3000) return; // visibilitychange then pagehide
+      lastHidden = Date.now();
+      sync.hidden().catch(() => {});
+    };
+    const visible = async () => {
+      if (paused) return false;
+      if (!sync.configured()) return true;
+      try { return await sync.visible(); } catch { return true; }
+    };
+    setInterval(() => {
+      if (!ready || paused || !sync.configured()) return;
+      sync.tick({ visible: document.visibilityState !== "hidden" }).catch(() => {});
+    }, Lib.POLL_MS);
+    // The world's logout (IdleWorld.plugin.js): upload and leave the lease as away; a login takes it back.
+    const loggedOut = () => { if (!paused && sync.configured()) sync.loggedOut().catch(() => {}); };
+    const loggedIn = () => { if (!paused && sync.configured()) sync.checkLease({ inFront: true }).catch(() => {}); };
+
+    // ---- The window ----
+    const open = () => {
+      $(".repo").value = sync.repo() ?? Lib.DEFAULT_REPO;
+      $(".key").value = "";
+      $(".key").placeholder = sync.configured() ? "kept on this device (paste a new one to replace it)" : "github_pat_...";
+      say("");
+      box.classList.add("on");
+      show(sync.describe());
+    };
+    const close = () => box.classList.remove("on");
+    $(".close").onclick = close;
+    box.addEventListener("click", (e) => { if (e.target === box) close(); });
+    /** The repo and key from the window, or the RuneLite Save sync panel (client SaveSyncPlugin). */
+    const configure = (repo, token) => {
+      const key = String(token ?? "").trim();
+      const kept = !key && sync.configured() ? undefined : key;
+      if (kept === undefined) {
+        // A new repo with the key already kept here.
+        const current = JSON.parse(localStorage.getItem("idle-world:sync-config") || "null");
+        sync.configure({ repo, token: current?.token });
+      } else {
+        sync.configure({ repo, token: key });
+      }
+    };
+    $(".test").onclick = async () => {
+      try {
+        configure($(".repo").value, $(".key").value);
+        $(".key").value = "";
+        $(".key").placeholder = "kept on this device (paste a new one to replace it)";
+      } catch (e) {
+        say(e?.message ?? String(e), true);
+        return;
+      }
+      say("Testing...");
+      const result = await sync.test();
+      say(result.message, !result.ok);
+      // The first device with no save in the repo uploads its character now.
+      if (result.ok && ready && !paused) sync.tick({ visible: true }).then(() => show(sync.describe())).catch(() => {});
+    };
+    $(".now").onclick = async () => {
+      say("Syncing...");
+      const lease = await sync.tick({ visible: true });
+      const pushed = lease === "mine" ? await sync.push() : lease;
+      const words = { uploaded: "Uploaded.", unchanged: "Up to date.", mine: "Up to date.", offline: "GitHub unreachable (offline?).", conflict: "Both saves changed: choose which to keep.", lost: "Playing on the other device now." };
+      say(words[pushed] ?? String(pushed), !["uploaded", "unchanged", "mine"].includes(pushed));
+    };
+    $(".choose").onclick = async () => { say("Restarting..."); await flush(false); location.reload(); };
+    $(".off").onclick = () => {
+      if (!confirm("Turn save sync off on this device? The access key is removed from it; your saves stay where they are.")) return;
+      sync.forget();
+      say("Save sync is off on this device.");
+      show(sync.describe());
+    };
+    show(sync.describe());
+
+    return {
+      active: () => sync.configured(),
+      get paused() { return paused; },
+      beforeBoot, hidden, visible, loggedOut, loggedIn, open,
+      configure: (repo, token) => { configure(repo, token); return sync.test(); },
+    };
+  })();
+
   window.__idleWorld = {
     worker, flush, badge: Badge, memlog: MemLog,
     // The phone hotkey bar's Hub button (three taps): HubEscape.IdleWorld.js, through the worker.
     hubNow: () => worker.postMessage({ type: "hub" }),
     // The iPhone app, going to the background (the page's own visibilitychange suspends the run): save,
     // then take the whole save as text for its Documents copy.
-    exportSave: async () => { await flush(false); return Backup.exportJson(); }, checkin: Checkin, backup: () => Backup.open(), resume: () => worker.postMessage({ type: "resume" }) };
+    exportSave: async () => { await flush(false); return Backup.exportJson(); }, checkin: Checkin, backup: () => Backup.open(), resume,
+    // The Save sync window, and the RuneLite Save sync panel's repo and key (client SaveSyncPlugin).
+    saveSync: { open: () => SyncUI.open(), configure: (repo, token) => SyncUI.configure(repo, token) } };
 })();
