@@ -400,8 +400,8 @@ export class SoundEffectSystem {
     ): AudioBuffer {
         const length = sound.channelData.length;
         const buffer = ctx.createBuffer(1, length, sound.sampleRate);
-        const data = new Float32Array(sound.channelData); // Clone to avoid modifying cache
-        buffer.copyToChannel(data, 0);
+        // copyToChannel copies: the cached samples are never modified, and no clone is needed.
+        buffer.copyToChannel(sound.channelData as Float32Array<ArrayBuffer>, 0);
         return buffer;
     }
 

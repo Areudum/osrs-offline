@@ -16,13 +16,17 @@ node web/idle/scripts/memcheck.mjs /tmp/idle-site --shots /tmp/idle-shots
 It needs a client build made for the app (`PUBLIC_URL= REACT_APP_CACHE_BASE_URL=/caches/`, see
 `.github/workflows/ios-idle.yml`) and Playwright with Chromium (`--chrome <path>` picks another
 Chrome). It emulates an iPhone 14 Pro Max, logs in, walks the hub to the AFK zone and back, then
-teleports through Crafting Guild, Port Piscarilius, Kourend castle, Varrock, the Grand Exchange
-and the hub. At each stop it prints the peak and current memory, then collects garbage and prints
-what the page still holds, and each client worker's JavaScript heap + array buffers in MB (the map
-worker also reports the cache chunks it holds against its budget). It fails (exit 1) when that passes `--max-mb` (default 1300) at any
-stop. Chrome's peaks move by a few hundred MB between runs (it collects garbage late), so they are
-for reference. Look at the screenshots too: each stop should show the world drawn around the
-player. A run takes about six minutes.
+teleports through Crafting Guild, Port Piscarilius, Kourend castle, Varrock, the Grand Exchange,
+Barrows and its tunnels, the hub and Barrows again (`--stops barrows` runs only some of them). At
+each stop it prints the peak and current memory, then collects garbage and prints what the page
+still holds (its heap and array buffers), each worker's JavaScript heap + array buffers in MB (the
+world's first; the map worker also reports the cache chunks it holds against its budget and the
+build buffers it freed), and each context's highest heap + buffers since the previous stop, to
+tell which one a peak came from. It fails (exit 1) when what is held passes `--max-mb` (default
+1300) at any stop. Chrome's peaks move by a few hundred MB between runs (it collects garbage late),
+so they are for reference. Look at the screenshots too: each stop should show the world drawn
+around the player. A run takes about twenty minutes. To find what makes a peak, `--alloc-profile`
+prints each context's top allocation sites per stop, and `--snapshots <dir>` writes heap snapshots.
 
 ## Start-up times
 
@@ -67,7 +71,15 @@ What makes the start what it is:
   without waiting for the next download, and a later read fetches them again
   (`SparseMemoryStore.trimLooseChunks`). A chunk whose background save to the browser's storage is
   still pending stays until it is saved (`Js5Persistence.isSaving`), and a save never stores
-  sectors the store has let go of. memcheck prints the map worker's heap, buffers and chunks.
+  sectors the store has let go of. memcheck prints the map worker's heap, buffers and chunks. The
+  page's own store has the same budget (`OsrsClient.initCache`); without it, it kept every chunk it
+  had ever read (70 MB and growing).
+- A map-square build frees the buffers it grows through (packed vertices, the vertex dedupe table)
+  the moment it is done with them, by detaching them (`ArrayBuffer.transfer(0)`, `BuildBuffers.ts`),
+  and the page frees a square's geometry once it is on the GPU (`render/map.ts` loadMap). Left to
+  the collector, a teleport to Barrows piled up about 600 MB of such garbage in the map worker.
+- Normal merging (`ModelData.mergeNormals`) and far-scenery simplification hash vertices into typed
+  arrays and numbers, not Maps of arrays and strings: about 1 GB less garbage per teleport.
 
 ## Memory log after a crash
 

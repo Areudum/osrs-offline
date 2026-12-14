@@ -161,6 +161,7 @@ import { PlayerChatheadFactory } from "../PlayerChatheadFactory";
 import { resolveFogRange } from "../RenderDistancePolicy";
 import { WebGLMapSquare } from "../WebGLMapSquare";
 import { WorldEntityAnimator } from "../WorldEntityAnimator";
+import { freeBuildBuffer } from "../buffer/BuildBuffers";
 import { SceneBuffer } from "../buffer/SceneBuffer";
 import { getModelFaces, isModelFaceTransparent } from "../buffer/SceneBuffer";
 import { GfxManager } from "../gfx/GfxManager";
@@ -386,6 +387,10 @@ export function loadMap(host: WebGLOsrsRendererHost,
             reuseFrame,
             host.osrsClient.npcEcs,
         );
+        // The square's geometry is on the GPU now and nothing reads these copies again: give
+        // their memory back at once rather than when the page next collects garbage.
+        for (const array of [mapData.vertices, mapData.indices, mapData.doorVertices, mapData.doorIndices,
+            mapData.npcVertices, mapData.npcIndices]) freeBuildBuffer(array?.buffer);
 
         if (host.carriedLocAnimations) {
             LocAnimated.carryOver(host.carriedLocAnimations, loadedMap.locsAnimated);

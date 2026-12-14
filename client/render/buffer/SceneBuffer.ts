@@ -121,8 +121,19 @@ export class SceneBuffer {
         readonly textureIdIndexMap: Map<number, number>,
         initVertexCount: number,
         readonly smoothActor: boolean = false,
+        /** A map build's buffer: its arrays are freed at once when they grow and at release() (BuildBuffers). */
+        recycle: boolean = false,
     ) {
-        this.vertexBuf = new VertexBuffer(initVertexCount, smoothActor ? ACTOR_VERTEX_STRIDE : VertexBuffer.STRIDE);
+        this.vertexBuf = new VertexBuffer(initVertexCount, smoothActor ? ACTOR_VERTEX_STRIDE : VertexBuffer.STRIDE, recycle);
+    }
+
+    /**
+     * The build is done with this buffer (its vertices and indices were copied out): its packed
+     * vertices and dedupe table are freed. Empty afterwards.
+     */
+    release(): void {
+        this.vertexBuf.release();
+        this.indices = [];
     }
 
     vertexCount(): number {

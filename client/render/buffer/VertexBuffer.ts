@@ -1,6 +1,7 @@
 import { FloatUtil } from "../../common/utils/FloatUtil";
 import { clamp } from "../../common/utils/MathUtil";
 import { DataBuffer } from "../../game/buffer/DataBuffer";
+import { freeBuildBuffer } from "./BuildBuffers";
 
 /**
  * int32 key -> vertex index, like a Map<number, number> but in two typed arrays: a map square
@@ -45,10 +46,22 @@ export class VertexIndexTable {
         for (let i = 0; i < this.valArr.length; i++) if (this.valArr[i] !== 0) yield this.keyArr[i];
     }
 
+    /** Lets go of the table's arrays (their memory is given back); it is empty after. */
+    release(): void {
+        freeBuildBuffer(this.keyArr.buffer);
+        freeBuildBuffer(this.valArr.buffer);
+        this.keyArr = new Int32Array(0);
+        this.valArr = new Int32Array(0);
+        this.mask = 0;
+        this.shift = 32;
+        this.size = 0;
+    }
+
     private grow(): void {
         const oldKeys = this.keyArr;
         const oldVals = this.valArr;
         const capacity = Math.max(1024, oldKeys.length * 2);
+        // The arrays never leave this class: the old ones are freed once rehashed.
         this.keyArr = new Int32Array(capacity);
         this.valArr = new Int32Array(capacity);
         this.mask = capacity - 1;
@@ -59,6 +72,8 @@ export class VertexIndexTable {
             this.keyArr[at] = oldKeys[i];
             this.valArr[at] = oldVals[i];
         }
+        freeBuildBuffer(oldKeys.buffer);
+        freeBuildBuffer(oldVals.buffer);
     }
 }
 
@@ -74,9 +89,15 @@ export class VertexBuffer extends DataBuffer {
     // Hashes locate candidates; all packed words must match before reusing a vertex.
     vertexIndices: VertexIndexTable;
 
-    constructor(count: number, stride: number = VertexBuffer.STRIDE) {
-        super(stride, count);
+    constructor(count: number, stride: number = VertexBuffer.STRIDE, recycle = false) {
+        super(stride, count, 0, recycle);
         this.vertexIndices = new VertexIndexTable();
+    }
+
+    /** See DataBuffer.release; the dedupe table goes too. */
+    override release(): void {
+        super.release();
+        this.vertexIndices.release();
     }
 
     // Compress OSRS face priorities (typically 0..11) into 3 bits (0..7)

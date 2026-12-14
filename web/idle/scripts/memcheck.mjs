@@ -4,14 +4,16 @@
  * output of build-site.mjs (the app copy, --app, which carries the game cache).
  *
  *   node web/idle/scripts/memcheck.mjs <site dir> [--max-mb 1300] [--route all|walk|teleport]
- *                                       [--shots <dir>] [--chrome <path>] [--settle <seconds>]
+ *                                       [--stops barrows,varrock] [--shots <dir>] [--chrome <path>]
+ *                                       [--settle <seconds>] [--snapshots <dir>] [--alloc-profile]
  *
  * Serves the site on a local port, opens it in headless Chrome emulating an iPhone 14 Pro Max with
  * the iPhone app's user agent, logs in a fresh character and follows a route while sampling the
  * page's renderer process memory (RSS and, on Linux, its private part) four times a second:
  *   walk      the hub to the AFK zone and once around it, two tiles a step (running);
  *   teleport  the hub, Crafting Guild, Port Piscarilius, Kourend Castle, Varrock, the Grand
- *             Exchange and back to the hub, settling at each stop.
+ *             Exchange, Barrows and its tunnels, back to the hub and to Barrows again, settling
+ *             at each stop (--stops picks some of them, by name).
  * The player is moved inside the server (Player.moveTo, as a teleport does; infinite health, so the
  * route can't end in a death), through a hook the
  * page only installs when window.__IDLE_TEST_HOOKS__ is set (idle-host.js, runtime/worker.js).
@@ -124,7 +126,10 @@ const TELEPORTS = [
   ["kourend-castle", 1640, 3680],
   ["varrock", 3212, 3428],
   ["grand-exchange", 3165, 3485],
+  ["barrows", 3565, 3315],
+  ["barrows-tunnels", 3551, 9695],
   ["hub-again", 4383, 5019],
+  ["barrows-again", 3565, 3315],
 ];
 // The hub (4383, 5019) to the AFK zone and around its pen.
 const WALK = [[4383, 5019], [4441, 5023], [4455, 5045], [4385, 5045], [4385, 4995], [4455, 4995], [4441, 5023], [4383, 5019]];
@@ -156,7 +161,43 @@ let cdpId = 1;
 const cdpReplies = new Map();
 cdp.on("Target.attachedToTarget", ({ sessionId, targetInfo }) => { if (targetInfo.type === "worker") { isolates.push(sessionId); isolateUrls.set(sessionId, targetInfo.url); } });
 cdp.on("Target.detachedFromTarget", ({ sessionId }) => { const i = isolates.indexOf(sessionId); if (i >= 0) isolates.splice(i, 1); });
-cdp.on("Target.receivedMessageFromTarget", ({ message }) => { const m = JSON.parse(message); if (m.id) cdpReplies.set(m.id, m.result ?? true); });
+const snapshotChunks = new Map(); // sessionId -> chunks of the heap snapshot being taken
+cdp.on("Target.receivedMessageFromTarget", ({ sessionId, message }) => {
+  const m = JSON.parse(message);
+  if (m.method === "HeapProfiler.addHeapSnapshotChunk") snapshotChunks.get(sessionId)?.push(m.params.chunk);
+  else if (m.id) cdpReplies.set(m.id, m.result ?? true);
+});
+// --snapshots <dir>: a heap snapshot of the page and of every worker after the garbage is collected
+// at each stop (<stop>-<context>.heapsnapshot, for Chrome DevTools' Memory tab). Big and slow.
+const SNAPSHOTS = option("snapshots", null);
+// --eval <expression>: evaluated in the page at each stop and printed (a quick probe).
+const EVAL = option("eval", null);
+// --stops a,b: only these teleport stops (by name, as TELEPORTS has them).
+const STOPS = option("stops", null)?.split(",");
+const SNAPSHOT_STOPS = option("snapshot-stops", null)?.split(","); // only these stops
+const SNAPSHOT_CONTEXTS = option("snapshot-contexts", null) ? new RegExp(option("snapshot-contexts")) : null; // "page", "world", a worker's name
+const takeSnapshots = async (stop) => {
+  fs.mkdirSync(SNAPSHOTS, { recursive: true });
+  // The workers first: a snapshot of the page takes a while, and a worker may be mid-build.
+  const order = [...isolates].sort((a, b) => (contextName(a) === "world") - (contextName(b) === "world"));
+  for (const sessionId of order) {
+    if (SNAPSHOT_CONTEXTS && !SNAPSHOT_CONTEXTS.test(contextName(sessionId))) continue;
+    snapshotChunks.set(sessionId, []);
+    const id = cdpId++;
+    await cdp.send("Target.sendMessageToTarget", { sessionId, message: JSON.stringify({ id, method: "HeapProfiler.takeHeapSnapshot", params: { reportProgress: false } }) }).catch(() => {});
+    for (let i = 0; i < 2400 && !cdpReplies.has(id); i++) await new Promise((r) => setTimeout(r, 50));
+    cdpReplies.delete(id);
+    fs.writeFileSync(path.join(SNAPSHOTS, `${stop}-${contextName(sessionId)}-${sessionId.slice(0, 6)}.heapsnapshot`), snapshotChunks.get(sessionId).join(""));
+    snapshotChunks.delete(sessionId);
+  }
+  if (SNAPSHOT_CONTEXTS && !SNAPSHOT_CONTEXTS.test("page")) return;
+  const pageChunks = [];
+  const onChunk = ({ chunk }) => pageChunks.push(chunk);
+  cdp.on("HeapProfiler.addHeapSnapshotChunk", onChunk);
+  await cdp.send("HeapProfiler.takeHeapSnapshot", { reportProgress: false }).catch(() => {});
+  cdp.off("HeapProfiler.addHeapSnapshotChunk", onChunk);
+  fs.writeFileSync(path.join(SNAPSHOTS, `${stop}-page.heapsnapshot`), pageChunks.join(""));
+};
 const askIsolate = async (sessionId, method, params = {}) => {
   const id = cdpId++;
   await cdp.send("Target.sendMessageToTarget", { sessionId, message: JSON.stringify({ id, method, params }) }).catch(() => {});
@@ -165,17 +206,20 @@ const askIsolate = async (sessionId, method, params = {}) => {
   cdpReplies.delete(id);
   return reply;
 };
-// The client's workers (the map worker, RenderDataWorker, among them; not the world's): each one's
-// JavaScript heap and array buffers, in MB.
+// Every worker (the world's first, then the client's: the map worker, RenderDataWorker, among
+// them): each one's JavaScript heap and array buffers, in MB.
 const mapWorkerMb = async () => {
   const out = [];
   for (const sessionId of isolates) {
-    if (/server-worker/.test(isolateUrls.get(sessionId) ?? "")) continue;
     const usage = await askIsolate(sessionId, "Runtime.getHeapUsage");
     if (!usage || usage === true) continue;
+    if (/server-worker/.test(isolateUrls.get(sessionId) ?? "")) {
+      out.unshift(`world ${Math.round(usage.usedSize / 1048576)}+${Math.round((usage.backingStorageSize ?? 0) / 1048576)}`);
+      continue;
+    }
     const stats = await askIsolate(sessionId, "Runtime.evaluate", { expression: "JSON.stringify(self.__renderWorkerStats?.() ?? null)", returnByValue: true });
     const cache = stats?.result?.value && stats.result.value !== "null" ? ` (cache ${stats.result.value})` : "";
-    out.push(`${(isolateUrls.get(sessionId) ?? "").split("/").pop().split(".")[0]} ${Math.round(usage.usedSize / 1048576)}+${Math.round((usage.backingStorageSize ?? 0) / 1048576)}${cache}`);
+    out.push(`${cache ? "render" : `worker ${contextName(sessionId)}`} ${Math.round(usage.usedSize / 1048576)}+${Math.round((usage.backingStorageSize ?? 0) / 1048576)}${cache}`);
   }
   return out.length ? out.join(",") : "?";
 };
@@ -193,6 +237,74 @@ const collectGarbage = async () => {
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 
+// Each context's JavaScript heap (used) + array buffers at its highest since the last stop, to tell
+// which one a peak comes from: polled every half second.
+const contextPeaks = new Map();
+let polling = false;
+const contextName = (sessionId) => {
+  const url = isolateUrls.get(sessionId) ?? "";
+  return /server-worker/.test(url) ? "world" : url.split("/").pop().split(".")[0] || "worker";
+};
+// --alloc-profile: what each context allocated on the way to each stop (collected or not), by
+// function, from V8's sampling heap profiler: the top sites by MB, to find what makes a peak.
+const ALLOC_PROFILE = args.includes("--alloc-profile");
+const samplingParams = { samplingInterval: 65536, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true };
+const startAllocProfile = async () => {
+  if (!ALLOC_PROFILE) return;
+  await cdp.send("HeapProfiler.startSampling", samplingParams).catch(() => {});
+  for (const sessionId of [...isolates]) await askIsolate(sessionId, "HeapProfiler.startSampling", samplingParams);
+};
+const summarizeProfile = (profile) => {
+  const sites = new Map();
+  const walk = (node, stack) => {
+    const f = node.callFrame;
+    const here = `${f.functionName || "(anonymous)"} ${f.url.split("/").pop().split("?")[0]}:${f.lineNumber + 1}:${f.columnNumber + 1}`;
+    const self = (node.selfSize ?? 0);
+    if (self) {
+      // The site and its two callers, which tell a generic allocator's users apart.
+      const key = [here, ...stack.slice(-2).reverse()].join(" < ");
+      sites.set(key, (sites.get(key) ?? 0) + self);
+    }
+    for (const child of node.children ?? []) walk(child, [...stack, here]);
+  };
+  walk(profile.head, []);
+  const total = [...sites.values()].reduce((a, b) => a + b, 0);
+  return { total, top: [...sites].sort((a, b) => b[1] - a[1]).slice(0, 12) };
+};
+const stopAllocProfile = async () => {
+  if (!ALLOC_PROFILE) return;
+  const print = (name, profile) => {
+    if (!profile?.head) return;
+    const { total, top } = summarizeProfile(profile);
+    console.log(`${"".padEnd(16)} allocated in ${name}: ${Math.round(total / 1048576)} MB`);
+    for (const [site, bytes] of top) console.log(`${"".padEnd(20)}${String(Math.round(bytes / 1048576)).padStart(5)} MB  ${site}`);
+  };
+  const main = await cdp.send("HeapProfiler.stopSampling").catch(() => null);
+  print("page", main?.profile);
+  for (const sessionId of [...isolates]) {
+    const reply = await askIsolate(sessionId, "HeapProfiler.stopSampling");
+    print(contextName(sessionId), reply?.profile);
+  }
+};
+const pollContexts = setInterval(async () => {
+  if (polling) return;
+  polling = true;
+  try {
+    // The highest heap+buffers, with its split, kept as [total, heap, buffers].
+    const note = (name, usage) => {
+      const heap = Math.round(usage.usedSize / 1048576), buffers = Math.round((usage.backingStorageSize ?? 0) / 1048576);
+      if (heap + buffers > (contextPeaks.get(name)?.[0] ?? -1)) contextPeaks.set(name, [heap + buffers, heap, buffers]);
+    };
+    const main = await cdp.send("Runtime.getHeapUsage").catch(() => null);
+    if (main) note("page", main);
+    for (const sessionId of [...isolates]) {
+      const usage = await askIsolate(sessionId, "Runtime.getHeapUsage");
+      if (usage && usage !== true) note(contextName(sessionId), usage);
+    }
+  } finally {
+    polling = false;
+  }
+}, 500);
 let peak = 0, stopPeak = 0, gpuPeak = 0, privPeak = 0, stopPriv = 0, livePeak = 0, failed = false;
 const sampler = setInterval(() => {
   const { renderer, gpu, priv } = rendererMb(browserPid);
@@ -206,13 +318,23 @@ const rows = [];
 const report = async (stop) => {
   const now = rendererMb(browserPid);
   const heaps = await page.evaluate(() => Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1048576)).catch(() => -1);
+  if (SNAPSHOTS && (!SNAPSHOT_STOPS || SNAPSHOT_STOPS.includes(stop))) await takeSnapshots(stop);
   await collectGarbage();
   const live = rendererMb(browserPid);
   const mapWorker = await mapWorkerMb();
+  const pageUsage = await cdp.send("Runtime.getHeapUsage").catch(() => null);
+  const pageBuffers = pageUsage ? Math.round((pageUsage.backingStorageSize ?? 0) / 1048576) : "?";
+  const pageCache = await page.evaluate(() => {
+    const store = (window.osrsClient ?? window.__osrsClient)?.cacheSystem?.getStore?.();
+    return store?.dat2 ? JSON.stringify({ dat2Mb: Math.round(store.dat2.allocatedBytes / 1048576), loose: store.looseChunkStats?.() }) : null;
+  }).catch(() => null);
+  if (EVAL) console.log(`${"".padEnd(16)} ${await page.evaluate(EVAL).catch((e) => e.message)}`);
   livePeak = Math.max(livePeak, live.priv || live.renderer);
   rows.push({ stop, peak: stopPeak, now: now.renderer, live: live.renderer, gpu: now.gpu, mainHeap: heaps, mapWorker });
   const priv = now.priv ? `  private peak ${String(stopPriv).padStart(5)} now ${String(now.priv).padStart(5)} after gc ${String(live.priv).padStart(5)}` : "";
-  console.log(`${stop.padEnd(16)} peak ${String(stopPeak).padStart(5)} MB  now ${String(now.renderer).padStart(5)} after gc ${String(live.renderer).padStart(5)}${priv}  gpu ${String(now.gpu).padStart(4)}  page heap ${heaps} MB  client workers heap+buffers ${mapWorker} MB`);
+  console.log(`${stop.padEnd(16)} peak ${String(stopPeak).padStart(5)} MB  now ${String(now.renderer).padStart(5)} after gc ${String(live.renderer).padStart(5)}${priv}  gpu ${String(now.gpu).padStart(4)}  page heap ${heaps} MB, buffers after gc ${pageBuffers} MB${pageCache ? ` (cache ${pageCache})` : ""}  workers heap+buffers ${mapWorker} MB`);
+  console.log(`${"".padEnd(16)} highest heap+buffers since the last stop: ${[...contextPeaks].map(([n, [mb, heap, buffers]]) => `${n} ${mb} (${heap}+${buffers})`).join(", ")} MB`);
+  contextPeaks.clear();
   stopPeak = 0;
   stopPriv = 0;
   if (SHOTS) {
@@ -265,9 +387,11 @@ try {
     await report("afk-zone-walk");
   }
   if (ROUTE === "all" || ROUTE === "teleport") {
-    for (const [name, x, y] of TELEPORTS) {
+    for (const [name, x, y] of TELEPORTS.filter(([stop]) => !STOPS || STOPS.includes(stop))) {
+      await startAllocProfile();
       await moveTo(x, y);
       await page.waitForTimeout(SETTLE_MS);
+      await stopAllocProfile();
       await report(name);
     }
   }
@@ -276,6 +400,7 @@ try {
   failed = true;
 } finally {
   clearInterval(sampler);
+  clearInterval(pollContexts);
   await browser.close().catch(() => {});
   await browserServer.close().catch(() => {});
   server.close();

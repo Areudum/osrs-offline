@@ -1,3 +1,4 @@
+import { takeBuildBufferStats } from "../../render/buffer/BuildBuffers";
 import { SampledAnimationRegistry } from "../../custom/animations/SampledAnimationRegistry";
 import { WorkerInputUpdates } from "./WorkerInputUpdates";
 import { BuildSteps } from "../../common/utils/BuildSteps";
@@ -337,6 +338,7 @@ const earlyDat2Chunks = new Map<number, ArrayBuffer>();
 (globalThis as { __renderWorkerStats?: () => object }).__renderWorkerStats = () => ({
     dat2Mb: Math.round((sparseDat2?.allocatedBytes ?? 0) / 1048576),
     loose: workerStore?.looseChunkStats(),
+    buildBuffers: takeBuildBufferStats(),
 });
 /** This worker's sparse store, for __renderWorkerStats. */
 let workerStore: SparseMemoryStore | undefined;

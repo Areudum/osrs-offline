@@ -15,6 +15,41 @@ export class ModelData extends Entity {
     private static mergedNormalsModel0Cache: Int32Array = new Int32Array(10000);
     private static mergedNormalsModel1Cache: Int32Array = new Int32Array(10000);
     private static readonly MERGE_NORMAL_Y_TOLERANCE = 2;
+    /**
+     * mergeNormals' spatial hash of one model's vertices by X/Z, kept between calls: a scene
+     * build merges hundreds of thousands of model pairs, and a Map of arrays per pair made
+     * about a gigabyte of garbage per teleport. Buckets hold vertex + 1 (0 ends a chain);
+     * a chain lists its vertices in ascending order.
+     */
+    private static hashHeads = new Int32Array(1024);
+    private static hashNext = new Int32Array(1024);
+    private static hashMask = 1023;
+
+    private static hashSlot(x: number, z: number): number {
+        const h = Math.imul(x, 0x9e3779b1) ^ Math.imul(z, 0x85ebca6b);
+        return (h ^ (h >>> 15)) & ModelData.hashMask;
+    }
+
+    /** Fills the spatial hash with `model`'s vertices that have a normal. */
+    private static hashVertices(model: ModelData): void {
+        const count = model.usedVertexCount;
+        let capacity = 1024;
+        while (capacity < count * 2) capacity *= 2;
+        if (ModelData.hashHeads.length < capacity) ModelData.hashHeads = new Int32Array(capacity);
+        else ModelData.hashHeads.fill(0, 0, capacity);
+        if (ModelData.hashNext.length < count) ModelData.hashNext = new Int32Array(capacity);
+        ModelData.hashMask = capacity - 1;
+        const heads = ModelData.hashHeads;
+        const next = ModelData.hashNext;
+        const normals = model.normals!;
+        // Last to first, each put at the head of its chain: a chain then reads in ascending order.
+        for (let v = count - 1; v >= 0; v--) {
+            if (normals[v].magnitude === 0) continue;
+            const slot = ModelData.hashSlot(model.verticesX[v], model.verticesZ[v]);
+            next[v] = heads[slot];
+            heads[slot] = v + 1;
+        }
+    }
 
     version: number;
 
@@ -170,28 +205,12 @@ export class ModelData extends Entity {
             return;
         }
 
-        // Spatial hash of model1's vertices (O(n+m) instead of O(n*m)), built when the first
-        // vertex of model0 gets that far.
-        let vertexMap: Map<number, number[]> | undefined;
-        const buildVertexMap = (): Map<number, number[]> => {
-            const map = new Map<number, number[]>();
-            for (let v1 = 0; v1 < model1.usedVertexCount; v1++) {
-                if (model1.normals![v1].magnitude === 0) {
-                    continue;
-                }
-                // Cache-authored wall models can differ vertically by one or two units while
-                // still sharing the same geometric boundary. Hash X/Z exactly, then apply
-                // a narrow Y tolerance when comparing candidates.
-                const key = model1.verticesX[v1] * 0x80000000 + model1.verticesZ[v1];
-                let indices = map.get(key);
-                if (!indices) {
-                    indices = [];
-                    map.set(key, indices);
-                }
-                indices.push(v1);
-            }
-            return map;
-        };
+        // Spatial hash of model1's vertices by X/Z (O(n+m) instead of O(n*m)), built when the
+        // first vertex of model0 gets that far. Cache-authored wall models can differ vertically
+        // by one or two units while still sharing the same boundary: Y is compared separately.
+        let hashed = false;
+        const verticesX1 = model1.verticesX;
+        const verticesZ1 = model1.verticesZ;
 
         for (let v0 = 0; v0 < model0.usedVertexCount; v0++) {
             const normal0 = model0.normals[v0];
@@ -211,16 +230,23 @@ export class ModelData extends Entity {
                 continue;
             }
 
-            // OPTIMIZATION: Hash lookup instead of nested loop. Y is checked separately
-            // so tiny cache-authored vertical offsets do not break seam merging.
-            vertexMap ??= buildVertexMap();
-            const matchingIndices = vertexMap.get(x * 0x80000000 + z);
-            if (!matchingIndices) {
-                continue;
+            if (!hashed) {
+                ModelData.hashVertices(model1);
+                hashed = true;
             }
-
-            for (const v1 of matchingIndices) {
-                if (Math.abs(y - verticesY1[v1]) > ModelData.MERGE_NORMAL_Y_TOLERANCE) {
+            const heads = ModelData.hashHeads;
+            const next = ModelData.hashNext;
+            for (
+                let entry = heads[ModelData.hashSlot(x, z)];
+                entry !== 0;
+                entry = next[entry - 1]
+            ) {
+                const v1 = entry - 1;
+                if (
+                    verticesX1[v1] !== x ||
+                    verticesZ1[v1] !== z ||
+                    Math.abs(y - verticesY1[v1]) > ModelData.MERGE_NORMAL_Y_TOLERANCE
+                ) {
                     continue;
                 }
 

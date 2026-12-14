@@ -85,22 +85,39 @@ export function addFarTerrainChunk(buffer: SceneBuffer, scene: Scene, level: num
     }
 }
 
+/**
+ * Whether every edge of the model's visible faces is shared by exactly two faces. Vertices are
+ * welded by position (cache meshes may split a shared vertex for colour/UVs) into ids, and edges
+ * keyed by their two ids: numbers, not strings, as every prop of a scene build goes through here.
+ */
 function isClosedMesh(model: Model): boolean {
-    // Weld by position for this check; cache meshes may split a shared vertex for colour/UVs.
-    const positions = Array.from({ length: model.verticesCount }, (_, i) =>
-        `${model.verticesX[i]}:${model.verticesY[i]}:${model.verticesZ[i]}`);
-    const edges = new Map<string, number>();
+    const count = model.verticesCount;
+    const ids = new Int32Array(count);
+    const byPosition = new Map<number, number>();
+    for (let i = 0; i < count; i++) {
+        const x = model.verticesX[i], y = model.verticesY[i], z = model.verticesZ[i];
+        // 17 bits a coordinate (51 in all, exact in a double); a model past that is never welded.
+        if (x < -65536 || x >= 65536 || y < -65536 || y >= 65536 || z < -65536 || z >= 65536) return false;
+        const key = ((x + 65536) * 131072 + (y + 65536)) * 131072 + (z + 65536);
+        let id = byPosition.get(key);
+        if (id === undefined) byPosition.set(key, (id = byPosition.size));
+        ids[i] = id;
+    }
+    const positions = byPosition.size;
+    const edges = new Map<number, number>();
     for (let f = 0; f < model.faceCount; f++) {
         if (model.faceColors3[f] === -2) continue;
-        const face = [model.indices1[f], model.indices2[f], model.indices3[f]];
+        const a = ids[model.indices1[f]], b = ids[model.indices2[f]], c = ids[model.indices3[f]];
         for (let e = 0; e < 3; e++) {
-            const a = positions[face[e]], b = positions[face[(e + 1) % 3]];
-            if (a === b) continue;
-            const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+            const p = e === 0 ? a : e === 1 ? b : c, q = e === 0 ? b : e === 1 ? c : a;
+            if (p === q) continue;
+            const key = p < q ? p * positions + q : q * positions + p;
             edges.set(key, (edges.get(key) ?? 0) + 1);
         }
     }
-    return edges.size > 0 && Array.from(edges.values()).every(count => count === 2);
+    if (edges.size === 0) return false;
+    for (const count of edges.values()) if (count !== 2) return false;
+    return true;
 }
 
 /** Only cluster closed, un-contoured props. Open scenery often stitches to another model. */
@@ -111,13 +128,15 @@ export function simplifyFarModel(model: Model): Model {
     result.verticesX = model.verticesX.slice();
     result.verticesY = model.verticesY.slice();
     result.verticesZ = model.verticesZ.slice();
-    const groups = new Map<string, number[]>();
+    const groups = new Map<number, number[]>();
     for (let i = 0; i < model.verticesCount; i++) {
         // Closed architectural pieces can also meet at their outer planes.
         if (model.verticesX[i] === model.minX || model.verticesX[i] === model.maxX ||
             model.verticesY[i] === model.minY || model.verticesY[i] === model.maxY ||
             model.verticesZ[i] === model.minZ || model.verticesZ[i] === model.maxZ) continue;
-        const key = `${Math.floor(model.verticesX[i] / 32)}:${Math.floor(model.verticesY[i] / 32)}:${Math.floor(model.verticesZ[i] / 32)}`;
+        // Cells of 32 units: 12 bits a coordinate covers what isClosedMesh welds (17 bits).
+        const key = ((Math.floor(model.verticesX[i] / 32) + 2048) * 4096 + (Math.floor(model.verticesY[i] / 32) + 2048)) * 4096 +
+            (Math.floor(model.verticesZ[i] / 32) + 2048);
         const group = groups.get(key);
         if (group) group.push(i); else groups.set(key, [i]);
     }

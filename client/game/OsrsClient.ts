@@ -7155,6 +7155,10 @@ export class OsrsClient {
         if (cache.sparse && presence) {
             const store = this.cacheSystem.getStore();
             if (store instanceof SparseMemoryStore) {
+                // This is the store the page reads from now (not the one loadCache filled), so the
+                // phone's budget for models, animations and sounds applies here; without it the page
+                // kept every chunk it ever read (70 MB and growing after a few teleports).
+                if (cache.sparse.looseChunks) store.limitLooseChunks(cache.sparse.looseChunks.budget, cache.sparse.looseChunks.indexIds);
                 const js5 = new Js5RangeClient(cache.sparse.dat2Url, store);
                 // Static widgets may have painted before their models/sprites arrived. Their
                 // offscreen layer otherwise stays cached with those assets missing.
@@ -7183,6 +7187,7 @@ export class OsrsClient {
                 }
                 const persistence = getSparsePersistence(cache);
                 if (persistence) {
+                    store.savePending = (offset, length) => persistence.isSaving(offset, length);
                     js5.readStored = (start, length) => persistence.read(start, length);
                     js5.onFetched((byteOffset, bytes) =>
                         persistence.queue(byteOffset, bytes.byteLength),

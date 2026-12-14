@@ -907,9 +907,10 @@ export function* addSceneModelsByChunk(
         const stored = previous?.get(key);
         let fragment = stored?.signature === signature ? stored.fragment : undefined;
         if (!fragment) {
-            const chunkBuf = new SceneBuffer(textureLoader, sceneBuf.textureIdIndexMap, 1024);
+            const chunkBuf = new SceneBuffer(textureLoader, sceneBuf.textureIdIndexMap, 1024, false, true);
             yield* addSceneModels(modelHashBuf, textureLoader, chunkBuf, models, minimizeDrawCalls);
             fragment = chunkBuf.toFragment();
+            chunkBuf.release();
         }
         next.set(key, { signature, fragment });
         sceneBuf.appendFragment(fragment);
@@ -983,9 +984,10 @@ function* appendFarSceneModels(modelHashBuf: ModelHashBuffer, textureLoader: Tex
         if (!mesh) { mesh = simplifyFarModel(model.model); simplified.set(model.model, mesh); }
         return { ...model, model: mesh, forceMerge: true };
     });
-    const farBuffer = new SceneBuffer(textureLoader, sceneBuf.textureIdIndexMap, 1024);
+    const farBuffer = new SceneBuffer(textureLoader, sceneBuf.textureIdIndexMap, 1024, false, true);
     yield* addSceneModels(modelHashBuf, textureLoader, farBuffer, farModels, true, true);
     sceneBuf.appendFarScenery(farBuffer);
+    farBuffer.release();
 }
 
 function smoothedFrameRuns(
@@ -1473,7 +1475,7 @@ function buildNpcGeometry(
     baseTileX: number,
     baseTileY: number,
 ) {
-    const npcSceneBuf = new SceneBuffer(textureLoader, textureIdIndexMap, 20000, true);
+    const npcSceneBuf = new SceneBuffer(textureLoader, textureIdIndexMap, 20000, true, true);
     const npcRenderBundles = createNpcRenderBundles(
         npcModelLoader,
         basTypeLoader,
@@ -1810,9 +1812,10 @@ export class SdMapDataLoader implements RenderDataLoader<SdMapLoaderInput, SdMap
 
         // Terrain does not change for LOC_ADD_CHANGE packets. Keep it in the
         // primary mesh and put mutable non-door locs in their own mesh.
-        const sceneBuf = new SceneBuffer(textureLoader, textureIdIndexMap, 100000);
-        const locSceneBuf = new SceneBuffer(textureLoader, textureIdIndexMap, 100000);
-        const doorSceneBuf = new SceneBuffer(textureLoader, textureIdIndexMap, 20000);
+        // Their arrays are freed at once when copied out (BuildBuffers), not left to the collector.
+        const sceneBuf = new SceneBuffer(textureLoader, textureIdIndexMap, 100000, false, true);
+        const locSceneBuf = new SceneBuffer(textureLoader, textureIdIndexMap, 100000, false, true);
+        const doorSceneBuf = new SceneBuffer(textureLoader, textureIdIndexMap, 20000, false, true);
         locSceneBuf.setHeightBounds(scene);
         doorSceneBuf.setHeightBounds(scene);
         const coreSize = isInstance ? INSTANCE_SIZE : Scene.MAP_SQUARE_SIZE;
@@ -2246,6 +2249,10 @@ export class SdMapDataLoader implements RenderDataLoader<SdMapLoaderInput, SdMap
         const doorIndices = new Int32Array(doorSceneBuf.indices);
         const npcVertices = npcSceneBuf.vertexBuf.byteArray().slice();
         const npcIndices = new Int32Array(npcSceneBuf.indices);
+        npcSceneBuf.release();
+        sceneBuf.release();
+        locSceneBuf.release();
+        doorSceneBuf.release();
 
         const minimapBlobs: Blob[] = shouldLoadPartial ? [] : new Array(Scene.MAX_LEVELS);
         if (!shouldLoadPartial && !farOnly) {
@@ -2623,6 +2630,7 @@ export class SdMapDataLoader implements RenderDataLoader<SdMapLoaderInput, SdMap
 
         const vertices = npcSceneBuf.vertexBuf.byteArray().slice();
         const indices = new Int32Array(npcSceneBuf.indices);
+        npcSceneBuf.release();
 
         const loadedTextures = new Map<number, Int32Array>();
         for (const textureId of npcSceneBuf.usedTextureIds) {
