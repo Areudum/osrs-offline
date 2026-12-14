@@ -905,7 +905,7 @@ function attach(pluginApi) {
   api.persistAttribute(RESUME_ATTRIBUTE, null);
   api.onPlayerLogin(({ player }) => {
     if (!isReal(player)) return;
-    // Safe mode (two crashes in a few minutes, web/idle/host/idle-host.js): the save put you in the hub; start fresh.
+    // Safe mode (repeated crashes, web/idle/host/idle-host.js Crash): the save put you in the hub; start fresh.
     if (globalThis.__idleWorldSafeMode === true) {
       player.setAttribute(RESUME_ATTRIBUTE, null);
       return;

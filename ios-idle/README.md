@@ -22,8 +22,15 @@ https://areudum.github.io/osrs-offline/, with these differences:
 - `App/Sources/LocalServer.swift` serves the site from the app bundle (`Resources/site`) on
   `http://127.0.0.1:48765`, with byte ranges for the 250 MB cache file. The fixed port keeps the
   page's storage (the world's save) the same on every launch.
-- `App/Sources/GameViewController.swift` shows the page, saves when you leave the app, reloads it if
-  iOS ends it, and opens outside links in Safari.
+- `App/Sources/GameViewController.swift` shows the page, saves when you leave the app, and opens
+  outside links in Safari. It also brings the game back after a crash, never leaving a black
+  screen: its own loading screen (`RecoveryOverlay.swift`) covers the page until the page reports
+  drawing (`webkit.messageHandlers.idle`: `frame`, then a `heartbeat` every 3 s, from
+  `web/idle/host/idle-host.js` AppWatch). It reloads when the page ends, draws nothing within
+  25 s, or stops its heartbeat for 15 s while in front, and checks the page when you come back to
+  the app. Each try waits longer and later ones start a new web view; after four, a "Tap to restart
+  the game" button. Reloads after a crash carry `?crash=<why>&crashes=N` so the page's safe mode
+  (start at the hub) engages after repeated crashes. Every step is written to `idle-log.txt`.
 - The site comes from `node web/idle/scripts/build-site.mjs client/build ios-idle/build/site --app`.
   `--app` adds the cache and points the world at it, and leaves out the service worker.
 - `App/Sources/SiteUpdater.swift` fetches `https://areudum.github.io/osrs-offline/app/app-manifest.json`.
