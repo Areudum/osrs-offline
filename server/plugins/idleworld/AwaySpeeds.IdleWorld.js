@@ -59,81 +59,21 @@ function lapTicks(course, obstacles) {
   return Math.max(ticks, count * DATA.agilityMinTicksPerObstacle);
 }
 
-const patterns = new Map();
-const pattern = (source) => {
-  if (!patterns.has(source)) patterns.set(source, new RegExp(source));
-  return patterns.get(source);
-};
-
-let herbloreTicks = null;
-/** Herblore product id -> its mixing ticks (plugins/skills/data/herblore.json). */
-function herbloreProducts(core) {
-  if (herbloreTicks) return herbloreTicks;
-  herbloreTicks = new Map();
-  const data = require("../skills/data/herblore.json");
-  for (const entry of Object.values(data).flatMap((value) => (Array.isArray(value) ? value : []))) {
-    if (!entry?.product || !(entry.ticks > 0)) continue;
-    const id = core.CacheDefinitions.getObjId?.(entry.product);
-    if (Number.isInteger(id) && !herbloreTicks.has(id)) herbloreTicks.set(id, entry.ticks);
-  }
-  return herbloreTicks;
-}
-
-let buryXp = null;
-/** Bone id -> its burying XP (plugins/skills/data/bones.json). */
-function bones(core) {
-  if (buryXp) return buryXp;
-  buryXp = new Map();
-  for (const bone of require("../skills/data/bones.json").bones ?? []) {
-    const id = core.CacheDefinitions.getObjId?.(bone.obj);
-    if (Number.isInteger(id) && bone.xp > 0) buryXp.set(id, bone.xp);
-  }
-  return buryXp;
+/**
+ * Production away (Recipe.IdleWorld.js): the fixed time of one action from what it used and made,
+ * or null when nothing knows it (AwayProduction.IdleWorld.js, data/away-production.json). There is
+ * no measured fallback: an action without a fixed time doesn't continue while you're away.
+ */
+function actionMs(core, player, skill, inputs, outputs, xp, context = null) {
+  return require("./AwayProduction.IdleWorld").actionMs(core, player, skill, inputs, outputs, xp, context);
 }
 
 /**
- * The fixed time of one production action, in ms, or null for an action the tables don't know.
- * `inputs` and `outputs` are [itemId, amount] pairs of one action, `xp` its XP.
+ * Whether `skillName` is paid away only at a fixed pace, never a measured one: production skills
+ * and Farming (AwayProduction), and any skill in this data's `fixedOnly`.
  */
-function knownActionMs(core, player, skill, inputs, outputs, xp) {
-  const nameOf = (id) => core.ItemDefinition.forId(Number(id))?.getName?.() ?? "";
-  const table = DATA.recipes[skill] ?? {};
-  let ticks = null;
-  if (skill === "Fletching" && player) {
-    const Shared = require("../skills/fletching/Shared.Fletching");
-    for (const [id] of outputs) ticks ??= Shared.awayTicks?.(player, id) ?? null;
-  }
-  if (skill === "Herblore") {
-    const products = herbloreProducts(core);
-    for (const [id] of outputs) ticks ??= products.get(id) ?? null;
-  }
-  if (skill === "Prayer") {
-    const known = bones(core);
-    const bone = inputs.find(([id]) => known.has(id));
-    if (bone) ticks = xp > known.get(bone[0]) * bone[1] * 1.5 ? table.altarTicks : table.buryTicks;
-  }
-  if (ticks === null) {
-    const inNames = inputs.map(([id]) => nameOf(id));
-    const outNames = outputs.map(([id]) => nameOf(id));
-    const action = (table.actions ?? []).find((entry) =>
-      (!entry.input || inNames.some((name) => pattern(entry.input).test(name)))
-      && (!entry.output || outNames.some((name) => pattern(entry.output).test(name))));
-    ticks = action?.ticks ?? null;
-  }
-  return ticks > 0 ? ticks * TICK_MS : null;
+function fixedOnly(skillName) {
+  return (DATA.fixedOnly ?? []).includes(skillName) || require("./AwayProduction.IdleWorld").fixedOnly(skillName);
 }
 
-/**
- * The time of one production action away, in ms: the fixed time when the action is known;
- * otherwise the measured time, never under the skill's fastest real action (`floorTicks`, or
- * Runecrafting's `floorMs` a lap). `fixed` says which.
- */
-function actionMs(core, player, skill, inputs, outputs, xp, measuredMs) {
-  const table = DATA.recipes[skill] ?? {};
-  const known = knownActionMs(core, player, skill, inputs, outputs, xp);
-  if (known !== null) return { ms: known, fixed: true };
-  const floor = Math.max(Number(table.floorMs) || 0, (Number(table.floorTicks) || 1) * TICK_MS);
-  return { ms: Math.max(Number(measuredMs) || 0, floor), fixed: false };
-}
-
-module.exports = { ceiling, limit, cappedLine, trapAttemptTicks, lapTicks, actionMs, knownActionMs, DATA, TICK_MS, HOUR };
+module.exports = { ceiling, limit, cappedLine, trapAttemptTicks, lapTicks, actionMs, fixedOnly, DATA, TICK_MS, HOUR };

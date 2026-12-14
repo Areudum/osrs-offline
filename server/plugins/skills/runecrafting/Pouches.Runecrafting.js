@@ -130,6 +130,14 @@ function capacity(player, pouch) {
   return intactCapacity(player, pouch);
 }
 
+/** Essence the pouches in the inventory hold between them, at their capacity now (Idle World away laps). */
+function carriedCapacity(player) {
+  if (!core || !player) return 0;
+  const inventory = player.getInventory();
+  return POUCHES.reduce((sum, pouch) => sum + (inventory.contains(objId(pouch.item))
+    || (pouch.degraded && inventory.contains(objId(pouch.degraded))) ? capacity(player, pouch) : 0), 0);
+}
+
 // ------------------------------------------------------------------ state
 
 /**
@@ -467,4 +475,4 @@ function attach(api) {
   api.onCustomEvent("npc-dialogue:line", darkMageLine);
 }
 
-module.exports = { attach, words, POUCHES_ATTRIBUTE, _test: { states, capacity, pouchFor } };
+module.exports = { attach, words, carriedCapacity, POUCHES_ATTRIBUTE, _test: { states, capacity, pouchFor } };

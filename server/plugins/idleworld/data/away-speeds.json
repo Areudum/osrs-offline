@@ -58,58 +58,5 @@
     "ardougne": 45.6
   },
   "agilityUnknownTicksPerObstacle": 10,
-  "agilityMinTicksPerObstacle": 3,
-
-  "recipes": {
-    "$comment": "Production away (Recipe.IdleWorld.js): ticks an action. Fletching takes the Fletching plugin's own pace for the product (data/fletching.json from the Wiki, with a fletching knife or jeweller's chisel carried); Herblore mixing takes data/herblore.json's ticks for the product. Otherwise the first `actions` entry whose `input` (a used item's name) and `output` (a made item's name) patterns match. An action none of them knows is paid at the time measured between actions, never faster than `floorTicks` (the skill's fastest real action). Runecrafting's laps: the measured lap, never under `floorMs`.",
-    "Fletching": { "floorTicks": 1 },
-    "Herblore": {
-      "floorTicks": 1,
-      "actions": [
-        { "input": "^Grimy ", "ticks": 1, "why": "Cleaning has no delay (Cleaning.Herblore.js): one a tick." },
-        { "output": "dust$|^Crushed ", "ticks": 3, "why": "A pestle and mortar's auto-crush: every 3 ticks (Grinding.Herblore.js, Wiki)." }
-      ]
-    },
-    "Crafting": {
-      "floorTicks": 2,
-      "actions": [
-        { "input": "^Uncut |^Amethyst$", "ticks": 2, "why": "Gem cutting (Gems.Crafting.js interval 2)." },
-        { "input": "^Battlestaff$", "ticks": 2, "why": "Battlestaves (Battlestaves.Crafting.js interval 2)." },
-        { "input": "^Molten glass$", "ticks": 3, "why": "Glassblowing (Glassblowing.Crafting.js interval 3)." },
-        { "input": "leather$|^Snakeskin$|^Yak-hide$", "ticks": 3, "why": "Leather and hides (Leather.Crafting.js interval 3)." },
-        { "input": "^(Flax|Wool|Black wool|Sinew|Tree roots|Oak roots|Willow roots|Maple roots|Yew roots|Magic roots|Hair|Yak hair|Golden wool)$", "ticks": 3, "why": "Spinning (Spinning.Crafting.js 3 ticks)." },
-        { "input": "^(Gold|Silver) bar$", "ticks": 3, "why": "Jewellery and silver at a furnace (Jewellery.Crafting.js interval 3)." }
-      ]
-    },
-    "Smithing": {
-      "floorTicks": 4,
-      "actions": [
-        { "output": "[Cc]annonball$", "ticks": 10, "why": "Cannonballs: 10 ticks a bar (Cannonballs.Smithing.js, Wiki)." },
-        { "input": " ore$|^Coal$", "ticks": 5, "why": "Smelting at a furnace (Smelting.Smithing.js 5 ticks)." },
-        { "input": " bar$", "ticks": 5, "why": "Anvil work: 5 ticks an item (Anvil.Smithing.js, Wiki)." }
-      ]
-    },
-    "Firemaking": {
-      "floorTicks": 2,
-      "actions": [
-        { "input": "(^| )[Ll]ogs$|^Kindling$", "ticks": 4, "why": "Lighting a line of fires: a light attempt every 4 ticks (Logs.Firemaking.js), a step west between." }
-      ]
-    },
-    "Prayer": {
-      "floorTicks": 2,
-      "buryTicks": 2,
-      "altarTicks": 4,
-      "$why": "Bones (data/bones.json): an action worth more than the bone's burying XP is an altar offering, every 4 ticks (data/bone-altars.json); otherwise burying, every 2 ticks (Prayer.plugin.js BURY_DELAY_MS)."
-    },
-    "Magic": {
-      "floorTicks": 2,
-      "actions": [
-        { "input": "^Nature rune$", "output": "^Coins$", "ticks": 5, "why": "Low and High Level Alchemy: 5 ticks (Wiki)." },
-        { "input": "^Nature rune$", "output": " bar$", "ticks": 3, "why": "Superheat Item: 3 ticks (Superheat.Smithing.js)." },
-        { "output": "bolts \\(e\\)$", "ticks": 3, "why": "Enchanting bolts: a set every 3 ticks (Cast.BoltEnchanting.js)." },
-        { "input": "^Cosmic rune$", "ticks": 7, "why": "Enchanting jewellery left to repeat: every 7 ticks (Wiki, Enchant jewellery)." }
-      ]
-    },
-    "Runecrafting": { "floorMs": 60000 }
-  }
+  "agilityMinTicksPerObstacle": 3
 }

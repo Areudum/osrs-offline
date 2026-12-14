@@ -283,8 +283,11 @@ test("the page's safe-to-leave badge follows the measured run", (t) => {
   Idle.sessions.delete(p);
   assert.equal(Idle.awayStatus(p), null, "nothing measured: not safe yet");
   const now = Date.now();
+  // Herblore pays only a known recipe at its fixed pace (Idle World): measured XP alone is never safe.
   Idle.sessions.set(p, { start: now - 60_000, last: now, xp: new Map([["Herblore", 500]]), announced: true });
-  assert.equal(Idle.awayStatus(p), "mixing potions");
+  assert.equal(Idle.awayStatus(p), null, "no recipe: nothing to keep doing");
+  Idle.sessions.set(p, { start: now - 60_000, last: now, xp: new Map([["Attack", 500]]), announced: true });
+  assert.equal(Idle.awayStatus(p), "fighting");
   Idle.sessions.get(p).announced = false;
   assert.equal(Idle.awayStatus(p), null, "measured too briefly");
   Idle.sessions.set(p, { start: now - 300_000, last: now - 120_000, xp: new Map([["Attack", 500]]), announced: true });

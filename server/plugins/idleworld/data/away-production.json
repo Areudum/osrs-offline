@@ -1,0 +1,106 @@
+{
+  "$comment": "Idle World production away pay (custom, IDLE_WORLD=1 only; AwayProduction.IdleWorld.js, audit: docs/away-production-audit.md). What the run did while you played (each XP drop's inventory change, Recipe.IdleWorld.js) only says WHAT it was doing: the recipe, the spell, the altar, the furniture. The pace is fixed here (ticks an action, from each skill's own code where it has one, else the OSRS Wiki), plus a fixed trip per inventory of unstackable inputs. A run none of these rules knows doesn't continue while you're away: nothing measured ever sets a pace.",
+
+  "fixedOnly": ["Cooking", "Crafting", "Smithing", "Fletching", "Herblore", "Firemaking", "Prayer", "Magic", "Runecrafting", "Construction", "Farming"],
+  "$fixedOnly": "Skills paid away only at a fixed pace: no measured fallback. Farming has none at all: patches grow in real time while you're away, and only harvesting and planting live pay (Idle.plugin.js never records its XP).",
+
+  "bankTripMs": 6000,
+  "inventory": 28,
+  "$bankTrip": "A trip per `inventory` unstackable inputs (Recipe.IdleWorld.js's bank trip), unless a rule says `tripMs`/`inventory` of its own, or `noTrip` (the pace already includes the trip: Blast Furnace, Ectofuntus, laps).",
+
+  "rules": {
+    "$comment": "Per skill, the first rule whose patterns match an action. `input`/`output`: a regex (or a list, each one matching some item) on the names of the items the action used/made; `noOutput`: the action makes nothing; `context`: what the skill says the player is doing (AwayProduction.contextOf); `minOutput`: at least this many of the matched output; `maxXp`: an action worth at most this much XP; `perUnit` \"input\"/\"output\": the ticks are for each of the first matched item; `barsPerHour`: Blast Furnace bars an hour, trips included. Fletching (data/fletching.json), Herblore mixing (data/herblore.json), Cooking's churn (data/cooking.json) and Prayer's bones (data/bones.json, data/bone-altars.json) come from the skills' own data before these.",
+
+    "Cooking": [
+      { "input": "^(Grapes|Zamorak's grapes)$", "ticks": 2, "perUnit": "input", "why": "Wine: a jug every 2 ticks (Wine.Cooking.js, rsprox); the XP comes as it ferments, a batch at a time." },
+      { "input": "^Leaping (trout|salmon|sturgeon)$", "ticks": 3, "why": "Cutting leaping fish: every 3 ticks (LeapingFish.Cooking.js AUTO_CUT_TICKS)." },
+      { "input": "^Sacred eel$", "ticks": 3, "why": "Dissecting sacred eels: one a knife use, 3 ticks (Wiki, Sacred eel; estimate)." },
+      { "output": "^(Anchovy pizza|Meat pizza|Pineapple pizza|Bowl of chilli|Chilli con carne|Potato with butter|Potato with cheese|Chilli potato|Egg potato|Mushroom potato|Tuna potato|Chocolate bomb|Tuna and corn|Egg and tomato|Mushroom & onion)$", "ticks": 2, "why": "Toppings and fillings (data/cooking.json recipes): item on item, one every 2 ticks (Wiki make-x pace)." }
+    ],
+
+    "Crafting": [
+      { "input": "^Zenyte shard$", "ticks": 3, "why": "Fusing zenyte (WallOfFlame.Crafting.js FUSE_TICKS)." },
+      { "input": "^Uncut |^Amethyst$", "ticks": 2, "why": "Gem cutting (Gems.Crafting.js interval 2)." },
+      { "input": "^Battlestaff$", "ticks": 2, "why": "Battlestaves (Battlestaves.Crafting.js interval 2)." },
+      { "input": "^Molten glass$", "ticks": 3, "why": "Glassblowing, light orbs (Glassblowing.Crafting.js interval 3)." },
+      { "input": "^Empty light orb$", "ticks": 3, "why": "Light orbs (LightOrbs.Crafting.js, the glassblowing pace)." },
+      { "input": "[Ll]eather$|^Snakeskin$|^Yak-hide$", "ticks": 3, "why": "Leather and dragonhide (Leather.Crafting.js interval 3)." },
+      { "input": "^(Flax|Wool|Black wool|Sinew|Tree roots|Oak roots|Willow roots|Maple roots|Yew roots|Magic roots|Hair|Yak hair|Golden wool|Jute fibre|Willow branch|Ball of wool)$", "ticks": 3, "why": "Spinning and the loom (Spinning.Crafting.js 3 ticks)." },
+      { "input": "^(Gold|Silver) bar$", "ticks": 3, "why": "Jewellery and silver at a furnace (Jewellery.Crafting.js interval 3)." },
+      { "input": "^Soft clay$", "ticks": 3, "why": "The potter's wheel (Pottery.Crafting.js 3 ticks)." },
+      { "input": "^Unfired ", "ticks": 7, "why": "The pottery oven (Pottery.Crafting.js 7 ticks)." },
+      { "input": "snail shell$|^Snelm|shell$", "ticks": 2, "why": "Snelms (data/crafting.json snelms.ticks: 2)." },
+      { "input": "^Limestone$", "ticks": 2, "why": "Limestone bricks: a chisel use each (Limestone.Crafting.js 0 ticks, clicked; 2 ticks a use)." },
+      { "input": "^Clockwork$", "output": "[Bb]ird house$", "ticks": 3, "why": "Bird house kits (Birdhouses.Hunter.js: one a use, 3 ticks; estimate)." },
+      { "input": "^Steel bar$", "output": "^Clockwork$", "ticks": 3, "why": "Clockwork at a workbench (Wiki, Clockwork; 3 ticks, estimate)." }
+    ],
+
+    "Smithing": [
+      { "input": " ore$", "output": "^Gold bar$", "minOutput": 2, "barsPerHour": 5000, "noTrip": true, "why": "Blast Furnace gold (goldsmith gauntlets, ice gloves): ~5,000 bars an hour (Wiki, Blast Furnace)." },
+      { "input": " ore$", "output": "^Silver bar$", "minOutput": 2, "barsPerHour": 5000, "noTrip": true, "why": "Blast Furnace silver: ~5,000 bars an hour (Wiki, Blast Furnace)." },
+      { "input": " ore$", "output": "^Iron bar$", "minOutput": 2, "barsPerHour": 5000, "noTrip": true, "why": "Blast Furnace iron (100% success): ~5,000 bars an hour (Wiki, Blast Furnace)." },
+      { "input": " ore$", "output": "^(Bronze|Steel) bar$", "minOutput": 2, "barsPerHour": 4800, "noTrip": true, "why": "Blast Furnace steel with a coal bag: ~4,800 bars an hour (Wiki, Blast Furnace)." },
+      { "input": " ore$", "output": "^Mithril bar$", "minOutput": 2, "barsPerHour": 3300, "noTrip": true, "why": "Blast Furnace mithril: ~3,300 bars an hour (Wiki, Blast Furnace)." },
+      { "input": " ore$", "output": "^Adamantite bar$", "minOutput": 2, "barsPerHour": 2900, "noTrip": true, "why": "Blast Furnace adamantite: ~2,900 bars an hour (Wiki, Blast Furnace)." },
+      { "input": " ore$", "output": "^Runite bar$", "minOutput": 2, "barsPerHour": 2300, "noTrip": true, "why": "Blast Furnace runite: ~2,300 bars an hour (Wiki, Blast Furnace)." },
+      { "output": "^Ancient cannonball$", "ticks": 5, "why": "The Ancient Furnace: 5 ticks a pour (Cannonballs.Smithing.js ANCIENT_INTERVAL_TICKS)." },
+      { "output": "[Cc]annonball$", "ticks": 10, "why": "Cannonballs: 10 ticks a pour (Cannonballs.Smithing.js, Wiki)." },
+      { "input": " ore$|^Coal$", "output": " bar$", "ticks": 5, "why": "Smelting at a furnace (Smelting.Smithing.js 5 ticks)." },
+      { "input": " bar$", "output": "^(?!Coins$).", "ticks": 5, "why": "Anvil work: 5 ticks an item (Anvil.Smithing.js, Wiki). Something has to be made: a Giants' Foundry hand-in (bars in, nothing out) is no anvil." }
+    ],
+
+    "Firemaking": [
+      { "input": "^Bruma kindling$", "ticks": 10, "noTrip": true, "why": "Wintertodt with kindling: chop (~4), fletch (3) and feed (3) a root, ~10 ticks each (~225k XP/h at 99; Wiki, Wintertodt ~200-300k)." },
+      { "input": "^Bruma root$", "ticks": 7, "noTrip": true, "why": "Wintertodt, roots fed as chopped: chop (~4) and feed (3), ~7 ticks each (Wiki, Wintertodt)." },
+      { "input": "(^| )[Ll]ogs$", "context": "tend", "ticks": 9, "why": "Tending a Forester's campfire: a log every 9 ticks (Logs.Firemaking.js TEND_INTERVAL_TICKS)." },
+      { "input": "(^| )[Ll]ogs$", "ticks": 4, "lightChance": true, "why": "A line of fires: a light attempt every 4 ticks, at your level's light chance (Logs.Firemaking.js, lightingSuccessChance)." }
+    ],
+
+    "Prayer": [
+      { "input": "^Bucket of slime$", "ticks": 13, "noTrip": true, "why": "Ectofuntus: grind, slime and worship ~450 bones an hour with an ectophial (Wiki, Ectofuntus / Pay-to-play Prayer training)." },
+      { "input": "^Blessed bone shards$", "ticks": 8, "why": "Libation bowl: 100 shards every 4 ticks (data/ralos-rise.json), plus blessing and breaking the bones (another 4): Wiki ~450k XP/h with sunfire wine." },
+      { "input": "^Wrath rune$", "ticks": 5, "why": "Demonic/Sinister Offering: 3 remains a 5-tick cast (Wiki, Demonic Offering)." },
+      { "input": " ashes$", "ticks": 2, "why": "Scattering ashes: the bone-burying delay, 2 ticks (Prayer.plugin.js)." }
+    ],
+
+    "Magic": [
+      { "input": "^Nature rune$", "output": "^Coins$", "maxXp": 40, "ticks": 3, "why": "Low Level Alchemy: 3 ticks (MagicOnItemPacketListener LOW_ALCH_CAST_TICKS)." },
+      { "input": "^Nature rune$", "output": "^Coins$", "ticks": 5, "why": "High Level Alchemy: 5 ticks, 1,200 casts an hour (Wiki)." },
+      { "input": "^Nature rune$", "output": " bar$", "ticks": 3, "why": "Superheat Item: 3 ticks (Superheat.Smithing.js)." },
+      { "input": "^Nature rune$", "output": "^(Banana|Peach)$", "ticks": 3, "why": "Bones to Bananas/Peaches: one cast a load, 3 ticks (Wiki)." },
+      { "output": "bolts \\(e\\)$", "ticks": 3, "why": "Enchanting bolts: a set every 3 ticks (Cast.BoltEnchanting.js)." },
+      { "input": "^Unpowered orb$", "ticks": 3, "tripMs": 75000, "inventory": 26, "why": "Charge orbs: 3 ticks a cast (ChargeOrbs.CraftingSpells.js), and a ~75 s trip to the obelisk and back a load of 26 (Wiki ~55-65k XP/h on air orbs)." },
+      { "input": ["^Astral rune$", "^Flax$"], "ticks": 5, "why": "Spin Flax: 5 flax a 5-tick cast (Lunar.CraftingSpells.js)." },
+      { "input": ["^Astral rune$", "hide$"], "ticks": 3, "why": "Tan Leather: 3 ticks (Lunar.CraftingSpells.js)." },
+      { "input": ["^Astral rune$", "^Bucket of sand$"], "ticks": 3, "why": "Superglass Make: a load a 3-tick cast (Wiki)." },
+      { "input": ["^Astral rune$", "amulet \\(u\\)$"], "ticks": 3, "why": "String Jewellery: every 3 ticks (LunarSpells.ts STRING_TICKS)." },
+      { "input": ["^Astral rune$", "^(Uncooked|Raw) .*pie$"], "ticks": 3, "why": "Bake Pie: every 3 ticks (LunarSpells.ts BAKE_TICKS)." },
+      { "input": ["^Astral rune$", "[Ll]ogs$"], "output": "[Pp]lank$", "ticks": 6, "why": "Plank Make: every 6 ticks (LunarSpells.ts PLANK_TICKS, rsprox)." },
+      { "input": "^Astral rune$", "output": "^(Jug of water|Bucket of water|Bowl of water|Vial of water|Waterskin\\(4\\)|Clay)$", "ticks": 3, "why": "Humidify: a load a 3-tick cast (Wiki)." },
+      { "input": ["^Astral rune$", "^Cosmic rune$"], "noOutput": true, "ticks": 7, "why": "NPC Contact: 7 ticks a cast (LunarSpells.ts NPC_CONTACT_TICKS)." },
+      { "input": "^Soft clay$", "ticks": 4, "why": "Teleport tablets at a lectern: one every 4 ticks (Lectern.Construction.js INTERVAL_TICKS)." },
+      { "input": "^Cosmic rune$", "ticks": 7, "why": "Enchanting jewellery left to repeat: every 7 ticks (Spells.EnchantJewellery.js REPEAT_TICKS)." },
+      { "input": "^Law rune$", "noOutput": true, "ticks": 5, "why": "Teleports cast over and over: 5 ticks a cast (Wiki, Magic training: teleports)." }
+    ],
+
+    "Construction": [
+      { "context": "mahogany-homes", "ticks": 20, "tripMs": 20000, "inventory": 26, "why": "Mahogany Homes: ~12 s a job between the house's hotspots, and a 20 s plank restock a load (Wiki ~200-300k XP/h at Expert tier; estimate)." },
+      { "input": "[Pp]lank$", "output": ".", "ticks": 8, "why": "Flatpacks at a workbench: 8 ticks each (Workbench.Construction.js FLATPACK_TICKS, Wiki)." },
+      { "noOutput": true, "ticks": 5, "tripMs": 6000, "inventory": 26, "why": "Furniture at a hotspot: build and remove in 5 ticks, a demon butler's 26 planks every ~6 s (Wiki: ~700k XP/h on mahogany tables, ~360k on oak larders)." }
+    ]
+  },
+
+  "runecrafting": {
+    "$comment": "A lap per load of essence: the essence carried (26 slots, plus the pouches carried) crafted at the altar, the time a lap takes by the altar's usual route (Wiki, Runecraft training; teleports to the altar and the bank, no Abyss: a lap through the Abyss pays the direct route's time). `lapSeconds` by the rune made; `combinationSeconds` for a combination rune; `ouraniaSeconds` for Ourania (three or more kinds of rune from pure essence); `perEssenceTicks` for the essences crafted inside a minigame (Guardians of the Rift's guardian essence, mining its fragments included; the Arceuus dark essence fragments, mining and chiselling the blocks included).",
+    "slots": 26,
+    "lapSeconds": {
+      "Air rune": 40, "Mind rune": 50, "Water rune": 45, "Earth rune": 45, "Fire rune": 40, "Body rune": 50,
+      "Cosmic rune": 90, "Chaos rune": 90, "Astral rune": 60, "Nature rune": 80, "Law rune": 100, "Death rune": 90,
+      "Blood rune": 120, "Soul rune": 150, "Wrath rune": 80, "Sunfire rune": 90, "Aether rune": 90
+    },
+    "combinationSeconds": 50,
+    "combination": "^(Mist|Dust|Mud|Smoke|Steam|Lava) rune$",
+    "ouraniaSeconds": 60,
+    "perEssenceTicks": { "Guardian essence": 4, "Dark essence fragments": 2.4 }
+  }
+}

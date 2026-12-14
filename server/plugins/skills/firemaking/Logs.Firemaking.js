@@ -1074,6 +1074,10 @@ module.exports = {
   isFiremakingActive(player) {
     return !!(activeSessionsRef && player && activeSessionsRef.has(player));
   },
+  /** The firemaking going on ("inventory", "ground" or "tend": a Forester's campfire), or null (Idle World away pace). */
+  sessionMode(player) {
+    return (activeSessionsRef && player && activeSessionsRef.get(player)?.mode) || null;
+  },
   isWoodcuttingLog(itemId) {
     return LIGHTABLE_LOGS.some((log) => log.itemId === itemId);
   },

@@ -125,13 +125,15 @@ function experienceGained({ player, skill, experience }) {
   // dialogue, an item's own rub) is a one-off, not the rate.
   if (isOutlierDrop(session, skill.getName(), experience)) return;
   session.last = now;
+  // Magic XP while fighting (splashing) is combat, paid as a fight: not the fixed-pace spells on items.
+  if (isCombat(skill) && now - (lastFight.get(player) ?? 0) <= 10_000) session.fighting = true;
   (session.lastDrop ??= new Map()).set(activityKind(skill.getName()), now);
   session.xp.set(skill.getName(), (session.xp.get(skill.getName()) ?? 0) + experience);
   session.drops.set(skill.getName(), (session.drops.get(skill.getName()) ?? 0) + 1);
   if (IdleWorld.active()) Recipe.record(player, session, skill.getName(), experience, now);
   // A production run is safe to leave once its recipe is known (a few actions), not after a time.
   const byRecipe = recipeRun(session);
-  if (!session.announced && (byRecipe ? Recipe.ready(session) : now - session.start >= minimumSession())) {
+  if (!session.announced && (byRecipe ? Recipe.ready(session, mainSkill(session), player) : !fixedOnlyRun(session) && now - session.start >= minimumSession())) {
     session.announced = true;
     player.sendMessage(`<col=8fd1ff>Idle mode: log out now and you'll keep ${activityOf(session)} while you're away.</col>`);
   }
@@ -255,7 +257,12 @@ function gatherOf(player, session) {
 
 /** An Idle World production run (not a fight): paid by its recipe (Recipe.IdleWorld.js). */
 function recipeRun(session) {
-  return IdleWorld.active() && !!session && !(session.kills > 0) && Recipe.SKILLS.has(mainSkill(session));
+  return IdleWorld.active() && !!session && !(session.kills > 0) && !session.fighting && Recipe.SKILLS.has(mainSkill(session));
+}
+
+/** An Idle World run of a skill paid away only at a fixed pace, never as measured (not a fight). */
+function fixedOnlyRun(session) {
+  return IdleWorld.active() && !!session && !(session.kills > 0) && !session.bossRun && !session.fighting && AwaySpeeds.fixedOnly(mainSkill(session));
 }
 
 function activityOf(session) {
@@ -264,6 +271,7 @@ function activityOf(session) {
     Woodcutting: "chopping", Mining: "mining", Fishing: "fishing", Hunter: "hunting", Smithing: "smithing",
     Cooking: "cooking", Fletching: "fletching", Crafting: "crafting", Herblore: "mixing potions", Firemaking: "burning logs",
     Runecrafting: "crafting runes", Thieving: "thieving", Agility: "running laps", Prayer: "training Prayer",
+    Magic: "casting spells", Construction: "building",
     Attack: "fighting", Strength: "fighting", Defence: "fighting", Ranged: "fighting", Hitpoints: "fighting", Slayer: "fighting",
   }[skill];
   return verb ?? `training ${skill}`;
@@ -315,9 +323,11 @@ function taskFrom(player, session) {
   const span = session.last - session.start;
   if (core.Wilderness?.isIn?.(player)) return null;
   const gather = gatherOf(player, session);
-  if (gather) return gatherTask(session, gather, now);
+  if (gather && !Recipe.supersedes(session, gather)) return gatherTask(session, gather, now);
   // Production goes by its recipe, never by what the bank did (purchases, deposits): see Recipe.IdleWorld.js.
-  if (recipeRun(session)) return Recipe.task(player, session, now, activityOf(session));
+  if (recipeRun(session)) return Recipe.task(player, session, now, activityOf(session), null, mainSkill(session));
+  // A skill paid only at a fixed pace (AwaySpeeds.fixedOnly) that none fits doesn't continue: never measured.
+  if (fixedOnlyRun(session)) return null;
   // A Boss log run is a boss run from the start: no measuring time needed.
   if (span < minimumSession() && !session.bossRun) return null;
   const after = totals(player);
@@ -435,7 +445,21 @@ function awayStatus(player) {
   // A Boss log run is paid by the maths too: the walk in, respawns and bank trips don't end it.
   const fresh = session?.gathering || session?.bossRun ? DATA.sessionGapMinutes * MINUTE : BADGE_FRESH_MS;
   if (!session?.announced || Date.now() - session.last > fresh) return null;
+  if (fixedOnlyRun(session) && !taskFrom(player, session)) return null;
   return session.bossRun ? `fighting ${session.bossRun.boss}` : activityOf(session);
+}
+
+/**
+ * The badge's line for a run that is going but won't continue while you're away (a skill paid only
+ * at a fixed pace, and none fits what it's doing), or null.
+ */
+function awayNote(player) {
+  const session = sessions.get(player);
+  if (!fixedOnlyRun(session) || Date.now() - session.last > BADGE_FRESH_MS) return null;
+  const known = recipeRun(session) ? Recipe.unknown(session, player, mainSkill(session)) : (session.drops?.get(mainSkill(session)) ?? 0) >= 3;
+  if (!known || taskFrom(player, session)) return null;
+  const activity = activityOf(session);
+  return `${activity[0].toUpperCase()}${activity.slice(1)} doesn't continue while you're away`;
 }
 
 const badges = new WeakMap(); // player -> the badge text the page shows now
@@ -447,10 +471,12 @@ function updateBadge(player, force = false) {
   const request = { player, text: null };
   if (activity !== null) api.emitCustomEvent("idle-world:second-self-status", request);
   const second = typeof request.text === "string" && request.text ? request.text : null;
-  const key = `${activity}|${second}`;
+  const note = activity === null ? awayNote(player) : null;
+  const key = `${activity}|${second}|${note}`;
   if (!force && badges.get(player) === key) return;
   badges.set(player, key);
-  show(second ? { safe: activity !== null, activity, second } : { safe: activity !== null, activity });
+  const status = second ? { safe: activity !== null, activity, second } : { safe: activity !== null, activity };
+  show(note ? { ...status, note } : status);
 }
 
 function leavingTask(player) {
@@ -1579,5 +1605,5 @@ module.exports = {
     }
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },
-  _test: { startBoss, checkpoint, crashTask, carried, CHECKPOINT_ATTRIBUTE, isOutlierDrop, loggedIn, pendingTask, payOut, leavingTask, awayStatus, updateBadge, checkinOf, postCheckin, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
+  _test: { startBoss, checkpoint, crashTask, carried, CHECKPOINT_ATTRIBUTE, isOutlierDrop, loggedIn, pendingTask, payOut, leavingTask, awayStatus, awayNote, updateBadge, checkinOf, postCheckin, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
 };
