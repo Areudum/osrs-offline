@@ -668,11 +668,14 @@ function huntTally(player, kind) {
 }
 
 const AWAY_MIN_RESULTS = 3;
+const STANDARD_TICKS_PER_RESULT = 24;
 function huntStats(player, kind) {
   const tally = tallies.get(player)?.get(kind);
   if (!tally || tally.results < AWAY_MIN_RESULTS) return null;
   const creatureNpc = [...tally.creatures].sort((a, b) => b[1] - a[1])[0][0];
-  return { ticksPerResult: tally.trapTicks / tally.results, creatureNpc };
+  // A sparse spot (few creatures, far apart) shouldn't pay less while you're away than a good one:
+  // away pay assumes at least one attempt per trap every STANDARD_TICKS_PER_RESULT, a well-stocked spot.
+  return { ticksPerResult: Math.min(tally.trapTicks / tally.results, STANDARD_TICKS_PER_RESULT), creatureNpc };
 }
 
 function awayRate(player, { trapKind, ticksPerResult, creatureNpc }) {

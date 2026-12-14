@@ -391,6 +391,18 @@ test("thieving, cooking, agility and hunter while away pay by the level you have
   const hunt60 = GatherAway.perHour(p, birds, true);
   assert.equal(hunt1.skill, "Hunter");
   assert.ok(hunt60.xp > hunt1.xp * 1.5, `hunter ${hunt1.xp} -> ${hunt60.xp} (more traps, more catches)`);
+
+  // Chinchompas at the standard speed: red ones pay in the same range as grey ones, whatever the spot.
+  const Traps = require("../plugins/skills/hunter/Traps.Hunter");
+  const grey = core.NpcIdentifiers.CHINCHOMPA;
+  const red = core.NpcIdentifiers.CARNIVOROUS_CHINCHOMPA;
+  p.getInventory().adds(10008, 5);
+  setLevel(core.Skill.HUNTER, 80);
+  const box = (npc) => GatherAway.perHour(p, { kind: "hunt", trapKind: "box", ticksPerResult: 24, creatureNpc: npc }, true);
+  const greyRate = box(grey), redRate = box(red);
+  assert.ok(greyRate && redRate, "both chinchompas pay");
+  assert.ok(redRate.xp > greyRate.xp, `red ${redRate.xp} vs grey ${greyRate.xp} XP an hour`);
+  assert.ok(Traps.huntStats, "huntStats exported");
 });
 
 test("pickpocketing while away with no food stops at once; with food it eats it", (t) => {
