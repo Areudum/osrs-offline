@@ -2,10 +2,10 @@
 
 /**
  * The Bounty chest (Idle World, custom; data/weekly-bounties.json `chest`): the hub object where
- * Weekly bounty chests are opened (Bounties.IdleWorld.js). It is a loc of its own, the Chambers of
- * Xeric Ancient chest's look under the name "Bounty chest" with Open and Check (a cache overlay row,
- * so the raid's own chest keeps its handler), placed by the hub (world/data/edgeville-hub.json
- * "objects", Idle World only).
+ * Weekly bounty chests are opened (Bounties.IdleWorld.js). It is a loc of its own, The Gauntlet's
+ * Reward Chest look (2x2) under the name "Bounty chest" with Open and Check (a cache overlay row, so
+ * the Gauntlet's own chest keeps its handler), placed by the hub (world/data/edgeville-hub.json
+ * "objects", Idle World only) in the courtyard's east corner by the Loot chest.
  * - Open: the first waiting Bounty chest opens (human_openchest, the chest's sound, the roll window's
  *   reveal). With only the Grand chest waiting, the Weekly bounties window opens on its choice (the
  *   boss and, if you like, the unique it rolls for, with the chance) and its Open chest rolls it
@@ -23,6 +23,7 @@ const DEFINITION_SOURCE = "idleworld-bounty-chest";
 const OPEN_ANIMATION = 536; // human_openchest
 const OPEN_SOUND = 52; // a chest opening (the thieving chests' unlock)
 const REACH = 2; // tiles from the chest the window's Open chest works
+const LANDING = [-1, 0]; // "To chest" lands west of it, in the courtyard (the wall is south and east)
 const HUB_BOX = { minX: 4352, maxX: 4415, minY: 4992, maxY: 5055 };
 const SPOT = HUB.objects.find((entry) => entry.id === CHEST.id) ?? null;
 
@@ -105,14 +106,19 @@ function check({ player }) {
   if (isReal(player)) Window().open({ player });
 }
 
+/** The tile beside the chest "To chest" lands on. */
+const landing = () => {
+  const spot = location();
+  return spot ? new core.Location(spot.getX() + LANDING[0], spot.getY() + LANDING[1], spot.getZ()) : null;
+};
+
 /** The window's "To chest": a teleport next to the chest, the arrow on it. */
 function teleport(player) {
-  const spot = location();
-  if (!spot) return false;
-  const landing = new core.Location(spot.getX(), spot.getY() - 1, spot.getZ());
-  if (!core.TeleportHandler.checkReqs(player, landing)) return false;
-  player.getPacketSender().closeInterface?.(Window().GROUP_ID);
-  core.TeleportHandler.teleport(player, landing, core.TeleportType.NORMAL, false, () => {
+  const tile = landing();
+  if (!tile) return false;
+  player.getPacketSender().sendInterfaceRemoval(); // an open window counts as busy
+  if (!core.TeleportHandler.checkReqs(player, tile)) return false;
+  core.TeleportHandler.teleport(player, tile, core.TeleportType.NORMAL, false, () => {
     point(player);
     player.sendMessage("<col=2f8f2f>The Bounty chest: Open it for your waiting chest.</col>");
   });
@@ -121,7 +127,8 @@ function teleport(player) {
 
 /** A bounty done, or a chest opened: the arrow follows what waits. */
 const changed = ({ player }) => point(player);
-const login = ({ player }) => point(player);
+const LOGIN_DELAY_TICKS = 8; // the client puts the arrow in its scene once the map has loaded
+const login = ({ player }) => isReal(player) && core.TaskManager.submit(new core.CountdownTask(player, LOGIN_DELAY_TICKS, () => point(player)));
 
 function attach(pluginApi) {
   core = pluginApi.core;
@@ -130,6 +137,7 @@ function attach(pluginApi) {
   pluginApi.onCustomEvent("idleworld:bounty-progress", changed);
   pluginApi.onCustomEvent("idleworld:bounty-chest-opened", changed);
   pluginApi.onPlayerLogin(login);
+  pluginApi.onCustomEvent("gameframe:ready", changed);
 }
 
-module.exports = { attach, isAt, location, teleport, playOpen, weekLine, point, CHEST, _test: { openChest, check } };
+module.exports = { attach, isAt, location, landing, teleport, playOpen, weekLine, point, CHEST, _test: { openChest, check } };

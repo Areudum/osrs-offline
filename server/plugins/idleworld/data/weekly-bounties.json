@@ -54,10 +54,10 @@
     "The Mimic"
   ],
   "chest": {
-    "$comment": "The Chambers of Xeric Ancient chest's look (30028, 1x1), as a loc id of its own so the raid's chest keeps its handler.",
+    "$comment": "The Gauntlet's Reward Chest look (35988, 2x2: dark, with a glowing crystal), as a loc id of its own so the Gauntlet's chest keeps its handler.",
     "id": 65000,
-    "baseId": 30028,
+    "baseId": 35988,
     "name": "Bounty chest",
-    "hintHeight": 60
+    "hintHeight": 110
   }
 }

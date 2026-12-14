@@ -370,11 +370,10 @@ test("the Grand chest rolls with 5x the budget for the boss you pick, aimed at a
 
 const BountyChest = require("../plugins/idleworld/BountyChest.IdleWorld");
 const RollWindow = require("../plugins/interface/rollWindow");
-const ANCIENT_CHEST = 30028; // Chambers of Xeric's reward chest: the Bounty chest's look
+const GAUNTLET_CHEST = 35988; // The Gauntlet's Reward Chest: the Bounty chest's look
 const chestObject = () => core.ObjectManager.objectsAt(BountyChest.location()).find((object) => object.getId() === BountyChest.CHEST.id);
 const atChest = (p) => {
-  const spot = BountyChest.location();
-  p.setLocation(new core.Location(spot.getX(), spot.getY() - 1, spot.getZ()));
+  p.setLocation(BountyChest.landing());
   return p;
 };
 const clickChest = (p, clickType) => {
@@ -393,18 +392,18 @@ function strings(p, run) {
   return shown;
 }
 
-test("the Bounty chest stands in the hub (Idle World): its own loc with the Ancient chest's look, Open and Check", () => {
+test("the Bounty chest stands in the hub (Idle World): its own loc with the Gauntlet chest's look, Open and Check", () => {
   const object = chestObject();
   assert.ok(object, "placed by the hub");
   const definition = object.getDefinition();
   assert.equal(definition.getName(), "Bounty chest");
   assert.deepEqual(definition.getInteractions().slice(0, 2), ["Open", "Check"]);
-  assert.deepEqual(core.CacheDefinitions.getObject(BountyChest.CHEST.id).models, core.CacheDefinitions.getObject(ANCIENT_CHEST).models);
-  assert.equal(core.ObjectDefinition.forId(ANCIENT_CHEST).getName(), "Ancient chest", "the raid's chest is unchanged");
+  assert.deepEqual(core.CacheDefinitions.getObject(BountyChest.CHEST.id).models, core.CacheDefinitions.getObject(GAUNTLET_CHEST).models);
+  assert.equal(core.ObjectDefinition.forId(GAUNTLET_CHEST).getName(), "Reward Chest", "the Gauntlet's chest is unchanged");
   const hub = require("../plugins/world/data/edgeville-hub.json");
   const lootChest = hub.objects.find((entry) => entry.name === "Loot chest");
   const spot = BountyChest.location();
-  assert.ok(Math.abs(spot.getX() - lootChest.x) + Math.abs(spot.getY() - lootChest.y) <= 4, "beside the Loot chest");
+  assert.ok(Math.max(Math.abs(spot.getX() - lootChest.x), Math.abs(spot.getY() - lootChest.y)) <= 3, "near the Loot chest");
 });
 
 test("Open at the Bounty chest opens a waiting chest once, with the open-chest animation and its chance", (t) => {

@@ -1713,11 +1713,11 @@
       "name": "Bounty chest",
       "id": 65000,
       "x": 4390,
-      "y": 5019,
+      "y": 5022,
       "face": 0,
       "exact": true,
       "idleWorld": true,
-      "note": "Idle World only: Open your waiting Weekly bounty chests (idleworld/BountyChest.IdleWorld.js; its own loc with the CoX Ancient chest's look)."
+      "note": "Idle World only: Open your waiting Weekly bounty chests (idleworld/BountyChest.IdleWorld.js; its own loc with The Gauntlet's Reward Chest look, 2x2, in the corner pocket east of the Loot chest)."
     }
   ],
   "oldHub": {
