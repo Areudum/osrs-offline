@@ -36,4 +36,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     func applicationWillEnterForeground(_ application: UIApplication) {
         game?.resumeFromBackground()
     }
+
+    func applicationDidBecomeActive(_ application: UIApplication) {
+        game?.becameActive()
+    }
 }

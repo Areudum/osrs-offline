@@ -124,7 +124,12 @@ async function boot({ serverUrl, cacheUrl, cacheDat2Url, env, pending, crashed, 
   const restored = await vfs.restorePersisted();
   mark("saves restored");
   console.info(`[worker] mounted ${vfs.files.size} files; restored ${restored} saved files`);
-  if (safeMode === true) moveSavesToHub();
+  if (safeMode === true) {
+    moveSavesToHub();
+    // Stored at once: a crash before the first save must not find the old spot in storage again.
+    await vfs.flush();
+    post({ type: "saved", at: hubSpot() });
+  }
 
   loader.override("/srv/dist/game/cache/codec/rs/cache/store/FileStore.js", () => ({ FileStore: cachestore.FileStore }));
 
@@ -170,9 +175,18 @@ function releasePacks(serverUrl) {
 }
 
 /**
- * Safe mode (two crashes in a few minutes): every character starts at the hub. Done in the save
+ * Safe mode (repeated crashes, idle-host.js Crash): every character starts at the hub. Done in the save
  * itself, before the server loads it, so the place that kept crashing is never loaded at all.
  */
+function hubSpot() {
+  const fs = require("./fs");
+  try {
+    const hub = JSON.parse(fs.readFileSync("/srv/plugins/world/data/edgeville-hub.json", "utf8"));
+    const spot = hub.spawn ?? hub.anchor;
+    return [spot.x, spot.y, spot.z ?? 0];
+  } catch { return null; }
+}
+
 function moveSavesToHub() {
   const fs = require("./fs");
   try {
@@ -284,4 +298,9 @@ async function saveAll(suspending = false) {
     console.warn("[worker] saveAll", e?.message);
   }
   await vfs.flush();
+  // Where the stored save puts the character: the page's crash memory (idle-host.js Crash).
+  try {
+    const at = players()[0]?.getLocation();
+    if (at) post({ type: "saved", at: [at.getX(), at.getY(), at.getZ()] });
+  } catch {}
 }

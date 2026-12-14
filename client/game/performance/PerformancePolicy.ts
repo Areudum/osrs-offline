@@ -83,7 +83,7 @@ const SAFE_MODE_DRAW_DISTANCE = 8;
 const SAFE_MODE_LOOSE_CACHE_CHUNKS = 8;
 
 /**
- * The Idle World app restarted after two crashes in a few minutes: it starts at the hub and,
+ * The Idle World app restarted after repeated crashes (web/idle/host/idle-host.js Crash): it starts at the hub and,
  * until the app is next opened, draws less of the world (idle-host.js sets the flag).
  */
 function idleWorldSafeMode(): boolean {
@@ -414,7 +414,7 @@ function buildPolicy(
     const preset: PerformancePreset = auto && facts.handheld ? "auto-mobile" : tier;
     const base = presetValues(preset, facts);
 
-    // The Idle World app after two quick crashes (web/idle/host/idle-host.js): less of the world.
+    // The Idle World app after repeated crashes (web/idle/host/idle-host.js): less of the world.
     const safeMode = idleWorldSafeMode();
     const explicitDrawDistance = overrides.drawDistance > 0
         ? (safeMode ? Math.min(overrides.drawDistance, SAFE_MODE_DRAW_DISTANCE) : overrides.drawDistance)
