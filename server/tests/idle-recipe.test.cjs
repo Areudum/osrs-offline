@@ -89,3 +89,58 @@ test("a production run is safe to leave once its recipe is known", (t) => {
   cut(p);
   assert.equal(Idle._test.awayStatus(p), "fletching");
 });
+
+test("a fletching run measured at 0.1 s an action pays the OSRS pace, not the measured one", (t) => {
+  const p = player(t, "recipefast");
+  p.getInventory().add(new core.Item(KNIFE, 1));
+  p.getInventory().add(new core.Item(YEW_LOGS, 20));
+  for (let i = 0; i < 8; i++) {
+    clock += 100; // two drops a tenth of a second apart: never a real knife's pace
+    p.getInventory().delete(YEW_LOGS, 1);
+    p.getInventory().add(new core.Item(YEW_LONGBOW_U, 1));
+    Idle._test.experienceGained({ player: p, skill: core.Skill.FLETCHING, experience: 75 });
+  }
+  const task = Idle._test.leavingTask(p);
+  assert.ok(task?.recipe, "a recipe task");
+  assert.equal(task.recipe.fixed, true, "a known action: its fixed time");
+  // A knife on logs is 3 ticks (data/fletching.json, Wiki), plus a 6 s bank trip per 28 logs.
+  assert.equal(task.recipe.actionMs, Math.round(1800 + 6000 / 28));
+  const perHour = task.items[YEW_LONGBOW_U];
+  assert.ok(perHour > 1700 && perHour < 1900, `${Math.round(perHour)} longbows (u) an hour, not ~36,000`);
+});
+
+test("an away payout past its skill's ceiling is slowed to it, with what it made and used", (t) => {
+  const AwaySpeeds = require("../plugins/idleworld/AwaySpeeds.IdleWorld");
+  const p = player(t, "recipecap");
+  p.getBank(0).add(new core.Item(YEW_LOGS, 1_000_000), true);
+  const ceiling = AwaySpeeds.ceiling("Fletching");
+  // 10 times the ceiling an hour: 133,333 bows at 75 XP.
+  const made = (ceiling * 10) / 75;
+  const task = {
+    id: "cap", logoutAt: clock - 2 * HOUR, span: HOUR, xp: { Fletching: ceiling * 10 },
+    items: { [YEW_LOGS]: -made, [YEW_LONGBOW_U]: made }, activity: "fletching",
+    kills: 0, taskKills: 0, slayerTask: null, damageTaken: 0, tokens: {}, killed: {},
+    recipe: { skill: "Fletching", actionMs: 27, perHour: made },
+  };
+  const result = Idle._test.payOut(p, task, 2 * HOUR);
+  const xp = result.levels.find(([name]) => name === "Fletching")[1];
+  assert.ok(Math.abs(xp - 2 * ceiling) <= 2, `${xp} XP in 2 hours, the ceiling's ${2 * ceiling}`);
+  const bows = banked(p, YEW_LONGBOW_U);
+  assert.ok(Math.abs(bows - (2 * ceiling) / 75) <= 2, `${bows} bows: scaled with the XP`);
+  assert.ok(Math.abs(1_000_000 - banked(p, YEW_LOGS) - bows) <= 2, "a log a bow, scaled too");
+  assert.deepEqual(result.capped, ["Fletching"]);
+  assert.equal(AwaySpeeds.cappedLine("Fletching"), "Fletching was capped at 2,000,000 XP an hour.");
+
+  // Under the ceiling nothing changes.
+  const under = Idle._test.payOut(p, { ...task, id: "under", xp: { Fletching: 75 * 1000 }, items: { [YEW_LOGS]: -1000, [YEW_LONGBOW_U]: 1000 } }, HOUR);
+  assert.deepEqual(under.capped, []);
+  assert.equal(under.levels.find(([name]) => name === "Fletching")[1], 75_000);
+});
+
+test("Hunter away never passes its ceiling, whatever the rate", (t) => {
+  const AwaySpeeds = require("../plugins/idleworld/AwaySpeeds.IdleWorld");
+  const { factor, capped } = AwaySpeeds.limit({ Hunter: 44_000_000 * 2, Fletching: 1000 });
+  assert.deepEqual(capped, ["Hunter"]);
+  assert.ok(Math.abs(88_000_000 * factor - 375_000) < 1e-6);
+  assert.deepEqual(AwaySpeeds.limit({ Attack: 1e9, Farming: 1e9 }), { factor: 1, capped: [] }, "fights and Farming aren't capped");
+});

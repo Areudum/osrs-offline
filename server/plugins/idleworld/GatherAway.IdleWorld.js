@@ -4,11 +4,13 @@
  * Gathering while away (Idle World, custom): the time away pays what the autopilot was gathering
  * (that spot option, tree or rock) at the OSRS rate for the player's level and best tool, from
  * each skill's own success roll (Fishing, Woodcutting, Mining `awayRate`). Thieving (pickpocket
- * or stall), Cooking (that food on that fire or range), Agility (the measured lap, XP by level)
- * and Hunter (the measured attempts per trap, catch chance and trap count by level) the same way.
- * Not the few catches
- * measured before logging out: a slow start, a lucky streak or a level gained while away no
- * longer skews it. Shrimp at 90 Fishing pay shrimp, at the level-90 shrimp catch rate.
+ * or stall), Cooking (that food on that fire or range), Agility (the course's OSRS lap time, falls
+ * by level, XP by level) and Hunter (a fixed attempt pace per trap, catch chance and trap count by
+ * level) the same way (AwaySpeeds.IdleWorld.js). What was measured while playing only says what
+ * was being done (the creature, the course), never how fast: a slow start, a lucky streak, a
+ * near-zero measured time or a level gained while away no longer skews it. Shrimp at 90 Fishing
+ * pay shrimp, at the level-90 shrimp catch rate. No rate goes past its skill's ceiling (XP an
+ * hour, AwaySpeeds): one over it is slowed to it, items, bait and other XP with it (`capped`).
  *
  * Outside the AFK zone the autopilot banks each full inventory with a teleport to the hub and
  * back; that time comes off the rate. In the zone gathering goes straight to the bank.
@@ -35,6 +37,7 @@ const skills = () => ({
   Hunter: require("../skills/hunter/Traps.Hunter"),
 });
 const Food = () => require("../items/Food.plugin");
+const AwaySpeeds = require("./AwaySpeeds.IdleWorld");
 
 let api = null;
 /** Idle.plugin.js binds the plugin api, for the modifiers below. */
@@ -109,7 +112,7 @@ function spotOf(player, objectName) {
 
 /**
  * The away target for a skill that isn't the autopilot's tree, rock or spot, with what was
- * measured while playing: the food last cooked, the trap line's attempts per trap. A rock or
+ * seen while playing: the food last cooked, the creature the trap line caught most. A rock or
  * stall also gets how many of it stand around the player and how long each stays empty (spotOf).
  */
 function targetFor(player, skill, autopilotTarget) {
@@ -201,15 +204,19 @@ function perHour(player, target, toBank = false) {
     }
     items = made;
   }
+  // The ceiling: a rate past its skill's XP an hour is slowed to it, with all it makes and uses.
+  const xp = roll.xpPerRoll * scale;
+  const { factor, capped } = AwaySpeeds.limit({ ...Object.fromEntries(otherXp), [roll.skill]: xp });
   return {
     skill: roll.skill,
-    xp: roll.xpPerRoll * scale,
-    items,
-    otherXp: [...otherXp],
+    xp: xp * factor,
+    items: items.map(([id, amount]) => [id, amount * factor]),
+    otherXp: [...otherXp].map(([name, amount]) => [name, amount * factor]),
     extra: mods.extra,
     bait,
-    baitUsed,
+    baitUsed: baitUsed * factor,
     noFood,
+    capped,
   };
 }
 

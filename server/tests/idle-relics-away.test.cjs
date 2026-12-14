@@ -139,7 +139,7 @@ test("the measured run keeps the skill's own products: a relic's luck is taken b
 
 // ---------------------------------------------------------------- Trickster away
 
-test("Trickster away: stall thefts, pickpockets and the measured laps never fail", (t) => {
+test("Trickster away: stall thefts, pickpockets and laps never fail", (t) => {
   const p = player(t);
   p.getInventory().adds(315, 50);
   setLevel(p, core.Skill.THIEVING, 5);
@@ -148,9 +148,10 @@ test("Trickster away: stall thefts, pickpockets and the measured laps never fail
   const plainStall = Stalls.awayRate(p, stall);
   const man = { kind: "spot", npcId: 3106, clickType: 3 };
   const plainMan = GatherAway.perHour(p, man, true);
-  setLevel(p, core.Skill.AGILITY, 1);
-  const track = { kind: "course", objectId: 23145, location: { x: 4441, y: 5026, z: 0 }, lapTicks: 30, cleanLapTicks: 20 };
-  const plainLap = GatherAway.perHour(p, track, true);
+  // Canifis at 40: its one gap that fails succeeds 175/256-ish of the time (the Wiki's chart).
+  setLevel(p, core.Skill.AGILITY, 40);
+  const canifis = { kind: "course", objectId: 14843, location: { x: 3507, y: 3488, z: 0 } };
+  const plainLap = GatherAway.perHour(p, canifis, true);
   own(p, "Trickster");
   const sureStall = Stalls.awayRate(p, stall);
   assert.ok(sureStall.xpPerRoll > plainStall.xpPerRoll, `${sureStall.xpPerRoll} > ${plainStall.xpPerRoll}`);
@@ -158,8 +159,10 @@ test("Trickster away: stall thefts, pickpockets and the measured laps never fail
   const sureMan = GatherAway.perHour(p, man, true);
   assert.ok(sureMan.xp > plainMan.xp, "every pickpocket lands");
   assert.equal(sureMan.bait.length ? sureMan.baitUsed : 0, 0, "no stuns, no food");
-  const sureLap = GatherAway.perHour(p, track, true);
-  assert.ok(near(sureLap.xp, plainLap.xp * 1.5, 1e-3), `the clean lap's pace: ${sureLap.xp} vs ${plainLap.xp}`);
+  const sureLap = GatherAway.perHour(p, canifis, true);
+  assert.ok(sureLap.xp > plainLap.xp * 1.1, `the clean lap's pace: ${sureLap.xp} vs ${plainLap.xp}`);
+  // The clean lap is the Wiki's 43.8 s: 240 XP a lap, ~82 laps an hour.
+  assert.ok(near(sureLap.xp, 240 * 3600 / 43.8, 1), `${sureLap.xp} XP an hour`);
   // Live: a stall roll lands.
   const roll = { player: p, success: false };
   Away.stallRoll(roll);
