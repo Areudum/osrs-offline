@@ -256,26 +256,6 @@ and checks it resolves to a fixed rate.
 | `pickpocket:Pirate` | Pirate | 69,435 | 160,915 |
 | `pickpocket:Bandit` | Bandit | 76,572 | 177,453 |
 | `pickpocket:Bandit` | Bandit | 76,572 | 177,453 |
-    at Object.pickpocketTarget [as handler] (/home/user/osrs-offline/.claude/worktrees/agent-acbeb9ca418f520b6/server/plugins/skills/thieving/Blackjacking.Thieving.js:167:19)
-    at PluginManager.executeHook (/home/user/osrs-offline/.claude/worktrees/agent-acbeb9ca418f520b6/server/dist/plugins/PluginManager.js:107:22)
-    at PluginManager.emitCustomEvent (/home/user/osrs-offline/.claude/worktrees/agent-acbeb9ca418f520b6/server/dist/plugins/PluginManager.js:686:27)
-    at Object.emitCustomEvent (/home/user/osrs-offline/.claude/worktrees/agent-acbeb9ca418f520b6/server/dist/plugins/PluginManager.js:3855:68)
-    at Object.awayRate (/home/user/osrs-offline/.claude/worktrees/agent-acbeb9ca418f520b6/server/plugins/skills/thieving/Pickpocket.Thieving.js:652:13)
-    at skillRoll (/home/user/osrs-offline/.claude/worktrees/agent-acbeb9ca418f520b6/server/plugins/idleworld/GatherAway.IdleWorld.js:83:88)
-    at perRoll (/home/user/osrs-offline/.claude/worktrees/agent-acbeb9ca418f520b6/server/plugins/idleworld/GatherAway.IdleWorld.js:77:10)
-    at Object.perHour (/home/user/osrs-offline/.claude/worktrees/agent-acbeb9ca418f520b6/server/plugins/idleworld/GatherAway.IdleWorld.js:189:16)
-    at Object.rateOf (/home/user/osrs-offline/.claude/worktrees/agent-acbeb9ca418f520b6/server/tests/helpers/away-gathering-targets.cjs:134:21)
-    at /tmp/claude-0/-home-user-osrs-offline/eba59709-4bd7-5353-be0b-a64264c95d98/scratchpad/gen/doc.cjs:50:89
-    at Object.pickpocketTarget [as handler] (/home/user/osrs-offline/.claude/worktrees/agent-acbeb9ca418f520b6/server/plugins/skills/thieving/Blackjacking.Thieving.js:167:19)
-    at PluginManager.executeHook (/home/user/osrs-offline/.claude/worktrees/agent-acbeb9ca418f520b6/server/dist/plugins/PluginManager.js:107:22)
-    at PluginManager.emitCustomEvent (/home/user/osrs-offline/.claude/worktrees/agent-acbeb9ca418f520b6/server/dist/plugins/PluginManager.js:686:27)
-    at Object.emitCustomEvent (/home/user/osrs-offline/.claude/worktrees/agent-acbeb9ca418f520b6/server/dist/plugins/PluginManager.js:3855:68)
-    at Object.awayRate (/home/user/osrs-offline/.claude/worktrees/agent-acbeb9ca418f520b6/server/plugins/skills/thieving/Pickpocket.Thieving.js:652:13)
-    at skillRoll (/home/user/osrs-offline/.claude/worktrees/agent-acbeb9ca418f520b6/server/plugins/idleworld/GatherAway.IdleWorld.js:83:88)
-    at perRoll (/home/user/osrs-offline/.claude/worktrees/agent-acbeb9ca418f520b6/server/plugins/idleworld/GatherAway.IdleWorld.js:77:10)
-    at Object.perHour (/home/user/osrs-offline/.claude/worktrees/agent-acbeb9ca418f520b6/server/plugins/idleworld/GatherAway.IdleWorld.js:189:16)
-    at Object.rateOf (/home/user/osrs-offline/.claude/worktrees/agent-acbeb9ca418f520b6/server/tests/helpers/away-gathering-targets.cjs:134:21)
-    at /tmp/claude-0/-home-user-osrs-offline/eba59709-4bd7-5353-be0b-a64264c95d98/scratchpad/gen/doc.cjs:50:117
 | `pickpocket:Menaphite Thug` | Menaphite Thug | 63,462 | 97,165 |
 | `pickpocket:Watchman` | Watchman | 55,502 | 97,165 |
 | `pickpocket:Paladin` | Paladin | 64,964 | 105,894 |
