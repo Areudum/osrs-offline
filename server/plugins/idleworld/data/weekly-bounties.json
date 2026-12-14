@@ -3,19 +3,54 @@
   "count": 3,
   "kills": 5,
   "bountyHunterExtra": 1,
-  "lootKeys": [[[50027, 1]], [[50028, 1]], [[50029, 1]]],
-  "relicPoints": [40, 100, 250],
-  "favour": [10000, 25000, 60000],
+  "lootKeys": [
+    [
+      [
+        50027,
+        1
+      ]
+    ],
+    [
+      [
+        50028,
+        1
+      ]
+    ],
+    [
+      [
+        50029,
+        1
+      ]
+    ]
+  ],
+  "relicPoints": [
+    40,
+    100,
+    250
+  ],
+  "favour": [
+    10000,
+    25000,
+    60000
+  ],
   "uniqueBudget": 3000000,
   "uniqueCap": 0.2,
   "untradeableValue": 25000000,
   "grand": {
-    "lootKeys": [[50029, 2]],
+    "lootKeys": [
+      [
+        50029,
+        2
+      ]
+    ],
     "relicPoints": 600,
     "favour": 150000,
     "uniqueBudget": 15000000,
     "uniqueCap": 0.5
   },
   "streakStep": 0.1,
-  "streakMax": 0.5
+  "streakMax": 0.5,
+  "exclude": [
+    "The Mimic"
+  ]
 }

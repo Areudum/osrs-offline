@@ -112,10 +112,12 @@ function shuffled(list, random) {
   return out;
 }
 
-/** Bosses a bounty can name: on the Boss log, not a raid or wave, with a monster to kill. */
+/** Bosses a bounty can name: on the Boss log, not a raid or wave, with a monster to kill, and one
+ *  a teleport can start a fight with (DATA.exclude: the Mimic needs a casket). */
 function candidates() {
+  const exclude = new Set((DATA.exclude ?? []).map((name) => name.toLowerCase()));
   return BossLog().BOSSES.map((boss) => boss.name)
-    .filter((name) => !MasteryData().isRaid(name) && Number.isInteger(BossLog().npcOf(name)));
+    .filter((name) => !exclude.has(name.toLowerCase()) && !MasteryData().isRaid(name) && Number.isInteger(BossLog().npcOf(name)));
 }
 
 /** How many bounties a week the player gets: 3, 4 with Bounty Hunter. */
