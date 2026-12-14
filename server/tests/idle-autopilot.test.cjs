@@ -373,8 +373,8 @@ test("thieving, cooking, agility and hunter while away pay by the level you have
   assert.ok(Math.abs(raw1.baitUsed - (at(raw1, 315) + at(raw1, 7954))) < 1, "a raw shrimp per cook");
   assert.ok(raw40.baitUsed > 1000 && raw40.baitUsed < 1500, `cooks an hour ${raw40.baitUsed}`);
 
-  // The AFK zone track: the lap time measured, XP by the level you have.
-  const track = { kind: "course", objectId: 23145, location: { x: 4441, y: 5026, z: 0 }, lapTicks: 20 };
+  // The AFK zone track: its own lap time, XP by the level you have.
+  const track = { kind: "course", objectId: 23145, location: { x: 4441, y: 5026, z: 0 } };
   setLevel(core.Skill.AGILITY, 1);
   const lap1 = GatherAway.perHour(p, track, true);
   setLevel(core.Skill.AGILITY, 50);
@@ -382,8 +382,8 @@ test("thieving, cooking, agility and hunter while away pay by the level you have
   assert.equal(lap1.skill, "Agility");
   assert.ok(lap50.xp > lap1.xp * 3, `agility ${lap1.xp} -> ${lap50.xp}`);
 
-  // Bird snares: the attempts per trap measured, the catch chance and the trap count by level.
-  const birds = { kind: "hunt", trapKind: "bird", ticksPerResult: 30, creatureNpc: 5549 };
+  // Bird snares: a fixed attempt pace per trap, the catch chance and the trap count by level.
+  const birds = { kind: "hunt", trapKind: "bird", creatureNpc: 5549 };
   p.getInventory().adds(10006, 5);
   setLevel(core.Skill.HUNTER, 1);
   const hunt1 = GatherAway.perHour(p, birds, true);
@@ -398,11 +398,18 @@ test("thieving, cooking, agility and hunter while away pay by the level you have
   const red = core.NpcIdentifiers.CARNIVOROUS_CHINCHOMPA;
   p.getInventory().adds(10008, 5);
   setLevel(core.Skill.HUNTER, 80);
-  const box = (npc) => GatherAway.perHour(p, { kind: "hunt", trapKind: "box", ticksPerResult: 24, creatureNpc: npc }, true);
+  const box = (npc, measured) => GatherAway.perHour(p, { kind: "hunt", trapKind: "box", creatureNpc: npc, ...(measured ? { ticksPerResult: measured } : {}) }, true);
   const greyRate = box(grey), redRate = box(red);
   assert.ok(greyRate && redRate, "both chinchompas pay");
   assert.ok(redRate.xp > greyRate.xp, `red ${redRate.xp} vs grey ${greyRate.xp} XP an hour`);
+  assert.ok(redRate.xp > 100_000 && redRate.xp < 300_000, `red chinchompas at 80: ${Math.round(redRate.xp)} XP an hour, OSRS-like`);
   assert.ok(Traps.huntStats, "huntStats exported");
+  // A near-zero pace measured while playing (a target saved with it) pays the same as any other.
+  const zero = box(red, 0.001), slow = box(red, 500);
+  assert.equal(zero.xp, redRate.xp, "a near-zero measured pace changes nothing");
+  assert.equal(slow.xp, redRate.xp, "nor does a slow one");
+  assert.deepEqual(zero.items, redRate.items);
+  assert.deepEqual(zero.capped, []);
 });
 
 test("pickpocketing while away with no food stops at once; with food it eats it", (t) => {

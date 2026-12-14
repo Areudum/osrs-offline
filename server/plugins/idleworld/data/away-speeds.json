@@ -1,0 +1,115 @@
+{
+  "$comment": "Idle World away pay (custom, IDLE_WORLD=1 only; AwaySpeeds.IdleWorld.js). Every skill is paid at a fixed pace from what is being done, the level and the gear: what the run measured while you played only says WHAT it was doing (the creature, the course, the recipe), never how fast. `ceilings` is the safety net on top.",
+
+  "ceilings": {
+    "$comment": "XP an hour no away payout of a non-combat skill goes past (about 1.5x the best realistic OSRS method at 1x XP, relics included). A payout over it is slowed to it, with what it made and used, and the recap says so. Farming has none: its pay comes from patches growing, not a pace.",
+    "Agility": 150000,
+    "Construction": 1500000,
+    "Cooking": 1350000,
+    "Crafting": 600000,
+    "Firemaking": 700000,
+    "Fishing": 200000,
+    "Fletching": 2000000,
+    "Herblore": 750000,
+    "Hunter": 375000,
+    "Magic": 600000,
+    "Mining": 225000,
+    "Prayer": 1700000,
+    "Runecrafting": 150000,
+    "Smithing": 600000,
+    "Thieving": 450000,
+    "Woodcutting": 200000
+  },
+
+  "hunterAttemptTicks": {
+    "$comment": "Ticks between creatures trying one trap, a catch reset included (Traps.Hunter.js awayRate; the trap count, catch chance and loot are the live rolls at your level). Box traps: OSRS chinchompa rates (Wiki, Chinchompa hunting: ~600-700 red chinchompas an hour from 5 traps at high level, ~75-85% caught) come to one attempt a trap about every 24 ticks. Net traps and deadfalls/pitfalls are slower to reset and their creatures sparser (Wiki salamander and kebbit rates), so 36; anything else 24.",
+    "default": 24,
+    "orange": 36,
+    "red": 36,
+    "black": 36,
+    "swamp": 36,
+    "tecu": 36,
+    "deadfall": 36,
+    "pit": 36
+  },
+
+  "agilityLapSeconds": {
+    "$comment": "A clean lap of each course (Agility.plugin.js awayRate), by course key. Rooftops: the Wiki's lap times (Rooftop Agility, no teleports). Gnome: the Wiki's 10,000 XP/h over 110.5 XP. Barbarian: the Wiki's ~32 s average. Shayzien: the Wiki's 10,000 and 30,000 XP/h over 153.5 and 507.5 XP. Pyramid: the Wiki's ~26 laps an hour at high level. Ape Atoll, Wilderness, Werewolf, Prifddinas, Colossal Wyrm: the Wiki's (Pay-to-play Agility training) best XP/h over the lap's XP. The AFK zone track (custom): its own 285 laps an hour. A course missing here takes `unknownTicksPerObstacle` an obstacle. Never under `minTicksPerObstacle` an obstacle. Falls: each lap takes 1 / (the chance of every obstacle succeeding) as long, unless nothing fails (\"agility:roll\" away: Trickster).",
+    "afk-zone": 12.6,
+    "gnome": 40,
+    "shayzien-basic": 55,
+    "draynor": 43.2,
+    "alkharid": 64.2,
+    "varrock": 66,
+    "pyramid": 140,
+    "barbarian": 32,
+    "canifis": 43.8,
+    "shayzien-advanced": 61,
+    "ape-atoll": 40,
+    "falador": 58.2,
+    "wyrm-basic": 70,
+    "wilderness": 40,
+    "seers": 43.8,
+    "werewolf": 40,
+    "wyrm-advanced": 90,
+    "pollnivneach": 60.6,
+    "prifddinas": 71,
+    "rellekka": 51,
+    "ardougne": 45.6
+  },
+  "agilityUnknownTicksPerObstacle": 10,
+  "agilityMinTicksPerObstacle": 3,
+
+  "recipes": {
+    "$comment": "Production away (Recipe.IdleWorld.js): ticks an action. Fletching takes the Fletching plugin's own pace for the product (data/fletching.json from the Wiki, with a fletching knife or jeweller's chisel carried); Herblore mixing takes data/herblore.json's ticks for the product. Otherwise the first `actions` entry whose `input` (a used item's name) and `output` (a made item's name) patterns match. An action none of them knows is paid at the time measured between actions, never faster than `floorTicks` (the skill's fastest real action). Runecrafting's laps: the measured lap, never under `floorMs`.",
+    "Fletching": { "floorTicks": 1 },
+    "Herblore": {
+      "floorTicks": 1,
+      "actions": [
+        { "input": "^Grimy ", "ticks": 1, "why": "Cleaning has no delay (Cleaning.Herblore.js): one a tick." },
+        { "output": "dust$|^Crushed ", "ticks": 3, "why": "A pestle and mortar's auto-crush: every 3 ticks (Grinding.Herblore.js, Wiki)." }
+      ]
+    },
+    "Crafting": {
+      "floorTicks": 2,
+      "actions": [
+        { "input": "^Uncut |^Amethyst$", "ticks": 2, "why": "Gem cutting (Gems.Crafting.js interval 2)." },
+        { "input": "^Battlestaff$", "ticks": 2, "why": "Battlestaves (Battlestaves.Crafting.js interval 2)." },
+        { "input": "^Molten glass$", "ticks": 3, "why": "Glassblowing (Glassblowing.Crafting.js interval 3)." },
+        { "input": "leather$|^Snakeskin$|^Yak-hide$", "ticks": 3, "why": "Leather and hides (Leather.Crafting.js interval 3)." },
+        { "input": "^(Flax|Wool|Black wool|Sinew|Tree roots|Oak roots|Willow roots|Maple roots|Yew roots|Magic roots|Hair|Yak hair|Golden wool)$", "ticks": 3, "why": "Spinning (Spinning.Crafting.js 3 ticks)." },
+        { "input": "^(Gold|Silver) bar$", "ticks": 3, "why": "Jewellery and silver at a furnace (Jewellery.Crafting.js interval 3)." }
+      ]
+    },
+    "Smithing": {
+      "floorTicks": 4,
+      "actions": [
+        { "output": "[Cc]annonball$", "ticks": 10, "why": "Cannonballs: 10 ticks a bar (Cannonballs.Smithing.js, Wiki)." },
+        { "input": " ore$|^Coal$", "ticks": 5, "why": "Smelting at a furnace (Smelting.Smithing.js 5 ticks)." },
+        { "input": " bar$", "ticks": 5, "why": "Anvil work: 5 ticks an item (Anvil.Smithing.js, Wiki)." }
+      ]
+    },
+    "Firemaking": {
+      "floorTicks": 2,
+      "actions": [
+        { "input": "(^| )[Ll]ogs$|^Kindling$", "ticks": 4, "why": "Lighting a line of fires: a light attempt every 4 ticks (Logs.Firemaking.js), a step west between." }
+      ]
+    },
+    "Prayer": {
+      "floorTicks": 2,
+      "buryTicks": 2,
+      "altarTicks": 4,
+      "$why": "Bones (data/bones.json): an action worth more than the bone's burying XP is an altar offering, every 4 ticks (data/bone-altars.json); otherwise burying, every 2 ticks (Prayer.plugin.js BURY_DELAY_MS)."
+    },
+    "Magic": {
+      "floorTicks": 2,
+      "actions": [
+        { "input": "^Nature rune$", "output": "^Coins$", "ticks": 5, "why": "Low and High Level Alchemy: 5 ticks (Wiki)." },
+        { "input": "^Nature rune$", "output": " bar$", "ticks": 3, "why": "Superheat Item: 3 ticks (Superheat.Smithing.js)." },
+        { "output": "bolts \\(e\\)$", "ticks": 3, "why": "Enchanting bolts: a set every 3 ticks (Cast.BoltEnchanting.js)." },
+        { "input": "^Cosmic rune$", "ticks": 7, "why": "Enchanting jewellery left to repeat: every 7 ticks (Wiki, Enchant jewellery)." }
+      ]
+    },
+    "Runecrafting": { "floorMs": 60000 }
+  }
+}

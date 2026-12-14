@@ -484,15 +484,7 @@ function heading(trap) {
 }
 
 function process() {
-  // Each trap slot you may use, laid or not: the time between a collect and the trap going back
-  // down counts as well, so the attempts per slot-tick are what a line really gets.
-  const counted = new Set();
   for (const trap of H.traps) {
-    const key = `${trap.player.getIndex()}:${trap.kind}`;
-    if (!counted.has(key)) {
-      counted.add(key);
-      huntTally(trap.player, trap.kind).trapTicks += limit(trap.player, trap.kind);
-    }
     if (trap.area !== trap.player.getPrivateArea()) {
       // The owner changed instance: recover reusable tools rather than leave them in an
       // inaccessible area.
@@ -653,39 +645,40 @@ function autopilot(request) {
 }
 
 /**
- * Hunting while away (Idle World, custom; plugins/idleworld/GatherAway). How often a trap gets a
- * creature to try it depends on how the creatures wander, so that part is measured while you play
- * (`huntStats`: trap ticks per attempt, and the creature tried most); whether it's caught, how many
- * traps you may lay and the catch are the same rolls as live, at the level you have then.
+ * Hunting while away (Idle World, custom; plugins/idleworld/GatherAway). What you were hunting is
+ * what you hunted most while you played (`huntStats`: the trap kind's creature tried most); how
+ * often a trap gets a creature to try it is a fixed pace by trap kind (AwaySpeeds.IdleWorld.js,
+ * from OSRS rates), never the pace measured: a spot's own wandering creatures and a tally can
+ * make that anything. Whether it's caught, how many traps you may lay and the catch are the same
+ * rolls as live, at the level you have then.
  */
-const tallies = new WeakMap(); // player -> Map(kind -> { trapTicks, results, creatures })
+const tallies = new WeakMap(); // player -> Map(kind -> { results, creatures })
 function huntTally(player, kind) {
   let byKind = tallies.get(player);
   if (!byKind) tallies.set(player, byKind = new Map());
   let tally = byKind.get(kind);
-  if (!tally) byKind.set(kind, tally = { trapTicks: 0, results: 0, creatures: new Map() });
+  if (!tally) byKind.set(kind, tally = { results: 0, creatures: new Map() });
   return tally;
 }
 
 const AWAY_MIN_RESULTS = 3;
-const STANDARD_TICKS_PER_RESULT = 24;
 function huntStats(player, kind) {
   const tally = tallies.get(player)?.get(kind);
   if (!tally || tally.results < AWAY_MIN_RESULTS) return null;
   const creatureNpc = [...tally.creatures].sort((a, b) => b[1] - a[1])[0][0];
-  // A sparse spot (few creatures, far apart) shouldn't pay less while you're away than a good one:
-  // away pay assumes at least one attempt per trap every STANDARD_TICKS_PER_RESULT, a well-stocked spot.
-  return { ticksPerResult: Math.min(tally.trapTicks / tally.results, STANDARD_TICKS_PER_RESULT), creatureNpc };
+  return { creatureNpc };
 }
 
-function awayRate(player, { trapKind, ticksPerResult, creatureNpc }) {
+/** A target saved before the pace was fixed may still carry a measured `ticksPerResult`: it's ignored. */
+function awayRate(player, { trapKind, creatureNpc }) {
   const def = H.data.traps[trapKind];
   const creature = H.data.creatures.find(c => c.npc === creatureNpc && c.trap === trapKind);
-  if (!def || !creature || !(ticksPerResult > 0) || level(player) < creature.level) return null;
+  if (!def || !creature || level(player) < creature.level) return null;
   const owned = def.item ? player.getInventory().getAmount(def.item) + [...H.traps].filter(t => t.player === player && t.kind === trapKind).length : Infinity;
   const traps = Math.min(limit(player, trapKind), owned);
   if (!(traps > 0)) return null;
   const { sampled, SAMPLES } = require("../../idleworld/Sampling.IdleWorld");
+  const { trapAttemptTicks } = require("../../idleworld/AwaySpeeds.IdleWorld");
   let caught = 0;
   let xp = 0;
   const loot = new Map();
@@ -699,7 +692,7 @@ function awayRate(player, { trapKind, ticksPerResult, creatureNpc }) {
   });
   return {
     skill: "Hunter",
-    intervalTicks: ticksPerResult / traps,
+    intervalTicks: trapAttemptTicks(trapKind) / traps,
     perRoll: [...loot].map(([id, amount]) => [id, amount / SAMPLES]),
     xpPerRoll: xp / SAMPLES,
     caughtPerRoll: caught / SAMPLES,

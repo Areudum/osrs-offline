@@ -36,6 +36,7 @@ const KillCredit = require("./KillCredit.Idle");
 const BossAway = require("../idleworld/BossAway.IdleWorld");
 const ProductionAway = require("../idleworld/ProductionAway.IdleWorld");
 const Recipe = require("../idleworld/Recipe.IdleWorld");
+const AwaySpeeds = require("../idleworld/AwaySpeeds.IdleWorld");
 // The Idle World pays every minute in full ("watching" and "sending idle" match), for up to a day,
 // keeps all of a fight's kill tokens and adds no idle bonus.
 const IDLE_WORLD_CAP_HOURS = 24;
@@ -316,7 +317,7 @@ function taskFrom(player, session) {
   const gather = gatherOf(player, session);
   if (gather) return gatherTask(session, gather, now);
   // Production goes by its recipe, never by what the bank did (purchases, deposits): see Recipe.IdleWorld.js.
-  if (recipeRun(session)) return Recipe.task(session, now, activityOf(session));
+  if (recipeRun(session)) return Recipe.task(player, session, now, activityOf(session));
   // A Boss log run is a boss run from the start: no measuring time needed.
   if (span < minimumSession() && !session.bossRun) return null;
   const after = totals(player);
@@ -685,6 +686,18 @@ function payRun(player, task, budget, away) {
   const { inputs, outputs, rollsLoot } = activityItems(task, needsFood);
   // The production relics' extra products and saved secondaries, as a rate (ProductionAway.IdleWorld.js).
   if (task.production) taskXp = ProductionAway.apply(player, task, inputs, outputs, taskXp);
+  // The Idle World's ceilings (AwaySpeeds.IdleWorld.js): a skilling run past its skill's XP an hour
+  // is slowed to it, with what it makes and uses. Fights go by the combat maths.
+  let capped = [];
+  if (IdleWorld.active() && !(Number(task.kills) > 0)) {
+    const limited = AwaySpeeds.limit(Object.fromEntries(Object.entries(taskXp).map(([name, gained]) => [name, gained * perSpan * AwaySpeeds.HOUR])));
+    if (limited.factor < 1) {
+      capped = limited.capped;
+      taskXp = Object.fromEntries(Object.entries(taskXp).map(([name, gained]) => [name, gained * limited.factor]));
+      for (const entry of inputs) entry[1] *= limited.factor;
+      for (const entry of outputs) entry[1] *= limited.factor;
+    }
+  }
   const owedIn = new Map();
   const owedOut = new Map();
   const used = new Map();
@@ -806,7 +819,7 @@ function payRun(player, task, budget, away) {
     const lost = offlineDeath(player);
     stopped = `You ran out of ${itemName(starvedOn)} and died. ${lost > 0 ? "Death has your gear: get it back from the hub menu's Reclaim items." : ""}`.trim();
   }
-  return { away, elapsed, effective, levels, made, used, tokens, bonusKind: "skilling", killTokens, stopped, activity: task.activity, slayer, kills, planDone, timeUp, credited };
+  return { away, elapsed, effective, levels, made, used, tokens, bonusKind: "skilling", killTokens, stopped, activity: task.activity, slayer, kills, planDone, timeUp, credited, capped };
 }
 
 /** What BossAway.payOut needs from the payout: loot rolls, XP and the run's kill tokens. */
@@ -858,6 +871,7 @@ function gatherPayOut(player, task, away, limit) {
   let owedXp = 0;
   let gainedXp = 0;
   let owedBait = 0;
+  const capped = new Set(); // skills paid at their ceiling (GatherAway.perHour)
   // XP in other skills (a relic's processing or finds: Cooking, Smithing, Firemaking, Herblore).
   const otherOwed = new Map();
   const otherGained = new Map();
@@ -870,6 +884,7 @@ function gatherPayOut(player, task, away, limit) {
       // Sacrifice boons (plugins/sacrifice) may change what it gathers (Tier Up, Lucky Nests).
       if (rate) api.emitCustomEvent("idle:away-gather-rate", { player, rate });
       if (!rate) { stopped = "Your character couldn't keep gathering there."; break; }
+      for (const name of rate.capped ?? []) capped.add(name);
       if (rate.noFood) { stopped = "You had no food left to keep going."; break; }
       const step = Math.min(STEP, limit - elapsed);
       const stepHours = step / GatherAway.HOUR;
@@ -933,7 +948,7 @@ function gatherPayOut(player, task, away, limit) {
   const timeUp = !stopped && elapsed >= away - 1000;
   return {
     away, elapsed, effective: elapsed, levels, made, used, tokens: 0, bonusKind: "skilling", killTokens: {}, stopped,
-    activity: task.activity, slayer: { left: null, kills: 0, completed: false }, kills: 0, planDone, timeUp,
+    activity: task.activity, slayer: { left: null, kills: 0, completed: false }, kills: 0, planDone, timeUp, capped: [...capped],
   };
 }
 
@@ -1074,7 +1089,16 @@ function slayerPayOut(player, task, away, limit, killStop) {
       }
     }
   }
-  // XP, as the maths gives it (at the world's rate, with its boosts).
+  // XP, as the maths gives it (at the world's rate, with its boosts), never past a skill's ceiling
+  // for the time it took (AwaySpeeds.IdleWorld.js: Magic's is the only one a fight can reach).
+  const capped = [];
+  for (const [skillName, amount] of xp) {
+    const max = AwaySpeeds.ceiling(skillName);
+    if (max !== null && amount > (max * elapsed) / AwaySpeeds.HOUR) {
+      xp.set(skillName, (max * elapsed) / AwaySpeeds.HOUR);
+      capped.push(skillName);
+    }
+  }
   const skills = player.getSkillManager();
   const levels = [];
   paying.add(player);
@@ -1129,7 +1153,7 @@ function slayerPayOut(player, task, away, limit, killStop) {
   if (tasks.length > 1) slayer.left = last.left;
   return {
     away, elapsed: Math.min(elapsed, away), effective: Math.min(elapsed, away), levels, made, used, tokens: 0, bonusKind: "skilling", killTokens,
-    stopped, activity: tasks.length > 1 ? `doing ${tasks.length} Slayer tasks` : task.activity, slayer, kills: totalKills, planDone, timeUp, endAt, credited,
+    stopped, activity: tasks.length > 1 ? `doing ${tasks.length} Slayer tasks` : task.activity, slayer, kills: totalKills, planDone, timeUp, endAt, credited, capped,
   };
 }
 const REGEN_PER_HOUR_AWAY = 60;
@@ -1363,6 +1387,7 @@ function loggedIn({ player }) {
   arrive(player, result);
   result.extras = [...KillCredit.lines(result.credited), ...differences(player, before, snapshot(player))];
   if (result.dilated > 0) result.extras.push(`Time Dilation: your time away paid ${hours(result.dilated)} more.`);
+  for (const name of new Set(result.capped ?? [])) result.extras.push(AwaySpeeds.cappedLine(name));
   // A second activity beside the run (Second Self, plugins/relics): "idle-world:second-self-away"
   // { player, task, away, lines, second } pays it for the same time away; `second` is its own
   // section of the recap (Recap.Idle.js), else its lines join the extras.

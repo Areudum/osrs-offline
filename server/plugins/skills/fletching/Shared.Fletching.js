@@ -474,6 +474,16 @@ function toolInterval(player, recipe) {
   return recipe.ticks;
 }
 
+/**
+ * Ticks a batch of `outputId` takes for this player as they are now (the live pace: the recipe's,
+ * its tool's, content's and a fletching knife's), or null for an item no recipe makes. Idle World
+ * away pay (plugins/idleworld/AwaySpeeds) reads it so a fletching run pays the real pace.
+ */
+function awayTicks(player, outputId) {
+  const recipe = recipes.find((candidate) => candidate.outputId === Number(outputId) && candidate.ticks > 0);
+  return recipe ? interval(player, recipe) : null;
+}
+
 /** A carried or worn fletching knife's one tick off a knife recipe's pace (Wiki, Fletching knife). */
 function knifeSaving(player, recipe) {
   return recipe.knifeBonus && carries(player, [fletchingKnifeId]) ? 1 : 0;
@@ -680,4 +690,5 @@ module.exports = {
   registerVirtualMaterial,
   addTriggerAlias,
   unlocked,
+  awayTicks,
 };

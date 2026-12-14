@@ -244,18 +244,24 @@ function skillingChance(low, high, level) {
  * `neverFailLevel`. Obstacles without a `fail` block never fail.
  */
 function rollSuccess(player, obstacle, requirement) {
+  const chance = successChance(player, obstacle, requirement);
+  return chance >= 1 || Math.random() < chance;
+}
+
+/** The chance (0-1) the obstacle succeeds for the player (rollSuccess). */
+function successChance(player, obstacle, requirement) {
   const fail = obstacle.fail;
-  if (!fail) return true;
+  if (!fail) return 1;
   const level = agilityLevel(player);
   if (fail.low != null && fail.high != null) {
-    return Math.random() < skillingChance(fail.low, fail.high, level);
+    return Math.min(1, skillingChance(fail.low, fail.high, level));
   }
   const never = fail.neverFailLevel ?? requirement + 20;
-  if (level >= never) return true;
+  if (level >= never) return 1;
   const base = fail.baseChance ?? 75;
   const from = fail.fromLevel ?? requirement;
   const chance = base + (Math.max(0, level - from) * (100 - base)) / Math.max(1, never - from);
-  return Math.random() * 100 < chance;
+  return Math.min(1, chance / 100);
 }
 
 function lapClock() {
@@ -945,34 +951,43 @@ buildIndex();
 
 
 /**
- * Lapping a course while away (Idle World, custom; plugins/idleworld/GatherAway): the lap time
- * the autopilot measured (`lapTicks`; it doesn't change with level), and each obstacle's XP for
- * the player as it is now (the AFK zone track pays by level), plus the lap bonus. The lap time
- * measured has the falls in it; a lapper who never falls ("agility:roll" away: Trickster) laps at
- * the pace of the laps measured without one (`cleanLapTicks`). Null for an object that isn't a
- * course obstacle, or a course above the level.
+ * Lapping a course while away (Idle World, custom; plugins/idleworld/GatherAway): the course the
+ * autopilot was lapping (its first obstacle), at the course's OSRS lap time (AwaySpeeds.IdleWorld.js
+ * `lapTicks`), never the lap time measured. Falls by level: a lap takes 1 / (the chance every
+ * obstacle succeeds) as long, unless nothing fails away ("agility:roll": Trickster). Each
+ * obstacle's XP for the player as they are now (the AFK zone track pays by level), plus the lap
+ * bonus. Null for an object that isn't a course obstacle, or a course above the level. A target
+ * saved with a measured `lapTicks` keeps only its course.
  */
-function awayRate(player, { objectId, location, lapTicks: measuredTicks, cleanLapTicks }) {
-  const sure = { player, objectId, success: false, away: true };
-  if (cleanLapTicks > 0 && cleanLapTicks < measuredTicks) pluginApi.emitCustomEvent("agility:roll", sure);
-  const lapTicks = sure.success ? cleanLapTicks : measuredTicks;
+function awayRate(player, { objectId, location }) {
   const entries = (OBSTACLES_BY_OBJECT.get(objectId) ?? []).filter((obstacle) => obstacle.course);
   const here = (at) => Array.isArray(at) && location && at[0] === location.x && at[1] === location.y;
   const course = (entries.find((obstacle) => here(obstacle.at)) ?? entries.find((obstacle) => !obstacle.at) ?? entries[0])?.course;
-  if (!course || !(lapTicks > 0)) return null;
+  if (!course) return null;
   const level = player.getSkillManager().getCurrentLevel(core.Skill.AGILITY);
   const byIndex = new Map();
+  const success = new Map();
   for (const obstacle of course.obstacles) {
     if (obstacle.index == null) continue;
-    if ((obstacle.level ?? 1) > level) return null;
+    const requirement = typeof obstacle.level === "number" ? obstacle.level : 1;
+    if (requirement > level) return null;
     const diaryXp = obstacle.diaryXp && diaryTierComplete(player, obstacle.diaryXp) ? obstacle.diaryXp.xp : null;
     const reward = diaryXp ?? obstacle.xp;
     const xp = typeof reward === "function" ? reward(player) : (reward ?? 0);
     byIndex.set(obstacle.index, Math.max(byIndex.get(obstacle.index) ?? 0, xp));
+    success.set(obstacle.index, Math.max(success.get(obstacle.index) ?? 0, successChance(player, obstacle, requirement)));
   }
+  const cleanLap = AwaySpeeds().lapTicks(course, byIndex.size);
+  const clean = [...success.values()].reduce((product, chance) => product * chance, 1);
+  const sure = { player, objectId, success: false, away: true };
+  if (clean < 1) pluginApi.emitCustomEvent("agility:roll", sure);
+  if (!sure.success && !(clean > 0)) return null;
+  const lapTicks = sure.success ? cleanLap : cleanLap / clean;
   const lapXp = [...byIndex.values()].reduce((sum, xp) => sum + xp, 0) + (course.lapBonus ?? 0);
   return { skill: "Agility", intervalTicks: lapTicks, perRoll: [], xpPerRoll: lapXp };
 }
+
+const AwaySpeeds = () => require("../idleworld/AwaySpeeds.IdleWorld");
 
 module.exports = {
   awayRate,
