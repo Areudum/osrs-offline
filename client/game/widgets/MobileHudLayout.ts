@@ -4,7 +4,8 @@ import { alignPosition, alignSize, type WidgetLike } from "../../widgets/layout/
 import type { OsrsClient } from "../OsrsClient";
 import { RENDER_CONSTANTS } from "../../render/render/constants";
 import { TimersPlugin } from "../plugins/statustimer/TimersPlugin";
-import { adjustMobilePortraitWidget } from "../plugins/portraitmode/PortraitLayout";
+import { adjustMobilePortraitWidget, isMobilePortraitLayoutActive } from "../plugins/portraitmode/PortraitLayout";
+import { getCustomInterface } from "../../common/gamemode/GamemodeContentStore";
 import { TimersPosition } from "../plugins/statustimer/TimersConfig";
 import { packTimers, timersScale } from "../plugins/statustimer/TimersLayout";
 import { loadGameframePaneRedirect, STANDARD_GAMEFRAME_ROOT, SIDE_MODAL_CHILD } from "./gameframePanes";
@@ -184,6 +185,7 @@ type MobileHudManager = {
     isEffectivelyHidden?(uid: number): boolean;
     getSubInterface?(uid: number): { group: number } | undefined;
     renderScaleX?: number;
+    invalidateWidget?(widget: WidgetLike, source?: string): void;
 };
 
 type PositionedWidget = WidgetLike & { uid?: number; _absX?: number; _absWidth?: number };
@@ -209,24 +211,55 @@ export function openRightSidePanelLeft(
     return left;
 }
 
-/** The main modal's own x before this adjuster shifted it, while All Settings is open. */
+/** The main modal's own x before this adjuster shifted it clear of a side panel. */
 const shiftedMainModals = new WeakMap<WidgetLike, number>();
+/**
+ * Landscape: the touch hotkey column (Menu, Drop, 1-Tap, Settings) along the left edge, in
+ * layout px. A window shifted clear of the side panel keeps right of it when it can.
+ */
+export const LANDSCAPE_LEFT_RESERVE = 60;
+/** The narrowest a window that lays itself out for its size (reportSize) is made to fit. */
+const LANDSCAPE_MIN_WIDTH = 440;
+/** The width each narrowed window was last given, so its content is laid out again on a change. */
+const narrowedWidths = new Map<number, number>();
 
 /**
- * Keep the mobile All Settings window clear of an open right-hand side panel. The cache
- * centres the main modal without reserving the side panel, so on a tablet at high interface
- * scaling the window covers the inventory/other side panel. Shift it left just enough to
- * clear the panel, never past the left edge, and restore it when either closes.
+ * The open window's content was laid out for the modal's old width: lay it out again when the
+ * width this adjuster gives it changes (it is laid out separately from the modal).
+ */
+function noteWidth(manager: MobileHudManager, group: number | undefined, width: number | undefined): void {
+    if (typeof group !== "number") return;
+    if (narrowedWidths.get(group) === width) return;
+    if (width === undefined) narrowedWidths.delete(group);
+    else narrowedWidths.set(group, width);
+    const root = manager.getWidgetByUid(group << 16);
+    if (root) manager.invalidateWidget?.(root, "landscape window width");
+}
+
+/**
+ * Keep the mobile main modal clear of an open right-hand side panel. The cache centres it
+ * without reserving the side panel, so in landscape (and on a tablet at high interface
+ * scaling) a window covers the inventory's left part, or the inventory covers the window's
+ * right edge. Shift it left just enough to clear the panel, never past the left edge (nor the
+ * touch hotkey column when there's room), and restore it when either closes. A custom window
+ * that lays itself out for its size (reportSize: the Boss log) is made narrower instead of
+ * running under the hotkey column. Only All Settings and our custom windows (the hub menu, the
+ * Boss log) move: a bank or shop keeps the cache's place. All Settings is shifted upright too;
+ * custom windows only outside the portrait layout, which places them itself.
  */
 function shiftMainModalFromSidePanel(
     node: WidgetLike,
     layoutW: number,
     manager: MobileHudManager,
 ): void {
-    const allSettingsOpen = manager.getSubInterface?.(MOBILE_MAIN_MODAL)?.group === ALL_SETTINGS_GROUP;
-    const panelLeft = allSettingsOpen ? openRightSidePanelLeft(manager, layoutW) : undefined;
+    const group = manager.getSubInterface?.(MOBILE_MAIN_MODAL)?.group;
+    const allSettingsOpen = group === ALL_SETTINGS_GROUP;
+    const custom = typeof group === "number" ? getCustomInterface(group) : undefined;
+    const shifts = allSettingsOpen || (custom !== undefined && !isMobilePortraitLayoutActive());
+    const panelLeft = shifts ? openRightSidePanelLeft(manager, layoutW) : undefined;
     const shiftedFrom = shiftedMainModals.get(node);
     if (panelLeft === undefined) {
+        if (typeof group === "number") noteWidth(manager, group, undefined);
         if (shiftedFrom !== undefined) {
             node.rawX = shiftedFrom;
             node.x = shiftedFrom;
@@ -235,8 +268,25 @@ function shiftMainModalFromSidePanel(
         return;
     }
     const base = shiftedFrom ?? (node.rawX ?? node.x ?? 0);
-    const width = node.width ?? 0;
-    const desired = Math.max(SIDE_PANEL_GAP, panelLeft - SIDE_PANEL_GAP - width);
+    // The panel's edge is in screen layout px; the modal's x is from its parent's left (landscape
+    // hangs the parent right of the touch hotkey column).
+    const scale = manager.renderScaleX && manager.renderScaleX > 0 ? manager.renderScaleX : 1;
+    const parentUid = (node as WidgetLike & { parentUid?: number }).parentUid;
+    const parent = typeof parentUid === "number" && parentUid !== -1
+        ? manager.getWidgetByUid(parentUid) as PositionedWidget | undefined : undefined;
+    const offset = allSettingsOpen ? 0 : (parent?._absX ?? 0) / scale;
+    const edge = panelLeft - offset;
+    let width = node.width ?? 0;
+    // A window that lays itself out for its size narrows to end before the panel, where it is.
+    const fits = !allSettingsOpen && custom?.reportSize === true;
+    if (fits && base + width > edge - SIDE_PANEL_GAP) {
+        width = Math.max(LANDSCAPE_MIN_WIDTH, Math.floor(edge - SIDE_PANEL_GAP - Math.max(base, LANDSCAPE_LEFT_RESERVE - offset)));
+        node.width = width;
+    }
+    noteWidth(manager, group, fits ? width : undefined);
+    const desired = allSettingsOpen
+        ? Math.max(SIDE_PANEL_GAP, panelLeft - SIDE_PANEL_GAP - width)
+        : Math.max(Math.min(base, LANDSCAPE_LEFT_RESERVE - offset), Math.min(base, edge - SIDE_PANEL_GAP - width));
     if (desired < base) {
         if (shiftedFrom === undefined) shiftedMainModals.set(node, base);
         node.rawX = desired;

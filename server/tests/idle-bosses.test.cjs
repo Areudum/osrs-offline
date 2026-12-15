@@ -492,8 +492,12 @@ test("the Boss log window: a page of cards with their models, tabs with totals, 
   open({ player: p, boss: "Zulrah" });
   assert.equal(strings.get(uid(C.TITLE)), "Zulrah");
   // A layout that doesn't fit the client's numbers is clamped to the smallest window.
-  resized({ player: p, groupId: BossLog.GROUP_ID, width: -5, height: Number.NaN });
+  resized({ player: p, groupId: BossLog.GROUP_ID, width: Number.NaN, height: -5 });
   assert.deepEqual(stateOf(p).size, { width: 512, height: 334 });
+  // A phone in landscape makes it narrower, left of the side panel; never narrower than 440.
+  resized({ player: p, groupId: BossLog.GROUP_ID, width: 100, height: 334 });
+  assert.equal(stateOf(p).size.width, 440);
+  assert.equal(BossLog.layoutFor(503, 334).cards.at(-1).x + BossLog.layoutFor(503, 334).cards.at(-1).width <= 503 - 8 - 18, true, "the cards fit a narrow window");
 });
 
 test("the Boss log on a phone upright: a picked boss's details in the cards' place, Back and the tabs return to them", (t) => {
@@ -525,6 +529,38 @@ test("the Boss log on a phone upright: a picked boss's details in the cards' pla
   assert.equal(stateOf(p).tab, 1);
   assert.equal(stateOf(p).help, false, "a tab goes back to the cards");
   assert.equal(shown.get(uid(part(0, "BOX"))), true);
+});
+
+test("the Boss log's other drops: rows with names where the view has room, else a strip of icons", (t) => {
+  const p = vorkathSetup(t);
+  const { layoutView, otherPart, C, uid } = BossLog._test;
+  const Loot = require("../plugins/bossmastery/mastery/Loot.BossMastery");
+  const lootApi = { core, emitCustomEvent: (name, payload) => PM.emitCustomEvent(name, payload) };
+  const sender = p.getPacketSender();
+  const strings = new Map();
+  const sendString = sender.sendString.bind(sender);
+  sender.sendString = (value, target) => { strings.set(target, String(value)); return sendString(value, target); };
+  const viewOf = (name, view) => {
+    const boss = BossLog.BOSSES.find((entry) => entry.name === name);
+    const entries = layoutView(p, view, { panel: BossLog.panelOf(p, boss), loot: Loot.lootOf(lootApi, boss.name, BossLog.npcOf(boss.name)) });
+    const box = (component) => entries.find((entry) => entry.startsWith(`${component},`))?.split(",").slice(1).map(Number);
+    return { box, height: Number(strings.get(uid(C.CONTENT_HEIGHT))) };
+  };
+  // A phone upright, Scurrius (one unique): rows of icon, name and rate, all in view.
+  const phone = BossLog.layoutFor(512, 524).view;
+  const scurrius = viewOf("Scurrius", phone);
+  assert.ok(scurrius.box(otherPart(0, "NAME"))[2] > 0, "named rows");
+  assert.match(strings.get(uid(otherPart(0, "NAME"))), /<br>/);
+  assert.ok(scurrius.height <= phone.height, `${scurrius.height} fits ${phone.height}`);
+  // Kree'arra (eight uniques): the strip of other drops, still in view.
+  const kree = viewOf("Kree'arra", phone);
+  assert.equal(kree.box(otherPart(0, "NAME"))[2], 0, "a strip of icons");
+  assert.equal(strings.get(uid(otherPart(0, "NAME"))), "", "the rows' names are cleared, not left under the strip");
+  const raid = viewOf("Theatre of Blood", phone);
+  assert.ok(raid.height <= phone.height);
+  assert.equal(strings.get(uid(BossLog._test.uniquePart(0, "NAME"))), "", "a grid of uniques shows no names");
+  assert.ok(kree.height <= phone.height, `${kree.height} fits ${phone.height}`);  const over = BossLog.BOSSES.map((boss) => [boss.name, viewOf(boss.name, phone).height]).filter(([, height]) => height > phone.height);
+  assert.deepEqual(over, [], "every boss's details fit a phone upright without scrolling (a long list of uniques as a grid)");
 });
 
 test("the Boss log's details and loot fit their widgets for every boss, uniques first with their drop rates", (t) => {

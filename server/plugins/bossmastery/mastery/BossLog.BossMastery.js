@@ -37,6 +37,8 @@ const MAIN_MODAL_UID = (161 << 16) | 16;
 /** The cache's main modal: the size before the client reports one, and the smallest. */
 const WIDTH = 512;
 const HEIGHT = 334;
+/** The narrowest the client makes it: a phone in landscape, left of the side panel. */
+const MIN_WIDTH = 440;
 const TAB_NAMES = [...Data.TIERS.map((tier) => `Tier ${tier.numeral}`), "Raids"];
 const RAIDS_TAB = TAB_NAMES.length - 1;
 const HOUR = 3_600_000;
@@ -72,8 +74,8 @@ const PARTS_PER_CARD = 20;
 const part = (slot, name, index = 0) => C.CARD_START + slot * PARTS_PER_CARD + CARD_PARTS[name] + index;
 const UNIQUE_PARTS = { BOX: 0, BACK: 1, ICON: 2, NAME: 3, INFO: 4 };
 const uniquePart = (slot, name) => C.UNIQUE_START + slot * 5 + UNIQUE_PARTS[name];
-const OTHER_PARTS = { BOX: 0, ICON: 1, RATE: 2 };
-const otherPart = (slot, name) => C.OTHER_START + slot * 3 + OTHER_PARTS[name];
+const OTHER_PARTS = { BOX: 0, BACK: 1, ICON: 2, RATE: 3, NAME: 4 };
+const otherPart = (slot, name) => C.OTHER_START + slot * 5 + OTHER_PARTS[name];
 
 /** The window's frame (script 227) leaves its title bar above HEADER.y and a border around. */
 const MARGIN = 10;
@@ -96,6 +98,9 @@ const LINE = 14;
 const BLOCK = { head: 20, pad: 6, gap: 6, minWidth: 200 };
 /** Unique rows: an icon, the name and a line for its rate and your count; as many columns as fit (narrower on a wide view). */
 const UNIQUE = { height: 36, gap: 4, minWidth: 190, wideMinWidth: 150, wideView: 600, textX: 42 };
+/** A unique in the grid a long list uses: its icon over its rate. */
+const UNIQUE_CELL = { width: 56, height: 46 };
+/** Other drops: a strip of icons with their rates, or rows like the uniques' when the view has room. */
 const OTHER = { height: 46 };
 const HEAD_HEIGHT = 18;
 const SECTION_GAP = 8;
@@ -108,6 +113,8 @@ const COLOR = {
   button: 0x5a4a2e, buttonHover: 0x6e5a36, buttonEdge: 0x8a7040, face: 0x3b3127, dim: 0x000000,
   // A card's edge: picked, every star, and the rest.
   selected: 0xffd27a, maxed: 0x46a04e, open: 0x6a5634,
+  // A unique you have, in the grid.
+  have: 0x2f4a2a,
 };
 const uid = (component) => (GROUP_ID << 16) | component;
 const rgb15 = (rgb) => (((rgb >> 19) & 31) << 10) | (((rgb >> 11) & 31) << 5) | ((rgb >> 3) & 31);
@@ -204,9 +211,12 @@ function addDetails(add, root) {
   }
   add(C.OTHER_HEAD, view, text(0, 0, 0, 0, { text: "Other notable drops", fontId: 496, textColor: COLOR.orange, yTextAlignment: 1, ...hidden }));
   for (let slot = 0; slot < OTHER_SLOTS; slot++) {
+    // Placed by `layoutView`: a cell of the strip (icon over its rate) or a row (icon, name and rate).
     const cell = add(otherPart(slot, "BOX"), view, layer({ ...hidden }));
-    add(otherPart(slot, "ICON"), cell, { type: TYPE_GRAPHIC, rawX: 0, rawY: 0, rawWidth: 36, rawHeight: 32, width: 36, height: 32, itemQuantityMode: 0, xPositionMode: 1 });
-    add(otherPart(slot, "RATE"), cell, text(0, 32, 0, 13, { xTextAlignment: 1, yTextAlignment: 1, ...wide() }));
+    add(otherPart(slot, "BACK"), cell, box(0, 0, 0, 0, { color: COLOR.row }));
+    add(otherPart(slot, "ICON"), cell, { type: TYPE_GRAPHIC, rawX: 0, rawY: 0, rawWidth: 36, rawHeight: 32, width: 36, height: 32, itemQuantityMode: 0 });
+    add(otherPart(slot, "RATE"), cell, text(0, 0, 0, 0, { xTextAlignment: 1, yTextAlignment: 1 }));
+    add(otherPart(slot, "NAME"), cell, text(0, 0, 0, 0, { lineHeight: 15, yTextAlignment: 1 }));
   }
   // The prompt with nothing picked, and the (?) help.
   add(C.NOTE, view, text(0, 0, 0, 0, { lineHeight: LINE, ...hidden }));
@@ -282,7 +292,7 @@ const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
  * take the cards' place until Back.
  */
 function layoutFor(width = WIDTH, height = HEIGHT) {
-  const W = Math.max(WIDTH, Math.round(width));
+  const W = Math.max(MIN_WIDTH, Math.round(width));
   const H = Math.max(HEIGHT, Math.round(height));
   const tabWidth = Math.floor((W - MARGIN * 2 - (TAB_NAMES.length - 1) * TABS.gap) / TAB_NAMES.length);
   const tabs = TAB_NAMES.map((_, index) => ({ x: MARGIN + index * (tabWidth + TABS.gap), y: TABS.y, width: tabWidth, height: TABS.height }));
@@ -661,6 +671,14 @@ function layoutView(player, view, { panel = null, loot = null, note = null } = {
   const columns = Math.max(1, Math.floor((view.width + UNIQUE.gap) / (least + UNIQUE.gap)));
   const rowWidth = Math.floor((view.width - (columns - 1) * UNIQUE.gap) / columns);
   const textRoom = rowWidth - UNIQUE.textX - 4;
+  // A long list (raids, Barrows) as a grid of icons with their rates when its rows would push the
+  // rest out of view; a cell you have one of is green.
+  const rowsHeight = Math.ceil(uniques.length / columns) * (UNIQUE.height + 2);
+  const cells = Math.max(1, Math.floor((view.width + 2) / (UNIQUE_CELL.width + 2)));
+  const cellWidth = Math.floor((view.width - (cells - 1) * 2) / cells);
+  const gridHeight = Math.ceil(uniques.length / cells) * (UNIQUE_CELL.height + 2);
+  const after = others.length ? HEAD_HEIGHT + OTHER.height + 2 + SECTION_GAP : 0;
+  const grid = uniques.length > 0 && y + rowsHeight + after > view.height && gridHeight < rowsHeight;
   for (let slot = 0; slot < UNIQUE_SLOTS; slot++) {
     const drop = uniques[slot];
     show(uniquePart(slot, "BOX"), !!drop);
@@ -668,19 +686,41 @@ function layoutView(player, view, { panel = null, loot = null, note = null } = {
       sender.clearItemOnInterface?.(uid(uniquePart(slot, "ICON")));
       continue;
     }
-    at(uniquePart(slot, "BOX"), (slot % columns) * (rowWidth + UNIQUE.gap), y + Math.floor(slot / columns) * (UNIQUE.height + 2), rowWidth, UNIQUE.height);
     const count = obtained(player, drop.itemId);
     sender.sendItemOnInterface?.(uid(uniquePart(slot, "ICON")), drop.itemId, 0, 1);
-    sender.sendString(fit(itemName(drop.itemId), textRoom), uid(uniquePart(slot, "NAME")));
-    sender.sendString(fit(`${Loot.rateText(drop.rate)}  ${count > 0 ? colour(COLOR.green, `${fmt(count)} obtained`) : "not yet"}`, textRoom), uid(uniquePart(slot, "INFO")));
+    if (grid) {
+      const rate = Loot.rateText(drop.rate);
+      at(uniquePart(slot, "BOX"), (slot % cells) * (cellWidth + 2), y + Math.floor(slot / cells) * (UNIQUE_CELL.height + 2), cellWidth, UNIQUE_CELL.height);
+      at(uniquePart(slot, "BACK"), 0, 0, cellWidth, UNIQUE_CELL.height);
+      at(uniquePart(slot, "ICON"), Math.floor((cellWidth - 36) / 2), 1, 36, 32);
+      at(uniquePart(slot, "NAME"), 0, 0, 0, 0);
+      sender.sendString("", uid(uniquePart(slot, "NAME")));
+      const info = fit(rate, cellWidth - 2);
+      const infoX = Math.max(0, Math.floor((cellWidth - textWidth(info)) / 2));
+      at(uniquePart(slot, "INFO"), infoX, 32, cellWidth - infoX, 14);
+      sender.sendString(info, uid(uniquePart(slot, "INFO")));
+      sender.sendInterfaceColour(uid(uniquePart(slot, "BACK")), rgb15(count > 0 ? COLOR.have : COLOR.row));
+    } else {
+      at(uniquePart(slot, "BOX"), (slot % columns) * (rowWidth + UNIQUE.gap), y + Math.floor(slot / columns) * (UNIQUE.height + 2), rowWidth, UNIQUE.height);
+      at(uniquePart(slot, "BACK"), 0, 0, rowWidth, UNIQUE.height);
+      at(uniquePart(slot, "ICON"), 3, 2, 36, 32);
+      at(uniquePart(slot, "NAME"), UNIQUE.textX, 3, textRoom, 15);
+      at(uniquePart(slot, "INFO"), UNIQUE.textX, 18, textRoom, 15);
+      sender.sendString(fit(itemName(drop.itemId), textRoom), uid(uniquePart(slot, "NAME")));
+      sender.sendString(fit(`${Loot.rateText(drop.rate)}  ${count > 0 ? colour(COLOR.green, `${fmt(count)} obtained`) : "not yet"}`, textRoom), uid(uniquePart(slot, "INFO")));
+      sender.sendInterfaceColour(uid(uniquePart(slot, "BACK")), rgb15(COLOR.row));
+    }
   }
-  if (uniques.length) y += Math.ceil(uniques.length / columns) * (UNIQUE.height + 2) + SECTION_GAP - 2;
-  // Other drops: their most valuable, a row of icons with rates.
+  if (uniques.length) y += (grid ? gridHeight : rowsHeight) + SECTION_GAP - 2;
+  // Other drops: their most valuable. Rows like the uniques' (icon, name and rate) when they fit
+  // the view without scrolling; else a strip of icons with their rates.
   show(C.OTHER_HEAD, others.length > 0);
   if (others.length) {
     at(C.OTHER_HEAD, 0, y, view.width, HEAD_HEIGHT);
     y += HEAD_HEIGHT;
   }
+  const listRows = Math.ceil(others.length / columns);
+  const listed = others.length > 0 && y + listRows * (UNIQUE.height + 2) <= view.height;
   const cell = Math.floor(view.width / OTHER_SLOTS);
   for (let slot = 0; slot < OTHER_SLOTS; slot++) {
     const drop = others[slot];
@@ -689,11 +729,26 @@ function layoutView(player, view, { panel = null, loot = null, note = null } = {
       sender.clearItemOnInterface?.(uid(otherPart(slot, "ICON")));
       continue;
     }
-    at(otherPart(slot, "BOX"), slot * cell, y, cell, OTHER.height);
     sender.sendItemOnInterface?.(uid(otherPart(slot, "ICON")), drop.itemId, 0, 1);
-    sender.sendString(Loot.rateText(drop.rate), uid(otherPart(slot, "RATE")));
+    if (listed) {
+      at(otherPart(slot, "BOX"), (slot % columns) * (rowWidth + UNIQUE.gap), y + Math.floor(slot / columns) * (UNIQUE.height + 2), rowWidth, UNIQUE.height);
+      at(otherPart(slot, "BACK"), 0, 0, rowWidth, UNIQUE.height);
+      at(otherPart(slot, "ICON"), 3, 2, 36, 32);
+      at(otherPart(slot, "RATE"), 0, 0, 0, 0);
+      sender.sendString("", uid(otherPart(slot, "RATE")));
+      at(otherPart(slot, "NAME"), UNIQUE.textX, 3, textRoom, 30);
+      sender.sendString(`${fit(itemName(drop.itemId), textRoom)}<br>${fit(Loot.rateText(drop.rate), textRoom)}`, uid(otherPart(slot, "NAME")));
+    } else {
+      at(otherPart(slot, "BOX"), slot * cell, y, cell, OTHER.height);
+      at(otherPart(slot, "BACK"), 0, 0, 0, 0);
+      at(otherPart(slot, "ICON"), Math.floor((cell - 36) / 2), 0, 36, 32);
+      at(otherPart(slot, "RATE"), 0, 32, cell, 13);
+      at(otherPart(slot, "NAME"), 0, 0, 0, 0);
+      sender.sendString("", uid(otherPart(slot, "NAME")));
+      sender.sendString(Loot.rateText(drop.rate), uid(otherPart(slot, "RATE")));
+    }
   }
-  if (others.length) y += OTHER.height + 2;
+  if (others.length) y += listed ? listRows * (UNIQUE.height + 2) : OTHER.height + 2;
   sender.sendString(String(y), uid(C.CONTENT_HEIGHT));
   return entries;
 }
@@ -795,7 +850,7 @@ function open({ player, boss: wanted = null }) {
 function resized({ player, groupId, width, height }) {
   if (groupId !== GROUP_ID || !player) return;
   const st = stateOf(player);
-  const size = { width: clamp(Math.round(Number(width) || WIDTH), WIDTH, 2000), height: clamp(Math.round(Number(height) || HEIGHT), HEIGHT, 2000) };
+  const size = { width: clamp(Math.round(Number(width) || WIDTH), MIN_WIDTH, 2000), height: clamp(Math.round(Number(height) || HEIGHT), HEIGHT, 2000) };
   if (size.width === st.size.width && size.height === st.size.height) return;
   st.size = size;
   if (!isOpen(player)) return;
