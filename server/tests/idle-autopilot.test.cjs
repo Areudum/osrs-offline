@@ -220,9 +220,10 @@ test("offline kills roll their own drop table into the bank (not what was carrie
   const CHICKEN = 1173;
   p.setAttribute("autopilot:skip", [FEATHER]);
   p.getBank(0).add(new core.Item(379, 1000), true); // lobsters: a level 1 takes the odd peck
-  const fight = { logoutAt: Date.now() - HOUR, span: 10 * 60_000, xp: { Strength: 500 }, items: {}, activity: "fighting", kills: 60, taskKills: 0, damageTaken: 0, killed: { [CHICKEN]: 60 } };
+  // 120 an hour: under what the combat maths gives a level 1 against chickens (no faster pace is paid).
+  const fight = { logoutAt: Date.now() - HOUR, span: 10 * 60_000, xp: { Strength: 500 }, items: {}, activity: "fighting", kills: 20, taskKills: 0, damageTaken: 0, killed: { [CHICKEN]: 20 } };
   const result = Idle._test.payOut(p, fight);
-  assert.ok(result.kills >= 300, `kills ${result.kills}`);
+  assert.ok(result.kills >= 100, `kills ${result.kills}`);
   assert.equal(inBank(p, BONES), result.kills, "every chicken drops bones");
   assert.equal(inBank(p, FEATHER), 0, "skipped on the ::loot list");
   assert.equal(result.made.get(BONES), result.kills);

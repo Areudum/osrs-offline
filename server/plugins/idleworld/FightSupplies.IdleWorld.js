@@ -115,7 +115,7 @@ function takeDoses(player, family, doses, state, used) {
   }
   const taken = doses - Math.max(0, left);
   state.doses[family] = (state.doses[family] ?? 0) + taken;
-  used.set(familyItems(family)[0].id, Math.ceil(state.doses[family] / 4));
+  if (state.doses[family] > 0) used.set(familyItems(family)[0].id, Math.ceil(state.doses[family] / 4));
   return taken;
 }
 

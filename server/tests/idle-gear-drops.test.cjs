@@ -147,7 +147,7 @@ test("\"once you own\" items roll only after the item before them is owned", (t)
 test("away kills roll them too, into the bank", (t) => {
   const Idle = require("../plugins/idle/Idle.plugin")._test;
   const p = player(t, GREATER_DEMON_CATACOMBS);
-  for (const skill of core.Skill.values()) p.getSkillManager().setMaxLevel(skill, 90, true);
+  for (const skill of core.Skill.values()) p.getSkillManager().setMaxLevel(skill, 90, true).setCurrentLevel(skill, 90, true);
   forceAll(t);
   p.getBank(0).add(new core.Item(385, 5000), true); // sharks for the demons' hits
   const demon = sourceId("catacomb-demons", "Greater demon");

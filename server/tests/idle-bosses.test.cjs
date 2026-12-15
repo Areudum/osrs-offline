@@ -54,8 +54,13 @@ test("away kills count in full: kill count, collection log slots and one idle:ki
   const p = player(t);
   const heard = spy(t, "idle:kills");
   p.getBank(0).add(new core.Item(385, 20_000), true); // sharks: a plain fight eats for the dragon's hits
-  const fight = { logoutAt: Date.now() - 2 * HOUR, span: HOUR, xp: { Strength: 30000 }, items: {}, activity: "fighting", kills: 150, taskKills: 0, damageTaken: 0, killed: { [KBD]: 150 } };
-  const result = Idle._test.payOut(p, fight, 2 * HOUR);
+  // A maxed character, its 300 kills in one payout (a fight is paid no faster than the combat maths).
+  for (const skill of core.Skill.values()) p.getSkillManager().setMaxLevel(skill, 99).setCurrentLevel(skill, 99, true);
+  for (const [slot, id] of Object.entries({ WEAPON_SLOT: 4151, HEAD_SLOT: 10828, BODY_SLOT: 11832, LEG_SLOT: 11834, SHIELD_SLOT: 11283 })) p.getEquipment().setItem(core.Equipment[slot], new core.Item(id, 1));
+  core.BonusManager.update(p);
+  const fight = { logoutAt: Date.now() - 2 * HOUR, span: HOUR, xp: { Strength: 30000 }, items: {}, activity: "fighting", kills: 150, taskKills: 0, damageTaken: 0, killed: { [KBD]: 150 },
+    stop: { type: "kills", count: 300 } };
+  const result = Idle._test.payOut(p, fight, 24 * HOUR);
   assert.equal(result.kills, 300);
   assert.equal(count(p, "King Black Dragon"), 300, "every away kill counted");
   assert.deepEqual(result.credited.map((entry) => [entry.monster, entry.kills, entry.total]), [["King Black Dragon", 300, 300]]);

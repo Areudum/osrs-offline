@@ -20,7 +20,9 @@
  *   `safeDamagePerMinute`): against a monster that can't hurt you they're never used up. When
  *   you were, running out stops the run where you'd have died (nothing is lost). The Idle World's
  *   fights go by the combat maths instead (FightSupplies.IdleWorld.js): the monster's hits, a
- *   protection prayer on prayer potions, food for the rest and a carried boosting potion.
+ *   protection prayer on prayer potions, food for the rest and a carried boosting potion. Their
+ *   loot is only what each kill rolls (never what the bank gained while measured: food bought,
+ *   loot picked up), at no more kills an hour than the combat maths gives (pacedFight).
  * - A Slayer run counts down your task offline ("slayer:idle-kills") and stops when it's done,
  *   completing it for half (`idleSlayerPoints`) the usual Slayer points.
  */
@@ -403,6 +405,7 @@ function taskFrom(player, session) {
     logoutAt: now, span: measured, xp, items, activity,
     kills: session.kills, taskKills, slayerTask, damageTaken: session.damageTaken, tokens,
     killed: Object.fromEntries(session.killed ?? []), ...(boss ? { boss } : {}), ...(production ? { production } : {}),
+    ...(session.fighting || session.kills > 0 || session.bossRun ? { fighting: true } : {}),
   };
 }
 
@@ -591,17 +594,60 @@ function untilNextRate(elapsed) {
  * span]. Saved tasks from before the one-off filter are cleaned the same way.
  */
 function activityItems(task, needsFood) {
+  // An Idle World fight never makes what the bank gained while it was measured: its loot is rolled
+  // per kill (rolledLoot), and none without one. Scaling the measured change paid lobsters bought at
+  // a shop, and runes and ashes picked up, by the hour. Its food is the combat maths' (FightSupplies).
+  const fight = IdleWorld.active() && isFight(task);
   const entries = Object.entries(task.items ?? {})
     // A recipe's own inputs and products always count (an unnoted platebody alched, a longbow made).
     .filter(([id, delta]) => (task.recipe ? true : isActivityItem(id, delta, !!task.gather)) && !(CURRENCIES.has(Number(id)) && delta < 0 && !task.recipe))
     .filter(([id, delta]) => !(delta > 0 && (isCustomItem(id) || isRewardItem(id))))
     .filter(([id, delta]) => delta > 0 || needsFood || !isConsumable(id));
-  const inputs = entries.filter(([, delta]) => delta < 0).map(([id, delta]) => [Number(id), -delta]);
+  const inputs = entries.filter(([, delta]) => delta < 0).map(([id, delta]) => [Number(id), -delta * (Number(task.pace) || 1)]);
   // The Idle World rolls each offline kill's own drop table (rolledLoot) instead of scaling the loot
   // that happened to be carried or banked when the game closed.
   const rollsLoot = IdleWorld.active() && Object.keys(task.killed ?? {}).length > 0;
-  const outputs = rollsLoot ? [] : entries.filter(([, delta]) => delta > 0).map(([id, delta]) => [Number(id), delta]);
+  const outputs = rollsLoot || fight ? [] : entries.filter(([, delta]) => delta > 0).map(([id, delta]) => [Number(id), delta]);
   return { inputs, outputs, rollsLoot };
+}
+
+/** XP of these skills only comes from fighting. */
+const FIGHT_SKILLS = new Set(["Attack", "Strength", "Defence", "Ranged", "Hitpoints", "Slayer"]);
+
+/**
+ * Whether a task is a fight: it killed, was measured fighting (Magic splashing too), or, saved
+ * before tasks said so, trained a skill only fighting trains.
+ */
+function isFight(task) {
+  return Number(task?.kills) > 0 || task?.fighting === true || !!task?.boss || Object.keys(task?.xp ?? {}).some((name) => FIGHT_SKILLS.has(name));
+}
+
+/** The monster a task killed most, or null. */
+function mostKilled(task) {
+  const npcId = Number(Object.entries(task?.killed ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0]);
+  return Number.isInteger(npcId) ? npcId : null;
+}
+
+/**
+ * An Idle World fight at no more kills an hour than the combat maths gives the character against
+ * the monster it killed most (SlayerAway.estimate). A run is measured over as little as 15 seconds:
+ * a few kills landing in it (monsters already hurt, a burst) were thousands an hour away. Slower
+ * than the maths, the measured pace stands. Kills, XP, the run's measured inputs (`pace`), tokens
+ * and damage go down together. Bosses (BossAway) and Slayer chains (slayerPayOut) have their own maths.
+ */
+function pacedFight(player, task) {
+  if (!IdleWorld.active() || !task || task.boss || !(Number(task.kills) > 0) || !(task.span > 0)) return task;
+  const npcId = mostKilled(task);
+  if (npcId === null) return task;
+  const most = SlayerAway.estimate(player, npcId).killsPerHour;
+  const measured = (task.kills * 60 * MINUTE) / task.span;
+  if (!(most > 0) || measured <= most) return task;
+  const factor = most / measured;
+  const scale = (values) => Object.fromEntries(Object.entries(values ?? {}).map(([key, value]) => [key, (Number(value) || 0) * factor]));
+  return {
+    ...task, kills: task.kills * factor, taskKills: (Number(task.taskKills) || 0) * factor, xp: scale(task.xp), tokens: scale(task.tokens),
+    damageTaken: (Number(task.damageTaken) || 0) * factor, pace: (Number(task.pace) || 1) * factor,
+  };
 }
 
 const needsFoodFor = (task) => (Number(task.damageTaken) || 0) / (task.span / MINUTE) > DATA.safeDamagePerMinute;
@@ -611,8 +657,10 @@ const needsFoodFor = (task) => (Number(task.damageTaken) || 0) / (task.span / MI
  * the app opens, before the world has loaded, and works out the time away from it. Rates per hour,
  * how long the inputs in the bank last, the cap, and the XP now (for the levels gained).
  */
-function checkinOf(player, task) {
-  if (!task || !(task.span > 0)) return null;
+function checkinOf(player, saved) {
+  if (!saved || !(saved.span > 0)) return null;
+  // A fight at no more than the maths' kills an hour (the card hands back the task as saved).
+  const task = pacedFight(player, saved);
   const perHour = (60 * MINUTE) / task.span;
   // An Idle World fight (a Slayer chain or a plain fight): food, prayer and potions by the maths.
   const fight = IdleWorld.active() && !task.boss ? fightPlan(player, task) : null;
@@ -674,7 +722,7 @@ function checkinOf(player, task) {
       : [...outputs.map((entry) => item(entry, 1)), ...inputs.map((entry) => item(entry, -1)), ...(fight?.items ?? [])],
     // The task itself: the page hands it back at the next boot, in case the save written while the
     // app was being put away never reached storage (iOS freezes the page within a second).
-    task,
+    task: saved,
   };
 }
 
@@ -750,6 +798,8 @@ function payRun(player, task, budget, away) {
     const result = slayerPayOut(player, task, away, limit, killStop);
     if (result) return result;
   }
+  // A fight never kills faster than the combat maths, however few seconds it was measured over.
+  task = pacedFight(player, task);
   // A Slayer run lasts until the task is done.
   const slayer = { left: null, kills: 0, completed: false };
   // Slayer XP and kills count only for the same task, still going (not one finished or swapped
