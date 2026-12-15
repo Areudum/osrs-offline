@@ -22,6 +22,12 @@
  * had already killed before trials stay unlocked (migrated once); bosses with no working trial yet
  * (data/boss-trial.json `byKillCount`) unlock by kill count. Idling a boss, live or away, asks
  * "boss-trial:can-idle" { player, boss } -> allowed, reason.
+ *
+ * A trial's kill time doesn't count for kill-time medals (Medals.IdleWorld.js): while an attempt
+ * runs, the fight's line at the top says so ("Boss trial (Normal): not timed for medals") and
+ * "boss-trial:in-attempt" { player, npc } -> trial tells the fight timer. A readied trial is
+ * cancelled by "boss-trial:cancel" { player } -> cancelled (the Boss log's Cancel, Teleport and
+ * Idle), so the next fight is a normal, timed kill.
  */
 const IdleWorld = require("./IdleWorld");
 const PrayerHint = require("./PrayerHint.IdleWorld");
@@ -35,6 +41,7 @@ const HINTS_ATTRIBUTE = "boss-trial:hints-off";
 const STICKY_ATTRIBUTE = "boss-trial:sticky"; // { boss, damage, until, hinted }
 const DIFFICULTIES = ["normal", "hard", "master"];
 const DIFFICULTY_NAMES = { normal: "Boss trial", hard: "Hard trial", master: "Master trial" };
+const DIFFICULTY_TITLES = { normal: "Normal", hard: "Hard", master: "Master" };
 const HEAD_ICON = { melee: 0, ranged: 1, magic: 2 }; // headicons_prayer frames
 const MINUTE = 60_000;
 
@@ -132,6 +139,23 @@ function sticky(player, boss) {
   return { damage: Math.max(0, Number(saved.damage) || 0), hinted: saved.hinted === true };
 }
 
+/** The best difficulty an attempt can still win: hints or auto-prayer used -> normal; carried damage -> hard. */
+const difficultyOf = (attempt) => (attempt.hinted ? "normal" : attempt.carried > 0 ? "hard" : "master");
+
+/** The difficulty the readied trial would be, as it starts now (hints and auto-prayer as they are). */
+function readyDifficulty(player, boss) {
+  const carried = sticky(player, boss);
+  if (carried.hinted || hintsOn(player) || AutoPrayer.isOn(player)) return "normal";
+  return carried.damage > 0 ? "hard" : "master";
+}
+
+/** The fight's line at the top, for the attempt's difficulty now. */
+function showAttempt(player, attempt) {
+  const difficulty = difficultyOf(attempt);
+  attempt.shownAs = difficulty;
+  PrayerHint.setStatus(player, `Boss trial (${DIFFICULTY_TITLES[difficulty]}): not timed for medals`);
+}
+
 /** Starts an attempt on this boss NPC; returns the attempt. */
 function begin(player, npc, boss) {
   const carried = sticky(player, boss);
@@ -146,7 +170,8 @@ function begin(player, npc, boss) {
   readied.delete(player);
   api.emitCustomEvent("autopilot:stop", { player, why: null });
   const carriedText = damage > 0 ? ` It starts ${damage.toLocaleString("en-US")} HP down.` : "";
-  player.sendMessage(`<col=a35400>${boss} trial: at 0 HP you wake at the entrance with everything.${carriedText}</col>`);
+  player.sendMessage(`<col=a35400>${boss} trial (${DIFFICULTY_TITLES[difficultyOf(attempt)]}): at 0 HP you wake at the entrance with everything.${carriedText} Its kill time doesn't count for medals.</col>`);
+  showAttempt(player, attempt);
   return attempt;
 }
 
@@ -165,6 +190,7 @@ function current(player, npc = null) {
 /** Ends an attempt without a win: its damage stays on the boss. */
 function end(player, attempt) {
   trials.delete(player);
+  PrayerHint.clearStatus(player);
   attempt.npc?.setHeadIcon?.(-1);
   const total = attempt.carried + attempt.dealt;
   if (total > 0) player.setAttribute(STICKY_ATTRIBUTE, { boss: attempt.boss, damage: total, until: Date.now() + DATA.stickyMinutes * MINUTE, hinted: attempt.hinted });
@@ -227,6 +253,7 @@ function npcDied({ killer, npc }) {
   const attempt = isRealPlayer(killer) ? trials.get(killer) : null;
   if (!attempt || npc !== attempt.npc) return;
   trials.delete(killer);
+  PrayerHint.clearStatus(killer);
   npc.setHeadIcon?.(-1);
   killer.setAttribute(STICKY_ATTRIBUTE, undefined);
   const earned = ["normal"];
@@ -282,6 +309,7 @@ function attackStarting({ attacker, target, combatType }) {
   if (!current(target, attacker)) attack({ player: target, npc: attacker, claimed: false });
   const attempt = trials.get(target);
   if (attempt && attempt.npc === attacker && AutoPrayer.isOn(target)) attempt.hinted = true;
+  if (attempt && attempt.npc === attacker && attempt.shownAs !== difficultyOf(attempt)) showAttempt(target, attempt);
   hint(target, attacker, STYLE_OF().get(combatType));
 }
 
@@ -293,7 +321,24 @@ function ready({ player, boss }) {
     return;
   }
   readied.set(player, boss);
-  player.sendMessage(`<col=a35400>${boss} trial ready: attack it to begin. Attack hints are ${hintsOn(player) ? "on" : "off (Hard trial)"}.</col>`);
+  player.sendMessage(`<col=a35400>${boss} trial ready: your next fight with it is a trial (not timed for medals). Attack hints are ${hintsOn(player) ? "on" : "off (Hard trial)"}. Cancel it in the Boss log.</col>`);
+}
+
+/** "boss-trial:cancel" { player, quiet } -> cancelled: the boss whose readied trial was dropped, or null. */
+function cancel(request) {
+  const player = request?.player;
+  if (!player) return;
+  const boss = readied.get(player) ?? null;
+  request.cancelled = boss;
+  if (!boss) return;
+  readied.delete(player);
+  if (!request.quiet) player.sendMessage(`<col=a35400>${boss} trial cancelled: your next fight with it is a normal kill, timed for medals.</col>`);
+}
+
+/** "boss-trial:in-attempt" { player, npc } -> trial: the player is in a trial attempt (on that NPC, when given). */
+function inAttempt(request) {
+  const attempt = request?.player ? trials.get(request.player) : null;
+  if (attempt && (!request.npc || attempt.npc === request.npc)) request.trial = true;
 }
 
 /** "boss-trial:toggle-hints" { player } -> on. */
@@ -312,6 +357,7 @@ function status(request) {
   Object.assign(request, {
     unlocked: isUnlocked(player, boss), hasTrial: hasTrial(boss), wins: winsOf(player, boss),
     sticky: sticky(player, boss).damage, hints: hintsOn(player), unlockKills: DATA.unlockKills,
+    readied: readied.get(player) === boss, readyDifficulty: readied.get(player) === boss ? DIFFICULTY_TITLES[readyDifficulty(player, boss)] : null,
   });
 }
 
@@ -354,6 +400,8 @@ function attach(pluginApi) {
   pluginApi.onCombatHitPrepare(attackStarting);
   pluginApi.onCustomEvent("boss-trial:attack-style", ({ player, npc, style }) => player && hint(player, npc, style));
   pluginApi.onCustomEvent("boss-trial:start", ready);
+  pluginApi.onCustomEvent("boss-trial:cancel", cancel);
+  pluginApi.onCustomEvent("boss-trial:in-attempt", inAttempt);
   pluginApi.onCustomEvent("boss-trial:toggle-hints", toggleHints);
   pluginApi.onCustomEvent("boss-trial:status", status);
   pluginApi.onCustomEvent("boss-trial:can-idle", canIdle);
@@ -362,5 +410,5 @@ function attach(pluginApi) {
 
 module.exports = {
   attach, isUnlocked, winsOf, migrate, DIFFICULTIES, WINS_ATTRIBUTE, UNLOCKED_ATTRIBUTE, STICKY_ATTRIBUTE,
-  _test: { trials, begin, attack, dealt, knockedOut, npcDied, giveBack, consumables, hint, record, attackStarting },
+  _test: { trials, readied, begin, attack, dealt, knockedOut, npcDied, giveBack, consumables, hint, record, attackStarting, ready, cancel, inAttempt, difficultyOf },
 };

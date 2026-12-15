@@ -158,7 +158,9 @@ test("Scurrius is idled at his private instance (500 hitpoints, a quick respawn)
   const fight = BossAway.estimate(p, publicLair);
   assert.equal(fight.boss, "Scurrius", "kills and loot stay Scurrius's");
   const crowd = SlayerAway.estimate(p, publicLair);
-  assert.ok(fight.killsPerHour > crowd.killsPerHour * 2, `${fight.killsPerHour.toFixed(1)} kills an hour solo, against ${crowd.killsPerHour.toFixed(1)} for the public form`);
+  // The maths' own rate: before the kill-time medal's share (Medals.IdleWorld.js).
+  const solo = fight.killsPerHour / (fight.speed?.factor ?? 1);
+  assert.ok(solo > crowd.killsPerHour * 2, `${solo.toFixed(1)} kills an hour solo, against ${crowd.killsPerHour.toFixed(1)} for the public form`);
 });
 
 test("Vorkath's supplies: Rigour, food for the splash damage, antifire and divine ranging by time, bolts less Ava's", (t) => {
@@ -308,11 +310,11 @@ test("hints off in one attempt wins the Hard and Master trials; hints show the p
   const npc = vorkathNpc();
   const icons = [];
   npc.setHeadIcon = (icon) => icons.push(icon);
-  PM.emitCustomEvent("boss-trial:attack", { player: p, npc, claimed: false });
   const sender = p.getPacketSender();
   const mounted = [];
   const sub = sender.sendSubInterface.bind(sender);
   sender.sendSubInterface = (target, group, type, ...rest) => { mounted.push([target, group, type]); return sub(target, group, type, ...rest); };
+  PM.emitCustomEvent("boss-trial:attack", { player: p, npc, claimed: false });
   Trial._test.hint(p, npc, "magic");
   assert.deepEqual(icons, [2], "Protect from Magic over the boss");
   // And on one slim line at the top of the game view: the prayer book's small icon and two words.
@@ -330,9 +332,12 @@ test("hints off in one attempt wins the Hard and Master trials; hints show the p
   assert.equal(PrayerHint.lineText("ranged", true), "Auto: Missiles");
   assert.ok(!p.messages.some((m) => /Protect from Magic!/.test(m)), "no chat line per hint");
   assert.equal(sender.isSubInterfaceOpen(PrayerHint.GROUP_ID), true);
+  // The hint's moment over, the line keeps the trial's status (Medals: not timed); the win closes it.
   PrayerHint.hide(p);
-  assert.equal(sender.isSubInterfaceOpen(PrayerHint.GROUP_ID), false);
+  assert.equal(sender.isSubInterfaceOpen(PrayerHint.GROUP_ID), true);
+  assert.equal(PrayerHint.statusOf(p), "Boss trial (Normal): not timed for medals");
   Trial._test.npcDied({ killer: p, npc });
+  assert.equal(sender.isSubInterfaceOpen(PrayerHint.GROUP_ID), false);
   // Unlocked now; ready it from the Boss log with hints off.
   const toggle = { player: p };
   PM.emitCustomEvent("boss-trial:toggle-hints", toggle);
@@ -394,7 +399,8 @@ test("the Boss log: a card per boss with its stars and lock, and an unlocked bos
   assert.doesNotMatch(panel.description, /Stars: 2 Hard|Base rates/, "the star rewards and drop-rate note live in the help, not on every boss");
   assert.doesNotMatch(plain(panel.idling), /loot|gp\/h/i, "no loot per hour");
   assert.equal(panel.plan.canIdle, true, "the Idle button goes by the plan");
-  assert.equal(panel.medals, null, "no kill-time medals yet: their line is kept for them");
+  assert.equal(plain([panel.medals]), "Bronze Silver Gold No best yet, bronze at 2:30", "no medal yet: all three dimmed, the first target");
+  assert.match(plain(panel.idling), /Idle speed: 60% \(no medal\)/);
   const zulrah = BossLog.panelOf(p, BossLog.BOSSES.find((boss) => boss.name === "Zulrah"));
   assert.match(plain(zulrah.status), /Trial: locked: win its trial/);
   assert.match(plain(zulrah.idling), /^Win its trial first: attack it yourself/);

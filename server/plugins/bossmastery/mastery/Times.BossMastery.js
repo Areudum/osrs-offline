@@ -5,6 +5,14 @@
  * 1:12.60 (new personal best)" or "... Personal best: 1:05.40", and the best shows in Boss mastery.
  * Bosses whose plugin already sends OSRS's fight duration (NATIVE) are timed silently, so the
  * window still has their best without a second line in chat.
+ *
+ * Other plugins hear about fights (the Idle World's kill-time medals, Medals.IdleWorld.js):
+ * - "boss-mastery:fight-start" { player, monster, npc, trial } when a timed fight begins;
+ * - "boss-mastery:fight-timed" { player, monster, ms, trial, previous } when one is counted
+ *   (`previous`: the best before it, ms or null);
+ * - ask "boss-mastery:best-times" { player } -> bests ({ boss log name: ms }).
+ * `trial`: a hit of the fight was in a Boss trial attempt (asked with "boss-trial:in-attempt"
+ * { player, npc } -> trial), an easy fight that can't be lost.
  */
 const BEST_ATTRIBUTE = "boss-mastery:best-times"; // { boss log name: milliseconds }
 const IDLE_MS = 5 * 60_000; // a fight with no hit for this long starts over
@@ -36,6 +44,13 @@ function monsterOf(npc) {
   return monsterByNpc.get(name);
 }
 
+/** Whether this hit is part of a Boss trial attempt (Trial.IdleWorld.js). */
+function inTrial(player, npc) {
+  const request = { player, npc, trial: false };
+  api.emitCustomEvent("boss-trial:in-attempt", request);
+  return request.trial === true;
+}
+
 const isReal = (player) => player?.isPlayer?.() === true && player.isPlayerBot?.() !== true;
 
 function hit({ player, target }) {
@@ -45,8 +60,14 @@ function hit({ player, target }) {
   if (!fights.has(player)) fights.set(player, new Map());
   const now = Date.now();
   const fight = fights.get(player).get(monster);
-  if (!fight || now - fight.last > IDLE_MS) fights.get(player).set(monster, { start: now, last: now });
-  else fight.last = now;
+  const trial = inTrial(player, target);
+  if (!fight || now - fight.last > IDLE_MS) {
+    fights.get(player).set(monster, { start: now, last: now, trial });
+    api.emitCustomEvent("boss-mastery:fight-start", { player, monster, npc: target, trial });
+  } else {
+    fight.last = now;
+    if (trial) fight.trial = true;
+  }
 }
 
 const bests = (player) => ({ ...(player.getAttribute(BEST_ATTRIBUTE) ?? {}) });
@@ -76,11 +97,19 @@ function killed({ player, monster }) {
   fights.get(player).delete(monster);
   const ms = Date.now() - fight.start;
   if (ms < TICK_MS) return;
+  const previous = bestOf(player, monster);
   const result = record(player, monster, ms);
-  if (NATIVE.has(plain(monster))) return;
-  player.sendMessage(result.record
-    ? `Fight duration: <col=ff0000>${format(ms)}</col> (new personal best)`
-    : `Fight duration: <col=ff0000>${format(ms)}</col>. Personal best: ${format(result.best)}`);
+  if (!NATIVE.has(plain(monster))) {
+    player.sendMessage(result.record
+      ? `Fight duration: <col=ff0000>${format(ms)}</col> (new personal best)`
+      : `Fight duration: <col=ff0000>${format(ms)}</col>. Personal best: ${format(result.best)}`);
+  }
+  api.emitCustomEvent("boss-mastery:fight-timed", { player, monster, ms, trial: fight.trial === true, previous });
+}
+
+/** ask "boss-mastery:best-times" { player } -> bests: every personal best, { boss log name: ms }. */
+function bestTimes(request) {
+  if (request?.player) request.bests = bests(request.player);
 }
 
 function attach(pluginApi) {
@@ -88,6 +117,7 @@ function attach(pluginApi) {
   pluginApi.persistAttribute(BEST_ATTRIBUTE, {});
   pluginApi.onPlayerDealtDamage(hit);
   pluginApi.onCustomEvent("combat-achievements:kill-added", killed);
+  pluginApi.onCustomEvent("boss-mastery:best-times", bestTimes);
 }
 
 module.exports = { attach, bestOf, format, record, _test: { hit, killed, fights, NATIVE } };

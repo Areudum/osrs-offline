@@ -261,6 +261,8 @@
       if (checkin.killsPerHour > 0) {
         rows.push(`<div class="row"><span class="name">Kills</span><span class="gain">+${number(checkin.killsPerHour * hoursRan)}</span><span class="level"></span></div>`);
       }
+      // A boss run's kill-time medal speed (Medals.IdleWorld.js): "Vorkath at 80% idle speed (bronze)".
+      if (checkin.speed) rows.push(`<div class="row"><span class="name">${escape(checkin.speed)}</span></div>`);
       for (const item of checkin.items ?? []) {
         const amount = Math.abs(item.perHour) * hoursRan;
         const shownAmount = item.perHour < 0 ? Math.min(amount, item.have ?? amount) : amount;

@@ -8,11 +8,16 @@
  * (Trial.IdleWorld.js). No box in the middle of the screen: on an upright phone the game view is
  * narrow and the fight has to stay visible.
  *
+ * The same line also carries a fight's status between hints (`setStatus`): "Boss trial (Normal):
+ * not timed for medals" for a whole trial attempt, or a normal kill's medal target at its start.
+ * A hint takes its place for its moment and the status comes back after.
+ *
  * It sits in the HUD overlay layer (toplevel overlay_hud; the atmosphere layer is not drawn on the
  * phone gameframe), lets clicks through, and steps aside when another overlay (a minigame's) is
  * using that layer.
  */
 const { TYPE_GRAPHIC, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("../interface/widgetGroup");
+const { fit } = require("../interface/textFit");
 
 const GROUP_ID = 30077;
 const HOST_UID = (161 << 16) | 8; // toplevel_osrs_stretch:overlay_hud (601:14 on the phone gameframe)
@@ -23,14 +28,18 @@ const SPRITE_NAMES = { magic: "prayeron,12", ranged: "prayeron,13", melee: "pray
 const PRAYER_NAMES = { melee: "Protect from Melee", ranged: "Protect from Missiles", magic: "Protect from Magic" };
 const SHORT = { melee: "Melee", ranged: "Missiles", magic: "Magic" };
 const TINT = { melee: 0xff7a66, ranged: 0x8fdc6a, magic: 0x7cc4ff };
-const C = { ROOT: 0, BACK: 1, TEXT: 2, ICON_START: 3 };
+const C = { ROOT: 0, BACK: 1, TEXT: 2, ICON_START: 3, STATUS_BACK: 6, STATUS_TEXT: 7 };
 /** The line: slim, centred, just under the boss health bar (hpbar_hud, which ends about 97 px down). */
 const LINE = { y: 100, width: 132, height: 20, icon: 16 };
+/** The status line: the same place, wider (it fits an upright phone's game view). */
+const STATUS = { width: 250, pad: 6 };
+const STATUS_COLOUR = 0xffd27a;
 const uid = (component) => (GROUP_ID << 16) | component;
 
 let api;
 let core;
 const shown = new WeakMap(); // player -> the hint showing ({ style })
+const statuses = new WeakMap(); // player -> the status line ({ text })
 
 const spriteOf = (style) => core?.CacheDefinitions?.getSpriteId?.(SPRITE_NAMES[style]) ?? -1;
 
@@ -50,6 +59,11 @@ function definition() {
       type: TYPE_GRAPHIC, spriteId: spriteOf(style), hidden: true, isHidden: true,
       ...top(-(LINE.width / 2) + LINE.icon / 2 + 4, (LINE.height - LINE.icon) / 2, LINE.icon, LINE.icon),
     });
+  });
+  add(C.STATUS_BACK, root, { type: TYPE_RECTANGLE, filled: true, color: 0x000000, opacity: 150, hidden: true, isHidden: true, ...top(0, 0, STATUS.width, LINE.height) });
+  add(C.STATUS_TEXT, root, {
+    type: TYPE_TEXT, text: "", fontId: 494, textColor: STATUS_COLOUR, textShadowed: true, xTextAlignment: 1, yTextAlignment: 1,
+    hidden: true, isHidden: true, ...top(0, 0, STATUS.width - STATUS.pad * 2, LINE.height),
   });
   // portraitBelowChat: on a phone held upright the chat runs across the top, with the boss health
   // bar just under it; the client moves the overlay down so the line sits under both. Its top
@@ -79,6 +93,7 @@ function show(player, style, { auto = false } = {}) {
     if (layerBusy(sender)) return false;
     sender.sendSubInterface(HOST_UID, GROUP_ID, 1);
   }
+  setParts(sender, true);
   STYLES.forEach((each, index) => sender.sendInterfaceDisplayState(uid(C.ICON_START + index), each !== style));
   sender.sendString(`<col=${TINT[style].toString(16).padStart(6, "0")}>${lineText(style, auto)}</col>`, uid(C.TEXT));
   // The newest hint hides it: an older hint's timer finding a newer one leaves it be.
@@ -93,21 +108,75 @@ function show(player, style, { auto = false } = {}) {
   return true;
 }
 
+/** The hint's parts or the status's: `hint` true shows the hint's (its icon is picked by `show`). */
+function setParts(sender, hint) {
+  sender.sendInterfaceDisplayState(uid(C.BACK), !hint);
+  sender.sendInterfaceDisplayState(uid(C.TEXT), !hint);
+  if (!hint) STYLES.forEach((_, index) => sender.sendInterfaceDisplayState(uid(C.ICON_START + index), true));
+  sender.sendInterfaceDisplayState(uid(C.STATUS_BACK), hint);
+  sender.sendInterfaceDisplayState(uid(C.STATUS_TEXT), hint);
+}
+
+/** The hint goes: the status line comes back when there is one, else the line closes. */
 function hide(player) {
   shown.delete(player);
   const sender = player.getPacketSender();
+  if (statuses.has(player)) return drawStatus(player);
   if (sender.isSubInterfaceOpen(GROUP_ID)) sender.closeSubInterface(HOST_UID);
 }
+
+function drawStatus(player) {
+  const status = statuses.get(player);
+  if (!status) return false;
+  const sender = player.getPacketSender();
+  if (!sender.isSubInterfaceOpen(GROUP_ID)) {
+    if (layerBusy(sender)) return false;
+    sender.sendSubInterface(HOST_UID, GROUP_ID, 1);
+  }
+  sender.sendString(status.text, uid(C.STATUS_TEXT));
+  setParts(sender, false);
+  return true;
+}
+
+/**
+ * Shows `text` on the line until `clearStatus` (or for `ticks` game ticks): cut to fit one line.
+ * A hint showing now keeps the line until its moment is over. Returns whether it showed.
+ */
+function setStatus(player, text, { ticks = null } = {}) {
+  const token = { text: fit(String(text ?? ""), STATUS.width - STATUS.pad * 2) };
+  statuses.set(player, token);
+  if (Number.isInteger(ticks) && ticks > 0) {
+    const task = new core.Task(ticks, `fight-status-${player.getIndex()}`, false);
+    task.execute = () => {
+      task.stop();
+      if (statuses.get(player) === token) clearStatus(player);
+    };
+    api.getTaskManager().submit(task);
+  }
+  if (shown.has(player)) return true;
+  return drawStatus(player);
+}
+
+/** The status line goes (the line closes unless a hint is showing). */
+function clearStatus(player) {
+  if (!statuses.has(player)) return;
+  statuses.delete(player);
+  if (shown.has(player)) return;
+  const sender = player.getPacketSender();
+  if (sender.isSubInterfaceOpen(GROUP_ID)) sender.closeSubInterface(HOST_UID);
+}
+
+const statusOf = (player) => statuses.get(player)?.text ?? null;
 
 function attach(pluginApi) {
   if (api) return;
   api = pluginApi;
   core = pluginApi.core;
   api.registerCustomInterface(definition());
-  api.onPlayerLogout(({ player }) => shown.delete(player));
+  api.onPlayerLogout(({ player }) => { shown.delete(player); statuses.delete(player); });
 }
 
 module.exports = {
-  attach, show, hide, definition, lineText, GROUP_ID, HOST_UID, SPRITE_NAMES, PRAYER_NAMES, LINE,
-  _test: { shown, spriteOf },
+  attach, show, hide, setStatus, clearStatus, statusOf, definition, lineText, GROUP_ID, HOST_UID, SPRITE_NAMES, PRAYER_NAMES, LINE, STATUS,
+  _test: { shown, statuses, spriteOf, C },
 };

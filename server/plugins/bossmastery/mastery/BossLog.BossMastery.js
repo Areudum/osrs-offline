@@ -16,14 +16,16 @@
  *   has Trial, Teleport and Idle on the left (a prompt before a boss is picked) and the page.
  * - A card: the boss's model (dimmed, with a padlock, while locked), its name, four stars and its
  *   kills; gold-edged when picked, green with every star, its momentum on the model.
- * - Details, in a panel that scrolls: Status (its trial, kills, stars, momentum when you have some;
- *   kill-time medals go there later), Idling (what idling it is worth from your gear now:
- *   BossAway.IdleWorld.js kills an hour, supplies an hour, how long your bank lasts and what runs
- *   out first, the next star at that rate), its uniques (Loot.BossMastery.js: its collection log
+ * - Details, in a panel that scrolls: Status (its trial, kills, stars, momentum when you have some,
+ *   and its kill-time medals: Medals.IdleWorld.js bronze, silver and gold, the earned ones lit, your
+ *   best and the next target), Idling (what idling it is worth from your gear now:
+ *   BossAway.IdleWorld.js kills an hour at the medal's idle speed, supplies an hour, how long your
+ *   bank lasts and what runs out first, the next star at that rate), its uniques (Loot.BossMastery.js: its collection log
  *   page with drop rates and how many of each you have) and its other notable drops.
  *   No loot per hour: you judge that yourself.
- * - Trial readies the boss's trial (a locked boss's trial starts by attacking it); Teleport goes
- *   there; Idle (an unlocked boss you can idle now) goes there, starts the autopilot on it and makes
+ * - Trial readies the boss's trial (a locked boss's trial starts by attacking it), and reads Cancel
+ *   while one is readied (Teleport and Idle cancel it too: the next fight is a normal, timed kill);
+ *   Teleport goes there; Idle (an unlocked boss you can idle now) goes there, starts the autopilot on it and makes
  *   it safe to log out at once.
  */
 const { FLAG_OP1, FLAG_OP2, TYPE_GRAPHIC, TYPE_MODEL, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("../../interface/widgetGroup");
@@ -185,6 +187,9 @@ function addCards(add, root) {
   }
 }
 
+/** A medals line takes at most this many lines (the medals, then the best and target, on a narrow block). */
+const MEDAL_LINES = 2;
+
 /** The details: title row, then a view that scrolls the blocks and the loot (placed by `layoutView`). */
 function addDetails(add, root) {
   add(C.DETAILS, root, box(0, 0, 0, 0, { color: COLOR.bar }));
@@ -195,8 +200,8 @@ function addDetails(add, root) {
   add(C.STATUS_BACK, view, box(0, 0, 0, 0, { color: COLOR.row, ...hidden }));
   add(C.STATUS_HEAD, view, text(0, 0, 0, 0, { text: "Status", fontId: 496, textColor: COLOR.orange, yTextAlignment: 1, ...hidden }));
   add(C.STATUS_TEXT, view, text(0, 0, 0, 0, { lineHeight: LINE, ...hidden }));
-  // Kill-time medals (bronze, silver, gold) go here, under the Status lines: `medalsLine`.
-  add(C.MEDALS, view, text(0, 0, 0, 0, { textColor: COLOR.gold, ...hidden }));
+  // Kill-time medals (bronze, silver, gold), under the Status lines: `medalsLine`.
+  add(C.MEDALS, view, text(0, 0, 0, 0, { textColor: COLOR.text, lineHeight: LINE, ...hidden }));
   add(C.IDLING_BACK, view, box(0, 0, 0, 0, { color: COLOR.row, ...hidden }));
   add(C.IDLING_HEAD, view, text(0, 0, 0, 0, { text: "Idling", fontId: 496, textColor: COLOR.orange, yTextAlignment: 1, ...hidden }));
   add(C.IDLING_TEXT, view, text(0, 0, 0, 0, { lineHeight: LINE, ...hidden }));
@@ -389,7 +394,15 @@ function ask(name, request) {
 
 /** Momentum stored for the boss (ms), 0 outside the Idle World. */
 const momentumOf = (player, boss) => Number(ask("idleworld:momentum", { player, boss, ms: 0 }).ms) || 0;
-const trialOf = (player, boss) => ask("boss-trial:status", { player, boss, unlocked: true, hasTrial: false, wins: {}, sticky: 0, hints: true });
+const trialOf = (player, boss) => ask("boss-trial:status", { player, boss, unlocked: true, hasTrial: false, wins: {}, sticky: 0, hints: true, readied: false, readyDifficulty: null });
+/** Kill-time medals (Idle World): Medals.IdleWorld.js, or null when it can't load. */
+const Medals = () => {
+  try {
+    return require("../../idleworld/Medals.IdleWorld");
+  } catch {
+    return null;
+  }
+};
 const hintsOn = (player) => trialOf(player, BOSSES[0].name).hints !== false;
 /** The boss's NPC: the monster its name stands for (the Dagannoth Kings), else its teleport's. */
 const npcOf = (boss) => (Data.DATA.npcs?.[boss] ? ask("teleports:boss-npc", { boss: Data.DATA.npcs[boss], byName: true, npcId: null }).npcId : null)
@@ -429,6 +442,7 @@ function suppliesLine(plan) {
 }
 
 function trialLine(trial, unlocked) {
+  if (trial.readied) return colour(COLOR.orange, `ready (${trial.readyDifficulty ?? "Normal"}), next fight is a trial`);
   if (!trial.hasTrial) return unlocked ? "unlocked by kill count" : `no trial yet: unlocks at ${plural(trial.unlockKills, "kill")}`;
   const won = ["master", "hard", "normal"].find((difficulty) => trial.wins?.[difficulty]);
   if (won) return `won${won === "normal" ? "" : ` (${won === "hard" ? "Hard" : "Master"})`}`;
@@ -444,11 +458,11 @@ function rewardsLine() {
 }
 
 /**
- * The kill-time medals line for the Status block (bronze, silver, gold for a fast kill), or null.
- * Not built yet: the Status block shows this line under its others once it returns text.
+ * The kill-time medals line for the Status block: "Bronze Silver Gold  Best 1:58, silver at 1:45",
+ * the earned medals lit; null for a boss with no medals (and outside the Idle World).
  */
-function medalsLine() {
-  return null;
+function medalsLine(player, boss) {
+  return Medals()?.boardLine(player, boss) ?? null;
 }
 
 /**
@@ -484,12 +498,16 @@ function panelOf(player, boss, withPlan = true) {
   if (momentum > 0) status.push(`${label("Momentum:")} ${colour(COLOR.green, hoursText(momentum))} of +25% idle kill speed`);
   const plan = withPlan && unlocked ? planOf(player, boss.name) : null;
   const idling = [];
+  // The kill-time medal's share of the idle speed (Medals.IdleWorld.js), null for a boss with no medals.
+  const speed = unlocked ? Medals()?.speedOf(player, boss.name) ?? null : null;
   if (!unlocked) {
     idling.push("Win its trial first: attack it yourself to start it. You can't lose, and its damage stays for 30 minutes.");
   } else if (plan && !plan.canIdle) {
     idling.push(colour(COLOR.red, plan.reason));
+    if (speed) idling.push(`${label("Idle speed:")} ${speed.text}`);
   } else if (plan) {
     const rate = plan.fight.killsPerHour;
+    if (speed) idling.push(`${label("Idle speed:")} ${speed.text}`);
     idling.push(`${label("Kills an hour:")} ${rate.toFixed(1)}${momentum > 0 ? ` (${(rate * 1.25).toFixed(1)} with momentum)` : ""}`);
     idling.push(`${label("Supplies an hour:")} ${suppliesLine(plan)}`);
     idling.push(`${label("Bank lasts:")} ${plan.lastsMs === null ? "for good" : `${hoursText(plan.lastsMs)}${plan.runsOut ? ` (${plan.runsOut} first)` : ""}`}`);
@@ -636,7 +654,11 @@ function layoutView(player, view, { panel = null, loot = null, note = null } = {
     const blockWidth = side ? Math.floor((view.width - BLOCK.gap) / 2) : view.width;
     const inner = blockWidth - BLOCK.pad * 2;
     const texts = blocks.map(([, , , lines]) => wrapped(lines, inner));
-    const medalRows = panel.medals ? 1 : 0;
+    // The medals and the best on one line when it fits, else the best and target on a line of their own.
+    const medalLines = !panel.medals ? []
+      : textWidth(panel.medals) <= inner - 6 ? [panel.medals]
+        : panel.medals.split("  ").slice(0, MEDAL_LINES).map((part) => fit(part, inner - 6));
+    const medalRows = medalLines.length;
     const heights = texts.map((lines, index) => BLOCK.head + (lines.length + (index === 0 ? medalRows : 0)) * LINE + BLOCK.pad);
     const tallest = Math.max(...heights);
     blocks.forEach(([back, head, body], index) => {
@@ -647,9 +669,9 @@ function layoutView(player, view, { panel = null, loot = null, note = null } = {
       at(back, x, top, blockWidth, height);
       at(head, x + BLOCK.pad, top + 2, inner, 16);
       at(body, x + BLOCK.pad, top + BLOCK.head, inner, texts[index].length * LINE);
-      if (index === 0 && panel.medals) {
-        sender.sendString(fit(panel.medals, inner), uid(C.MEDALS));
-        at(C.MEDALS, x + BLOCK.pad, top + BLOCK.head + texts[index].length * LINE, inner, LINE);
+      if (index === 0 && medalRows) {
+        sender.sendString(medalLines.join("<br>"), uid(C.MEDALS));
+        at(C.MEDALS, x + BLOCK.pad, top + BLOCK.head + texts[index].length * LINE, inner, medalRows * LINE);
       }
     });
     y += (side ? tallest : heights.reduce((sum, h) => sum + h + BLOCK.gap, 0) - BLOCK.gap) + SECTION_GAP;
@@ -763,6 +785,7 @@ function helpLines() {
     `${label("Idle:")} sends you to the boss and keeps fighting it while you're away, on your bank's supplies.`,
     `${label("Stars")} come with kills. ${rewardsLine()} Past the last, Veteran's Mark adds to its drop rates.`,
     `${label("Momentum:")} each kill you make yourself stores 1h of +25% idle kill speed for that boss (up to 24h).`,
+    ...(Medals() ? [`${label("Medals:")} ${Medals().helpLine()}`] : []),
     `${label("Drop rates")} are base rates per kill, before drop-rate bonuses; a chest's or reward roll's vary.`,
     `${label("Attack hints:")} the toggle at the top, or hold (right-click) a card.`,
   ];
@@ -784,6 +807,8 @@ function drawDetails(player, layout = layoutOf(player)) {
   // Trial and Teleport with a boss picked; else a prompt in their place.
   for (const component of [C.TRIAL_EDGE, C.TRIAL, C.TRIAL_LABEL, C.TELEPORT_EDGE, C.TELEPORT, C.TELEPORT_LABEL]) sender.sendInterfaceDisplayState(uid(component), !boss || st.help);
   sender.sendInterfaceDisplayState(uid(C.PROMPT), !layout.stacked || !!boss || st.help);
+  // A readied trial: the Trial button cancels it.
+  sender.sendString(boss && trialOf(player, boss.name).readied ? "Cancel" : "Trial", uid(C.TRIAL_LABEL));
   sender.sendString(st.help ? "" : PROMPT, uid(C.PROMPT));
   if (st.help) {
     sender.sendString("How the Boss log works", uid(C.TITLE));
@@ -913,10 +938,17 @@ function selectedBoss(player) {
   return boss;
 }
 
+/** Trial readies the boss's trial; with one readied for it, Cancel drops it (the next fight is a normal kill). */
 function clickTrial(player) {
   const boss = selectedBoss(player);
-  if (boss) ask("boss-trial:start", { player, boss: boss.name });
+  if (!boss) return;
+  if (trialOf(player, boss.name).readied) ask("boss-trial:cancel", { player, cancelled: null });
+  else ask("boss-trial:start", { player, boss: boss.name });
+  if (isOpen(player)) redrawDetails(player);
 }
+
+/** Teleport and Idle drop a readied trial: going there to kill or idle it is a normal fight. */
+const cancelTrial = (player) => ask("boss-trial:cancel", { player, cancelled: null });
 
 /** Teleports to the boss (its entrance used on landing); false when it has none. */
 function teleportTo(player, boss) {
@@ -928,7 +960,9 @@ function teleportTo(player, boss) {
 
 function clickTeleport(player) {
   const boss = selectedBoss(player);
-  if (boss) teleportTo(player, boss);
+  if (!boss) return;
+  cancelTrial(player);
+  teleportTo(player, boss);
 }
 
 /**
@@ -944,6 +978,7 @@ function clickIdle(player) {
     player.sendMessage(panel.plan?.reason ?? `You can't idle ${shortName(boss.name)} yet.`);
     return;
   }
+  cancelTrial(player);
   const npcId = npcOf(boss.name);
   const pilot = ask("autopilot:fight-boss", { player, npcId, started: false });
   if (!pilot.started) {

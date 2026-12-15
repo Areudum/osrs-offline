@@ -17,6 +17,9 @@
  * Supplies come from the inventory first, then the bank. When the first runs out the run stops
  * safely and says which, when and after how many kills. Two mastery stars use 10% fewer.
  *
+ * Kill-time medals (Medals.IdleWorld.js) set the share of that kill speed a run gets: 60% with no
+ * medal, 80/100/120% with bronze/silver/gold (`fight.speed`); supplies per kill don't change.
+ *
  * Hook for anything that cuts supplies (relics): "idle-boss:supplies" { player, npcId, boss, fight,
  * supplies } is emitted once per estimate before the cuts are applied; lower
  * supplies.factors.{food, prayer, potions, ammo, runes} (1 = full use; the relics subtract their cut
@@ -28,6 +31,7 @@
 const DATA = require("./data/boss-supplies.json");
 const SlayerAway = require("./SlayerAway.IdleWorld");
 const Momentum = require("./Momentum.IdleWorld");
+const Medals = require("./Medals.IdleWorld");
 
 const TICKS_PER_HOUR = 6000;
 const TICK_SECONDS = 0.6;
@@ -100,7 +104,9 @@ function bossStyle(npcId) {
 
 /**
  * How a fight with this boss goes away: { killsPerHour, fightTicks, ticksPerKill, damagePerKill,
- * xpPerKill, name, boss, mastery }, or killsPerHour 0 when you can't hurt it.
+ * xpPerKill, name, boss, mastery, speed }, or killsPerHour 0 when you can't hurt it.
+ * `killsPerHour` is at the kill-time medal's speed (`speed`: Medals.speedOf, null for a boss with
+ * no medals); `ticksPerKill` and the supplies stay the maths' own.
  */
 function estimate(player, npcId) {
   const mastery = masteryOf(player, npcId);
@@ -118,7 +124,9 @@ function estimate(player, npcId) {
   const ticksPerKill = fightTicks + settings.respawnSeconds / TICK_SECONDS + (settings.bankTripSeconds * Math.max(0, SlayerAway.awayModifiers(player).bankTripFactor)) / TICK_SECONDS / settings.killsPerTrip;
   const damagePerKill = (fight.damagePerHour / fight.killsPerHour) * (fightTicks / baseFight) * (Number(mastery?.variant?.damageTaken) || 1);
   const xpPerKill = Object.fromEntries(Object.entries(fight.xpPerKill).filter(([skill]) => skill !== "Slayer"));
-  return { npcId, name: fight.name, boss, mastery, killsPerHour: TICKS_PER_HOUR / ticksPerKill, fightTicks, ticksPerKill, damagePerKill, xpPerKill };
+  const speed = Medals.speedOf(player, boss);
+  const killsPerHour = (TICKS_PER_HOUR / ticksPerKill) * (speed?.factor ?? 1);
+  return { npcId, name: fight.name, boss, mastery, killsPerHour, fightTicks, ticksPerKill, damagePerKill, xpPerKill, speed };
 }
 
 /** A potion family's doses held, by item: [{ id, dose, amount }], from data/boss-supplies.json. */
@@ -463,6 +471,8 @@ function payOut(player, task, away, limit, killStop, deps) {
     away, elapsed, effective: elapsed, levels, made, used, tokens: 0, bonusKind: "skilling", killTokens, stopped,
     activity: task.activity, slayer: { left: null, kills: 0, completed: false }, kills, planDone, timeUp, credited,
     momentum: momentumUsed > 0 ? { boss: fight.boss, usedMs: momentumUsed, leftMs: Momentum.of(player, fight.boss) } : null,
+    // The kill-time medal's share of the speed (Medals.IdleWorld.js), for the recap.
+    speed: fight.speed ? { boss: fight.boss, ...fight.speed } : null,
     // No endAt: the autopilot picks its saved boss run back up by itself (a plain fight would be a real one).
   };
 }

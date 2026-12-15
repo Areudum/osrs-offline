@@ -36,6 +36,7 @@ const GatherMethods = require("../idleworld/GatherMethods.IdleWorld");
 const KillCredit = require("./KillCredit.Idle");
 const BossAway = require("../idleworld/BossAway.IdleWorld");
 const Momentum = require("../idleworld/Momentum.IdleWorld");
+const Medals = require("../idleworld/Medals.IdleWorld");
 const ProductionAway = require("../idleworld/ProductionAway.IdleWorld");
 const Recipe = require("../idleworld/Recipe.IdleWorld");
 const AwaySpeeds = require("../idleworld/AwaySpeeds.IdleWorld");
@@ -657,6 +658,8 @@ function checkinOf(player, task) {
     xpPerHour: Object.fromEntries(Object.entries(task.xp ?? {}).map(([name, xp]) => [name, xp * perHour])),
     xpNow,
     killsPerHour: boss ? boss.fight.killsPerHour : (Number(task.kills) || 0) * perHour,
+    // A boss run's kill-time medal speed, for the card: "Vorkath at 80% idle speed (bronze)".
+    speed: boss?.fight?.speed ? Medals.recapLine(boss.fight.boss, boss.fight.speed) : null,
     items: boss ? boss.perHour.map((entry) => ({ name: entry.label, perHour: -entry.perHour, have: 0 }))
       : [...outputs.map((entry) => item(entry, 1)), ...inputs.map((entry) => item(entry, -1))],
     // The task itself: the page hands it back at the next boot, in case the save written while the
@@ -1454,6 +1457,8 @@ function loggedIn({ player }) {
   result.extras = [...KillCredit.lines(result.credited), ...differences(player, before, snapshot(player))];
   if (result.dilated > 0) result.extras.push(`Time Dilation: your time away paid ${hours(result.dilated)} more.`);
   for (const name of new Set(result.capped ?? [])) result.extras.push(AwaySpeeds.cappedLine(name));
+  // The kill-time medal's share of the idle speed (Medals.IdleWorld.js): "Vorkath at 80% idle speed (bronze)".
+  if (result.speed) result.extras.push(Medals.recapLine(result.speed.boss, result.speed));
   // Momentum a boss run used (BossAway.IdleWorld.js): its hours at +25% kill speed, and what's left.
   if (result.momentum) result.extras.push(Momentum.recapLine(result.momentum.boss, result.momentum.usedMs, result.momentum.leftMs));
   // A second activity beside the run (Second Self, plugins/relics): "idle-world:second-self-away"
