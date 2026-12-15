@@ -717,12 +717,14 @@ function attach(pluginApi) {
   pluginApi.onCustomEvent("slayer:on-task", onTaskEvent);
   pluginApi.onCustomEvent("slayer:grant-points", grantPointsEvent);
   pluginApi.onCustomEvent("slayer:current-task", currentTaskEvent);
-  // "slayer:idle-kills" { player, kills, pointsMultiplier? } -> left, completed: kills made while away
-  // (idle mode) count down the task; reaching zero completes it as a kill would (streak, and the
-  // points times pointsMultiplier: idle mode pays half).
+  // "slayer:idle-kills" { player, kills, xp?, pointsMultiplier? } -> left, completed: kills made while
+  // away (idle mode) count down the task; reaching zero completes it as a kill would (streak, and the
+  // points times pointsMultiplier: idle mode pays half). `xp`: the Slayer XP those kills paid, for the
+  // task's total in the "You gained ... xp" completion message.
   pluginApi.onCustomEvent("slayer:idle-kills", (request) => {
     const task = request?.player ? current(request.player) : null;
     if (!task || !(request.kills > 0)) return;
+    if (request.xp > 0) request.player.setAttribute(TASK_XP_ATTRIBUTE, (Number(request.player.getAttribute(TASK_XP_ATTRIBUTE)) || 0) + request.xp);
     const left = Math.max(0, State.varp(request.player, "slayer_count") - Math.floor(request.kills));
     State.setVarp(request.player, "slayer_count", left);
     request.left = left;

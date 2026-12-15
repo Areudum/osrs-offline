@@ -4,8 +4,8 @@
  * scroll.
  *
  * Tabs:
- * - Summary: time away and what it was worth, the Slayer task, tokens (icons), achievements and
- *   collection log slots, and whether it kept going the whole time.
+ * - Summary: time away and what it was worth, the Slayer task(s) with their kills and Slayer XP,
+ *   tokens (icons), achievements and collection log slots, and whether it kept going the whole time.
  * - Skills: a row per skill with its cape, the XP gained, and a bar to the next level.
  * - Items: what was banked and what was used, as item icons with amounts.
  *
@@ -80,10 +80,12 @@ function summaryRows(data) {
     const perHour = xp / (data.elapsed / 3_600_000);
     rows.push({ name: "XP per hour", about: `This activity gave ${fmt(perHour)} XP per hour`, have: 1, need: 1, done: true, barText: `${fmt(xp)} XP in all` });
   }
+  // The Slayer XP the task kills paid: per task in a chain, else the run's (it's also on the Skills tab).
+  const slayerXp = (amount) => (amount >= 1 ? `, +${fmt(amount)} Slayer XP` : "");
   if (data.slayer?.tasks?.length) {
     for (const entry of data.slayer.tasks) {
       rows.push({
-        name: `Slayer: ${entry.name}`, about: `${entry.monster}: ${entry.completed ? "task complete!" : `${fmt(entry.total - entry.kills)} kills to go`}`,
+        name: `Slayer: ${entry.name}`, about: `${entry.monster}: ${entry.completed ? "task complete!" : `${fmt(entry.total - entry.kills)} kills to go`}${slayerXp(entry.xp)}`,
         have: entry.kills, need: Math.max(1, entry.total), done: entry.completed === true,
         barText: `+${fmt(entry.kills)} kills`, rewards: [[CAPES.Slayer, 1]],
       });
@@ -97,7 +99,7 @@ function summaryRows(data) {
   } else if (data.slayer?.kills > 0) {
     const total = data.slayer.kills + Math.max(0, data.slayer.left ?? 0);
     rows.push({
-      name: "Slayer task", about: data.slayer.completed ? "Task complete!" : `${fmt(data.slayer.left)} kills to go`,
+      name: "Slayer task", about: `${data.slayer.completed ? "Task complete!" : `${fmt(data.slayer.left)} kills to go`}${slayerXp((data.levels ?? []).find(([name]) => name === "Slayer")?.[1])}`,
       have: data.slayer.kills, need: Math.max(1, total), done: data.slayer.completed === true,
       barText: `+${fmt(data.slayer.kills)} kills`, rewards: [[CAPES.Slayer, 1]],
     });
