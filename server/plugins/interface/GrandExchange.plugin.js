@@ -8,6 +8,7 @@ const { Bank } = require("../../src/main/typescript/elvarg/game/model/container/
 const { Inventory } = require("../../src/main/typescript/elvarg/game/model/container/impl/Inventory");
 const { ItemIdentifiers } = require("../../src/main/typescript/elvarg/util/ItemIdentifiers");
 const IdleWorld = require("../idleworld/IdleWorld");
+const IdleFills = require("./grandexchange/IdleFills.GrandExchange");
 
 // Active cache: ge_offers (465), ge_offers_side (467), scripts 773/779/794.
 const GE = 465;
@@ -278,6 +279,30 @@ function tradedTotal(offer) {
   return Number.isSafeInteger(offer?.traded) ? offer.traded : Number(offer?.total) || 0;
 }
 
+/**
+ * How many of an offer have traded by `now`: all of a completed offer, what a stopped one got before it
+ * stopped, else the partial fills (Idle World) already past.
+ */
+function filledCount(offer, now = Date.now()) {
+  if (!offer) return 0;
+  if (offer.finished) return offer.aborted ? Math.max(0, Number(offer.filled) || 0) : offer.quantity;
+  let filled = 0;
+  for (const step of Array.isArray(offer.fills) ? offer.fills : []) {
+    if (Number(step?.at) <= now) filled = Math.max(filled, Number(step.filled) || 0);
+  }
+  return Math.max(0, Math.min(offer.quantity - 1, filled));
+}
+
+/** The coins moved by what has traded so far (the progress bar's gold). */
+function filledTotal(offer, now = Date.now()) {
+  if (!offer) return 0;
+  if (offer.finished && !offer.aborted) return tradedTotal(offer);
+  const filled = filledCount(offer, now);
+  if (!filled) return 0;
+  if (offer.finished) return Number(offer.traded) || 0;
+  return Math.min(offer.sell ? MAX_TRADE : offer.total, filled * fillUnitPrice(offer));
+}
+
 /** Coins as stacks: a full stack and over is paid as platinum tokens plus the remaining coins. */
 function coinStacks(total) {
   if (total <= 0) return [];
@@ -299,14 +324,25 @@ function changePrice(offer, slot) {
 
 /** A null delay leaves the offer open until the player aborts it. */
 function fillDelayMs(offer, random = Math.random) {
+  return fillPlan(offer, random)?.delay ?? null;
+}
+
+/**
+ * When an offer will fill: { delay, steps } (steps: partial fills before it, [{ after, filled }]),
+ * or null when the market never meets its price.
+ */
+function fillPlan(offer, random = Math.random) {
   // shortcut: approximate liquidity from guide-price distance, replace with an order book if queue order matters.
   const guide = guidePrice(offer);
   const unitPrice = offerPrice(offer);
   const distance = (unitPrice - guide) / guide;
   const aggressiveness = offer.sell ? -distance : distance;
-  // Idle World: the market is always there at the guide price. Offers at or past it fill at once
-  // (buy limits and the 2% tax still apply); ones short of it never do.
-  if (IdleWorld.active()) return aggressiveness >= 0 ? 0 : null;
+  // Idle World: the market is always there at the guide price. Offers at or past it fill after a short
+  // wait set by how much the item trades (IdleFills; buy limits and the 2% tax still apply); ones short
+  // of it never do.
+  if (IdleWorld.active()) {
+    return aggressiveness >= 0 ? IdleFills.plan(marketQuote(offer.itemId), guide, offer.quantity, random) : null;
+  }
   const fillChance = offer.sell ? guide / unitPrice : unitPrice / guide;
   if (aggressiveness < 0 && random() >= fillChance) return null;
 
@@ -320,7 +356,7 @@ function fillDelayMs(offer, random = Math.random) {
     ? configuredMaxDelay : OFFER_MAX_DELAY_MS;
   const volumeDelay = Math.max(OFFER_MIN_DELAY_MS, Math.min(maxDelay, delay));
   const priceFactor = Math.exp(-OFFER_PRICE_SENSITIVITY * aggressiveness);
-  return Math.max(OFFER_MIN_DELAY_MS, Math.min(maxDelay, volumeDelay * priceFactor));
+  return { delay: Math.max(OFFER_MIN_DELAY_MS, Math.min(maxDelay, volumeDelay * priceFactor)), steps: [] };
 }
 
 function limitKey(itemId) {
@@ -379,8 +415,14 @@ function recordLimit(player, itemId, amount, now = Date.now()) {
  */
 function countFilledBuy(player, offer, now = Date.now()) {
   if (offer.sell || offer.limitOnFill !== true) return;
-  const filledAt = Number(offer.completesAt);
+  const filledAt = firstFillAt(offer);
   recordLimit(player, offer.itemId, offer.quantity, Number.isFinite(filledAt) ? Math.min(filledAt, now) : now);
+}
+
+/** When the first item of an offer traded: its first partial fill, else its completion. */
+function firstFillAt(offer) {
+  const first = Array.isArray(offer.fills) && offer.fills.length ? Number(offer.fills[0].at) : NaN;
+  return Number.isFinite(first) ? first : Number(offer.completesAt);
 }
 
 /**
@@ -436,9 +478,11 @@ function saveOffers(player) {
 }
 
 function recordHistory(player, offer) {
-  if (!offer || offer.historyRecorded || !offer.finished || offer.aborted) return false;
+  if (!offer || offer.historyRecorded || !offer.finished) return false;
+  // A stopped offer records what it traded before it stopped (Idle World partial fills), if anything.
+  if (offer.aborted && !(Number(offer.filled) > 0)) return false;
   const itemId = Number(offer.itemId);
-  const quantity = Number(offer.quantity);
+  const quantity = offer.aborted ? Number(offer.filled) : Number(offer.quantity);
   const total = tradedTotal(offer);
   if (!Number.isInteger(itemId) || itemId <= 0 || !Number.isInteger(quantity) || quantity <= 0 ||
       !Number.isSafeInteger(total) || total < 0) return false;
@@ -451,6 +495,44 @@ function recordHistory(player, offer) {
   return true;
 }
 
+function itemName(offer) {
+  return ItemDefinition.forId(offer.itemId).getName();
+}
+
+/** Redraws an offer's slot (the progress bar), and its details screen when the player is looking at it. */
+function showOfferProgress(player, offer) {
+  const sender = player.getPacketSender();
+  sender.sendInterfaceScript(786, [], marketVarps(offer.slot, offer), undefined,
+    { [COLLECTIONS[offer.slot]]: collection(offer) });
+  if (player.getInterfaceId() === GE && viewing.get(player) === offer.slot && !offers.has(player)) {
+    sender.sendVarbit(SELECTED_SLOT, 0).sendVarbit(SELECTED_SLOT, offer.slot + 1);
+  }
+}
+
+/** The offer completes: it is saved finished, announced, and its collection fills. */
+function completeOffer(player, offer) {
+  if (completedOffers(player)[offer.slot] !== offer || offer.finished) return;
+  offer.finished = true;
+  offer.completedAt = Date.now();
+  countFilledBuy(player, offer, offer.completedAt);
+  offer.traded = Math.min(offer.sell ? MAX_TRADE : offer.total, offer.quantity * fillUnitPrice(offer));
+  recordHistory(player, offer);
+  saveOffers(player);
+  refreshCollectionBox(player);
+  showOfferProgress(player, offer);
+  player.getPacketSender().sendMessage(
+    `Grand Exchange: Finished ${offer.sell ? "selling" : "buying"} ${offer.quantity.toLocaleString("en-US")} x ${itemName(offer)}.`);
+}
+
+/** A partial fill (Idle World) passes: the bar moves on and the chat says how far it has got. */
+function partFilled(player, offer, filled) {
+  if (completedOffers(player)[offer.slot] !== offer || offer.finished) return;
+  showOfferProgress(player, offer);
+  refreshCollectionBox(player);
+  player.getPacketSender().sendMessage(`Grand Exchange: ${offer.sell ? "Sold" : "Bought"} ${filled.toLocaleString("en-US")} / ` +
+    `${offer.quantity.toLocaleString("en-US")} x ${itemName(offer)}.`);
+}
+
 function scheduleCompletion(player, offer) {
   if (offer.finished || offer.completesAt === null) {
     if (recordHistory(player, offer)) saveOffers(player);
@@ -458,28 +540,20 @@ function scheduleCompletion(player, offer) {
   }
   let timers = completionTimers.get(player);
   if (!timers) completionTimers.set(player, timers = new Set());
-  const timer = setTimeout(() => {
-    timers.delete(timer);
-    if (completedOffers(player)[offer.slot] !== offer) return;
-    // A second timer for the same offer (e.g. rescheduled on login) must not
-    // re-save and re-announce an already-completed offer.
-    if (offer.finished) return;
-    offer.finished = true;
-    offer.completedAt = Date.now();
-    countFilledBuy(player, offer, offer.completedAt);
-    offer.traded = Math.min(offer.sell ? MAX_TRADE : offer.total, offer.quantity * fillUnitPrice(offer));
-    recordHistory(player, offer);
-    saveOffers(player);
-    refreshCollectionBox(player);
-    const sender = player.getPacketSender();
-    sender.sendInterfaceScript(786, [], marketVarps(offer.slot, offer), undefined,
-      { [COLLECTIONS[offer.slot]]: collection(offer) });
-    if (player.getInterfaceId() === GE && viewing.get(player) === offer.slot && !offers.has(player)) {
-      sender.sendVarbit(SELECTED_SLOT, 0).sendVarbit(SELECTED_SLOT, offer.slot + 1);
-    }
-    sender.sendMessage(`${offer.sell ? "Sold" : "Bought"} ${offer.quantity.toLocaleString("en-US")} x ${ItemDefinition.forId(offer.itemId).getName()}. Click Collect.`);
-  }, Math.max(0, offer.completesAt - Date.now()));
-  timers.add(timer);
+  const at = (time, run) => {
+    const timer = setTimeout(() => {
+      timers.delete(timer);
+      run();
+    }, Math.max(0, time - Date.now()));
+    timers.add(timer);
+  };
+  // The fill times are saved with the offer, so parts that passed while logged out are simply shown as filled.
+  const now = Date.now();
+  for (const step of Array.isArray(offer.fills) ? offer.fills : []) {
+    if (Number(step?.at) > now && Number(step.at) < offer.completesAt) at(step.at, () => partFilled(player, offer, step.filled));
+  }
+  // A second timer for the same offer (e.g. rescheduled on login) does nothing: completeOffer checks.
+  at(offer.completesAt, () => completeOffer(player, offer));
 }
 
 function restoreCompletedOffers({ player }) {
@@ -611,8 +685,9 @@ function marketVarps(slot, offer) {
     [base]: offer ? offerPrice(offer) : 0,
     [base + 1]: offer?.quantity ?? 0,
     // An aborted offer traded nothing (the client draws its bar red).
-    [base + 2]: offer?.finished && !offer.aborted ? offer.quantity : 0,
-    [base + 3]: offer?.finished && !offer.aborted ? Math.min(MAX, tradedTotal(offer)) : 0,
+    // Partial fills (Idle World) move the bar before the offer completes.
+    [base + 2]: filledCount(offer),
+    [base + 3]: Math.min(MAX, filledTotal(offer)),
     [base + 4]: offer?.sell ? 1 : 0,
     [base + 5]: offer ? (offer.finished ? FINISHED : 2) : 0,
     [OFFER_ITEMS[slot] + 1]: 0,
@@ -637,8 +712,9 @@ function taxExempt(itemId) {
  * at 5M per item. Exempt items, buy offers and aborted offers pay nothing.
  */
 function tax(offer) {
-  if (!offer?.sell || offer.aborted || taxExempt(offer.itemId)) return 0;
-  const quantity = Math.max(0, Number(offer.quantity) || 0);
+  if (!offer?.sell || taxExempt(offer.itemId)) return 0;
+  // A stopped sale pays on what it sold before it stopped (Idle World partial fills).
+  const quantity = Math.max(0, Number(offer.aborted ? offer.filled : offer.quantity) || 0);
   if (!quantity) return 0;
   // The fee is on the price the item sold for (FEE_INFORMATION). Saved offers from before fill prices, or
   // before adjustable prices, use their own price, or the unit price they sold at, not today's guide.
@@ -657,7 +733,16 @@ function tax(offer) {
  * stack are paid as platinum tokens plus the remaining coins.
  */
 function payout(offer) {
-  if (offer.aborted) return offer.sell ? [{ itemId: offer.itemId, amount: offer.quantity }] : coinStacks(offer.total);
+  if (offer.aborted) {
+    // What was put in comes back, less what traded before the offer stopped (Idle World partial fills).
+    const filled = Math.max(0, Number(offer.filled) || 0);
+    const traded = filled > 0 ? Number(offer.traded) || 0 : 0;
+    if (offer.sell) {
+      const unsold = offer.quantity - filled;
+      return [...(unsold > 0 ? [{ itemId: offer.itemId, amount: unsold }] : []), ...coinStacks(Math.max(0, traded - tax(offer)))];
+    }
+    return [...(filled > 0 ? [{ itemId: offer.itemId, amount: filled }] : []), ...coinStacks(offer.total - traded)];
+  }
   // A bought item comes with the coins bid over the price it traded at.
   if (!offer.sell) return [{ itemId: offer.itemId, amount: offer.quantity }, ...coinStacks(offer.total - tradedTotal(offer))];
   const paid = coinStacks(Math.max(0, tradedTotal(offer) - tax(offer)));
@@ -1082,11 +1167,13 @@ function confirm(player, offer, warned = null) {
   }
   inventory.setItems(result.getItems()).refreshItems();
   for (const [tab, bank] of fromBank?.banks ?? []) player.getBank(tab).setItems(bank.getItems());
-  const delay = fillDelayMs(offer);
+  const plan = fillPlan(offer);
   const now = Date.now();
   // A buy counts against the limit from now (pendingBuys) and opens or joins a window when it fills.
-  const finished = { ...offer, total, finished: false, placedAt: now, completesAt: delay === null ? null : now + delay,
-    ...(offer.sell ? {} : { limitOnFill: true }) };
+  // Partial fills are saved as times, so the offer goes on filling while the player is away.
+  const fills = (plan?.steps ?? []).map(({ after, filled }) => ({ at: now + after, filled }));
+  const finished = { ...offer, total, finished: false, placedAt: now, completesAt: plan === null ? null : now + plan.delay,
+    ...(fills.length ? { fills } : {}), ...(offer.sell ? {} : { limitOnFill: true }) };
   completedOffers(player)[offer.slot] = finished;
   saveOffers(player);
   offers.delete(player);
@@ -1211,13 +1298,25 @@ function abort(player, slot = viewing.get(player)) {
 /** Stops an offer still trading: its input waits in the slot's collection. Null when it has already completed. */
 function stopOffer(player, slot) {
   const offer = completedOffers(player)[slot];
+  // Its time has come but its timer has not run yet: it completes rather than stops.
+  if (offer && !offer.finished && offer.completesAt != null && Date.now() >= offer.completesAt) completeOffer(player, offer);
   if (!offer || offer.finished) {
     player.sendMessage("That offer has already completed.");
     return null;
   }
+  // Idle World partial fills: what traded so far is kept (and counts against the buy limit); the rest comes back.
+  const filled = filledCount(offer);
+  if (filled > 0) {
+    offer.traded = filledTotal(offer);
+    offer.filled = filled;
+  }
   offer.finished = true;
   offer.aborted = true;
   if (!offer.sell) releaseLimit(player, offer);
+  if (filled > 0 && !offer.sell && offer.limitOnFill === true) {
+    recordLimit(player, offer.itemId, filled, Math.min(firstFillAt(offer), Date.now()));
+  }
+  if (filled > 0) recordHistory(player, offer);
   saveOffers(player);
   player.getPacketSender().sendInterfaceScript(786, [], marketVarps(slot, offer), undefined,
     { [COLLECTIONS[slot]]: collection(offer) });
@@ -1265,7 +1364,7 @@ function reopenModified(player, slot, stopped) {
   start(player, stopped.sell, slot, stopped.itemId);
   const offer = offers.get(player);
   if (!offer) return;
-  offer.quantity = stopped.quantity;
+  offer.quantity = Math.max(1, stopped.quantity - (Number(stopped.filled) || 0));
   offer.price = offerPrice(stopped);
   refresh(player, offer);
 }
@@ -1540,6 +1639,12 @@ module.exports = {
     TAX_DIVISOR,
     MAX_TRADE,
     fillDelayMs,
+    fillPlan,
+    filledCount,
+    marketVarps,
+    stopOffer,
+    scheduleCompletion,
+    restoreCompletedOffers,
     remainingLimit,
     recordLimit,
     fillUnitPrice,

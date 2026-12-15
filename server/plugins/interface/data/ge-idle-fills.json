@@ -1,0 +1,13 @@
+{
+  "$comment": "Idle World Grand Exchange fill times (custom, not OSRS: OSRS fills come from other players). An offer at or past the guide price fills after a short wait picked from its item's bucket, not at once. The bucket comes from the item's market data (grand-exchange.json: daily volume and 4-hour buy limit) and its guide price: `rare` when any of its limits is met (a buy limit of 8 or less, a volume under maxVolume or no quote, a price from minPrice up), else `basic` when its limit or volume is high enough and its price is at most maxPrice, else `mid`. Within a bucket the wait is minMs plus `spread` of the range at random plus the rest scaled by the share of the buy limit the offer trades. Offers of at least partialMinQuantity fill in 2 to maxSteps parts over that wait.",
+  "buckets": {
+    "basic": { "minMs": 2000, "maxMs": 6000 },
+    "mid": { "minMs": 5000, "maxMs": 20000 },
+    "rare": { "minMs": 20000, "maxMs": 90000 }
+  },
+  "rare": { "maxLimit": 8, "maxVolume": 1000, "minPrice": 10000000 },
+  "basic": { "minLimit": 1000, "minVolume": 500000, "maxPrice": 1000000 },
+  "spread": 0.6,
+  "partialMinQuantity": 25,
+  "maxSteps": 4
+}
