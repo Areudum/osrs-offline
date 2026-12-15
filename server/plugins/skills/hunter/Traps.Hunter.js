@@ -706,4 +706,4 @@ function awayRate(player, { trapKind, creatureNpc }) {
 }
 
 module.exports = { awayRate, huntStats, mostCaught, autopilot, activate, groundActivate, build, check, dismantle, reset, investigate, bait, process, cleanup,
-  find, owned, limit, materials, remove, lay, setState, setPitState, returnedItems, catchRewards };
+  find, owned, limit, materials, remove, lay, setState, setPitState, returnedItems, catchRewards, _test: { huntTally } };

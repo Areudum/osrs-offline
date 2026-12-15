@@ -7,7 +7,8 @@
  *   it only ends after `sessionGapMinutes` without XP.
  * - Logging out after at least `minimumSessionMinutes` of a run saves it as your idle task.
  *   Combat XP counts while you're fighting monsters (or a dummy); nothing is saved in the
- *   Wilderness. A combat run also measures your kills, your Slayer task kills and the damage you take.
+ *   Wilderness (but the Idle World's gathering, paid at a fixed rate: black chinchompas). A combat
+ *   run also measures your kills, your Slayer task kills and the damage you take.
  * - Logging in pays out the time away (up to `capHours`) at the `falloff` share of the measured
  *   run (50% for the first 2 hours, then less): XP, the items it made (to the bank, never custom
  *   items such as boxes or keys), the materials it used (from inventory then bank, stopping when
@@ -353,9 +354,11 @@ function taskFrom(player, session) {
   const now = Date.now();
   if (!session || now - session.last > DATA.sessionGapMinutes * MINUTE) return null;
   const span = session.last - session.start;
-  if (core.Wilderness?.isIn?.(player)) return null;
+  // The Idle World's gathering is paid at its method's fixed rate, measuring nothing, so it keeps
+  // going in the Wilderness too (black chinchompas); everything else stops there.
   const gather = gatherOf(player, session);
   if (gather && !Recipe.supersedes(session, gather)) return gatherTask(session, gather, now);
+  if (core.Wilderness?.isIn?.(player)) return null;
   // Production goes by its recipe, never by what the bank did (purchases, deposits): see Recipe.IdleWorld.js.
   if (recipeRun(session)) return Recipe.task(player, session, now, activityOf(session), null, mainSkill(session));
   // A skill paid only at a fixed pace (AwaySpeeds.fixedOnly) that none fits doesn't continue: never measured.
