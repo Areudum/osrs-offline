@@ -103,8 +103,11 @@ function bossStyle(npcId) {
  * xpPerKill, name, boss, mastery }, or killsPerHour 0 when you can't hurt it.
  */
 function estimate(player, npcId) {
-  const fight = SlayerAway.estimate(player, npcId);
   const mastery = masteryOf(player, npcId);
+  // A lone idler may fight another form of the boss than the teleport's (Scurrius: his private
+  // instance, a third of the public lair's hitpoints): `fightNpc` in data/boss-supplies.json.
+  const fightNpc = Number(settingsOf(mastery?.boss ?? npcName(npcId)).fightNpc);
+  const fight = SlayerAway.estimate(player, Number.isInteger(fightNpc) && npcName(fightNpc) ? fightNpc : npcId);
   const boss = mastery?.boss ?? fight.name;
   if (!(fight.killsPerHour > 0)) return { killsPerHour: 0, name: fight.name, boss, mastery };
   const settings = settingsOf(boss);
