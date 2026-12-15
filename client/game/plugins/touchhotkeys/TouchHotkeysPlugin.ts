@@ -7,6 +7,7 @@ import type { ClientPlugin } from "../ClientPluginManager";
 import { mobileHudScale } from "../../widgets/MobileHudLayout";
 import {
     PORTRAIT_COMPONENTS,
+    PORTRAIT_COVER_TOP,
     isMobilePortraitLayoutActive,
     setPortraitModalHeight,
     setPortraitModalCoversChat,
@@ -202,7 +203,7 @@ export class TouchHotkeysPlugin extends Plugin implements ClientPlugin {
             // Covering the chat, the window sits at the top: from there down to the hotkey row,
             // which hangs half its reserve above the host's bottom (a centred window splits it).
             const free = covers
-                ? Math.max(NORMAL_MODAL_HEIGHT, (((host?.y ?? 0) + (host?.height ?? 0)) | 0) - 8 - Math.round(reserve / 2))
+                ? Math.max(NORMAL_MODAL_HEIGHT, (((host?.y ?? 0) + (host?.height ?? 0)) | 0) - PORTRAIT_COVER_TOP - 4 - Math.round(reserve / 2))
                 : Math.max(NORMAL_MODAL_HEIGHT, ((host?.height ?? 0) | 0) - 4 - reserve);
             height = this.settings.windowSize === WindowSize.FULL ? free : Math.round((NORMAL_MODAL_HEIGHT + free) / 2);
         }

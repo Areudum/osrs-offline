@@ -400,6 +400,7 @@ import { CustomInterfaceRuntime } from "../widgets/custom/CustomInterfaceRuntime
 import { PendingInterfaceUpdates } from "../widgets/custom/PendingInterfaceUpdates";
 import { HeldWidgetProperties } from "../widgets/HeldWidgetProperties";
 import { getCustomInterface, setCustomInterface } from "../common/gamemode/GamemodeContentStore";
+import { updateDesktopModalFill } from "./widgets/DesktopModalLayout";
 import {
     fetchInterfaceDefinition,
     fetchContent,
@@ -7031,6 +7032,10 @@ export class OsrsClient {
                 }
             }
 
+            // A custom window may grow the desktop main modal (DesktopModalLayout.ts).
+            try {
+                updateDesktopModalFill(this.widgetManager as any);
+            } catch {}
             // Widget transmit handlers and timers are processed on the client tick,
             // not on the render frame. These queue CS2 events which are then processed below.
             try {

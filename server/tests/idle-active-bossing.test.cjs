@@ -210,8 +210,8 @@ test("the Boss log shows Momentum on the card and in the details", (t) => {
   Momentum._test.setFor(p, "Vorkath", 3 * HOUR);
   const BossLog = require("../plugins/bossmastery/mastery/BossLog.BossMastery");
   const boss = BossLog.BOSSES.find((entry) => entry.name === "Vorkath");
-  assert.match(BossLog.cardOf(p, boss).state, /Momentum 3h/);
-  assert.match(BossLog.panelOf(p, boss, false).description, /Momentum:.*3h/);
+  assert.equal(BossLog.cardOf(p, boss).momentum, 3 * HOUR);
+  assert.match(BossLog.panelOf(p, boss, false).status.join(" ").replace(/<[^>]*>/g, ""), /Momentum: 3h/);
 });
 
 // ---------------------------------------------------------------- weekly bounties

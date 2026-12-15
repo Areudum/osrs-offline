@@ -2,7 +2,7 @@ import { getCustomInterface } from "../../common/gamemode/GamemodeContentStore";
 import { IndexType } from "../../rs/cache/IndexType";
 import { markWidgetInteractionDirty } from "../WidgetInteraction";
 import type { WidgetManager } from "../WidgetManager";
-import { sendWidgetAction, sendWidgetActionMessage } from "../../network/ServerConnection";
+import { send, sendWidgetAction, sendWidgetActionMessage } from "../../network/ServerConnection";
 import { tooltipManager, type Tooltip } from "@runelite/client/ui/overlay/tooltip/TooltipManager";
 import { collectInputWidgetsAtPoint } from "../../game/widgets/interaction/widgetClickProbe";
 import { layoutCards, type CardPlacement, type CardStyle } from './cardLayout';
@@ -24,6 +24,23 @@ const ROW_PRIMARY_OP = 1, ROW_INFO_OP = 2, ROW_EXAMINE_OP = 3;
  */
 export type CustomInterfaceDeclaration = {
     groupId: number;
+    /**
+     * The window tells the server the size its root was laid out at (plugin message
+     * "custom-interface:size" { groupId, width, height }), on each open and whenever it changes,
+     * so the server can lay the window out for it (a phone's tall window, a desktop's wide one).
+     */
+    reportSize?: boolean;
+    /**
+     * Hidden text component holding the server's layout for the current size:
+     * `component,x,y,width,height` entries joined by `;`. Each listed component is placed at
+     * x, y in its parent, at that size (absolute modes), whenever the text changes.
+     */
+    geometryComponent?: number;
+    /**
+     * On the resizable desktop frame the main modal grows for this window, over the chat, up to
+     * this size (game/widgets/DesktopModalLayout.ts).
+     */
+    desktopFill?: { maxWidth?: number; maxHeight?: number };
     /**
      * A non-modal panel (mounted beside other interfaces, e.g. in a viewport overlay layer). It
      * keeps no search or list state, so opening it leaves the open modal's state alone; only
@@ -436,7 +453,13 @@ export type CustomInterfaceRuntimeDeps = {
     getPointer?: () => { x: number; y: number } | undefined;
     examineItem?: (itemId: number) => void;
     showInfo?: (text: string) => void;
+    /** Sends a plugin message to the server; defaults to the server connection. */
+    sendPluginMessage?: (channel: string, data: unknown) => void;
 };
+
+function sendPluginMessage(channel: string, data: unknown): void {
+    send({ type: "plugin_message", payload: { channel, data } } as any);
+}
 
 function sanitize(value: string | undefined): string {
     return String(value ?? "").replace(/[<>]/g, "");
@@ -513,6 +536,9 @@ export class CustomInterfaceRuntime {
     private parked?: { groupId: number; state: ParkedInterfaceState };
     /** Open overlay panels by group. */
     private overlays = new Map<number, { declaration: CustomInterfaceDeclaration; rawX?: number }>();
+    /** The geometry text last applied and the root size last reported (reportSize). */
+    private appliedGeometry = "";
+    private reportedSize = "";
 
     constructor(private readonly deps: CustomInterfaceRuntimeDeps) {}
 
@@ -1319,13 +1345,55 @@ export class CustomInterfaceRuntime {
                 this.renderRows(false);
             }
         }
+        this.applyGeometry();
+        this.reportRootSize();
         this.initializeScrollView();
         this.applyScrollRegions();
         this.refreshVisibleSlots();
     }
 
+    /** Places and sizes the components the geometry text lists, once per new text. */
+    private applyGeometry(): void {
+        const component = this.declaration?.geometryComponent;
+        if (component === undefined) return;
+        const text = String(this.widget(component)?.text ?? "");
+        if (text === this.appliedGeometry) return;
+        this.appliedGeometry = text;
+        for (const entry of text.split(";")) {
+            const [id, x, y, width, height] = entry.split(",").map(Number);
+            if (![id, x, y, width, height].every(Number.isFinite)) continue;
+            const widget = this.widget(id);
+            if (!widget) continue;
+            Object.assign(widget, {
+                rawX: x, rawY: y, rawWidth: Math.max(0, width), rawHeight: Math.max(0, height),
+                xPositionMode: 0, yPositionMode: 0, widthMode: 0, heightMode: 0,
+            });
+            this.deps.widgetManager.invalidateWidget(widget, "custom-interface-geometry");
+        }
+    }
+
+    /** Sends the root's laid-out size to the server when it changes (reportSize). */
+    private reportRootSize(): void {
+        const declaration = this.declaration;
+        if (!declaration?.reportSize) return;
+        const root = this.widget(0);
+        if (!root) return;
+        this.deps.widgetManager.ensureLayout?.(root);
+        const width = root.width | 0;
+        const height = root.height | 0;
+        if (width <= 0 || height <= 0) return;
+        const size = `${declaration.groupId}:${width}x${height}`;
+        if (size === this.reportedSize) return;
+        this.reportedSize = size;
+        try {
+            (this.deps.sendPluginMessage ?? sendPluginMessage)("custom-interface:size", { groupId: declaration.groupId, width, height });
+        } catch {}
+    }
+
     private reset(): void {
         this.spin = undefined;
+        this.appliedGeometry = "";
+        this.reportedSize = "";
         this.finishTabTransition();
         tooltipManager.remove(this.hoverTooltip);
         if (this.fetchTimer) {

@@ -746,4 +746,40 @@ async function main(): Promise<void> {
     local.onInterfaceClosed(group);
 }
 
+// A window laid out by the server for its size: the client reports the size it gave the root
+// (reportSize) once per change, and places the parts the geometry text lists (geometryComponent).
+{
+    const group = 30213, id = (component: number) => (group << 16) | component;
+    const localWidgets = new Map<number, any>();
+    for (let component = 0; component <= 3; component++) localWidgets.set(id(component), {
+        uid: id(component), width: 512, height: 334, rawWidth: 0, rawHeight: 0, widthMode: 1, heightMode: 1,
+        xPositionMode: 1, parentUid: component ? id(0) : -1,
+    });
+    setCustomInterface({ groupId: group, widgets: [...localWidgets.values()], reportSize: true, geometryComponent: 3 });
+    const reports: any[] = [];
+    const invalidated: number[] = [];
+    const local = new CustomInterfaceRuntime({ widgetManager: {
+        getWidgetByUid: (uid: number) => localWidgets.get(uid), getInterfaceParentContainerUid: () => 1,
+        invalidateWidget(widget: any) { invalidated.push(widget.uid); }, invalidateWidgetRender() {}, invalidateScroll() {},
+    } as any, getCacheSystem: () => undefined, runWidgetScopedClientScript() {}, fetchContent: async () => ({}),
+    sendPluginMessage: (channel: string, data: any) => reports.push([channel, data]) });
+    local.onInterfaceOpened(group);
+    local.tick();
+    local.tick();
+    assert.deepEqual(reports, [["custom-interface:size", { groupId: group, width: 512, height: 334 }]], "the size is reported once");
+    localWidgets.get(id(0)).height = 524;
+    local.tick();
+    assert.deepEqual(reports.at(-1), ["custom-interface:size", { groupId: group, width: 512, height: 524 }], "and again when it changes");
+    localWidgets.get(id(3)).text = `1,10,20,30,40;2,5,6,7,8;99,1,1,1,1;bad`;
+    local.tick();
+    const placed = localWidgets.get(id(1));
+    assert.deepEqual([placed.rawX, placed.rawY, placed.rawWidth, placed.rawHeight, placed.widthMode, placed.xPositionMode], [10, 20, 30, 40, 0, 0]);
+    assert.equal(localWidgets.get(id(2)).rawX, 5);
+    assert.deepEqual(invalidated.sort(), [id(1), id(2)].sort(), "only listed parts that exist are placed");
+    invalidated.length = 0;
+    local.tick();
+    assert.equal(invalidated.length, 0, "the same geometry is not applied twice");
+    local.onInterfaceClosed(group);
+}
+
 void main();

@@ -47,6 +47,12 @@ const SIDE_PANEL_HEIGHT = 275;
 const CHAT_HEIGHT = 165;
 /** The main modal's cache height (bank, shops...). */
 const MAIN_MODAL_HEIGHT = 334;
+/**
+ * Over the chat (portraitCover) a window starts this far down, below the FPS and connection
+ * badge in the screen's top-right corner (GameContainer's .hud.right-top), so its title and
+ * close button stay clear of it.
+ */
+export const PORTRAIT_COVER_TOP = 30;
 
 /** Top of the minimap / side panel along the bottom, for a gameframe this tall. */
 export function portraitBottomHudTop(frameH: number): number {
@@ -257,13 +263,14 @@ export function adjustMobilePortraitWidget(node: WidgetLike, parentW: number, pa
         case PORTRAIT_COMPONENTS.mainCrm: {
             // Landscape hangs it 64px below centre (raw y); portrait centres it in the space
             // the host leaves between chat and HUD. One of our windows may be taller there.
+            const covers = modalCoversChat && uid === PORTRAIT_COMPONENTS.mainModal;
             if (modalHeight > MAIN_MODAL_HEIGHT && uid === PORTRAIT_COMPONENTS.mainModal) {
-                w.height = Math.min(modalHeight, Math.max(MAIN_MODAL_HEIGHT, parentH - EDGE * 2));
+                const room = parentH - (covers ? PORTRAIT_COVER_TOP + EDGE : EDGE * 2);
+                w.height = Math.min(modalHeight, Math.max(MAIN_MODAL_HEIGHT, room));
             }
-            // Over the chat it starts at the top: the hotkey row sits under it, not above.
-            w.y = modalCoversChat && uid === PORTRAIT_COMPONENTS.mainModal
-                ? EDGE * 2
-                : Math.max(0, (parentH - (w.height ?? 0)) >> 1);
+            // Over the chat it starts near the top, under the corner badge: the hotkey row sits
+            // under it, not above.
+            w.y = covers ? PORTRAIT_COVER_TOP : Math.max(0, (parentH - (w.height ?? 0)) >> 1);
             break;
         }
         case PORTRAIT_COMPONENTS.notifications: {

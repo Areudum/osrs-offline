@@ -10,6 +10,7 @@ import {
     setMobilePortraitLayoutActive,
 } from "../game/plugins/portraitmode/PortraitLayout";
 import { adjustMobileHudWidget } from "../game/widgets/MobileHudLayout";
+import { adjustDesktopWidget } from "../game/widgets/DesktopModalLayout";
 
 export type { WidgetNode };
 
@@ -736,7 +737,8 @@ export class WidgetManager {
         // Portrait Mode plugin: an upright phone rearranges the mobile gameframe (601).
         const mobile = this.rootInterface === 601;
         const portrait = mobile && isPortraitModeEnabled();
-        setWidgetLayoutAdjuster(mobile ? this.adjustMobileHud : null);
+        // A custom window may grow the desktop main modal (game/widgets/DesktopModalLayout.ts).
+        setWidgetLayoutAdjuster(mobile ? this.adjustMobileHud : adjustDesktopWidget);
         const portraitChanged = setMobilePortraitLayoutActive(portrait && isPortraitViewport(width, height));
         const changed =
             portraitChanged || this.canvasWidth !== width || this.canvasHeight !== height;

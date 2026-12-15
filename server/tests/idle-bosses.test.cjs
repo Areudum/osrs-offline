@@ -149,6 +149,18 @@ test("every potion family in the supplies data is named as the cache names it", 
   }
 });
 
+test("Scurrius is idled at his private instance (500 hitpoints, a quick respawn), not the public lair's crowd form", (t) => {
+  const p = vorkathSetup(t);
+  const SlayerAway = require("../plugins/idleworld/SlayerAway.IdleWorld");
+  const publicLair = 7221;
+  assert.equal(core.NpcDefinition.forId(publicLair).getHitpoints(), 1500);
+  assert.equal(core.NpcDefinition.forId(BossAway.DATA.bosses.Scurrius.fightNpc).getHitpoints(), 500);
+  const fight = BossAway.estimate(p, publicLair);
+  assert.equal(fight.boss, "Scurrius", "kills and loot stay Scurrius's");
+  const crowd = SlayerAway.estimate(p, publicLair);
+  assert.ok(fight.killsPerHour > crowd.killsPerHour * 2, `${fight.killsPerHour.toFixed(1)} kills an hour solo, against ${crowd.killsPerHour.toFixed(1)} for the public form`);
+});
+
 test("Vorkath's supplies: Rigour, food for the splash damage, antifire and divine ranging by time, bolts less Ava's", (t) => {
   const p = vorkathSetup(t);
   const plan = BossAway.plan(p, VORKATH);
@@ -353,7 +365,7 @@ test("the hub menu opens the Boss log in the Idle World", () => {
   assert.ok(panel && panel.idleWorldOnly, "an Idle World hub panel");
 });
 
-test("the Boss log: a card per boss, red while locked, and an unlocked boss's idle numbers from your gear", (t) => {
+test("the Boss log: a card per boss with its stars and lock, and an unlocked boss's idle numbers from your gear", (t) => {
   const p = vorkathSetup(t);
   p.setAttribute("combat-achievements:kills", { "King Black Dragon": 5, Vorkath: 260 });
   p.setAttribute("boss-trial:wins", { Vorkath: { normal: Date.now() } });
@@ -361,77 +373,172 @@ test("the Boss log: a card per boss, red while locked, and an unlocked boss's id
   const rows = BossLog.rows(p);
   assert.equal(rows.length, BossLog.BOSSES.length);
   const row = (name) => rows.find((entry) => entry.name === name);
-  assert.deepEqual(row("Zulrah").colors, BossLog.COLOR.locked);
-  assert.deepEqual(row("Vorkath").colors, BossLog.COLOR.open);
+  assert.equal(row("Zulrah").locked, true, "a locked boss's card is locked");
+  assert.equal(row("Vorkath").locked, false);
   assert.equal(row("Vorkath").npcId, VORKATH, "each card has its boss's model");
-  assert.equal(row("Vorkath").stars, "2/4 stars");
+  assert.equal(row("Vorkath").stars, 2);
+  assert.equal(row("Vorkath").starsOf, 4);
+  assert.equal(row("Vorkath").kills, 260);
   assert.ok(BossLog.BOSSES.filter((boss) => boss.tab === BossLog.TAB_NAMES.length - 1).some((boss) => boss.name === "Chambers of Xeric"), "raids have their own tab");
   const vorkath = BossLog.BOSSES.find((boss) => boss.name === "Vorkath");
   const panel = BossLog.panelOf(p, vorkath);
-  assert.equal(panel.info, "260 kills  -  2/4 stars");
-  const plain = panel.description.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
-  assert.match(plain, /Trial: won/);
-  assert.match(plain, /Idle: [\d.]+ kills\/h, bank lasts \d/);
-  assert.match(plain, /Next star: 1,000 kills, in /);
-  assert.match(plain, /Per hour: .*HP of food/);
-  assert.match(plain, /Stars: 2 Hard \+ fewer supplies, 3 Elite \+ trophy, 4 shiny pet/);
-  assert.doesNotMatch(plain, /loot|gp\/h/i, "no loot per hour");
+  const plain = (lines) => lines.join(" ").replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
+  assert.match(plain(panel.status), /Trial: won/);
+  assert.match(plain(panel.status), /Kills: 260/);
+  assert.match(plain(panel.status), /Stars: 2 of 4, next at 1,000 kills/);
+  assert.doesNotMatch(plain(panel.status), /Momentum/, "no momentum line without momentum");
+  assert.match(plain(panel.idling), /Kills an hour: [\d.]+/);
+  assert.match(plain(panel.idling), /Supplies an hour: .*HP of food/);
+  assert.match(plain(panel.idling), /Bank lasts: \d/);
+  assert.match(plain(panel.idling), /Next star: in /);
+  assert.doesNotMatch(panel.description, /Stars: 2 Hard|Base rates/, "the star rewards and drop-rate note live in the help, not on every boss");
+  assert.doesNotMatch(plain(panel.idling), /loot|gp\/h/i, "no loot per hour");
   assert.equal(panel.plan.canIdle, true, "the Idle button goes by the plan");
+  assert.equal(panel.medals, null, "no kill-time medals yet: their line is kept for them");
   const zulrah = BossLog.panelOf(p, BossLog.BOSSES.find((boss) => boss.name === "Zulrah"));
-  assert.match(zulrah.description.replace(/<[^>]*>/g, ""), /Trial: locked: win its trial/);
+  assert.match(plain(zulrah.status), /Trial: locked: win its trial/);
+  assert.match(plain(zulrah.idling), /^Win its trial first: attack it yourself/);
+  const help = plain(BossLog._test.helpLines(p));
+  assert.match(help, /2 stars: its Hard variant and fewer supplies\. 3: its Elite variant and trophy\. 4: a shiny pet/);
+  assert.match(help, /base rates per kill, before drop-rate bonuses/);
 });
 
-test("the Boss log window: five tall cards a page with their models, tabs, pages and a picked boss's details", (t) => {
+test("the Boss log's layout: a grid of small cards, four across on a phone and more on a desktop, clear of its frame", () => {
+  const phone = BossLog.layoutFor(406, 760);
+  assert.equal(phone.columns, 4);
+  assert.ok(phone.perPage >= 12, `${phone.perPage} cards a page on a phone`);
+  const desktop = BossLog.layoutFor(800, 560);
+  assert.ok(desktop.columns >= 6 && desktop.columns <= 8, `${desktop.columns} across on a desktop`);
+  assert.ok(desktop.perPage >= 12, `${desktop.perPage} cards a page on a desktop`);
+  assert.ok(desktop.details.height >= 200, "the details have room for the loot");
+  for (const layout of [phone, desktop, BossLog.layoutFor()]) {
+    const boxes = [...layout.cards, ...layout.tabs, layout.arrows.prev, layout.arrows.next, layout.details];
+    for (const box of boxes) {
+      assert.ok(box.x >= 8 && box.y >= 28 && box.x + box.width <= layout.width - 8 && box.y + box.height <= layout.height - 8, `${JSON.stringify(box)} is inside the frame of ${layout.width}x${layout.height}`);
+    }
+    for (let i = 1; i < layout.cards.length; i++) {
+      const [a, b] = [layout.cards[i - 1], layout.cards[i]];
+      assert.ok(b.x >= a.x + a.width || b.y >= a.y + a.height, "cards don't overlap");
+    }
+    assert.ok(layout.cards.at(-1).x + layout.cards.at(-1).width <= layout.arrows.next.x, "the next arrow is right of the cards");
+    assert.ok(layout.cards[0].x >= layout.arrows.prev.x + layout.arrows.prev.width, "the previous arrow is left of the cards");
+  }
+});
+
+test("the Boss log window: a page of cards with their models, tabs with totals, pages and a picked boss's details", (t) => {
   const p = vorkathSetup(t);
-  const { open, click, stateOf, part, C, uid } = BossLog._test;
+  const { open, click, resized, stateOf, part, C, uid } = BossLog._test;
   const sender = p.getPacketSender();
   const heads = [];
   const strings = new Map();
   const colours = new Map();
+  const shown = new Map();
   sender.sendNpcHeadOnInterface = (npcId, target) => { heads.push([npcId, target]); return sender; };
   const sendString = sender.sendString.bind(sender);
   sender.sendString = (value, target) => { strings.set(target, String(value)); return sendString(value, target); };
   const sendColour = sender.sendInterfaceColour.bind(sender);
   sender.sendInterfaceColour = (target, colour) => { colours.set(target, colour); return sendColour(target, colour); };
+  const sendState = sender.sendInterfaceDisplayState.bind(sender);
+  sender.sendInterfaceDisplayState = (target, hidden) => { shown.set(target, !hidden); return sendState(target, hidden); };
   open({ player: p });
   assert.equal(p.getInterfaceId(), BossLog.GROUP_ID);
-  assert.equal(heads.length, BossLog.PER_PAGE, "a model on each card");
+  // The client's report of the size it gave the window comes in as a plugin message (PhoneLayout.plugin.js).
+  const PhoneLayout = require("../plugins/interface/PhoneLayout.plugin");
+  const message = { player: p, channel: "custom-interface:size", data: { groupId: BossLog.GROUP_ID, width: 512, height: 524 }, handled: false };
+  PhoneLayout._test.receive(message);
+  assert.equal(message.handled, true);
+  assert.deepEqual(stateOf(p).size, { width: 512, height: 524 });
+  assert.equal(BossLog.layoutFor(512, 524).stacked, true, "a phone upright shows the details in the cards' place");
+  const perPage = BossLog.perPage(p);
+  assert.equal(perPage, 16);
+  assert.ok(perPage >= 12);
+  heads.length = 0;
+  resized({ player: p, groupId: BossLog.GROUP_ID, width: 800, height: 560 });
+  assert.equal(heads.length, BossLog.perPage(p), "a model on each card, drawn again for the new size");
   const firstTab = BossLog.BOSSES.filter((boss) => boss.tab === 0);
   assert.equal(strings.get(uid(part(0, "NAME"))), firstTab[0].name);
+  assert.match(strings.get(uid(C.TAB_LABEL_START)).replace(/<[^>]*>/g, ""), /^Tier I +\d+\/\d+$/, "a tab shows its total");
+  assert.match(strings.get(uid(C.TITLE)), /Pick a boss/);
+  assert.equal(shown.get(uid(C.STATUS_TEXT)), false, "no details before a pick");
   // Next page, then the tab with Vorkath, then pick it: its details fill in and its edge turns gold.
-  click({ player: p, buttonId: uid(C.NEXT), opId: 1 });
-  assert.equal(stateOf(p).page, 1);
-  assert.equal(strings.get(uid(part(0, "NAME"))), firstTab[BossLog.PER_PAGE].name);
+  const pages = Math.ceil(firstTab.length / BossLog.perPage(p));
+  if (pages > 1) {
+    click({ player: p, buttonId: uid(C.NEXT), opId: 1 });
+    assert.equal(stateOf(p).page, 1);
+    assert.equal(strings.get(uid(part(0, "NAME"))), firstTab[BossLog.perPage(p)].name);
+  }
   const vorkath = BossLog.BOSSES.find((boss) => boss.name === "Vorkath");
   click({ player: p, buttonId: uid(C.TAB_START + vorkath.tab), opId: 1 });
   assert.equal(stateOf(p).page, 0);
   const onTab = BossLog.BOSSES.filter((boss) => boss.tab === vorkath.tab);
   const index = onTab.indexOf(vorkath);
-  while (stateOf(p).page !== Math.floor(index / BossLog.PER_PAGE)) click({ player: p, buttonId: uid(C.NEXT), opId: 1 });
-  const slot = index % BossLog.PER_PAGE;
+  while (stateOf(p).page !== Math.floor(index / BossLog.perPage(p))) click({ player: p, buttonId: uid(C.NEXT), opId: 1 });
+  const slot = index % BossLog.perPage(p);
   heads.length = 0;
   click({ player: p, buttonId: uid(part(slot, "HIT")), opId: 1 });
   assert.equal(strings.get(uid(C.TITLE)), "Vorkath");
-  assert.ok(heads.some(([npcId]) => npcId === VORKATH));
+  assert.equal(shown.get(uid(C.STATUS_TEXT)), true);
+  assert.match(strings.get(uid(C.STATUS_TEXT)), /Trial:/);
+  assert.equal(shown.get(uid(part(slot, "LOCK"))), true, "Vorkath is locked: a padlock on its card");
   const gold = (((0xffd27a >> 19) & 31) << 10) | (((0xffd27a >> 11) & 31) << 5) | ((0xffd27a >> 3) & 31);
   assert.equal(colours.get(uid(part(slot, "EDGE"))), gold);
+  // The help opens once, in place of the details, and closes again.
+  click({ player: p, buttonId: uid(C.HELP), opId: 1 });
+  assert.equal(stateOf(p).help, true);
+  assert.match(strings.get(uid(C.NOTE)), /Stars/);
+  click({ player: p, buttonId: uid(C.HELP), opId: 1 });
+  assert.equal(stateOf(p).help, false);
   // Opened on a boss: straight to its card.
   open({ player: p, boss: "Zulrah" });
   assert.equal(strings.get(uid(C.TITLE)), "Zulrah");
+  // A layout that doesn't fit the client's numbers is clamped to the smallest window.
+  resized({ player: p, groupId: BossLog.GROUP_ID, width: -5, height: Number.NaN });
+  assert.deepEqual(stateOf(p).size, { width: 512, height: 334 });
+});
+
+test("the Boss log on a phone upright: a picked boss's details in the cards' place, Back and the tabs return to them", (t) => {
+  const p = vorkathSetup(t);
+  const { open, click, resized, stateOf, part, C, uid } = BossLog._test;
+  const sender = p.getPacketSender();
+  const shown = new Map();
+  const sendState = sender.sendInterfaceDisplayState.bind(sender);
+  sender.sendInterfaceDisplayState = (target, hidden) => { shown.set(target, !hidden); return sendState(target, hidden); };
+  open({ player: p });
+  resized({ player: p, groupId: BossLog.GROUP_ID, width: 512, height: 524 });
+  assert.equal(shown.get(uid(part(0, "BOX"))), true, "cards first");
+  assert.equal(shown.get(uid(C.DETAILS)), false);
+  assert.equal(shown.get(uid(C.PROMPT)), true, "a prompt in the bottom bar");
+  assert.equal(shown.get(uid(C.TRIAL)), false, "no Trial without a boss");
+  click({ player: p, buttonId: uid(part(2, "HIT")), opId: 1 });
+  assert.equal(shown.get(uid(part(0, "BOX"))), false, "the details take the cards' place");
+  assert.equal(shown.get(uid(C.DETAILS)), true);
+  assert.equal(shown.get(uid(C.BACK)), true);
+  assert.equal(shown.get(uid(C.TRIAL)), true);
+  assert.equal(shown.get(uid(C.NEXT)), false, "no page arrows over the details");
+  click({ player: p, buttonId: uid(C.BACK), opId: 1 });
+  assert.equal(stateOf(p).selected, null);
+  assert.equal(shown.get(uid(part(0, "BOX"))), true, "Back: the cards again");
+  assert.equal(shown.get(uid(C.DETAILS)), false);
+  click({ player: p, buttonId: uid(C.HELP), opId: 1 });
+  assert.equal(shown.get(uid(C.DETAILS)), true, "the help shows in the details panel");
+  click({ player: p, buttonId: uid(C.TAB_START + 1), opId: 1 });
+  assert.equal(stateOf(p).tab, 1);
+  assert.equal(stateOf(p).help, false, "a tab goes back to the cards");
+  assert.equal(shown.get(uid(part(0, "BOX"))), true);
 });
 
 test("the Boss log's details and loot fit their widgets for every boss, uniques first with their drop rates", (t) => {
   const p = vorkathSetup(t);
   const { width, wrap } = require("../plugins/interface/textFit");
   const Loot = require("../plugins/bossmastery/mastery/Loot.BossMastery");
-  const { TEXT_WIDTH, CARD_TEXT, npcOf } = BossLog._test;
+  const { npcOf } = BossLog._test;
   const lootApi = { core, emitCustomEvent: (name, payload) => PM.emitCustomEvent(name, payload) };
+  const card = BossLog.layoutFor(406, 760).cards[0];
   const noDrops = [];
   for (const boss of BossLog.BOSSES) {
     const panel = BossLog.panelOf(p, boss);
-    for (const line of panel.lines) assert.ok(width(line) <= TEXT_WIDTH, `${boss.name}: "${line}" is ${width(line)} wide`);
-    assert.ok(width(panel.title, 495) <= 250, `${boss.name}'s title`);
-    assert.ok(wrap(BossLog.cardOf(p, boss).name, CARD_TEXT.width).length <= 2, `${boss.name}'s card name fits two lines`);
+    assert.ok(width(panel.title, 496) <= 300, `${boss.name}'s title`);
+    assert.ok(wrap(BossLog.cardOf(p, boss).name, card.width - 8).length <= 2, `${boss.name}'s card name fits two lines on a phone`);
     const loot = Loot.lootOf(lootApi, boss.name, npcOf(boss.name));
     if (!loot.uniques.length) noDrops.push(boss.name);
   }
