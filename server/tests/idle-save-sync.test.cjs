@@ -35,6 +35,7 @@ function player(t) {
   p.setIndex(next++); p.setUsername(NAME); p.setRegistered(true); p.setAttribute("bot-skip-persistence", true);
   p.setLocation(new core.Location(3233, 3295, 0));
   p.sendMessage = () => {};
+  p.getBank(0).add(new core.Item(379, 1000), true); // lobsters: the chickens peck (FightSupplies.IdleWorld.js)
   t.after(() => { Idle._test.carried.delete(p); p.setRegistered(false); });
   return p;
 }

@@ -565,7 +565,8 @@ test("offline kills drop their loot into the bank even when the food runs out pa
   const task = { activity: "fighting", logoutAt: Date.now(), span: 600_000, xp: { Strength: 3000 }, kills: 12, taskKills: 0,
     killed: { 2098: 12 }, damageTaken: 400, items: { 379: -6, 532: 3 }, tokens: {} };
   const result = Idle.payOut(p, task, 3_600_000);
-  assert.match(result.stopped, /ran out of Lobster/);
+  assert.match(result.stopped, /ran out of food fighting Hill Giant/);
+  assert.equal(result.used.get(379), 3, "every lobster eaten");
   assert.ok(result.kills > 0);
   assert.equal(result.made.get(532), result.kills, "big bones from every kill made");
 });

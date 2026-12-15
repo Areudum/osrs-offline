@@ -219,6 +219,7 @@ test("offline kills roll their own drop table into the bank (not what was carrie
   const p = player(t);
   const CHICKEN = 1173;
   p.setAttribute("autopilot:skip", [FEATHER]);
+  p.getBank(0).add(new core.Item(379, 1000), true); // lobsters: a level 1 takes the odd peck
   const fight = { logoutAt: Date.now() - HOUR, span: 10 * 60_000, xp: { Strength: 500 }, items: {}, activity: "fighting", kills: 60, taskKills: 0, damageTaken: 0, killed: { [CHICKEN]: 60 } };
   const result = Idle._test.payOut(p, fight);
   assert.ok(result.kills >= 300, `kills ${result.kills}`);

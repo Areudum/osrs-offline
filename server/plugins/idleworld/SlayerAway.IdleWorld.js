@@ -7,9 +7,10 @@
  * - your accuracy and max hit against the monster's defence (the formulas the simulated boss
  *   fights use), at your weapon's speed, plus `killOverheadTicks` a kill to find and loot the next,
  *   with your PvM talents' attack speed, flurries, damage, minimum hits and Executioner on average;
- * - the monster's accuracy and max hit against your defence, less your damage-reduction talents and
- *   what Hitpoints regenerate, eaten
- *   from the food in your inventory and bank (best first); out of food, the run stops there;
+ * - the monster's accuracy and max hit against your defence, less your damage-reduction talents,
+ *   paid in supplies from your inventory and bank (FightSupplies.IdleWorld.js: a protection prayer
+ *   on prayer potions, food for the hits left after regeneration, a carried boosting potion); out
+ *   of food, the run stops there;
  * - XP as a kill pays it (4 or 2 per damage in your style's skills, 4/3 Hitpoints, the monster's
  *   hitpoints in Slayer), times `xpShare`; drops rolled from the monster's own table.
  * A finished task is followed by the next from the same master, after `swapMinutes`, up to the
