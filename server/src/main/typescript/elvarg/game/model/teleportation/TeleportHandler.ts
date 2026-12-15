@@ -227,7 +227,8 @@ export class TeleportHandler {
             return false;
         }
 
-        if (Wilderness.isIn(player) && player.getWildernessLevel() > wildernessLevelLimit && player.getRights() !== PlayerRights.DEVELOPER &&
+        // The Idle World (IDLE_WORLD=1, no other players) has no Wilderness teleport limit: teleport out at any level.
+        if (process.env.IDLE_WORLD !== "1" && Wilderness.isIn(player) && player.getWildernessLevel() > wildernessLevelLimit && player.getRights() !== PlayerRights.DEVELOPER &&
             !(player.isPlayerBot() && hasGlobalWorldTag("pvp"))) {
             player.sendMessage(`You must be below level ${wildernessLevelLimit} of Wilderness to use teleportation.`);
             return false;
