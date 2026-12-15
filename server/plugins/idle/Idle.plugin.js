@@ -836,8 +836,10 @@ function payRun(player, task, budget, away) {
   }
   if (slayer.left !== null) {
     slayer.kills = Math.min(slayer.left, Math.floor(task.taskKills * perSpan * effective + 1e-6));
-    // Finishing a task while away pays `idleSlayerPoints` of its Slayer points.
-    const request = { player, kills: slayer.kills, left: slayer.left, completed: false, pointsMultiplier: DATA.idleSlayerPoints };
+    // Finishing a task while away pays `idleSlayerPoints` of its Slayer points; its Slayer XP counts
+    // in the task's total (the run stops with the task, so all of it was on task).
+    const slayerXp = levels.find(([name]) => name === "Slayer")?.[1] ?? 0;
+    const request = { player, kills: slayer.kills, xp: slayerXp, left: slayer.left, completed: false, pointsMultiplier: DATA.idleSlayerPoints };
     if (slayer.kills > 0) api.emitCustomEvent("slayer:idle-kills", request);
     slayer.left = request.left;
     slayer.completed = request.completed === true;
@@ -1086,18 +1088,21 @@ function slayerPayOut(player, task, away, limit, killStop) {
     let kills = Math.min(current.count, Math.floor((limit - elapsed) / msPerKill + 1e-9));
     if (killStop !== null) kills = Math.min(kills, Math.max(0, killStop - totalKills));
     kills = eat(fight, kills);
+    // The Slayer XP this task's kills paid (the monster's hitpoints a kill), for its recap row.
+    let taskXp = 0;
     if (kills > 0) {
       for (const [skillName, perKill] of Object.entries(fight.xpPerKill)) xp.set(skillName, (xp.get(skillName) ?? 0) + perKill * kills * S.xpShare);
+      taskXp = (fight.xpPerKill.Slayer ?? 0) * kills * S.xpShare;
       killed[npcId] = (killed[npcId] ?? 0) + kills;
       onTask[npcId] = (onTask[npcId] ?? 0) + kills;
       lastFought = npcId;
       totalKills += kills;
       elapsed += kills * msPerKill;
-      const request = { player, kills, left: current.count, completed: false, pointsMultiplier: S.pointsShare * mods.slayerPointsFactor };
+      const request = { player, kills, xp: taskXp, left: current.count, completed: false, pointsMultiplier: S.pointsShare * mods.slayerPointsFactor };
       api.emitCustomEvent("slayer:idle-kills", request);
       last = { kills, left: request.left ?? Math.max(0, current.count - kills), completed: request.completed === true };
     } else last = { kills: 0, left: current.count, completed: false };
-    tasks.push({ name, kills, total: kills + last.left, completed: last.completed, monster: fight.name });
+    tasks.push({ name, kills, total: kills + last.left, completed: last.completed, monster: fight.name, npcId, xp: Math.floor(taskXp) });
     if (stopped) break;
     if (!last.completed) {
       if (killStop !== null && totalKills >= killStop) { stopped = `Plan finished (${killStop.toLocaleString()} kills).`; planDone = true; }
@@ -1326,7 +1331,8 @@ function report(player, result) {
   if (result.slayer?.tasks?.length) {
     lines.push("", "Slayer tasks:");
     for (const entry of result.slayer.tasks) {
-      lines.push(`  ${entry.name} (${entry.monster}): ${entry.kills.toLocaleString()}/${entry.total.toLocaleString()}${entry.completed ? " - complete!" : ""}`);
+      const xp = entry.xp > 0 ? `, +${entry.xp.toLocaleString()} Slayer XP` : "";
+      lines.push(`  ${entry.name} (${entry.monster}): ${entry.kills.toLocaleString()}/${entry.total.toLocaleString()}${entry.completed ? " - complete!" : ""}${xp}`);
     }
   } else if (result.slayer?.kills > 0) {
     lines.push("", result.slayer.completed
