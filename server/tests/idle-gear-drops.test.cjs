@@ -149,6 +149,7 @@ test("away kills roll them too, into the bank", (t) => {
   const p = player(t, GREATER_DEMON_CATACOMBS);
   for (const skill of core.Skill.values()) p.getSkillManager().setMaxLevel(skill, 90, true);
   forceAll(t);
+  p.getBank(0).add(new core.Item(385, 5000), true); // sharks for the demons' hits
   const demon = sourceId("catacomb-demons", "Greater demon");
   const task = { activity: "fighting", logoutAt: Date.now(), span: 600_000, xp: { Strength: 3000 }, kills: 10, taskKills: 0,
     killed: { [demon]: 10 }, damageTaken: 0, items: {}, tokens: {} };

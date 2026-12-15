@@ -292,10 +292,16 @@ test("the away payout asks Sacrifice at the drop roll (Twin Kill adds loot rolls
   const task = { logoutAt: Date.now() - 2 * 3_600_000, span: 3_600_000, kills: 100, killed: { 415: 100 }, xp: { Attack: 1000 }, items: {}, activity: "fighting" };
   const flag = process.env.IDLE_WORLD;
   process.env.IDLE_WORLD = "1";
+  // The Idle World's plugins (relics) aren't loaded here, so no fight maths: the run pays what it
+  // measured, without FightSupplies.IdleWorld.js's food and prayer.
+  const SlayerAway = require("../plugins/idleworld/SlayerAway.IdleWorld");
+  const estimate = SlayerAway.estimate;
+  SlayerAway.estimate = () => ({ killsPerHour: 0 });
   let result;
   try {
     result = Idle._test.payOut(p, task);
   } finally {
+    SlayerAway.estimate = estimate;
     if (flag === undefined) delete process.env.IDLE_WORLD; else process.env.IDLE_WORLD = flag;
   }
   assert.ok(result, "paid out");

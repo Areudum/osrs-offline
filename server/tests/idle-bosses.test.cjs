@@ -53,6 +53,7 @@ const obtained = (p, itemId) => { const r = { player: p, itemId, count: 0 }; PM.
 test("away kills count in full: kill count, collection log slots and one idle:kills event per monster", (t) => {
   const p = player(t);
   const heard = spy(t, "idle:kills");
+  p.getBank(0).add(new core.Item(385, 20_000), true); // sharks: a plain fight eats for the dragon's hits
   const fight = { logoutAt: Date.now() - 2 * HOUR, span: HOUR, xp: { Strength: 30000 }, items: {}, activity: "fighting", kills: 150, taskKills: 0, damageTaken: 0, killed: { [KBD]: 150 } };
   const result = Idle._test.payOut(p, fight, 2 * HOUR);
   assert.equal(result.kills, 300);
@@ -236,7 +237,11 @@ test("a boss run's check-in card shows the maths' kills an hour and what runs ou
   const card = Idle._test.checkinOf(p, task);
   assert.ok(card.killsPerHour > 5);
   assert.match(card.stopReason, /^out of /);
-  assert.ok(card.items.some((item) => item.name === "food" && item.perHour < 0));
+  // Supplies as items an hour (sharks, not hitpoints), with what's held: the card caps what it shows by it.
+  const shark = card.items.find((item) => item.name === "Shark");
+  assert.ok(shark && shark.perHour < 0 && shark.have === 10, JSON.stringify(card.items));
+  const prayer = card.items.find((item) => item.name === "Prayer potion doses");
+  assert.ok(prayer && prayer.perHour < 0 && prayer.have === 16, JSON.stringify(card.items));
 });
 
 // ---------------------------------------------------------------- the Boss trial (Trial.IdleWorld.js)
