@@ -11,6 +11,9 @@
  *   back (in a private area such as a boss instance it banks where it stands instead);
  * - out of food with nothing in the bank and low on hitpoints, it teleports home and stops.
  * Walking, or clicking anything but the same kind of target, takes the controls back.
+ * A set boss sent from the Boss log (Barrows: BossAway.IdleWorld.js `setOf`) is a real fight of its
+ * members in turn: the nearest alive one not yet killed this set, round the set's members, and
+ * again once all are down.
  * What it does is ordinary play, so the idle system measures it and keeps it going while you're away.
  */
 const IdleWorld = require("./IdleWorld");
@@ -112,7 +115,7 @@ function stop(player, why) {
 function describe(run) {
   if (!["combat", "boss", "object", "spot", "hunt", "course"].includes(run.kind) || !run.anchor) return null;
   const kept = { kind: run.kind, name: run.name, anchor: run.anchor };
-  for (const key of ["npcId", "objectName", "option", "trapKind", "stuckTicks", "courseStart"]) {
+  for (const key of ["npcId", "npcIds", "boss", "radius", "objectName", "option", "trapKind", "stuckTicks", "courseStart"]) {
     if (run[key] !== undefined && run[key] !== null) kept[key] = run[key];
   }
   if (run.kind === "course") {
@@ -141,7 +144,7 @@ function resume(player) {
     return query.busy;
   };
   if (saved.kind === "combat") {
-    begin(player, { kind: "combat", npcId: saved.npcId, name: saved.name, anchor, hold: busy });
+    begin(player, { kind: "combat", npcId: saved.npcId, name: saved.name, anchor, hold: busy, ...setFields(saved) });
   } else if (saved.kind === "boss") {
     const npc = core.World.getNpcsNear(here, RADIUS * 2, area).find((n) => live(n) && n.getId() === saved.npcId);
     if (!npc) return false;
@@ -214,8 +217,8 @@ const isPotion = (id) => /\([1-4]\)$/.test(core.ItemDefinition.forId(id).getName
 
 /** "Attack" clicked: fight this kind of monster until told otherwise; a boss is a simulated fight. */
 /** May the autopilot idle this boss (Trial.IdleWorld.js: its trial won, or killed before trials)? */
-function bossGate(player, npcId) {
-  const gate = { player, boss: BossAway.target(player, { [npcId]: 1 })?.boss, allowed: true, reason: null };
+function bossGate(player, npcId, boss = null) {
+  const gate = { player, boss: boss ?? BossAway.target(player, { [npcId]: 1 })?.boss, allowed: true, reason: null };
   if (gate.boss) api.emitCustomEvent("boss-trial:can-idle", gate);
   return gate;
 }
@@ -253,7 +256,7 @@ function attackClicked(event) {
 
 /** How long the autopilot looks for a boss it was sent to (the teleport, its entrance and a lair's door). */
 const SEEK_TICKS = 100;
-const seeking = new Map(); // player -> { npcId, name, until }
+const seeking = new Map(); // player -> { npcId, name, until, set }
 
 /**
  * "autopilot:fight-boss" { player, npcId } -> started: the Boss log's Idle button. Whatever the
@@ -263,11 +266,41 @@ const seeking = new Map(); // player -> { npcId, name, until }
 function fightBoss(request) {
   const { player, npcId } = request ?? {};
   if (!player || !Number.isInteger(npcId) || !enabled(player)) return;
-  const name = core.NpcDefinition.forId(npcId)?.getName?.();
+  const set = BossAway.setOf(npcId);
+  const name = set?.boss ?? core.NpcDefinition.forId(npcId)?.getName?.();
   if (!name) return;
   stop(player, null);
-  seeking.set(player, { npcId, name, until: tick + SEEK_TICKS });
+  seeking.set(player, { npcId, name, until: tick + SEEK_TICKS, set });
   request.started = true;
+}
+
+/** Tiles past a set member's spot its copies stand and wander (Hills.Barrows.js: 2 and 2). */
+const SET_SPREAD = 4;
+
+/**
+ * A set boss's run, as begin and the save have it: its members' ids, its name, and where they
+ * stand (the middle of their spots, `radius` round it to take in every one).
+ */
+function setRun(set) {
+  const spots = set.members.map((member) => member.surface).filter(Boolean);
+  if (!spots.length) return { npcIds: set.npcIds, boss: set.boss, radius: RADIUS };
+  const mid = (key) => Math.round((Math.min(...spots.map((spot) => spot[key])) + Math.max(...spots.map((spot) => spot[key]))) / 2);
+  const anchor = { x: mid("x"), y: mid("y"), z: spots[0].z };
+  const radius = Math.max(RADIUS, ...spots.map((spot) => Math.max(Math.abs(spot.x - anchor.x), Math.abs(spot.y - anchor.y)) + SET_SPREAD));
+  return { npcIds: set.npcIds, boss: set.boss, radius, anchor };
+}
+
+/** A saved run's set fields, with a fresh round of members (none killed yet). */
+function setFields(saved) {
+  return Array.isArray(saved.npcIds) ? { npcIds: saved.npcIds, boss: saved.boss, radius: saved.radius, done: new Set() } : {};
+}
+
+/** A set run: the member it was fighting, once dead, joins this round's killed ones. */
+function setKilled(run) {
+  const target = run.target;
+  if (!target || live(target)) return;
+  run.target = null;
+  if (target.getHitpoints?.() <= 0 || target.isRegistered?.() !== true) run.done.add(target.getId());
 }
 
 /** Each tick while looking: the boss near the player (the Boss log's own NPC first, else one of its name). */
@@ -282,19 +315,25 @@ function seek(player) {
   if (player.isTeleportingReturn?.()) return;
   const here = player.getLocation();
   const found = core.World.getNpcsNear(here, RADIUS * 2, player.getPrivateArea?.() ?? null)
-    .filter((npc) => live(npc) && (npc.getId() === wanted.npcId || npcName(npc, player) === wanted.name))
+    .filter((npc) => live(npc) && (wanted.set ? wanted.set.npcIds.includes(npc.getId()) : npc.getId() === wanted.npcId || npcName(npc, player) === wanted.name))
     .sort((a, b) => (a.getId() === wanted.npcId ? 0 : 1) - (b.getId() === wanted.npcId ? 0 : 1)
       || here.getDistance(a.getLocation()) - here.getDistance(b.getLocation()));
   const npc = found[0];
   if (!npc) return;
   seeking.delete(player);
-  const gate = bossGate(player, npc.getId());
+  const gate = bossGate(player, npc.getId(), wanted.set?.boss ?? null);
   if (!gate.allowed) {
     message(player, gate.reason);
     api.emitCustomEvent("autopilot:stopped", { player });
     return;
   }
   player.getCombat().reset?.();
+  // A set boss: a real fight of its members in turn, round the middle of their spots.
+  if (wanted.set) {
+    const fields = setRun(wanted.set);
+    begin(player, { kind: "combat", npcId: npc.getId(), name: wanted.name, anchor: fields.anchor ?? where(here), ...setFields(fields) });
+    return;
+  }
   begin(player, { kind: "boss", npcId: npc.getId(), name: npcName(npc, player), anchor: where(here), fight: BossFight.start(player, npc) });
 }
 
@@ -463,10 +502,12 @@ function fight(player, run) {
   const combat = player.getCombat();
   const target = combat.getTarget();
   if (target && live(target)) return;
+  if (run.npcIds) setKilled(run);
   if (loot(player, run)) return;
   if (inventoryFull(player)) return bankTrip(player, run, "the inventory is full");
   const next = nextNpc(player, run);
   if (!next) return;
+  if (run.npcIds) run.target = next;
   run.issuing = true;
   try {
     combat.attack(next);
@@ -475,11 +516,18 @@ function fight(player, run) {
   }
 }
 
+/**
+ * The nearest monster of the run's kind it may attack; for a set run, the nearest of the members
+ * not killed yet this round (all killed: a new round).
+ */
 function nextNpc(player, run) {
   const location = player.getLocation();
   const { CombatFactory, CanAttackResponse } = core;
-  const candidates = core.World.getNpcsNear(location, RADIUS * 2, run.area)
-    .filter((npc) => live(npc) && npc.getId() === run.npcId && near(npc.getLocation(), run.anchor))
+  const radius = run.radius ?? RADIUS;
+  const ids = run.npcIds ? new Set(run.npcIds) : null;
+  if (ids && run.done.size >= ids.size) run.done.clear();
+  const candidates = core.World.getNpcsNear(location, radius * 2, run.area)
+    .filter((npc) => live(npc) && (ids ? ids.has(npc.getId()) && !run.done.has(npc.getId()) : npc.getId() === run.npcId) && near(npc.getLocation(), run.anchor, radius))
     .filter((npc) => {
       const fight = npc.getCombat();
       return (!fight.getTarget() || fight.getTarget() === player) && (!fight.getAttacker() || fight.getAttacker() === player);
@@ -494,7 +542,7 @@ function loot(player, run) {
   const manager = api.getItemOnGroundManager();
   const location = player.getLocation();
   const piles = manager.ownedBy(player.getUsername())
-    .filter((item) => item.getPrivateArea?.() === run.area && near(item.getPosition(), run.anchor, RADIUS + 2))
+    .filter((item) => item.getPrivateArea?.() === run.area && near(item.getPosition(), run.anchor, (run.radius ?? RADIUS) + 2))
     .filter((item) => !skipped(player).has(item.getItem().getId()))
     .filter((item) => manager.inventoryCapacity(player, item.getItem()) > 0)
     .sort((a, b) => location.getDistance(a.getPosition()) - location.getDistance(b.getPosition()));
@@ -960,10 +1008,10 @@ function attach(pluginApi) {
   api.onCustomEvent("autopilot:gather-target", (request) => {
     if (request?.player) request.target = gathering.get(request.player) ?? null;
   });
-  // "autopilot:running" { player } -> run: { kind, name, target } of the autopilot's run now, or null.
+  // "autopilot:running" { player } -> run: { kind, name, target, boss } of the autopilot's run now (`boss`: a set boss's run), or null.
   api.onCustomEvent("autopilot:running", (request) => {
     const run = request?.player ? runs.get(request.player) : null;
-    if (run) request.run = { kind: run.kind, name: run.name, target: gathering.get(request.player) ?? null };
+    if (run) request.run = { kind: run.kind, name: run.name, target: gathering.get(request.player) ?? null, boss: run.boss ?? null };
   });
   const ticker = new core.Task(1, "idle-world-autopilot", false);
   ticker.execute = () => { tick += 1; };
@@ -974,4 +1022,4 @@ function attach(pluginApi) {
   });
 }
 
-module.exports = { attach, _test: { describe, resume, seeking, seek, RESUME_ATTRIBUTE, runs, bank, defaultSetup, saveSetup, nextNpc, loot, skipped, drink, attackClicked, canAttack, process } };
+module.exports = { attach, _test: { describe, resume, seeking, seek, RESUME_ATTRIBUTE, runs, bank, defaultSetup, saveSetup, nextNpc, loot, skipped, drink, attackClicked, canAttack, process, fight, fightBoss, setRun, setKilled } };

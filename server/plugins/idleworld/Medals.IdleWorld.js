@@ -7,7 +7,9 @@
  * no medal 60%, bronze 80%, silver 100%, gold 120% (Momentum still adds its +25% on top). A medal
  * is never lost. Bosses with no times (those the Boss log can't idle) stay at 100%.
  *
- * Kill times are boss mastery's personal bests (Times.BossMastery.js, first hit to the kill). The
+ * Kill times are boss mastery's personal bests (Times.BossMastery.js, first hit to the kill);
+ * Barrows' is a full set of the six brothers on their mounds, timed by the Barrows plugin
+ * (Hills.Barrows.js: "barrows:hill-set-start", "barrows:hill-set-timed"). The
  * medal best is its own record: Boss trial kills (an easy fight that can't be lost) and kills the
  * autopilot fights don't count. Bests recorded before medals existed are taken as they are, once
  * (`migrate`), trial kills among them, as they can't be told apart.
@@ -147,11 +149,11 @@ function recapLine(boss, speed) {
   return speed ? `${boss} at ${speed.percent}% idle speed (${speed.medal ?? "no medal"})` : null;
 }
 
-/** Whether the autopilot fights this boss for the player (its kills are idling, not yours). */
+/** Whether the autopilot fights this boss for the player (its kills are idling, not yours): a boss, or a set boss's run. */
 function autopilotFighting(player) {
   const request = { player, run: null };
   api.emitCustomEvent("autopilot:running", request);
-  return request.run?.kind === "boss";
+  return request.run?.kind === "boss" || !!request.run?.boss;
 }
 
 /** "boss-mastery:fight-start": a normal fight against a boss with medals says what it is going for. */
@@ -174,6 +176,18 @@ function fightTimed({ player, monster, ms, trial, previous }) {
   if (PrayerHint.statusOf(player)?.startsWith(`${monster}:`)) PrayerHint.clearStatus(player);
   if (trial || !(ms > 0) || autopilotFighting(player)) return;
   record(player, monster, ms);
+}
+
+/** "barrows:hill-set-start": a set of the six brothers begun, timed for Barrows' medals. */
+function barrowsSetStart({ player }) {
+  fightStart({ player, monster: "Barrows", trial: false });
+}
+
+/** "barrows:hill-set-timed": a full set of the brothers, its time said and counted like a kill's. */
+function barrowsSetTimed({ player, ms }) {
+  if (!IdleWorld.active() || !isReal(player) || !(ms > 0)) return;
+  if (!autopilotFighting(player)) player.sendMessage(`<col=${CHAT_COLOUR}>Barrows set time: ${clock(ms)}.</col>`);
+  fightTimed({ player, monster: "Barrows", ms, trial: false, previous: null });
 }
 
 /** Saves a kill time that counts; returns the new medal, or null. */
@@ -202,10 +216,12 @@ function attach(pluginApi) {
   pluginApi.onPlayerLogin(({ player }) => isReal(player) && migrate(player));
   pluginApi.onCustomEvent("boss-mastery:fight-start", fightStart);
   pluginApi.onCustomEvent("boss-mastery:fight-timed", fightTimed);
+  pluginApi.onCustomEvent("barrows:hill-set-start", barrowsSetStart);
+  pluginApi.onCustomEvent("barrows:hill-set-timed", barrowsSetTimed);
 }
 
 module.exports = {
   attach, timesOf, medalFor, medalOf, bestOf, factorOf, speedOf, nextOf, targetText, boardLine, recapLine, helpLine, migrate, clock,
   MEDALS, DATA, BEST_ATTRIBUTE, MIGRATED_ATTRIBUTE,
-  _test: { fightStart, fightTimed, record },
+  _test: { fightStart, fightTimed, record, barrowsSetStart, barrowsSetTimed },
 };

@@ -19,7 +19,8 @@
  * - Details, in a panel that scrolls: Status (its trial, kills, stars, momentum when you have some,
  *   and its kill-time medals: Medals.IdleWorld.js bronze, silver and gold, the earned ones lit, your
  *   best and the next target), Idling (what idling it is worth from your gear now:
- *   BossAway.IdleWorld.js kills an hour at the medal's idle speed, supplies an hour, how long your
+ *   BossAway.IdleWorld.js kills an hour at the medal's idle speed (Barrows: full sets of the six
+ *   brothers on their mounds an hour), supplies an hour, how long your
  *   bank lasts and what runs out first, the next star at that rate), its uniques (Loot.BossMastery.js: its collection log
  *   page with drop rates and how many of each you have) and its other notable drops.
  *   No loot per hour: you judge that yourself.
@@ -420,9 +421,23 @@ function modelOf(boss) {
 const shortName = (boss) => boss.replace(/^(.*), The$/, "The $1");
 const itemName = (itemId) => api.core.ItemDefinition.forId(itemId)?.getName?.() ?? `Item ${itemId}`;
 
+/**
+ * The NPC an idle run of the boss fights: its own, else a set boss's first member (Barrows: the
+ * brothers on their mounds, BossAway.IdleWorld.js `setOf`, Idle World only); null when it has none.
+ */
+function idleNpcOf(boss) {
+  const own = npcOf(boss);
+  if (Number.isInteger(own)) return own;
+  try {
+    return require("../../idleworld/BossAway.IdleWorld").setOf(boss)?.npcId ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** What idling the boss is worth now (BossAway.IdleWorld.js), or null when there's no NPC to work it out on. */
 function planOf(player, boss) {
-  const npcId = npcOf(boss);
+  const npcId = idleNpcOf(boss);
   if (!Number.isInteger(npcId)) return null;
   try {
     return require("../../idleworld/BossAway.IdleWorld").plan(player, npcId);
@@ -510,7 +525,7 @@ function panelOf(player, boss, withPlan = true) {
   } else if (plan) {
     const rate = plan.fight.killsPerHour;
     if (speed) idling.push(`${label("Idle speed:")} ${speed.text}`);
-    idling.push(`${label("Kills an hour:")} ${rate.toFixed(1)}${momentum > 0 ? ` (${(rate * 1.25).toFixed(1)} with momentum)` : ""}`);
+    idling.push(`${label(plan.fight.set ? "Sets an hour:" : "Kills an hour:")} ${rate.toFixed(1)}${momentum > 0 ? ` (${(rate * 1.25).toFixed(1)} with momentum)` : ""}`);
     idling.push(`${label("Supplies an hour:")} ${suppliesLine(plan)}`);
     idling.push(`${label("Bank lasts:")} ${plan.lastsMs === null ? "for good" : `${hoursText(plan.lastsMs)}${plan.runsOut ? ` (${plan.runsOut} first)` : ""}`}`);
     if (next !== null && rate > 0) idling.push(`${label("Next star:")} in ${hoursText(((next - kills) / rate) * HOUR)}`);
@@ -986,7 +1001,7 @@ function clickIdle(player) {
     return;
   }
   cancelTrial(player);
-  const npcId = npcOf(boss.name);
+  const npcId = idleNpcOf(boss.name);
   const pilot = ask("autopilot:fight-boss", { player, npcId, started: false });
   if (!pilot.started) {
     player.sendMessage("Turn the autopilot on (::autopilot) to idle a boss.");
@@ -1031,6 +1046,6 @@ function attach(pluginApi) {
 }
 
 module.exports = {
-  attach, rows, panelOf, cardOf, definition, layoutFor, perPage, BOSSES, GROUP_ID, TAB_NAMES, COLOR, npcOf, modelOf, shortName, teleportTo,
+  attach, rows, panelOf, cardOf, definition, layoutFor, perPage, BOSSES, GROUP_ID, TAB_NAMES, COLOR, npcOf, idleNpcOf, modelOf, shortName, teleportTo,
   _test: { open, click, resized, stateOf, part, uniquePart, otherPart, C, uid, layoutView, npcOf, CARD_TEXT, CARD_SLOTS, helpLines, medalsLine },
 };

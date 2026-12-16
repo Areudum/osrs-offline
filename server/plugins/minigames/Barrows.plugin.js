@@ -975,15 +975,18 @@ function morytaniaHard(player) {
 }
 
 /**
- * A chest counted without the chest: a full set of the six brothers killed on their mounds
- * (Hills.Barrows.js). The count, its message and the Combat Achievements' Barrows count, as a loot.
+ * Chests counted without the chest: full sets of the six brothers killed on their mounds
+ * (Hills.Barrows.js), `amount` at once for sets made away (the Idle World). The count, its message
+ * (not for `quiet` counts: the away recap says it once) and the Combat Achievements' Barrows count,
+ * as a loot. Returns the new chest count.
  */
-function countChest(player) {
+function countChest(player, amount = 1, quiet = false) {
   const run = getRun(player);
-  run.chests++;
+  run.chests += amount;
   player.setAttribute(ATTRIBUTE, run);
-  player.getPacketSender().sendMessage(`Your Barrows chest count is: <col=ff0000>${run.chests}</col>.`);
-  pluginApi.emitCustomEvent("combat-achievements:kill", { player, monster: "Barrows", count: run.chests });
+  if (!quiet) player.getPacketSender().sendMessage(`Your Barrows chest count is: <col=ff0000>${run.chests}</col>.`);
+  pluginApi.emitCustomEvent("combat-achievements:kill", { player, monster: "Barrows", amount, count: run.chests });
+  return run.chests;
 }
 
 /** A looted run's tunnels shake again on each arrival in them; leaving them stills the camera. */

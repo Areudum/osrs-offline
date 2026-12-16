@@ -14,6 +14,14 @@
  *   logs it like any kill's loot.
  * - Every set of all six killed counts one Barrows chest (the chest count, its message, the
  *   "Barrows Chests" collection log count and the Combat Achievements' Barrows kill count).
+ * - A set is timed from the first hit on a brother with none of the set killed to the sixth kill:
+ *   "barrows:hill-set-start" { player } then "barrows:hill-set-timed" { player, ms } (a set started
+ *   before a relog isn't timed). The Idle World's kill-time medals use it (Medals.IdleWorld.js).
+ * For sets made away (the Idle World's Barrows idling, BossAway.IdleWorld.js):
+ * - ask "barrows:hill-brothers" { members } -> [{ name, npcId, surface: { x, y, z } }], in order;
+ * - "barrows:roll-hill-sets" { player, sets, loot: Map itemId -> amount }: what `sets` full sets'
+ *   kills drop (rollKill for each brother, the luck and diary bonus as a kill has them);
+ * - "barrows:count-chests" { player, amount } -> total: `amount` chests counted, with no chat line.
  * The crypts, tunnels and chest still work as before for anyone who digs.
  */
 const DATA = require("../data/barrows-brothers.json");
@@ -21,6 +29,9 @@ const DATA = require("../data/barrows-brothers.json");
 /** The brothers killed on the hills since the last full set, one bit per BROTHERS index. */
 const SET_ATTRIBUTE = "barrows:hill-set";
 const UNIQUE_PREFIX = "barrows:hill:";
+
+/** player -> { start } of the set being timed, or { start: null } for one that can't be (begun before a relog). */
+const timers = new WeakMap();
 
 let api = null;
 /** From Barrows.plugin.js: BROTHERS, EQUIPMENT, rewardTally, rollCommon, rollEliteClue, chestBoost, eliteClueForm, morytaniaHard, countChest. */
@@ -88,7 +99,50 @@ function brotherKilled({ npc, killer }) {
   const set = (Number(player.getAttribute(SET_ATTRIBUTE)) || 0) | (1 << index);
   const all = (1 << barrows.BROTHERS.length) - 1;
   player.setAttribute(SET_ATTRIBUTE, set === all ? 0 : set);
-  if (set === all) barrows.countChest(player);
+  if (set !== all) return;
+  barrows.countChest(player);
+  const start = timers.get(player)?.start;
+  timers.delete(player);
+  if (start) api.emitCustomEvent("barrows:hill-set-timed", { player, ms: Date.now() - start });
+}
+
+/** A hit on a hill brother: the first of a set starts its timer. */
+function brotherHit({ player, target }) {
+  if (!player || timers.has(player) || hillBrother(target) === -1) return;
+  const fresh = !(Number(player.getAttribute(SET_ATTRIBUTE)) > 0);
+  timers.set(player, { start: fresh ? Date.now() : null });
+  if (fresh) api.emitCustomEvent("barrows:hill-set-start", { player });
+}
+
+/** ask "barrows:hill-brothers" (see the file comment). */
+function listBrothers(request) {
+  request.members = barrows.BROTHERS.map((brother) => ({
+    name: api.core.NpcDefinition.forId(brother.npcId)?.getName?.() ?? null,
+    npcId: brother.npcId,
+    surface: { x: brother.surface.getX(), y: brother.surface.getY(), z: brother.surface.getZ() },
+  }));
+}
+
+/** "barrows:roll-hill-sets" (see the file comment). */
+function rollSets(request) {
+  const { player, loot } = request ?? {};
+  const sets = Math.floor(Number(request?.sets) || 0);
+  if (!player || !(loot instanceof Map) || sets <= 0) return;
+  const runeBonus = barrows.morytaniaHard(player);
+  const boost = barrows.chestBoost(player);
+  for (let set = 0; set < sets; set++) {
+    barrows.BROTHERS.forEach((_brother, index) => {
+      for (const item of barrows.eliteClueForm(player, rollKill(index, runeBonus, boost))) {
+        loot.set(item.getId(), (loot.get(item.getId()) ?? 0) + item.getAmount());
+      }
+    });
+  }
+}
+
+/** "barrows:count-chests" (see the file comment). */
+function countChests(request) {
+  const amount = Math.floor(Number(request?.amount) || 0);
+  if (request?.player && amount > 0) request.total = barrows.countChest(request.player, amount, true);
 }
 
 /** Back 30 seconds after a kill. */
@@ -125,6 +179,10 @@ function attach(pluginApi, deps) {
   api.onCustomEvent("npc-drops:add", addDrops);
   api.onCustomEvent("npc:respawn-ticks", respawnTicks);
   api.onNpcDeath(brotherKilled);
+  api.onPlayerDealtDamage(brotherHit);
+  api.onCustomEvent("barrows:hill-brothers", listBrothers);
+  api.onCustomEvent("barrows:roll-hill-sets", rollSets);
+  api.onCustomEvent("barrows:count-chests", countChests);
 }
 
-module.exports = { attach, rollKill, hillBrother, addDrops, brotherKilled, respawnTicks, spawnBrothers, SET_ATTRIBUTE, UNIQUE_PREFIX, DATA };
+module.exports = { attach, rollKill, hillBrother, addDrops, brotherKilled, brotherHit, listBrothers, rollSets, countChests, respawnTicks, spawnBrothers, SET_ATTRIBUTE, UNIQUE_PREFIX, DATA };

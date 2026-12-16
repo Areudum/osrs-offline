@@ -17,6 +17,12 @@
  * Supplies come from the inventory first, then the bank. When the first runs out the run stops
  * safely and says which, when and after how many kills. Two mastery stars use 10% fewer.
  *
+ * A set boss (`set` in data/boss-supplies.json: Barrows, the six brothers on their mounds) has a
+ * set of monsters for one kill: its run carries the first member's id (`setOf`), its kill time is
+ * each member's fight added up with a walk to each, its prayer and food are each member's (its own
+ * protection prayer) added up, and its loot and kill count come from its plugin (`rollEvent`,
+ * `countEvent`): one set is one kill.
+ *
  * Kill-time medals (Medals.IdleWorld.js) set the share of that kill speed a run gets: 60% with no
  * medal, 80/100/120% with bronze/silver/gold (`fight.speed`); supplies per kill don't change.
  *
@@ -29,6 +35,7 @@
  * into the bank (Auto-Restock); bank trips take `bankTripFactor` of their time (Packrat, Tireless).
  */
 const DATA = require("./data/boss-supplies.json");
+const IdleWorld = require("./IdleWorld");
 const SlayerAway = require("./SlayerAway.IdleWorld");
 const Momentum = require("./Momentum.IdleWorld");
 const Medals = require("./Medals.IdleWorld");
@@ -71,8 +78,8 @@ const itemName = (id) => core.ItemDefinition.forId(Number(id))?.getName?.() ?? `
 const npcName = (npcId) => core.NpcDefinition.forId(Number(npcId))?.getName?.() ?? null;
 
 /** Boss mastery for this boss (plugins/bossmastery): its boss log name, stars, damage, variant. */
-function masteryOf(player, npcId) {
-  const request = { player, npcName: npcName(npcId), boss: null };
+function masteryOf(player, npcId, boss = null) {
+  const request = { player, npcName: boss ?? npcName(npcId), boss: null };
   api.emitCustomEvent("boss-mastery:against-npc", request);
   return request.boss ? request : null;
 }
@@ -86,6 +93,38 @@ function target(player, killed) {
 }
 
 const settingsOf = (boss) => ({ ...DATA.defaults, ...(DATA.bosses[boss] ?? {}) });
+
+const setMembers = new Map(); // set boss -> its members, once its plugin has listed them
+
+/** A set boss's members, in order: [{ name, npcId, protect, unavoidableShare? }], or null. */
+function membersOf(boss) {
+  const set = DATA.bosses[boss]?.set;
+  if (!set) return null;
+  if (!setMembers.has(boss)) {
+    const request = { members: null };
+    api?.emitCustomEvent(set.membersEvent, request);
+    const members = (request.members ?? []).filter((member) => set.members[member.name])
+      .map((member) => ({ ...set.members[member.name], name: member.name, npcId: member.npcId, surface: member.surface ?? null }));
+    if (!members.length) return null;
+    setMembers.set(boss, members);
+  }
+  return setMembers.get(boss);
+}
+
+/**
+ * The set boss a boss log name or an NPC id is (an id: one of its members), as its run has it:
+ * { boss, npcId: its first member's, npcIds, members }, or null (and always outside the Idle World).
+ */
+function setOf(key) {
+  if (!IdleWorld.active()) return null;
+  const bosses = typeof key === "string" ? [key] : Object.keys(DATA.bosses);
+  for (const boss of bosses) {
+    const members = membersOf(boss);
+    if (!members || (typeof key !== "string" && !members.some((member) => member.npcId === Number(key)))) continue;
+    return { boss, npcId: members[0].npcId, npcIds: members.map((member) => member.npcId), members };
+  }
+  return null;
+}
 
 function styleOf(player) {
   let type;
@@ -109,6 +148,8 @@ function bossStyle(npcId) {
  * no medals); `ticksPerKill` and the supplies stay the maths' own.
  */
 function estimate(player, npcId) {
+  const set = setOf(Number(npcId));
+  if (set) return setEstimate(player, set);
   const mastery = masteryOf(player, npcId);
   // A lone idler may fight another form of the boss than the teleport's (Scurrius: his private
   // instance, a third of the public lair's hitpoints): `fightNpc` in data/boss-supplies.json.
@@ -127,6 +168,38 @@ function estimate(player, npcId) {
   const speed = Medals.speedOf(player, boss);
   const killsPerHour = (TICKS_PER_HOUR / ticksPerKill) * (speed?.factor ?? 1);
   return { npcId, name: fight.name, boss, mastery, killsPerHour, fightTicks, ticksPerKill, damagePerKill, xpPerKill, speed };
+}
+
+/**
+ * A set boss's estimate (see the file comment): estimate's fields for one set, with `members`
+ * [{ name, npcId, protect, unavoidableShare, fightTicks, damagePerKill }] and `set: true`.
+ */
+function setEstimate(player, set) {
+  const { boss, members } = set;
+  const mastery = masteryOf(player, null, boss);
+  const settings = settingsOf(boss);
+  const damage = (1 + (Number(mastery?.damage) || 0) / 100) * (Number(mastery?.variant?.damageDealt) || 1);
+  const taken = Number(mastery?.variant?.damageTaken) || 1;
+  const overhead = SlayerAway.settings().killOverheadTicks;
+  const fights = [];
+  const xpPerKill = {};
+  for (const member of members) {
+    const fight = SlayerAway.estimate(player, member.npcId);
+    if (!(fight.killsPerHour > 0)) return { killsPerHour: 0, name: fight.name, boss, mastery };
+    const baseFight = TICKS_PER_HOUR / fight.killsPerHour - overhead;
+    const fightTicks = Math.max(1, baseFight / damage);
+    const damagePerKill = (fight.damagePerHour / fight.killsPerHour) * (fightTicks / baseFight) * taken;
+    fights.push({ name: member.name, npcId: member.npcId, protect: member.protect ?? bossStyle(member.npcId), unavoidableShare: member.unavoidableShare, fightTicks, damagePerKill });
+    for (const [skill, xp] of Object.entries(fight.xpPerKill)) if (skill !== "Slayer") xpPerKill[skill] = (xpPerKill[skill] ?? 0) + xp;
+  }
+  const fightTicks = fights.reduce((sum, fight) => sum + fight.fightTicks, 0);
+  const walkTicks = (members.length * (Number(settings.set.walkSeconds) || 0)) / TICK_SECONDS;
+  const ticksPerKill = fightTicks + walkTicks + settings.respawnSeconds / TICK_SECONDS
+    + (settings.bankTripSeconds * Math.max(0, SlayerAway.awayModifiers(player).bankTripFactor)) / TICK_SECONDS / settings.killsPerTrip;
+  const damagePerKill = fights.reduce((sum, fight) => sum + fight.damagePerKill, 0);
+  const speed = Medals.speedOf(player, boss);
+  const killsPerHour = (TICKS_PER_HOUR / ticksPerKill) * (speed?.factor ?? 1);
+  return { npcId: set.npcId, name: boss, boss, mastery, killsPerHour, fightTicks, ticksPerKill, damagePerKill, xpPerKill, speed, members: fights, set: true };
 }
 
 /** A potion family's doses held, by item: [{ id, dose, amount }], from data/boss-supplies.json. */
@@ -150,37 +223,44 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId)) {
   const prayerLevel = skills.getMaxLevel(core.Skill.PRAYER);
   const style = styleOf(player);
   const supplies = {
-    prayerPoints: 0, hitpoints: 0, doses: {}, items: {}, prayers: [], restores: [], needs: [], missing: [],
+    prayerPoints: 0, hitpoints: 0, doses: {}, items: {}, prayers: [], protectBy: {}, restores: [], needs: [], missing: [],
     factors: { food: 1, prayer: 1, potions: 1, ammo: 1, runes: 1 }, prayerRestore: 0,
   };
   if (!(fight.killsPerHour > 0)) return supplies;
   // Prayer, when there's anything to restore it with.
   supplies.restores = Object.keys(DATA.restores).filter((family) => familyDoses(counts, family) > 0);
-  const protect = settings.protect ?? bossStyle(npcId);
-  let protectedHits = false;
+  // What a kill fights: the boss, or a set boss's members in turn, each with its own protection prayer.
+  const fixed = Number.isFinite(settings.unavoidable) ? settings.unavoidable : null;
+  const members = (fight.members ?? [{ name: fight.name, fightTicks: fight.fightTicks, damagePerKill: fight.damagePerKill, protect: settings.protect ?? bossStyle(npcId) }])
+    .map((member) => ({ ...member, unavoidable: fixed ?? member.damagePerKill * (member.unavoidableShare ?? settings.unavoidableShare), prayed: false }));
+  // Prayer drain (prayer points x ticks) over the kill.
   let drain = 0;
   if (supplies.restores.length) {
-    if (protect !== "none" && prayerLevel >= (PROTECT_LEVELS[protect] ?? 99)) {
-      drain += DATA.prayers.protect;
-      protectedHits = true;
-      supplies.prayers.push(`Protect from ${protect === "ranged" ? "Missiles" : protect === "magic" ? "Magic" : "Melee"}`);
+    for (const member of members) {
+      if (member.protect === "none" || prayerLevel < (PROTECT_LEVELS[member.protect] ?? 99)) continue;
+      drain += DATA.prayers.protect * member.fightTicks;
+      member.prayed = true;
+      const prayer = `Protect from ${member.protect === "ranged" ? "Missiles" : member.protect === "magic" ? "Magic" : "Melee"}`;
+      if (!supplies.prayers.includes(prayer)) supplies.prayers.push(prayer);
+      supplies.protectBy[member.name] = prayer;
     }
     const offensive = (DATA.prayers.offensive[style] ?? []).find(([level]) => prayerLevel >= level);
     if (offensive) {
-      drain += offensive[2];
+      drain += offensive[2] * fight.fightTicks;
       supplies.prayers.push(offensive[1]);
     }
   }
+  for (const member of members) if (!member.prayed) supplies.protectBy[member.name] = null;
   const bonus = Number(player.getBonusManager?.()?.getOtherBonus?.()?.[PRAYER_BONUS]) || 0;
-  supplies.prayerPoints = (drain * fight.fightTicks) / Math.max(1, 60 + 2 * bonus);
+  supplies.prayerPoints = drain / Math.max(1, 60 + 2 * bonus);
   // Food: hits you can't pray against, all of them without protection, less regeneration.
   // A need a worn item can stand in for (`instead`: the King Black Dragon's dragonfire and an
   // anti-dragon shield), with no potion of that kind held: no potion, but its extra damage.
   const fallbacks = Object.entries(settings.instead ?? {})
     .filter(([kind, alt]) => wears(player, alt.worn ?? []) && !wears(player, DATA.immune[kind] ?? []) && !Object.keys(DATA.families).some((name) => DATA.families[name].kind === kind && familyDoses(counts, name) > 0));
   const extra = fallbacks.reduce((sum, [, alt]) => sum + (Number(alt.unavoidable) || 0), 0);
-  const unavoidable = (Number.isFinite(settings.unavoidable) ? settings.unavoidable : fight.damagePerKill * settings.unavoidableShare) + extra;
-  const hits = protectedHits || protect === "none" ? unavoidable : fight.damagePerKill + unavoidable;
+  const hits = extra + members.reduce((sum, member) => sum + member.unavoidable
+    + (member.prayed || member.protect === "none" ? 0 : member.damagePerKill), 0);
   supplies.hitpoints = Math.max(0, hits - fight.ticksPerKill / REGEN_TICKS);
   // Potions, by how long a dose lasts while the boss is alive.
   const fightMinutes = (fight.fightTicks * TICK_SECONDS) / 60;
@@ -466,17 +546,19 @@ function payOut(player, task, away, limit, killStop, deps) {
   const momentumUsed = Momentum.consume(player, fight.boss, Math.min(momentum, elapsed));
   let stopped = null;
   let planDone = false;
-  if (short) stopped = `You ran out of ${short.label} after ${hoursText(elapsed)} (${kills.toLocaleString("en-US")} kills): your character stopped safely.`;
-  else if (killStop !== null && kills >= killStop) { stopped = `Plan finished (${killStop.toLocaleString("en-US")} kills).`; planDone = true; }
+  const unit = fight.set ? "sets" : "kills";
+  if (short) stopped = `You ran out of ${short.label} after ${hoursText(elapsed)} (${kills.toLocaleString("en-US")} ${unit}): your character stopped safely.`;
+  else if (killStop !== null && kills >= killStop) { stopped = `Plan finished (${killStop.toLocaleString("en-US")} ${unit}).`; planDone = true; }
   const xp = new Map(Object.entries(fight.xpPerKill).map(([skill, perKill]) => [skill, perKill * kills * SlayerAway.settings().xpShare]));
   const levels = deps.addXp(xp);
   const made = new Map();
   const credited = [];
   if (kills > 0) {
-    const why = deps.rolledLoot(player, { [npcId]: kills }, kills, made, credited);
+    const why = fight.set ? setLoot(player, fight, kills, made, credited, deps) : deps.rolledLoot(player, { [npcId]: kills }, kills, made, credited);
     if (why && !stopped) stopped = why;
   }
-  const killTokens = deps.giveTokens(kills);
+  // Kill tokens go by the monsters killed: a set's members each count.
+  const killTokens = deps.giveTokens(kills * (fight.members?.length ?? 1));
   const timeUp = !stopped && elapsed >= away - 1000;
   return {
     away, elapsed, effective: elapsed, levels, made, used, tokens: 0, bonusKind: "skilling", killTokens, stopped,
@@ -488,4 +570,31 @@ function payOut(player, task, away, limit, killStop, deps) {
   };
 }
 
-module.exports = { bind, target, estimate, suppliesPerKill, plan, payOut, masteryOf, DATA, _test: { takeDoses, takeFood, pools, held } };
+/** A set run's loot is rolled this many sets at most, then scaled (a long run costs a few rolls, not thousands). */
+const MAX_SET_ROLLS = 2_000;
+
+/**
+ * A set boss's loot and kill count for `sets` sets (Barrows: each brother's pieces and a common
+ * roll per kill, a chest counted per set, Hills.Barrows.js), banked through `deps.bankLoot` and
+ * credited as the boss's kills. Returns a stop reason when the bank fills.
+ */
+function setLoot(player, fight, sets, made, credited, deps) {
+  const { set } = settingsOf(fight.boss);
+  const rolls = Math.min(sets, MAX_SET_ROLLS);
+  const loot = new Map();
+  api.emitCustomEvent(set.rollEvent, { player, sets: rolls, loot });
+  const full = deps.bankLoot(player, loot, sets / rolls, made);
+  const before = { player, monster: fight.boss, total: null };
+  api.emitCustomEvent("combat-achievements:count", before);
+  const request = { player, amount: sets, total: null };
+  api.emitCustomEvent(set.countEvent, request);
+  const after = { player, monster: fight.boss, total: null };
+  api.emitCustomEvent("combat-achievements:count", after);
+  const previous = Number(before.total) || 0;
+  const entry = { npcId: fight.npcId, name: fight.boss, monster: fight.boss, kills: sets, previous, total: Number.isFinite(after.total) ? after.total : previous + sets };
+  api.emitCustomEvent("idle:kills", { player, ...entry });
+  credited.push(entry);
+  return full;
+}
+
+module.exports = { bind, target, estimate, suppliesPerKill, plan, payOut, masteryOf, setOf, DATA, _test: { takeDoses, takeFood, pools, held, setMembers } };

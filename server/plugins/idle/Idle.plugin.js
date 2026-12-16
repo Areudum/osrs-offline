@@ -985,10 +985,18 @@ function fightSuppliesRun(player, task) {
   return { npcId, msPerKill, fight, model: FightSupplies.model(player, npcId, fight, msPerKill), state: FightSupplies.newState(), owedKills: 0 };
 }
 
-/** What BossAway.payOut needs from the payout: loot rolls, XP and the run's kill tokens. */
+/**
+ * What BossAway.payOut needs from the payout: loot rolls, banking loot rolled elsewhere (a set
+ * boss's, its logged items filling the collection log), XP and the run's kill tokens.
+ */
 function bossDeps(player, task) {
   return {
     rolledLoot,
+    bankLoot(target, loot, scale, made) {
+      const { full, banked } = bankLoot(target, loot, scale, made);
+      KillCredit.credit(target, {}, banked);
+      return full;
+    },
     addXp(xp) {
       const skills = player.getSkillManager();
       const levels = [];
@@ -1307,7 +1315,6 @@ function rolledLoot(player, killed, kills, made, credited = []) {
   const total = Object.values(killed).reduce((sum, n) => sum + n, 0);
   const rolls = Math.min(kills, MAX_ROLLS);
   const scale = kills / rolls;
-  const skip = new Set((player.getAttribute("autopilot:skip") ?? []).map(Number));
   const loot = new Map();
   let left = rolls;
   const ids = Object.keys(killed);
@@ -1321,11 +1328,32 @@ function rolledLoot(player, killed, kills, made, credited = []) {
       // "npc-drops:offline-add" { player, npcId, drops }: drops beside the table (the Idle World's gear unlocks).
       api.emitCustomEvent("npc-drops:offline-add", request);
       for (const drop of request.drops) {
-        if (!(drop?.itemId >= 0) || skip.has(drop.itemId) || isRewardItem(drop.itemId)) continue;
+        if (!(drop?.itemId >= 0)) continue;
         loot.set(drop.itemId, (loot.get(drop.itemId) ?? 0) + (Number(drop.amount) || 1));
       }
     }
   });
+  const { full, banked } = bankLoot(player, loot, scale, made);
+  // Every kill counts, split over the NPCs in the same proportions as the rolls.
+  const counted = {};
+  let rest = kills;
+  ids.forEach((id, index) => {
+    const share = index === ids.length - 1 ? rest : Math.round((kills * killed[id]) / total);
+    rest -= share;
+    if (share > 0) counted[id] = share;
+  });
+  credited.push(...KillCredit.credit(player, counted, banked));
+  return full;
+}
+
+/**
+ * Banks rolled away loot (Map itemId -> amount, from `scale` times fewer rolls than kills), less
+ * what the autopilot's ::loot list skips and reward items. Returns { full: a stop reason when the
+ * bank had no room, banked: Map itemId -> amount }.
+ */
+function bankLoot(player, rolled, scale, made) {
+  const skip = new Set((player.getAttribute("autopilot:skip") ?? []).map(Number));
+  const loot = new Map([...rolled].filter(([id]) => !skip.has(Number(id)) && !isRewardItem(id)));
   // Sacrifice boons may change the loot before it's banked (auto-offer, Sweep, Hoard, Gilded Drops).
   api.emitCustomEvent("idle:away-loot", { player, loot, scale });
   let full = null;
@@ -1339,16 +1367,7 @@ function rolledLoot(player, killed, kills, made, credited = []) {
     made.set(id, (made.get(id) ?? 0) + whole);
     banked.set(id, whole);
   }
-  // Every kill counts, split over the NPCs in the same proportions as the rolls.
-  const counted = {};
-  let rest = kills;
-  ids.forEach((id, index) => {
-    const share = index === ids.length - 1 ? rest : Math.round((kills * killed[id]) / total);
-    rest -= share;
-    if (share > 0) counted[id] = share;
-  });
-  credited.push(...KillCredit.credit(player, counted, banked));
-  return full;
+  return { full, banked };
 }
 
 /** A death while away: the items a death keeps stay, the rest of the gear and inventory go to Death's Office. */
