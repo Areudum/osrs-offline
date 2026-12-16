@@ -660,7 +660,7 @@
   // The game cache's data file: the app ships its own (build-site.mjs --app); the website reads the public copy.
   const DAT2 = window.__IDLE_DAT2__
     ? new URL(window.__IDLE_DAT2__, location.href).href
-    : "https://rsps.app/play/caches/osrs-242_2026-11-03/main_file_cache.dat2";
+    : `https://rsps.app/play/caches/${window.__IDLE_CACHE_NAME__ || "osrs-242_2026-11-03"}/main_file_cache.dat2`;
 
   // ---- Loading bar ----------------------------------------------------------------------
   const overlay = document.createElement("div");
