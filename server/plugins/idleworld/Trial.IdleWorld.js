@@ -71,6 +71,8 @@ function killsOf(player, boss) {
 }
 
 const hasTrial = (boss) => !DATA.byKillCount.includes(boss);
+/** What unlocks a boss with no trial: "kill all six brothers once" for Barrows, else "N kills". */
+const unlockWords = (boss) => DATA.unlockText?.[boss] ?? `${DATA.unlockKills} kill${DATA.unlockKills === 1 ? "" : "s"}`;
 
 /** Whether idling `boss` is unlocked: a trial won, killed before trials, or (no trial yet) enough kills. */
 function isUnlocked(player, boss) {
@@ -317,7 +319,7 @@ function attackStarting({ attacker, target, combatType }) {
 function ready({ player, boss }) {
   if (!player || !boss) return;
   if (!hasTrial(boss)) {
-    player.sendMessage(`${boss} has no trial yet: it unlocks at ${DATA.unlockKills} kill${DATA.unlockKills === 1 ? "" : "s"}.`);
+    player.sendMessage(DATA.unlockText?.[boss] ? `${boss} has no trial: to unlock it, ${unlockWords(boss)}.` : `${boss} has no trial yet: it unlocks at ${unlockWords(boss)}.`);
     return;
   }
   readied.set(player, boss);
@@ -356,7 +358,7 @@ function status(request) {
   if (!player || !boss) return;
   Object.assign(request, {
     unlocked: isUnlocked(player, boss), hasTrial: hasTrial(boss), wins: winsOf(player, boss),
-    sticky: sticky(player, boss).damage, hints: hintsOn(player), unlockKills: DATA.unlockKills,
+    sticky: sticky(player, boss).damage, hints: hintsOn(player), unlockKills: DATA.unlockKills, unlockText: DATA.unlockText?.[boss] ?? null,
     readied: readied.get(player) === boss, readyDifficulty: readied.get(player) === boss ? DIFFICULTY_TITLES[readyDifficulty(player, boss)] : null,
   });
 }
@@ -378,7 +380,7 @@ function canIdle(request) {
   request.allowed = false;
   request.reason = hasTrial(boss)
     ? `You haven't unlocked idling ${boss} yet: win its Boss trial first (attack it yourself, or use the Boss log).`
-    : `You haven't unlocked idling ${boss} yet: it unlocks at ${DATA.unlockKills} kill${DATA.unlockKills === 1 ? "" : "s"}.`;
+    : DATA.unlockText?.[boss] ? `You haven't unlocked idling ${boss} yet: ${unlockWords(boss)}.` : `You haven't unlocked idling ${boss} yet: it unlocks at ${unlockWords(boss)}.`;
 }
 
 function attach(pluginApi) {

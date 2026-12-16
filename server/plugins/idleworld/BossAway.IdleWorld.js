@@ -174,7 +174,12 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId)) {
   const bonus = Number(player.getBonusManager?.()?.getOtherBonus?.()?.[PRAYER_BONUS]) || 0;
   supplies.prayerPoints = (drain * fight.fightTicks) / Math.max(1, 60 + 2 * bonus);
   // Food: hits you can't pray against, all of them without protection, less regeneration.
-  const unavoidable = Number.isFinite(settings.unavoidable) ? settings.unavoidable : fight.damagePerKill * settings.unavoidableShare;
+  // A need a worn item can stand in for (`instead`: the King Black Dragon's dragonfire and an
+  // anti-dragon shield), with no potion of that kind held: no potion, but its extra damage.
+  const fallbacks = Object.entries(settings.instead ?? {})
+    .filter(([kind, alt]) => wears(player, alt.worn ?? []) && !wears(player, DATA.immune[kind] ?? []) && !Object.keys(DATA.families).some((name) => DATA.families[name].kind === kind && familyDoses(counts, name) > 0));
+  const extra = fallbacks.reduce((sum, [, alt]) => sum + (Number(alt.unavoidable) || 0), 0);
+  const unavoidable = (Number.isFinite(settings.unavoidable) ? settings.unavoidable : fight.damagePerKill * settings.unavoidableShare) + extra;
   const hits = protectedHits || protect === "none" ? unavoidable : fight.damagePerKill + unavoidable;
   supplies.hitpoints = Math.max(0, hits - fight.ticksPerKill / REGEN_TICKS);
   // Potions, by how long a dose lasts while the boss is alive.
@@ -182,6 +187,7 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId)) {
   for (const kind of settings.needs ?? []) {
     supplies.needs.push(kind);
     if (wears(player, DATA.immune[kind] ?? [])) continue;
+    if (fallbacks.some(([k]) => k === kind)) continue;
     const family = Object.keys(DATA.families).filter((name) => DATA.families[name].kind === kind && familyDoses(counts, name) > 0)
       .sort((a, b) => DATA.families[b].minutes - DATA.families[a].minutes)[0];
     if (!family) supplies.missing.push(kind);
@@ -384,7 +390,7 @@ function plan(player, npcId) {
   if (!(fight.killsPerHour > 0)) return { fight, supplies: null, perHour: [], lastsMs: 0, runsOut: null, canIdle: false, reason: `You can't hurt ${fight.name} with this gear.` };
   const supplies = suppliesPerKill(player, npcId, fight);
   if (supplies.missing.length) {
-    return { fight, supplies, perHour: [], lastsMs: 0, runsOut: null, canIdle: false, reason: `${fight.boss} needs ${supplies.missing.map(needName).join(" and ")} to be idled.` };
+    return { fight, supplies, perHour: [], lastsMs: 0, runsOut: null, canIdle: false, reason: `${fight.boss} needs ${supplies.missing.map((kind) => needText(fight.boss, kind)).join(" and ")}.` };
   }
   const counts = held(player);
   let lastsKills = Infinity;
@@ -397,7 +403,12 @@ function plan(player, npcId) {
   return { fight, supplies, perHour, lastsMs: Number.isFinite(lastsKills) ? (lastsKills / fight.killsPerHour) * HOUR : null, runsOut, canIdle: true, reason: null };
 }
 
-const needName = (kind) => ({ antifire: "an antifire potion", antivenom: "an anti-venom" }[kind] ?? kind);
+const needName = (kind) => ({ antifire: "antifire potions", antivenom: "anti-venom" }[kind] ?? kind);
+/** A missing need in words, with the worn item that can stand in for it (`instead`) if the boss has one. */
+function needText(boss, kind) {
+  const alt = settingsOf(boss).instead?.[kind];
+  return alt?.worn?.length ? `${needName(kind)} in your bank, or an ${alt.worn[0].toLowerCase()} worn` : `${needName(kind)} in your bank`;
+}
 
 function hoursText(ms) {
   const minutes = Math.round(ms / MINUTE);

@@ -195,7 +195,26 @@ test("without antifire Vorkath can't be idled, and the card says so", (t) => {
   p.getInventory().delete(EXT_SUPER_ANTIFIRE, 1);
   const plan = BossAway.plan(p, VORKATH);
   assert.equal(plan.canIdle, false);
-  assert.match(plan.reason, /Vorkath needs an antifire potion/);
+  assert.match(plan.reason, /Vorkath needs antifire potions in your bank\.$/, "Vorkath has no shield instead");
+});
+
+test("the King Black Dragon idles with a worn anti-dragon shield instead of antifire, for more food; without either it's locked", (t) => {
+  const KBD = 239, ANTI_DRAGON_SHIELD = 1540;
+  const p = vorkathSetup(t);
+  p.getInventory().delete(EXT_SUPER_ANTIFIRE, 1);
+  const locked = BossAway.plan(p, KBD);
+  assert.equal(locked.canIdle, false);
+  assert.match(locked.reason, /King Black Dragon needs antifire potions in your bank, or an anti-dragon shield worn\./);
+  assert.equal(core.ItemDefinition.forId(ANTI_DRAGON_SHIELD).getName(), "Anti-dragon shield");
+  p.getEquipment().setItem(core.Equipment.SHIELD_SLOT, new core.Item(ANTI_DRAGON_SHIELD, 1));
+  core.BonusManager.update(p);
+  const shield = BossAway.plan(p, KBD);
+  assert.equal(shield.canIdle, true, shield.reason);
+  assert.equal(Object.keys(shield.supplies.doses).filter((name) => /antifire/i.test(name)).length, 0, "no antifire used");
+  p.getInventory().adds(EXT_SUPER_ANTIFIRE, 1);
+  const potion = BossAway.plan(p, KBD);
+  assert.ok(potion.supplies.doses["Extended super antifire"] > 0, "a held potion is still drunk");
+  assert.ok(shield.supplies.hitpoints > potion.supplies.hitpoints + 15, `shield ${shield.supplies.hitpoints} hp a kill, potion ${potion.supplies.hitpoints}`);
 });
 
 test("two mastery stars and the supplies hook cut what a kill uses", (t) => {

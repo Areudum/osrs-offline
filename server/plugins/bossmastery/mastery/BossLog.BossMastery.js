@@ -111,7 +111,7 @@ const SPRITE = { starFull: 2588, starEmpty: 2587, lock: 3014, left: 6861, right:
 
 const COLOR = {
   panel: 0x2e2b27, well: 0x1e1b18, edge: 0x4a4237, bar: 0x352f28, row: 0x2b2722, orange: 0xff981f, gold: 0xffd27a, text: 0xe6d6b0,
-  muted: 0xb8ab94, red: 0xef1020, green: 0x46c846, tab: 0x3a352e, tabHover: 0x4c4438, tabOn: 0x7a6030,
+  muted: 0xb8ab94, locked: 0x2a2620, red: 0xef1020, green: 0x46c846, tab: 0x3a352e, tabHover: 0x4c4438, tabOn: 0x7a6030,
   button: 0x5a4a2e, buttonHover: 0x6e5a36, buttonEdge: 0x8a7040, face: 0x3b3127, dim: 0x000000,
   // A card's edge: picked, every star, and the rest.
   selected: 0xffd27a, maxed: 0x46a04e, open: 0x6a5634,
@@ -443,7 +443,7 @@ function suppliesLine(plan) {
 
 function trialLine(trial, unlocked) {
   if (trial.readied) return colour(COLOR.orange, `ready (${trial.readyDifficulty ?? "Normal"}), next fight is a trial`);
-  if (!trial.hasTrial) return unlocked ? "unlocked by kill count" : `no trial yet: unlocks at ${plural(trial.unlockKills, "kill")}`;
+  if (!trial.hasTrial) return unlocked ? "unlocked by kill count" : (trial.unlockText ? `unlock: ${trial.unlockText}` : `no trial yet: unlocks at ${plural(trial.unlockKills, "kill")}`);
   const won = ["master", "hard", "normal"].find((difficulty) => trial.wins?.[difficulty]);
   if (won) return `won${won === "normal" ? "" : ` (${won === "hard" ? "Hard" : "Master"})`}`;
   if (unlocked) return "unlocked (killed before trials)";
@@ -501,9 +501,11 @@ function panelOf(player, boss, withPlan = true) {
   // The kill-time medal's share of the idle speed (Medals.IdleWorld.js), null for a boss with no medals.
   const speed = unlocked ? Medals()?.speedOf(player, boss.name) ?? null : null;
   if (!unlocked) {
-    idling.push("Win its trial first: attack it yourself to start it. You can't lose, and its damage stays for 30 minutes.");
+    idling.push(trial.hasTrial === false
+      ? `To unlock idling: ${trial.unlockText ?? `get ${plural(trial.unlockKills, "kill")}`}.`
+      : "Win its trial first: attack it yourself to start it. You can't lose, and its damage stays for 30 minutes.");
   } else if (plan && !plan.canIdle) {
-    idling.push(colour(COLOR.red, plan.reason));
+    idling.push(`${colour(COLOR.red, "Idle locked:")} ${plan.reason}`);
     if (speed) idling.push(`${label("Idle speed:")} ${speed.text}`);
   } else if (plan) {
     const rate = plan.fight.killsPerHour;
@@ -791,9 +793,13 @@ function helpLines() {
   ];
 }
 
-function setIdleShown(player, shown) {
+/** The Idle button: hidden, or shown; a `locked` one is greyed out (its click says what it needs). */
+function setIdleShown(player, shown, locked = false) {
   const sender = player.getPacketSender();
   for (const component of [C.IDLE_EDGE, C.IDLE, C.IDLE_LABEL]) sender.sendInterfaceDisplayState(uid(component), !shown);
+  if (!shown) return;
+  sender.sendInterfaceColour?.(uid(C.IDLE), locked ? COLOR.locked : COLOR.button);
+  sender.sendInterfaceColour?.(uid(C.IDLE_LABEL), locked ? COLOR.muted : COLOR.orange);
 }
 
 /** The details panel: the picked boss, the help, or the prompt. Returns its view's geometry. */
@@ -822,7 +828,8 @@ function drawDetails(player, layout = layoutOf(player)) {
   }
   const panel = panelOf(player, boss);
   sender.sendString(panel.title, uid(C.TITLE));
-  setIdleShown(player, panel.unlocked && panel.plan?.canIdle === true);
+  // Unlocked: shown, greyed out while a requirement is missing (the details say which).
+  setIdleShown(player, panel.unlocked && !!panel.plan, panel.plan?.canIdle !== true);
   return layoutView(player, layout.view, { panel, loot: Loot.lootOf(api, boss.name, npcOf(boss.name)) });
 }
 
