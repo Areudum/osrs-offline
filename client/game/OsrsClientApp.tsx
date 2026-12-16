@@ -241,8 +241,12 @@ function OsrsClientApp() {
                 throw new Error("No caches found");
             }
 
-            // No URL params supported: always use latest cache
-            let cacheInfo = cacheList.latest;
+            // No URL params supported: the latest cache, unless the page pins one. The Idle World
+            // site pins its in-page server's cache (web/idle build-site.mjs), so a newer cache on
+            // the cache host can't leave the two on different revisions ("RuneScape has been updated").
+            // The pinned cache's own entry comes with it: the host's list may no longer name it.
+            const pinnedCache = (window as { __IDLE_CACHE_INFO__?: typeof cacheList.latest }).__IDLE_CACHE_INFO__;
+            let cacheInfo = (pinnedCache && (cacheList.caches.find((c) => c.name === pinnedCache.name) ?? pinnedCache)) || cacheList.latest;
 
             const isStandalone = isStandaloneDisplayMode();
 

@@ -69,10 +69,14 @@ const portraitDefault = `try{if(localStorage.getItem("rl.config.runelite.portrai
 // The app: the game cache inside the site, read by the world (idle-host.js __IDLE_DAT2__) and the client.
 let appCache = "";
 let cacheName = null;
+// The in-page server's cache: the client and the world must load the same one (the cache host's
+// newest can be a later revision, which the server refuses at login).
+const SERVER_CACHE_INFO = JSON.parse(fs.readFileSync(path.resolve(HERE, "../../../server/caches/caches.json"), "utf8"))[0];
+const SERVER_CACHE = SERVER_CACHE_INFO?.name;
+if (!SERVER_CACHE) throw new Error("server/caches/caches.json names no cache (run yarn ensure-cache in server/)");
 if (APP) {
   const caches = path.resolve(HERE, "../../../server/caches");
-  const list = JSON.parse(fs.readFileSync(path.join(caches, "caches.json"), "utf8"));
-  const name = list[0]?.name;
+  const name = SERVER_CACHE;
   if (!name || !fs.existsSync(path.join(caches, name, "main_file_cache.dat2"))) throw new Error(`no game cache in ${caches} (run yarn ensure-cache in server/)`);
   cacheName = name;
   if (!UPDATE) {
@@ -82,7 +86,7 @@ if (APP) {
   }
   appCache = `window.__IDLE_DAT2__=${JSON.stringify(`${publicPath}/caches/${name}/main_file_cache.dat2`)};window.__IDLE_APP__=true;`;
 }
-const inject = `<script>${portraitDefault}${appCache}${NEUTRAL ? "window.__IDLE_NEUTRAL__=true;" : ""}window.__IDLE_FILES__=${JSON.stringify(files)};</script><script src="${publicPath}/idle/${files.host}"></script>`;
+const inject = `<script>${portraitDefault}window.__IDLE_CACHE_NAME__=${JSON.stringify(SERVER_CACHE)};window.__IDLE_CACHE_INFO__=${JSON.stringify(SERVER_CACHE_INFO)};${appCache}${NEUTRAL ? "window.__IDLE_NEUTRAL__=true;" : ""}window.__IDLE_FILES__=${JSON.stringify(files)};</script><script src="${publicPath}/idle/${files.host}"></script>`;
 html = html.replace(/<head>/i, `<head>${inject}`);
 // The host script starts the client (idle-host.js startClient): next to the world's boot, or once
 // the world is up in safe mode, where the two memory peaks must not stack.
