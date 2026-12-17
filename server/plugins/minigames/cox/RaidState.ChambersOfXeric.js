@@ -64,6 +64,23 @@ function onLeave(hook) {
   leaveHooks.push(hook);
 }
 
+/**
+ * Work on every monster a room spawns, once it is scaled: `hook(raid, room, npc, scaled)` (`scaled`
+ * false for one spawned unscaled). A raid run's tier (plugins/idleworld/RaidRuns.IdleWorld.js) uses it.
+ */
+const spawnHooks = [];
+
+function onSpawn(hook) {
+  spawnHooks.push(hook);
+}
+
+/** Work after a raider's safe death, once they are back at the respawn: `hook(raid, player, room)`. */
+const deathHooks = [];
+
+function onRaiderDeath(hook) {
+  deathHooks.push(hook);
+}
+
 /** Units' work when a raid is completed (the Olm slain): `hook(raid)`. */
 const completeHooks = [];
 
@@ -178,6 +195,7 @@ class Room {
     if (options.scale !== false) Monsters.apply(npc, this.raid.scaling ?? this.raid.scalingInputs());
     this.map.add(npc);
     this.npcs.add(npc);
+    for (const hook of spawnHooks) hook(this.raid, this, npc, options.scale !== false);
     return npc;
   }
 
@@ -299,7 +317,8 @@ class Raid {
   // ---------------------------------------------------------------- building and entering
 
   build() {
-    const layout = Layout.forPool(this.party.layout, this.challenge, this.random);
+    // A raid run's party brings its own rooms (Layout.runLayout).
+    const layout = this.party.layoutOverride?.(this.random) ?? Layout.forPool(this.party.layout, this.challenge, this.random);
     this.layout = layout;
     this.map = CoxMap.createMap(layout, this.random);
     this.map.raid = this;
@@ -596,6 +615,7 @@ class Raid {
     this.dropRaidItems(player, deathSpot);
     player.moveTo(this.respawn);
     for (const raider of this.players) this.refreshPoints(raider);
+    for (const hook of deathHooks) hook(this, player, room);
   }
 
   dropRaidItems(player, spot) {
@@ -707,4 +727,4 @@ function takeRejoin(username) {
   return raid && !raid.destroyed && raid.original.has(username) ? raid : null;
 }
 
-module.exports = { ATTR_RAID, STAGE, DEATH, POINTS_PER_DAMAGE, Room, EntranceRoom, Raid, registerRoom, onTick, onComplete, onLeave, onRaidArea: CoxMap.onRaidArea, raidOf, all, takeRejoin, roomTypes, _test: { rejoining } };
+module.exports = { ATTR_RAID, STAGE, DEATH, POINTS_PER_DAMAGE, Room, EntranceRoom, Raid, registerRoom, onTick, onComplete, onLeave, onSpawn, onRaiderDeath, onRaidArea: CoxMap.onRaidArea, raidOf, all, takeRejoin, roomTypes, _test: { rejoining } };

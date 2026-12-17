@@ -223,6 +223,22 @@ function challengeLayout() {
   return fullLayout(true);
 }
 
+/**
+ * A raid run's floor (the Idle World's raid runs, custom: plugins/idleworld/RaidRuns.IdleWorld.js):
+ * the first room, the given combat rooms in order, then the hole down to the Great Olm, as one floor.
+ * The path goes east twice, then south and west, so up to three rooms fit the 16x8-chunk map.
+ */
+const RUN_PATH = ["EAST", "EAST", "SOUTH", "WEST"];
+
+function runLayout(rooms) {
+  if (rooms.length > RUN_PATH.length - 1) throw new Error(`a raid run holds at most ${RUN_PATH.length - 1} rooms`);
+  const palette = new Palette("NORTH");
+  const path = ["RAID_START", ...rooms, "FLOOR_END_DOWNSTAIRS"];
+  path.forEach((room, index) => palette.add(room, RUN_PATH[index] ?? "SOUTH", true));
+  palette.crop();
+  return { pattern: null, challenge: false, run: true, floors: [palette.chunks] };
+}
+
 /** The layout a party's map pool (Shared.LAYOUT_POOL: small, large, full) generates. */
 function forPool(pool, challenge, random = Math.random) {
   if (challenge) return challengeLayout();
@@ -254,5 +270,5 @@ function sourceOf(chunk) {
 
 module.exports = {
   ROOMS, ROOM_CHUNKS, VARIANT_CHUNK_X, DIRECTIONS, PUZZLE_ROOMS, BOSS_ROTATIONS, LAYOUT_CODES, PATTERNS,
-  CHALLENGE_FLOORS, FLOOR_PLANES, SMALL_PATTERNS, LARGE_PATTERNS, parsePattern, generateRooms, normalLayout, fullLayout, challengeLayout, forPool, sizeOf, sourceOf,
+  CHALLENGE_FLOORS, FLOOR_PLANES, SMALL_PATTERNS, LARGE_PATTERNS, parsePattern, generateRooms, normalLayout, fullLayout, challengeLayout, runLayout, forPool, sizeOf, sourceOf,
 };

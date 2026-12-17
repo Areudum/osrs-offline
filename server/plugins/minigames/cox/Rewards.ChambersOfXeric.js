@@ -194,8 +194,9 @@ function completed(raid) {
   for (const player of raiders) {
     player.getPacketSender().sendJingle(COMPLETE_JINGLE, 0);
     // rsprox captures 843, 3389, 820 (a new best) and the two CM runs (not), word for word, closing tags included.
-    const previous = recordBest(player, raid);
-    const best = previous == null ? " (new personal best)</col>" : ` Personal best: </col><col=ff0000>${Shared.formatTicks(previous, player)}</col>`;
+    // A raid run (the Idle World's, RaidRuns.IdleWorld.js) is a few rooms, not a raid: its best is its own.
+    const previous = raid.run ? null : recordBest(player, raid);
+    const best = raid.run ? "" : previous == null ? " (new personal best)</col>" : ` Personal best: </col><col=ff0000>${Shared.formatTicks(previous, player)}</col>`;
     Shared.raidNotice(player, `<col=ef20ff>Congratulations - your raid is complete!</col><br>Team size: <col=ff0000>${teamSize(size)}</col> Duration:</col> <col=ff0000>${Shared.formatTicks(raid.duration, player)}</col>${best}`);
     const attribute = raid.challenge ? Shared.ATTR.CHALLENGE_KILLS : Shared.ATTR.KILLS;
     const count = (Number(player.getAttribute(attribute)) || 0) + 1;
@@ -285,7 +286,10 @@ function generate(raid, inTime) {
   const boosted = (name) => share(name) * (boosts.get(name) ?? 1);
   const shares = entrants.reduce((sum, name) => sum + share(name), 0);
   const boost = boosts.size && shares > 0 ? entrants.reduce((sum, name) => sum + boosted(name), 0) / shares : 1;
-  for (let i = uniqueRolls(raid.totalPoints, Math.random, boost); i > 0; i--) {
+  // A raid run's chest has a fixed unique chance (1 in `run.uniqueChance`, by its tier), said before the roll.
+  if (raid.run) for (const player of raiders) Shared.raidMessage(player, raid.run.chanceText);
+  const rolls = raid.run ? (Math.random() * raid.run.uniqueChance < boost ? 1 : 0) : uniqueRolls(raid.totalPoints, Math.random, boost);
+  for (let i = rolls; i > 0; i--) {
     const receiver = pickWeighted(entrants, boost === 1 ? share : boosted);
     const item = pickWeighted(UNIQUES, (entry) => entry.weight[mode]);
     // Wiki: a raider who left keeps the chance, but the item is discarded.
