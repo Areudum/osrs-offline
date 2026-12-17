@@ -5,8 +5,9 @@
  *   (unlocks/Drops.GearUnlocks.js);
  * - skilling outfits are found a missing piece at a time while training their skill, about one
  *   every 2-3 hours, live and while away (unlocks/Outfits.GearUnlocks.js);
- * - the Gear unlocks window lists every one, how to get it, and Teleport / Idle buttons to its
- *   monsters (unlocks/Window.GearUnlocks.js; the hub menu, ::gear).
+ * - the Armoury window lists every one, how to get it, and Teleport / Idle buttons to its
+ *   monsters, with the boss gear each Boss log boss unlocks (GearLock.BossMastery.js) in its own
+ *   tab (unlocks/Window.GearUnlocks.js; the hub menu, ::armoury, ::gear).
  * Data: data/gear-unlocks.json.
  *   "gear-unlocks:open" { player, tab? }   opens the window
  */
@@ -18,7 +19,7 @@ const Window = require("./unlocks/Window.GearUnlocks");
 
 module.exports = {
   name: "GearUnlocks",
-  description: "Idle World: minigame gear as rare drops from matching monsters, skilling outfits found while training, and a window listing them with teleports.",
+  description: "Idle World: minigame gear as rare drops from matching monsters, skilling outfits found while training, and the Armoury window listing them and the boss gear with teleports.",
   members: true,
   register(api) {
     if (!IdleWorld.active()) return;
@@ -28,6 +29,7 @@ module.exports = {
     Outfits.attach(api);
     Window.attach(api);
     api.onCustomEvent("gear-unlocks:open", Window.open);
-    api.registerCommand("gear", Window.open, undefined, "Gear unlocks: where the Idle World's minigame gear and skilling outfits come from");
+    api.registerCommand("gear", Window.open, undefined, "Armoury: boss gear you have unlocked, and where minigame gear and skilling outfits come from");
+    api.registerCommand("armoury", Window.open, undefined, "Armoury: boss gear you have unlocked, and where minigame gear and skilling outfits come from");
   },
 };

@@ -174,7 +174,7 @@ function removeIdleTokens(player) {
   const had = Object.keys(DATA.tokens).reduce((sum, kind) => sum + balance(player, kind), 0);
   for (const kind of Object.keys(DATA.tokens)) setBalance(player, kind, 0);
   player.setAttribute(AFK_ATTRIBUTE, 0);
-  if (had > 0) player.sendMessage("<col=ff981f>The Idle World has no tokens any more: your token balances are gone. The gear the token stores sold now drops from monsters and training (hub menu: Gear unlocks).</col>");
+  if (had > 0) player.sendMessage("<col=ff981f>The Idle World has no tokens any more: your token balances are gone. The gear the token stores sold now drops from monsters and training (hub menu: Armoury).</col>");
 }
 
 function attach(pluginApi) {

@@ -1116,6 +1116,12 @@ function attach(pluginApi) {
   pluginApi.registerCustomInterface(definition());
   pluginApi.registerCommand("bosslog", open, undefined, "Open the Boss log");
   pluginApi.onCustomEvent("boss-log:open", open);
+  // The Boss log's teleport, for other windows (the Armoury): drops a readied trial, then goes.
+  pluginApi.onCustomEvent("boss-log:teleport", (request) => {
+    if (!request?.player || !request.boss) return;
+    cancelTrial(request.player);
+    request.found = teleportTo(request.player, { name: request.boss });
+  });
   pluginApi.onCustomEvent("custom-interface:size", resized);
   pluginApi.onInterfaceActionButton([...HIT_UIDS, ...TAB_UIDS, ...BUTTON_UIDS], click);
 }

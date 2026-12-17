@@ -93,11 +93,11 @@
       "text": "Bosses you can idle, their trials and stars, and kills and supplies an hour from your gear."
     },
     {
-      "name": "Gear unlocks",
+      "name": "Armoury",
       "icon": 12954,
       "event": "gear-unlocks:open",
       "idleWorldOnly": true,
-      "text": "Minigame gear and skilling outfits: which monsters drop them, with teleports there."
+      "text": "Boss gear you have unlocked or not, minigame gear and skilling outfits, with teleports."
     },
     {
       "name": "Weekly bounties",
