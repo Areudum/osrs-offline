@@ -14,6 +14,9 @@
  * - potions by how long a dose lasts while fighting: the antifire or anti-venom a boss needs (it
  *   can't be idled without them) and the boosting potions you carry;
  * - ammo (less what Ava's device saves) and runes, per attack.
+ * Each fight (each member of a set) is fought in the worn gear or the fastest switch the inventory
+ * holds (GearSwitch.IdleWorld.js): its offensive prayer, boosting potion, ammo and runes are that
+ * loadout's.
  * Supplies come from the inventory first, then the bank. When the first runs out the run stops
  * safely and says which, when and after how many kills. Two mastery stars use 10% fewer.
  *
@@ -39,6 +42,7 @@ const IdleWorld = require("./IdleWorld");
 const SlayerAway = require("./SlayerAway.IdleWorld");
 const Momentum = require("./Momentum.IdleWorld");
 const Medals = require("./Medals.IdleWorld");
+const GearSwitch = require("./GearSwitch.IdleWorld");
 
 const TICKS_PER_HOUR = 6000;
 const TICK_SECONDS = 0.6;
@@ -176,7 +180,7 @@ function estimate(player, npcId) {
   const xpPerKill = Object.fromEntries(Object.entries(fight.xpPerKill).filter(([skill]) => skill !== "Slayer"));
   const speed = Medals.speedOf(player, boss);
   const killsPerHour = (TICKS_PER_HOUR / ticksPerKill) * (speed?.factor ?? 1);
-  return { npcId, name: fight.name, boss, mastery, killsPerHour, fightTicks, ticksPerKill, damagePerKill, xpPerKill, speed };
+  return { npcId, name: fight.name, boss, mastery, killsPerHour, fightTicks, ticksPerKill, damagePerKill, xpPerKill, speed, loadout: fight.loadout ?? null };
 }
 
 /**
@@ -199,7 +203,7 @@ function setEstimate(player, set) {
     // A member a set fights `weight` times on average (a raid run's room drawn from a pool) counts that share.
     const fightTicks = Math.max(1, baseFight / damage) * member.weight;
     const damagePerKill = (fight.damagePerHour / fight.killsPerHour) * (fightTicks / baseFight) * taken;
-    fights.push({ name: member.name, npcId: member.npcId, protect: member.protect ?? bossStyle(member.npcId), unavoidableShare: member.unavoidableShare, fightTicks, damagePerKill, weight: member.weight });
+    fights.push({ name: member.name, npcId: member.npcId, protect: member.protect ?? bossStyle(member.npcId), unavoidableShare: member.unavoidableShare, fightTicks, damagePerKill, weight: member.weight, loadout: fight.loadout ?? null });
     for (const [skill, xp] of Object.entries(fight.xpPerKill)) if (skill !== "Slayer") xpPerKill[skill] = (xpPerKill[skill] ?? 0) + xp * member.weight;
   }
   const fightTicks = fights.reduce((sum, fight) => sum + fight.fightTicks, 0);
@@ -233,7 +237,6 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId)) {
   const counts = held(player);
   const skills = player.getSkillManager();
   const prayerLevel = skills.getMaxLevel(core.Skill.PRAYER);
-  const style = styleOf(player);
   const supplies = {
     prayerPoints: 0, hitpoints: 0, doses: {}, items: {}, prayers: [], protectBy: {}, restores: [], needs: [], missing: [],
     factors: { food: 1, prayer: 1, potions: 1, ammo: 1, runes: 1 }, prayerRestore: 0,
@@ -243,7 +246,8 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId)) {
   supplies.restores = Object.keys(DATA.restores).filter((family) => familyDoses(counts, family) > 0);
   // What a kill fights: the boss, or a set boss's members in turn, each with its own protection prayer.
   const fixed = Number.isFinite(settings.unavoidable) ? settings.unavoidable : null;
-  const members = (fight.members ?? [{ name: fight.name, fightTicks: fight.fightTicks, damagePerKill: fight.damagePerKill, protect: settings.protect ?? bossStyle(npcId) }])
+  // Each fought in its own loadout (GearSwitch.IdleWorld.js: the worn gear or a switch from the inventory).
+  const members = (fight.members ?? [{ name: fight.name, fightTicks: fight.fightTicks, damagePerKill: fight.damagePerKill, protect: settings.protect ?? bossStyle(npcId), loadout: fight.loadout }])
     .map((member) => ({ ...member, unavoidable: fixed ?? member.damagePerKill * (member.unavoidableShare ?? settings.unavoidableShare), prayed: false }));
   // Prayer drain (prayer points x ticks) over the kill.
   let drain = 0;
@@ -258,10 +262,12 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId)) {
       for (const prayer of prayers) if (!supplies.prayers.includes(prayer)) supplies.prayers.push(prayer);
       supplies.protectBy[member.name] = prayers.join(" and ");
     }
-    const offensive = (DATA.prayers.offensive[style] ?? []).find(([level]) => prayerLevel >= level);
-    if (offensive) {
-      drain += offensive[2] * fight.fightTicks;
-      supplies.prayers.push(offensive[1]);
+    // The best offensive prayer for the style each member is fought with.
+    for (const member of members) {
+      const offensive = (DATA.prayers.offensive[member.loadout?.style ?? styleOf(player)] ?? []).find(([level]) => prayerLevel >= level);
+      if (!offensive) continue;
+      drain += offensive[2] * member.fightTicks;
+      if (!supplies.prayers.includes(offensive[1])) supplies.prayers.push(offensive[1]);
     }
   }
   for (const member of members) if (!member.prayed) supplies.protectBy[member.name] = null;
@@ -287,30 +293,19 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId)) {
     if (!family) supplies.missing.push(kind);
     else supplies.doses[family] = fightMinutes / DATA.families[family].minutes;
   }
-  const boost = Object.keys(DATA.families).find((name) => DATA.families[name].kind === `boost-${style}` && familyCarried(player, name));
-  if (boost) supplies.doses[boost] = fightMinutes / DATA.families[boost].minutes;
-  // Ammo and runes, per attack.
-  const speed = Math.max(1, Number(player.getBaseAttackSpeed?.()) || 4);
-  const attacks = fight.fightTicks / speed;
-  const equipment = player.getEquipment?.();
-  if (style === "ranged") {
-    const weapon = equipment?.getWeapon?.();
-    const ammo = equipment?.getItems?.()?.[core.Equipment?.AMMUNITION_SLOT ?? 13];
-    const thrown = weapon && core.ItemDefinition.forId(weapon.getId())?.isStackable?.() === true;
-    if (thrown) supplies.items[weapon.getId()] = { amount: attacks, kind: "ammo" };
-    else if (ammo && ammo.getId() > 0 && !(DATA.noAmmoWeapons ?? []).includes(itemName(weapon?.getId?.()))) {
-      const cape = equipment?.getItems?.()?.[core.Equipment?.CAPE_SLOT ?? 1];
-      const saved = cape ? Number(DATA.avas[itemName(cape.getId())]) || 0 : 0;
-      supplies.items[ammo.getId()] = { amount: attacks * (1 - saved), kind: "ammo" };
-    }
-  } else if (style === "magic") {
-    let runes = [];
-    try { runes = player.getCombat?.()?.getAutocastSpell?.()?.itemsToConsume?.(player) ?? []; } catch { runes = []; }
-    for (const rune of runes) {
-      const id = rune?.getId?.() ?? rune?.id;
-      const amount = Number(rune?.getAmount?.() ?? rune?.amount) || 0;
-      if (id > 0 && amount > 0) supplies.items[id] = { amount: (supplies.items[id]?.amount ?? 0) + amount * attacks, kind: "runes" };
-    }
+  // A boosting potion carried for each style fought with, while those members are alive.
+  for (const member of members) {
+    const style = member.loadout?.style ?? styleOf(player);
+    const boost = Object.keys(DATA.families).find((name) => DATA.families[name].kind === `boost-${style}` && familyCarried(player, name));
+    if (boost) supplies.doses[boost] = (supplies.doses[boost] ?? 0) + (member.fightTicks * TICK_SECONDS) / 60 / DATA.families[boost].minutes;
+  }
+  // Ammo and runes, per attack of each member's loadout (worn ammo, a thrown weapon, the autocast spell's runes).
+  for (const member of members) {
+    const loadout = member.loadout ?? GearSwitch.worn(player);
+    if (!loadout) continue;
+    const attacks = member.fightTicks / Math.max(1, loadout.speed);
+    if (loadout.ammo) supplies.items[loadout.ammo.id] = { amount: (supplies.items[loadout.ammo.id]?.amount ?? 0) + attacks * loadout.ammo.perAttack, kind: "ammo" };
+    for (const rune of loadout.runes ?? []) supplies.items[rune.id] = { amount: (supplies.items[rune.id]?.amount ?? 0) + attacks * rune.perAttack, kind: "runes" };
   }
   // The cuts: two mastery stars (fight.mastery.suppliesFactor), then anything hooked in (relics).
   const starFactor = Number(fight.mastery?.suppliesFactor) || 1;

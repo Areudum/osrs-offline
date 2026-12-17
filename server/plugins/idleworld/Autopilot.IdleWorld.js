@@ -14,12 +14,17 @@
  * A set boss sent from the Boss log (Barrows: BossAway.IdleWorld.js `setOf`) is a real fight of its
  * members in turn: the nearest alive one not yet killed this set, round the set's members, and
  * again once all are down.
+ * A weapon (with its shield, ammo and armour) carried in the inventory that kills the monster it
+ * engages faster is put on first, as the away maths would fight it (GearSwitch.IdleWorld.js), and
+ * the worn gear goes back on at a bank trip and when the run stops; the setup keeps carried gear.
  * What it does is ordinary play, so the idle system measures it and keeps it going while you're away.
  */
 const IdleWorld = require("./IdleWorld");
 const Food = require("../items/Food.plugin");
 const BossFight = require("./BossFight.IdleWorld");
 const BossAway = require("./BossAway.IdleWorld");
+const GearSwitch = require("./GearSwitch.IdleWorld");
+const SlayerAway = require("./SlayerAway.IdleWorld");
 const Potions = () => require("../items/Potions.plugin"); // loads with the server's path resolver
 const Production = require("./Production.IdleWorld");
 // Loaded on first use: the skill plugins load with the server's path resolver.
@@ -70,6 +75,7 @@ function message(player, text) {
 
 function begin(player, run) {
   const previous = runs.get(player);
+  if (previous && previous !== run) switchBack(player, previous);
   if (run.kind === "object") gathering.set(player, { kind: "object", objectName: run.objectName });
   else if (run.kind === "spot") gathering.set(player, { kind: "spot", npcId: run.npcId, clickType: run.option });
   else if (run.kind === "hunt") gathering.set(player, { kind: "hunt", trapKind: run.trapKind });
@@ -102,8 +108,45 @@ function stop(player, why) {
   runs.delete(player);
   player.setAttribute(RESUME_ATTRIBUTE, null);
   if (run.kind === "boss") BossFight.stopPraying(player, run.fight);
+  switchBack(player, run);
   if (why) message(player, `Autopilot stopped: ${why}`);
   api.emitCustomEvent("autopilot:stopped", { player });
+}
+
+// ---------------------------------------------------------------- gear switches
+
+/**
+ * Puts on the inventory switch that kills this monster fastest (GearSwitch.IdleWorld.js), or the
+ * worn gear back when none beats it. Once per monster kind a run engages.
+ */
+function switchFor(player, run, npcId) {
+  if (!run || run.switchedFor === npcId) return;
+  run.switchedFor = npcId;
+  run.gear = run.gear ?? {};
+  try {
+    // Always chosen from your own gear: back to it first, then the switch (if any) on.
+    GearSwitch.restore(player, run.gear);
+    const label = GearSwitch.apply(player, npcId, run.gear, (who, id) => SlayerAway.estimate(who, id));
+    if (label !== (run.gearLabel ?? null)) {
+      const name = core.NpcDefinition.forId(npcId)?.getName?.() ?? "this fight";
+      message(player, label ? `Autopilot: switched to ${label} for ${name}.` : "Autopilot: back to your own gear.");
+    }
+    run.gearLabel = label;
+  } catch (error) {
+    console.warn("[autopilot] gear switch", error?.message);
+  }
+}
+
+/** The worn gear back on (a bank trip, the run's end). */
+function switchBack(player, run) {
+  if (!run?.gear) return;
+  run.switchedFor = null;
+  run.gearLabel = null;
+  try {
+    GearSwitch.restore(player, run.gear);
+  } catch (error) {
+    console.warn("[autopilot] gear switch back", error?.message);
+  }
 }
 
 // ---------------------------------------------------------------- after a crash
@@ -210,8 +253,11 @@ function savedSetup(player) {
 }
 
 function defaultSetup(player) {
-  return contents(player, (id) => Food.isFoodItem(id) || isPotion(id) || isSupply(id) || isTool(id));
+  return contents(player, (id) => Food.isFoodItem(id) || isPotion(id) || isSupply(id) || isTool(id) || isGear(id));
 }
+
+/** Gear carried to switch to (GearSwitch.IdleWorld.js): anything that's worn. */
+const isGear = (id) => Number(core.ItemDefinition.forId(id)?.getEquipmentType?.()?.getSlot?.() ?? -1) >= 0;
 
 const isPotion = (id) => /\([1-4]\)$/.test(core.ItemDefinition.forId(id).getName?.() ?? "");
 
@@ -356,6 +402,7 @@ function bossFight(player, run) {
     if (loot(player, run)) return;
     if (inventoryFull(player)) return bankTrip(player, run, "the inventory is full");
   }
+  switchFor(player, run, run.npcId); // once per run, and again after a bank trip put your own gear back
   const stopped = BossFight.tick(player, run.fight, tick);
   if (stopped) stop(player, stopped);
 }
@@ -508,6 +555,7 @@ function fight(player, run) {
   const next = nextNpc(player, run);
   if (!next) return;
   if (run.npcIds) run.target = next;
+  switchFor(player, run, next.getId());
   run.issuing = true;
   try {
     combat.attack(next);
@@ -856,6 +904,7 @@ const TELEPORT_ANIMATION = 714;
 const TELEPORT_GRAPHIC = 111;
 function bankTrip(player, run, why) {
   run.phase = "bank";
+  switchBack(player, run);
   player.getCombat().reset?.();
   player.getMovementQueue?.().reset?.();
   player.performAnimation(new core.Animation(TELEPORT_ANIMATION));

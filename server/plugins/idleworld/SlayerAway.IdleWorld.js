@@ -20,6 +20,7 @@
  * Settings: data/idle-world.json "slayerAway".
  */
 const IdleWorld = require("./IdleWorld");
+const GearSwitch = require("./GearSwitch.IdleWorld");
 
 const TICKS_PER_HOUR = 6000;
 /** Hitpoints regenerate 1 every 100 ticks (60 an hour) without boosts. */
@@ -82,9 +83,16 @@ function dummy(npcId, player) {
 
 /**
  * How a fight with this monster goes: { killsPerHour, damagePerHour, xpPerKill: { skill: xp },
- * hitpoints, name }, or { killsPerHour: 0 } when you can't hurt it.
+ * hitpoints, name, loadout }, or { killsPerHour: 0 } when you can't hurt it. In the worn gear or
+ * the fastest switch the inventory holds (GearSwitch.IdleWorld.js: `loadout` says which, and what
+ * an attack uses).
  */
 function estimate(player, npcId, override = null) {
+  return GearSwitch.best(player, () => fightWith(player, npcId, override));
+}
+
+/** The fight in the gear worn now (estimate's fields, without `loadout`). */
+function fightWith(player, npcId, override = null) {
   const definition = core.NpcDefinition.forId(npcId);
   // `override`: the stats the monster really fights with where its definition's aren't (a raid's
   // scaled monsters): { hitpoints, prepare(npc) } sets them on the stand-in.
@@ -186,7 +194,7 @@ function nextTask(player, masterId) {
 
 module.exports = {
   CONTRACT_ATTRIBUTE,
-  bind(pluginApi) { api = pluginApi; core = pluginApi.core; },
+  bind(pluginApi) { api = pluginApi; core = pluginApi.core; GearSwitch.bind(pluginApi); },
   settings, chainSize, tripChain, awayModifiers, estimate, healOf, currentTask, monsterFor, nextTask,
 };
 

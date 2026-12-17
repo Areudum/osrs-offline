@@ -23,6 +23,7 @@ const Talents = () => require("../talents/talents/Combat.Talents");
 // The Idle World's relics (plugins/relics) as in live combat: speed, added damage, minimum hits, Executioner, damage taken.
 const Relics = () => require("../relics/relics/Combat.Relics");
 const Momentum = require("./Momentum.IdleWorld");
+const GearSwitch = require("./GearSwitch.IdleWorld");
 
 const RESPAWN_TICKS = 8;
 const DAMAGE_SPLAT = { mine: 16, others: 17 };
@@ -174,8 +175,8 @@ function tick(player, fight, now) {
   if (now >= fight.nextPlayerHit) {
     const type = playerType(player);
     player.performAnimation(new core.Animation(player.getAttackAnim(npc)));
-    const accurate = Math.random() < hitChance(player, npc, type);
-    const maxHit = playerMaxHit(player, type);
+    // A powered staff's built-in spell is what the formulas read (GearSwitch.IdleWorld.js).
+    const { accurate, maxHit } = GearSwitch.withBuiltInSpell(player, () => ({ accurate: Math.random() < hitChance(player, npc, type), maxHit: playerMaxHit(player, type) }));
     const rolled = accurate ? random(maxHit) : 0;
     // Your PvM talents and relics as in live combat: damage %, Headshot, Consistency, minimum hits, Executioner.
     const style = Talents().styleOf(type);

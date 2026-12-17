@@ -26,8 +26,9 @@
  * - `useChargeAt`: "canAttack" (default) or "start".
  * - `noChargesMessage`, `ranOutMessage`, `chargeUsed(player, staff, left)`, `emptied(player)`.
  * - `methodFlags`: properties copied onto the combat method for other content to read. Every
- *   staff's method carries `poweredStaff: true` and `poweredStaffCharged(player)` (the dwarf
- *   multicannon's accuracy reads both: an uncharged staff is no powered staff to it).
+ *   staff's method carries `poweredStaff: true`, `poweredStaffCharged(player)` (the dwarf
+ *   multicannon's accuracy reads both: an uncharged staff is no powered staff to it) and
+ *   `builtInSpell(player)`, its built-in spell (the Idle World's away fight maths).
  * - `swapWhenEmpty`: false keeps an emptied staff charged (a revenant weapon keeps its deposit).
  */
 
@@ -211,7 +212,7 @@ function definePoweredStaff(api, config) {
 
   function getMethod() {
     // Flags other content reads off the method (the Wilderness plugin's warpedSceptreBuiltInSpell).
-    return method ?? (method = Object.assign(buildMethod(), { poweredStaff: true, poweredStaffCharged }, config.methodFlags ?? {}));
+    return method ?? (method = Object.assign(buildMethod(), { poweredStaff: true, poweredStaffCharged, builtInSpell: spellFor }, config.methodFlags ?? {}));
   }
 
   /** Whether the player's worn staff has a charge to cast with. */

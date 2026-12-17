@@ -149,7 +149,8 @@ function model(player, npcId, fight, msPerKill = HOUR / fight.killsPerHour) {
   const pointsPerKill = (DATA.prayers.protect * fightTicks) / Math.max(1, 60 + 2 * bonus);
   // Only worth praying when the hits would cost food, at least PRAY_FOR_FOOD of what it drains.
   const prays = hpPerKill > 0 && hpPerKill >= pointsPerKill * PRAY_FOR_FOOD && prayerLevel >= protect.level;
-  const style = playerStyle(player);
+  // The style it's fought with: the worn gear's, or the inventory switch's (GearSwitch.IdleWorld.js).
+  const style = fight.loadout?.style ?? playerStyle(player);
   const carried = (family) => familyItems(family).some(({ id }) => (player.getInventory()?.getAmount?.(id) ?? 0) > 0);
   const boostFamily = Object.keys(DATA.families).find((name) => DATA.families[name].kind === `boost-${style}` && carried(name));
   const fightMinutes = (fightTicks * TICK_MS) / 60_000;

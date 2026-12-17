@@ -263,6 +263,8 @@
       }
       // A boss run's kill-time medal speed (Medals.IdleWorld.js): "Vorkath at 80% idle speed (bronze)".
       if (checkin.speed) rows.push(`<div class="row"><span class="name">${escape(checkin.speed)}</span></div>`);
+      // Gear switches from the inventory the fight uses (GearSwitch.IdleWorld.js): "Switch: Trident of the swamp for ...".
+      for (const line of (checkin.switches ?? []).slice(0, 2)) rows.push(`<div class="row"><span class="name">${escape(line)}</span></div>`);
       for (const item of checkin.items ?? []) {
         const amount = Math.abs(item.perHour) * hoursRan;
         const shownAmount = item.perHour < 0 ? Math.min(amount, item.have ?? amount) : amount;

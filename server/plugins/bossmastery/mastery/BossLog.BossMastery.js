@@ -20,7 +20,8 @@
  *   and its kill-time medals: Medals.IdleWorld.js bronze, silver and gold, the earned ones lit, your
  *   best and the next target), Idling (what idling it is worth from your gear now:
  *   BossAway.IdleWorld.js kills an hour at the medal's idle speed (Barrows: full sets of the six
- *   brothers on their mounds an hour), supplies an hour, how long your
+ *   brothers on their mounds an hour), supplies an hour, the gear switches from your inventory it
+ *   fights with (GearSwitch.IdleWorld.js: "Switch: Trident of the swamp for the Olm's right claw"), how long your
  *   bank lasts and what runs out first, the next star at that rate), Unlocks gear (the gear its
  *   first kill lets you wear, GearLock.BossMastery.js: a padlock on each until then, a tick after;
  *   gear that is one of its uniques is marked there instead), its uniques (Loot.BossMastery.js: its collection log
@@ -462,6 +463,33 @@ function idleNpcOf(boss) {
   }
 }
 
+/** A switch line's room: one line of the Idling block on a phone upright (its blocks side by side). */
+const SWITCH_WIDTH = 205;
+
+/**
+ * The inventory switches an idle plan's fight uses (GearSwitch.IdleWorld.js), each on one line: as
+ * many of the fights it's for as fit ("Trident of the Swamp for the Olm's right claw (+2 more)"); [] when none.
+ */
+function switchTextsOf(fight) {
+  let GearSwitch;
+  try {
+    GearSwitch = require("../../idleworld/GearSwitch.IdleWorld");
+  } catch {
+    return [];
+  }
+  return GearSwitch.switchEntries(fight).map((entry) => {
+    const more = entry.names.length > 1 ? ` +${entry.names.length - 1}` : "";
+    const first = String(entry.names[0]).replace(/^the /, "");
+    // Short of room: the weapon's name before "of" ("Trident" for the Trident of the Swamp).
+    const short = entry.label.split(" of ")[0];
+    const forms = entry.all ? [entry.label] : [
+      GearSwitch.entryText(entry, 2), GearSwitch.entryText(entry, 1), `${entry.label}: ${first}${more}`,
+      ...(short !== entry.label ? [`${short}: ${first}${more}`] : []), `${entry.label} (${entry.names.length} fights)`,
+    ];
+    return forms.find((text) => textWidth(`Switch: ${text}`) <= SWITCH_WIDTH) ?? fit(entry.label, SWITCH_WIDTH - textWidth("Switch: "));
+  });
+}
+
 /** What idling the boss is worth now (BossAway.IdleWorld.js), or null when there's no NPC to work it out on. */
 function planOf(player, boss) {
   const npcId = idleNpcOf(boss);
@@ -554,6 +582,8 @@ function panelOf(player, boss, withPlan = true) {
     if (speed) idling.push(`${label("Idle speed:")} ${speed.text}`);
     idling.push(`${label(plan.fight.set ? "Sets an hour:" : "Kills an hour:")} ${rate.toFixed(1)}${momentum > 0 ? ` (${(rate * 1.25).toFixed(1)} with momentum)` : ""}`);
     idling.push(`${label("Supplies an hour:")} ${suppliesLine(plan)}`);
+    // Gear switches from the inventory the idle maths fight with (GearSwitch.IdleWorld.js).
+    for (const text of switchTextsOf(plan.fight)) idling.push(`${label("Switch:")} ${text}`);
     idling.push(`${label("Bank lasts:")} ${plan.lastsMs === null ? "for good" : `${hoursText(plan.lastsMs)}${plan.runsOut ? ` (${plan.runsOut} first)` : ""}`}`);
     if (next !== null && rate > 0) idling.push(`${label("Next star:")} in ${hoursText(((next - kills) / rate) * HOUR)}`);
   } else if (withPlan) {

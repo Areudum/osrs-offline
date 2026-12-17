@@ -43,6 +43,7 @@ const BossAway = require("../idleworld/BossAway.IdleWorld");
 const FightSupplies = require("../idleworld/FightSupplies.IdleWorld");
 const Momentum = require("../idleworld/Momentum.IdleWorld");
 const Medals = require("../idleworld/Medals.IdleWorld");
+const GearSwitch = require("../idleworld/GearSwitch.IdleWorld");
 const ProductionAway = require("../idleworld/ProductionAway.IdleWorld");
 const Recipe = require("../idleworld/Recipe.IdleWorld");
 const AwaySpeeds = require("../idleworld/AwaySpeeds.IdleWorld");
@@ -727,6 +728,9 @@ function checkinOf(player, saved) {
     killsPerHour: boss ? boss.fight.killsPerHour : (Number(task.kills) || 0) * perHour,
     // A boss run's kill-time medal speed, for the card: "Vorkath at 80% idle speed (bronze)".
     speed: boss?.fight?.speed ? Medals.recapLine(boss.fight.boss, boss.fight.speed) : null,
+    // Gear switches from the inventory the fight maths use (GearSwitch.IdleWorld.js), short:
+    // "Switch: Trident of the swamp for the Olm's right claw".
+    switches: checkinSwitches(player, task, boss),
     // Supplies as items an hour, with what you hold (the card shows no more used than that).
     items: boss ? FightSupplies.bossItems(player, boss.perHour)
       : [...outputs.map((entry) => item(entry, 1)), ...inputs.map((entry) => item(entry, -1)), ...(fight?.items ?? [])],
@@ -734,6 +738,14 @@ function checkinOf(player, saved) {
     // app was being put away never reached storage (iOS freezes the page within a second).
     task: saved,
   };
+}
+
+/** The inventory switches an Idle World fight away uses (the boss run's, or the monster killed most). */
+function checkinSwitches(player, task, boss) {
+  if (!IdleWorld.active()) return [];
+  if (boss) return boss.fight?.killsPerHour > 0 ? GearSwitch.switchLines(boss.fight) : [];
+  const npcId = mostKilled(task);
+  return npcId === null ? [] : GearSwitch.switchLines(SlayerAway.estimate(player, npcId));
 }
 
 /**
