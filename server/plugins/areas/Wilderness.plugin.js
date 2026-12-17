@@ -522,6 +522,10 @@ function canTeleport(player, wildernessLevelLimit) {
   if (!isInWilderness(player)) {
     return null;
   }
+  // The Idle World (no other players) has no Wilderness teleport limit, as TeleportHandler.playerReqs.
+  if (process.env.IDLE_WORLD === "1") {
+    return null;
+  }
   const levelLimit = wildernessLevelLimit ?? TELEPORT_BLOCK_LEVEL;
   if (
     wildernessLevelOf(player) > levelLimit &&
