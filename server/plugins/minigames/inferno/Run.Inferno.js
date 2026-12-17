@@ -20,6 +20,8 @@ const ATTR_WAVE = "inferno:wave";
 const ATTR_START_WAVE = "inferno:start-wave";
 const ATTR_SUPPORTS = "inferno:supports";
 const ATTR_COMPLETIONS = "inferno:completions";
+/** A Zuk-only run (ZukOnly.Inferno.js, Idle World): straight to wave 69, saved so a logout resumes it. */
+const ATTR_ZUK_ONLY = "inferno:zuk-only";
 const WAVE_MESSAGE_COLOUR = "ef1020";
 // rsprox 20261116T222326 (three jumps in): Wave 1 is called 21 ticks after the landing. A run
 // resumed after a logout has no capture; it keeps the old 10.
@@ -28,6 +30,8 @@ const FIRST_WAVE_DELAY_TICKS = 10;
 const WAVE_DELAY_TICKS = 8;
 const ZUK_WAVE_DELAY_TICKS = 2;
 const EXIT_DELAY_TICKS = 8;
+/** A Zuk-only run brought back after a logout: Zuk's wave on the first tick. */
+const ZUK_ONLY_RESUME_TICKS = 0;
 const COMPLETION_TOKKUL = 16440;
 // Wiki (Jal-nib-rek): 1/100 for a completion, 1/75 when TzKal-Zuk is the Slayer task.
 const PET_CHANCE = 100;
@@ -184,7 +188,7 @@ function spawn(session, id, at, { target = null, wave = true } = {}) {
   return npc;
 }
 
-function startRun(player, wave, supportHitpoints, firstWaveTicks = FIRST_WAVE_DELAY_TICKS) {
+function startRun(player, wave, supportHitpoints, firstWaveTicks = FIRST_WAVE_DELAY_TICKS, zukOnly = false) {
   const area = createArea();
   area.enter(player);
   player.moveTo(tile(CENTRE));
@@ -200,9 +204,11 @@ function startRun(player, wave, supportHitpoints, firstWaveTicks = FIRST_WAVE_DE
     zuk: null,
     nextWaveAt: cycle() + firstWaveTicks,
     exitAt: -1,
+    zukOnly,
   };
   sessions.set(player, session);
   player.setAttribute(ATTR_WAVE, wave);
+  player.setAttribute(ATTR_ZUK_ONLY, zukOnly);
   // A run resumed after a logout is not watched from its start.
   if (wave === 1) CombatAchievements.start(player);
   if (wave < JAD_WAVE) raiseSupports(session, supportHitpoints);
@@ -610,6 +616,30 @@ function petChance(player) {
   return request.onTask === true ? PET_CHANCE_ON_TASK : PET_CHANCE;
 }
 
+/**
+ * A completion's reward: the completion count (TzKal-Zuk's kill count), an Infernal cape, the
+ * TokKul (doubled with the Elite Karamja Diary) and the Jal-Nib-Rek roll at `petOdds` (1 in N).
+ * `giveItem(player, itemId, amount)` places each item (default: the inventory, else the floor).
+ * Returns the TokKul paid.
+ */
+function payCompletion(player, petOdds, giveItem = give) {
+  const { ItemIdentifiers: Items } = core;
+  player.setAttribute(ATTR_COMPLETIONS, Number(player.getAttribute(ATTR_COMPLETIONS) ?? 0) + 1);
+  CombatAchievements.finish(player, true, Number(player.getAttribute(ATTR_COMPLETIONS)));
+  giveItem(player, Items.INFERNAL_CAPE, 1);
+  api.emitCustomEvent("collection-log:obtain", { player, itemId: Items.INFERNAL_CAPE, amount: 1 });
+  const completionTokkul = tokkulFor(player, COMPLETION_TOKKUL);
+  giveItem(player, Items.TOKKUL, completionTokkul);
+  if (core.Misc.getRandom(petOdds - 1) === 0) {
+    // Pets awards it as a follower (or backpack item on a duplicate) and removes it
+    // from the array; without the Pets plugin it still lands as an item.
+    const drops = [{ itemId: Items.JAL_NIB_REK, amount: 1 }];
+    api.emitCustomEvent("npc-drops:roll", { player, drops });
+    if (drops.length > 0) giveItem(player, Items.JAL_NIB_REK, 1);
+  }
+  return completionTokkul;
+}
+
 // Ends the run outside, by TzHaar-Ket-Keh.
 function finishRun(player, wavesCleared, won) {
   const { ItemIdentifiers: Items } = core;
@@ -617,6 +647,9 @@ function finishRun(player, wavesCleared, won) {
   sessions.delete(player);
   player.setAttribute(ATTR_WAVE, null);
   player.setAttribute(ATTR_SUPPORTS, null);
+  player.setAttribute(ATTR_ZUK_ONLY, false);
+  // A Zuk-only run skipped waves 1 to 68: losing it pays nothing for them.
+  if (session?.zukOnly && !won) wavesCleared = 0;
   if (session?.zuk) zuk.closeHud(player);
   if (session) {
     session.area.leave(player, false);
@@ -628,19 +661,7 @@ function finishRun(player, wavesCleared, won) {
   player.moveTo(exitTile());
   const keh = TZHAAR_KET_KEH;
   if (won) {
-    player.setAttribute(ATTR_COMPLETIONS, Number(player.getAttribute(ATTR_COMPLETIONS) ?? 0) + 1);
-    CombatAchievements.finish(player, true, Number(player.getAttribute(ATTR_COMPLETIONS)));
-    give(player, Items.INFERNAL_CAPE, 1);
-    api.emitCustomEvent("collection-log:obtain", { player, itemId: Items.INFERNAL_CAPE, amount: 1 });
-    const completionTokkul = tokkulFor(player, COMPLETION_TOKKUL);
-    give(player, Items.TOKKUL, completionTokkul);
-    if (core.Misc.getRandom((session?.petChance ?? petChance(player)) - 1) === 0) {
-      // Pets awards it as a follower (or backpack item on a duplicate) and removes it
-      // from the array; without the Pets plugin it still lands as an item.
-      const drops = [{ itemId: Items.JAL_NIB_REK, amount: 1 }];
-      api.emitCustomEvent("npc-drops:roll", { player, drops });
-      if (drops.length > 0) give(player, Items.JAL_NIB_REK, 1);
-    }
+    const completionTokkul = payCompletion(player, session?.petChance ?? petChance(player));
     say(player, keh,
       "You are very impressive for a JalYt. You managed to defeat TzKal-Zuk, for now...",
       "Please accept this cape as a token of appreciation.");
@@ -754,6 +775,8 @@ function runLogout({ player }) {
   const session = sessionOf(player);
   if (!session) return;
   if (session.exitAt !== -1) finishRun(player, FINAL_WAVE, true);
+  // A Zuk-only run is one wave: it is kept as it is and comes back with Zuk at the next login.
+  else if (session.zukOnly) return;
   else if (session.nextWaveAt === -1) finishRun(player, session.wave - 1, false);
 }
 
@@ -764,7 +787,11 @@ function runLogout({ player }) {
 // next login started a fresh run wherever they were.
 function resumeRun({ player }) {
   const wave = Number(player.getAttribute(ATTR_WAVE) ?? 0);
-  if (wave >= 1 && wave <= FINAL_WAVE && inArena(player)) {
+  const zukOnly = player.getAttribute(ATTR_ZUK_ONLY) === true;
+  if (zukOnly && wave === ZUK_WAVE && inArena(player)) {
+    // Zuk at once, so the autopilot finds him where it left him.
+    startRun(player, wave, null, ZUK_ONLY_RESUME_TICKS, true);
+  } else if (wave >= 1 && wave <= FINAL_WAVE && inArena(player)) {
     startRun(player, wave, player.getAttribute(ATTR_SUPPORTS) ?? null);
   } else if (inArena(player)) {
     player.moveTo(exitTile());
@@ -772,6 +799,7 @@ function resumeRun({ player }) {
     player.setAttribute(ATTR_WAVE, null);
     player.setAttribute(ATTR_SUPPORTS, null);
   }
+  if (!sessions.get(player)?.zukOnly) player.setAttribute(ATTR_ZUK_ONLY, false);
 }
 
 /**
@@ -813,8 +841,8 @@ function describeEncounters({ npcIds }) {
 }
 
 module.exports = {
-  ATTR_WAVE, ATTR_SUPPORTS, ATTR_COMPLETIONS, TZHAAR_KET_KEH,
-  init, spawn, say, tile, cycle, addJad, sessionOf, describeEncounters,
+  ATTR_WAVE, ATTR_SUPPORTS, ATTR_COMPLETIONS, ATTR_ZUK_ONLY, TZHAAR_KET_KEH, COMPLETION_TOKKUL, LANDING_ANIM,
+  init, spawn, say, tile, cycle, addJad, sessionOf, describeEncounters, startRun, payCompletion, petChance, tokkulFor,
   enter, leave, completions, setNextWave, processRun, defeatedLine, runDeath, keepItemsInRun, noTeleportOut, guardPassives, supportsCollapse, resumeRun, runLogout,
   tryRevive, failedRunTokkul, monsterHitpoints, createArea,
 };

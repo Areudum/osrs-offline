@@ -7,6 +7,7 @@
 //   inferno/Zuk.Inferno.js       wave 69
 //   inferno/Entry.Inferno.js     TzHaar-Ket-Keh's fire cape, the chasm and the exit
 //   inferno/CapeExchange.Inferno.js  TzHaar-Ket-Keh's infernal cape gamble for Jal-Nib-Rek
+//   inferno/ZukOnly.Inferno.js   the Idle World Boss log's Zuk-only runs (wave 69 at once)
 const registerInfernoMonsters = require("./inferno/Monsters.Inferno");
 const run = require("./inferno/Run.Inferno");
 const zuk = require("./inferno/Zuk.Inferno");
@@ -41,6 +42,7 @@ module.exports = {
     require("./inferno/CombatAchievements.Inferno")(api);
     require("./inferno/EscapeCrystal.Inferno")(api);
     require("./inferno/CapeExchange.Inferno")(api);
+    require("./inferno/ZukOnly.Inferno")(api);
     api.onPlayerBeforeDeath(run.defeatedLine);
     // Before runDeath, which marks the death handled.
     api.onPlayerDeath(entry.fallDeath);

@@ -174,6 +174,12 @@ function tend(session) {
   }
   updateHud(session.player, state);
   sweepGlyph(state);
+  // A Zuk-only run fought by the Idle World autopilot (BossFight.IdleWorld.js) is its simulated fight:
+  // Zuk's blows, his summons and his healers wait while it lasts (as other bosses' scripts do).
+  if (session.zukOnly && simulated(session.player)) {
+    state.nextAttackAt = Math.max(state.nextAttackAt, now + ATTACK_TICKS);
+    return false;
+  }
   summon(session, state);
   tendHealers(session, state);
   if (now >= state.nextAttackAt) {
@@ -181,6 +187,13 @@ function tend(session) {
     strike(session, state);
   }
   return false;
+}
+
+/** The autopilot's simulated boss fight is running for this player ("autopilot:running", Idle World). */
+function simulated(player) {
+  const request = { player, run: null };
+  api.emitCustomEvent("autopilot:running", request);
+  return request.run?.kind === "boss";
 }
 
 function openHud(player, zuk) {
