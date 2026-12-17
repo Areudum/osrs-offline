@@ -54,8 +54,8 @@ test("the list: counts and points per tab (plan: Skills ~13,000, Quests ~12,000,
   report.collection.slotPoints = RATES.total;
   console.log(`# tasks per tab: ${JSON.stringify(report)}; all: ${tasks.length} tasks, ${sum(tasks) + RATES.total} points with slots`);
   assert.equal(byGroup.skills.length, 23 * 10 + DATA.skills.totalLevels.length, "23 skills x 10 levels + total levels");
-  assert.equal(byGroup.bosses.length, 64 * 7, "64 bosses x (3 trials + 4 stars)");
-  assert.equal(sum(byGroup.bosses) / 64, 460, "460 a boss");
+  assert.equal(byGroup.bosses.length, 65 * 7, "65 bosses x (3 trials + 4 stars)");
+  assert.equal(sum(byGroup.bosses) / 65, 460, "460 a boss");
   assert.equal(byGroup.combat.length, 655, "every combat achievement");
   assert.ok(byGroup.quests.length > 100, `quests: ${byGroup.quests.length}`);
   assert.ok(byGroup.general.length >= 90 && byGroup.general.length <= 150, `general: ${byGroup.general.length}`);
