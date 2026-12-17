@@ -103,6 +103,7 @@ module.exports = {
     require("./AutoPrayer.IdleWorld").attach(api);
     require("./Momentum.IdleWorld").attach(api);
     require("./Medals.IdleWorld").attach(api);
+    require("./RaidRuns.IdleWorld").attach(api);
     require("./Bounties.IdleWorld").attach(api);
     require("./BountyChest.IdleWorld").attach(api);
     require("./BountyWindow.IdleWorld").attach(api);

@@ -105,7 +105,7 @@ test("the medal times: every boss the Boss log can idle has bronze > silver > go
     assert.ok(times.bronze > times.silver && times.silver > times.gold && times.gold > 0, boss.name);
   }
   for (const boss of Object.keys(Medals.DATA.times)) assert.ok(BossLog.BOSSES.some((entry) => entry.name === boss), `${boss} is a Boss log name`);
-  assert.ok(none.includes("Chambers of Xeric") && !none.includes("Barrows"), "Barrows (a set of the brothers) has medals");
+  assert.ok(none.includes("Theatre of Blood") && !none.includes("Barrows"), "Barrows (a set of the brothers) has medals");
   assert.deepEqual(Medals.DATA.factors, { none: 0.6, bronze: 0.8, silver: 1.0, gold: 1.2 });
 });
 
@@ -146,13 +146,13 @@ test("Momentum still stacks on the medal's speed: its hours at +25% on top", (t)
 
 test("bosses with no medal times stay at 100% and show no speed", (t) => {
   const p = vorkathSetup(t);
-  for (const boss of ["Chambers of Xeric", "Theatre of Blood", "TzKal-Zuk", "Not a boss"]) {
+  for (const boss of ["Theatre of Blood", "Tombs of Amascut", "TzKal-Zuk", "Not a boss"]) {
     assert.equal(Medals.timesOf(boss), null);
     assert.equal(Medals.factorOf(p, boss), 1, boss);
     assert.equal(Medals.speedOf(p, boss), null);
     assert.equal(Medals.boardLine(p, boss), null);
   }
-  assert.equal(Medals.recapLine("Chambers of Xeric", null), null);
+  assert.equal(Medals.recapLine("Theatre of Blood", null), null);
 });
 
 test("a normal kill is timed for medals: said at its start, a new medal announced with its speed", (t) => {

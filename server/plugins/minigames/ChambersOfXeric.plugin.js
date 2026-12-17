@@ -41,6 +41,7 @@ module.exports = {
     require("./cox/Rewards.ChambersOfXeric")(api);
     require("./cox/Timeboard.ChambersOfXeric")(api);
     require("./cox/CombatAchievements.ChambersOfXeric")(api);
+    require("./cox/RaidRun.ChambersOfXeric")(api);
     require("./cox/Commands.ChambersOfXeric")(api);
   },
 };
