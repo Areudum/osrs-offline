@@ -1435,21 +1435,38 @@ module.exports = {
     api.onCustomEvent("npc-drops:describe", describeDrops);
     // "npc-drops:sources-of" { itemIds, sources }: every npc id whose own table (entries or tertiary)
     // can drop one of `itemIds`, as sources[itemId] = [npcId...]. Read-only.
+    // Also `tables[itemId] = [{ npcIds, rate }, ...]`: each table that drops it, with the npc ids
+    // using that table (a boss's table also names its other forms) and its best chance a kill.
     api.onCustomEvent("npc-drops:sources-of", (request) => {
       ensureDrops();
       const wanted = new Set(request.itemIds ?? []);
       request.sources ??= {};
+      request.tables ??= {};
+      const npcsOfTable = new Map();
       for (const [npcId, tables] of tablesByNpc) {
         for (const table of tables ?? []) {
-          const rows = [...(table.entries ?? []), ...(table.tertiary ?? []), ...(table.tertiary_groups ?? []).flatMap((group) => group.entries ?? [])];
-          for (const row of rows) {
-            const itemId = row?.item_id ?? row?.itemId ?? row?.id;
-            if (!wanted.has(itemId)) continue;
-            (request.sources[itemId] ??= []);
-            if (!request.sources[itemId].includes(npcId)) request.sources[itemId].push(npcId);
-          }
+          if (!npcsOfTable.has(table)) npcsOfTable.set(table, []);
+          npcsOfTable.get(table).push(npcId);
         }
       }
+      for (const [table, npcIds] of npcsOfTable) {
+        const rows = [...(table.entries ?? []), ...(table.tertiary ?? []), ...(table.tertiary_groups ?? []).flatMap((group) => group.entries ?? [])];
+        const dropped = new Map(); // itemId -> its entry for this table
+        for (const row of rows) {
+          const itemId = row?.item_id ?? row?.itemId ?? row?.id;
+          if (!wanted.has(itemId)) continue;
+          const outOf = Number(row.out_of);
+          const rate = row.always ? 1 : outOf > 0 ? (Number(row.weight) > 0 ? Number(row.weight) : 1) / outOf : 0;
+          const known = dropped.get(itemId);
+          if (known) { known.rate = Math.max(known.rate, rate); continue; }
+          const entry = { npcIds, rate };
+          dropped.set(itemId, entry);
+          (request.tables[itemId] ??= []).push(entry);
+          (request.sources[itemId] ??= []);
+          for (const npcId of npcIds) if (!request.sources[itemId].includes(npcId)) request.sources[itemId].push(npcId);
+        }
+      }
+      for (const npcIds of Object.values(request.sources)) npcIds.sort((a, b) => a - b);
     });
     api.onCustomEvent("npc-drops:extra-rolls", extraRolls);
     api.onCustomEvent("npc-drops:table-rolls", tableRolls);

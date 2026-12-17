@@ -21,7 +21,8 @@
  * - ask "barrows:hill-brothers" { members } -> [{ name, npcId, surface: { x, y, z } }], in order;
  * - "barrows:roll-hill-sets" { player, sets, loot: Map itemId -> amount }: what `sets` full sets'
  *   kills drop (rollKill for each brother, the luck and diary bonus as a kill has them);
- * - "barrows:count-chests" { player, amount } -> total: `amount` chests counted, with no chat line.
+ * - "barrows:count-chests" { player, amount } -> total: `amount` chests counted, with no chat line,
+ *   as kills made away (`idle`: boss gear locks leave them out).
  * The crypts, tunnels and chest still work as before for anyone who digs.
  */
 const DATA = require("../data/barrows-brothers.json");
@@ -142,7 +143,7 @@ function rollSets(request) {
 /** "barrows:count-chests" (see the file comment). */
 function countChests(request) {
   const amount = Math.floor(Number(request?.amount) || 0);
-  if (request?.player && amount > 0) request.total = barrows.countChest(request.player, amount, true);
+  if (request?.player && amount > 0) request.total = barrows.countChest(request.player, amount, true, true);
 }
 
 /** Back 30 seconds after a kill. */

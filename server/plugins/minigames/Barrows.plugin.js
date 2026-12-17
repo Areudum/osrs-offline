@@ -978,14 +978,14 @@ function morytaniaHard(player) {
  * Chests counted without the chest: full sets of the six brothers killed on their mounds
  * (Hills.Barrows.js), `amount` at once for sets made away (the Idle World). The count, its message
  * (not for `quiet` counts: the away recap says it once) and the Combat Achievements' Barrows count,
- * as a loot. Returns the new chest count.
+ * as a loot; `idle` for sets made away (Combat Achievements tells it on). Returns the new chest count.
  */
-function countChest(player, amount = 1, quiet = false) {
+function countChest(player, amount = 1, quiet = false, idle = false) {
   const run = getRun(player);
   run.chests += amount;
   player.setAttribute(ATTRIBUTE, run);
   if (!quiet) player.getPacketSender().sendMessage(`Your Barrows chest count is: <col=ff0000>${run.chests}</col>.`);
-  pluginApi.emitCustomEvent("combat-achievements:kill", { player, monster: "Barrows", amount, count: run.chests });
+  pluginApi.emitCustomEvent("combat-achievements:kill", { player, monster: "Barrows", amount, count: run.chests, idle });
   return run.chests;
 }
 

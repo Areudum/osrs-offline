@@ -1,0 +1,256 @@
+{
+  "$comment": "Boss gear locks (Idle World, custom): a boss's gear can't be worn until you have killed that boss once (mastery/GearLocks.BossMastery.js). Most of the list is worked out from data: the wearable items on the boss's collection log page (shared pages split by each boss's own drop table), every item of the same name with a suffix (charged, uncharged, (or), (i), degraded Barrows pieces), the ornament kits' results (plugins/items/data/ornament-kits.json) and the forge's and gilded copies (item aliases). Items any ordinary monster also drops (Slayer drops: the abyssal whip) and ammunition or stackable items are never locked. This file holds only what data can't tell: `madeFrom` names, for an item on a boss's collection log page, the gear made from it (OSRS recipes, by item name, each with its name variants), so a godsword follows its hilt's general and primordial boots follow Cerberus. `gearNames` names a boss's gear in the first-kill popup where it isn't the boss's own name. `bossNpcs` names the monsters of a boss fight the drop data can't tie to the boss (the Royal Titans are two), so their drops aren't taken for an ordinary monster's.",
+  "madeFrom": {
+    "Bandos hilt": [
+      "Bandos godsword"
+    ],
+    "Armadyl hilt": [
+      "Armadyl godsword"
+    ],
+    "Saradomin hilt": [
+      "Saradomin godsword"
+    ],
+    "Zamorak hilt": [
+      "Zamorak godsword"
+    ],
+    "Zamorakian spear": [
+      "Zamorakian hasta"
+    ],
+    "Staff of the dead": [
+      "Toxic staff of the dead"
+    ],
+    "Tanzanite fang": [
+      "Toxic blowpipe"
+    ],
+    "Magic fang": [
+      "Trident of the swamp",
+      "Toxic staff of the dead"
+    ],
+    "Serpentine visage": [
+      "Serpentine helm"
+    ],
+    "Tanzanite mutagen": [
+      "Tanzanite helm"
+    ],
+    "Magma mutagen": [
+      "Magma helm"
+    ],
+    "Primordial crystal": [
+      "Primordial boots"
+    ],
+    "Pegasian crystal": [
+      "Pegasian boots"
+    ],
+    "Eternal crystal": [
+      "Eternal boots"
+    ],
+    "Smouldering stone": [
+      "Infernal axe",
+      "Infernal pickaxe",
+      "Infernal harpoon"
+    ],
+    "Kraken tentacle": [
+      "Abyssal tentacle"
+    ],
+    "Skeletal visage": [
+      "Dragonfire ward"
+    ],
+    "Vorkath's head": [
+      "Ava's assembler"
+    ],
+    "Hydra's claw": [
+      "Dragon hunter lance"
+    ],
+    "Hydra leather": [
+      "Ferocious gloves"
+    ],
+    "Hydra's eye": [
+      "Brimstone ring"
+    ],
+    "Hydra's fang": [
+      "Brimstone ring"
+    ],
+    "Hydra's heart": [
+      "Brimstone ring"
+    ],
+    "Hydra tail": [
+      "Bonecrusher necklace"
+    ],
+    "Bludgeon claw": [
+      "Abyssal bludgeon"
+    ],
+    "Bludgeon spine": [
+      "Abyssal bludgeon"
+    ],
+    "Bludgeon axon": [
+      "Abyssal bludgeon"
+    ],
+    "Black tourmaline core": [
+      "Guardian boots"
+    ],
+    "Spectral sigil": [
+      "Spectral spirit shield"
+    ],
+    "Arcane sigil": [
+      "Arcane spirit shield"
+    ],
+    "Elysian sigil": [
+      "Elysian spirit shield"
+    ],
+    "Holy elixir": [
+      "Blessed spirit shield"
+    ],
+    "Spirit shield": [
+      "Blessed spirit shield"
+    ],
+    "Torva full helm (damaged)": [
+      "Torva full helm"
+    ],
+    "Torva platebody (damaged)": [
+      "Torva platebody"
+    ],
+    "Torva platelegs (damaged)": [
+      "Torva platelegs"
+    ],
+    "Nihil horn": [
+      "Zaryte crossbow"
+    ],
+    "Ancient hilt": [
+      "Ancient godsword"
+    ],
+    "Eldritch orb": [
+      "Eldritch nightmare staff"
+    ],
+    "Harmonised orb": [
+      "Harmonised nightmare staff"
+    ],
+    "Volatile orb": [
+      "Volatile nightmare staff"
+    ],
+    "Kodai insignia": [
+      "Kodai wand"
+    ],
+    "Avernic defender hilt": [
+      "Avernic defender"
+    ],
+    "Venator shard": [
+      "Venator bow"
+    ],
+    "Noxious point": [
+      "Noxious halberd"
+    ],
+    "Noxious blade": [
+      "Noxious halberd"
+    ],
+    "Noxious pommel": [
+      "Noxious halberd"
+    ],
+    "Araxyte fang": [
+      "Amulet of rancour"
+    ],
+    "Magus vestige": [
+      "Magus ring"
+    ],
+    "Ultor vestige": [
+      "Ultor ring"
+    ],
+    "Venator vestige": [
+      "Venator ring"
+    ],
+    "Bellator vestige": [
+      "Bellator ring"
+    ],
+    "Executioner's axe head": [
+      "Soulreaper axe"
+    ],
+    "Eye of the duke": [
+      "Soulreaper axe"
+    ],
+    "Leviathan's lure": [
+      "Soulreaper axe"
+    ],
+    "Siren's staff": [
+      "Soulreaper axe"
+    ],
+    "Claws of callisto": [
+      "Ursine chainmace"
+    ],
+    "Fangs of venenatis": [
+      "Webweaver bow"
+    ],
+    "Skull of vet'ion": [
+      "Accursed sceptre"
+    ],
+    "Voidwaker hilt": [
+      "Voidwaker"
+    ],
+    "Voidwaker blade": [
+      "Voidwaker"
+    ],
+    "Voidwaker gem": [
+      "Voidwaker"
+    ],
+    "Odium shard 1": [
+      "Odium ward"
+    ],
+    "Odium shard 2": [
+      "Odium ward"
+    ],
+    "Odium shard 3": [
+      "Odium ward"
+    ],
+    "Malediction shard 1": [
+      "Malediction ward"
+    ],
+    "Malediction shard 2": [
+      "Malediction ward"
+    ],
+    "Malediction shard 3": [
+      "Malediction ward"
+    ],
+    "Fire element staff crown": [
+      "Twinflame staff"
+    ],
+    "Ice element staff crown": [
+      "Twinflame staff"
+    ],
+    "Bryophyta's essence": [
+      "Bryophyta's staff"
+    ],
+    "Crystal armour seed": [
+      "Crystal helm",
+      "Crystal body",
+      "Crystal legs"
+    ],
+    "Enhanced crystal weapon seed": [
+      "Blade of saeldor",
+      "Bow of faerdhinen"
+    ],
+    "Mokhaiotl cloth": [
+      "Confliction gauntlets"
+    ],
+    "Fire cape": [
+      "Fire max cape"
+    ],
+    "Infernal cape": [
+      "Infernal max cape"
+    ],
+    "Dizana's quiver (uncharged)": [
+      "Blessed dizana's quiver",
+      "Dizana's max cape"
+    ]
+  },
+  "gearNames": {
+    "General Graardor": "Bandos",
+    "Kree'arra": "Armadyl",
+    "Commander Zilyana": "Saradomin",
+    "K'ril Tsutsaroth": "Zamorak",
+    "Barrows": "Barrows"
+  },
+  "bossNpcs": {
+    "Royal Titans": [
+      "Branda the Fire Queen",
+      "Eldric the Ice King"
+    ]
+  }
+}

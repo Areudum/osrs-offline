@@ -27,7 +27,8 @@
  * runs, the fight's line at the top says so ("Boss trial (Normal): not timed for medals") and
  * "boss-trial:in-attempt" { player, npc } -> trial tells the fight timer. A readied trial is
  * cancelled by "boss-trial:cancel" { player } -> cancelled (the Boss log's Cancel, Teleport and
- * Idle), so the next fight is a normal, timed kill.
+ * Idle), so the next fight is a normal, timed kill. A trial's winning kill doesn't unlock the
+ * boss's gear either ("boss-trial:kill-is-trial", plugins/bossmastery GearLock.BossMastery.js).
  */
 const IdleWorld = require("./IdleWorld");
 const PrayerHint = require("./PrayerHint.IdleWorld");
@@ -49,6 +50,9 @@ let api;
 let core;
 const trials = new WeakMap(); // player -> the attempt in progress
 const readied = new WeakMap(); // player -> boss log name readied from the Boss log
+/** A won attempt whose kill the Boss log hadn't counted yet when the boss died: { boss, until }. */
+const wonUncounted = new WeakMap();
+const UNCOUNTED_MS = 30_000;
 
 const isRealPlayer = (player) => player?.isPlayer?.() === true && player.isPlayerBot?.() !== true;
 const npcName = (npc) => npc?.getCurrentDefinition?.()?.getName?.() ?? npc?.getDefinition?.()?.getName?.() ?? null;
@@ -255,6 +259,7 @@ function npcDied({ killer, npc }) {
   const attempt = isRealPlayer(killer) ? trials.get(killer) : null;
   if (!attempt || npc !== attempt.npc) return;
   trials.delete(killer);
+  if (!attempt.killCounted) wonUncounted.set(killer, { boss: attempt.boss, until: Date.now() + UNCOUNTED_MS });
   PrayerHint.clearStatus(killer);
   npc.setHeadIcon?.(-1);
   killer.setAttribute(STICKY_ATTRIBUTE, undefined);
@@ -343,6 +348,27 @@ function inAttempt(request) {
   if (attempt && (!request.npc || attempt.npc === request.npc)) request.trial = true;
 }
 
+/**
+ * "boss-trial:kill-is-trial" { player, boss } -> trial: the Boss log kill just counted for `boss` is
+ * a trial's winning kill (boss gear locks don't count it). Answered once per kill: the attempt is
+ * still running when the boss's death counts first, else its win is remembered for a moment.
+ */
+function killIsTrial(request) {
+  const { player, boss } = request ?? {};
+  if (!player || !boss) return;
+  const attempt = trials.get(player);
+  if (attempt && attempt.boss === boss && !attempt.killCounted) {
+    attempt.killCounted = true;
+    request.trial = true;
+    return;
+  }
+  const won = wonUncounted.get(player);
+  if (won && won.boss === boss && won.until > Date.now()) {
+    wonUncounted.delete(player);
+    request.trial = true;
+  }
+}
+
 /** "boss-trial:toggle-hints" { player } -> on. */
 function toggleHints(request) {
   const player = request?.player;
@@ -404,6 +430,7 @@ function attach(pluginApi) {
   pluginApi.onCustomEvent("boss-trial:start", ready);
   pluginApi.onCustomEvent("boss-trial:cancel", cancel);
   pluginApi.onCustomEvent("boss-trial:in-attempt", inAttempt);
+  pluginApi.onCustomEvent("boss-trial:kill-is-trial", killIsTrial);
   pluginApi.onCustomEvent("boss-trial:toggle-hints", toggleHints);
   pluginApi.onCustomEvent("boss-trial:status", status);
   pluginApi.onCustomEvent("boss-trial:can-idle", canIdle);
@@ -412,5 +439,5 @@ function attach(pluginApi) {
 
 module.exports = {
   attach, isUnlocked, winsOf, migrate, DIFFICULTIES, WINS_ATTRIBUTE, UNLOCKED_ATTRIBUTE, STICKY_ATTRIBUTE,
-  _test: { trials, readied, begin, attack, dealt, knockedOut, npcDied, giveBack, consumables, hint, record, attackStarting, ready, cancel, inAttempt, difficultyOf },
+  _test: { trials, readied, begin, attack, dealt, knockedOut, npcDied, giveBack, consumables, hint, record, attackStarting, ready, cancel, inAttempt, difficultyOf, killIsTrial, wonUncounted },
 };

@@ -798,8 +798,21 @@ function teleport(player, location, onArrival) {
  * takes from the bank what the setup is missing: the inventory leaves with exactly the setup and
  * the rest free for loot.
  */
+/** Whether boss gear locks keep this item from being worn (plugins/bossmastery GearLock.BossMastery.js). */
+function lockedGear(player, id) {
+  const request = { player, itemId: id, locked: false, boss: null };
+  api.emitCustomEvent("gear-locks:is-locked", request);
+  return request.locked ? request.boss : null;
+}
+
 function bank(player, run) {
   const inventory = player.getInventory();
+  // Boss gear you can't wear yet stays in the bank: the setup's other items are restocked as usual.
+  const lockedIds = [...run.setup.keys()].filter((id) => lockedGear(player, id));
+  if (lockedIds.length && !run.lockedSaid) {
+    run.lockedSaid = true;
+    message(player, `Autopilot leaves in the bank the setup's boss gear you haven't unlocked: ${lockedIds.map(nameOf).join(", ")}.`);
+  }
   for (const [id, held] of contents(player)) {
     const extra = held - (run.setup.get(id) ?? 0);
     if (extra <= 0) continue;
@@ -809,6 +822,7 @@ function bank(player, run) {
     tab.add(new core.Item(id, extra), true);
   }
   for (const [id, wanted] of run.setup) {
+    if (lockedIds.includes(id)) continue;
     const missing = wanted - inventory.getAmount(id);
     let taken = 0;
     for (const tab of player.getBanks?.() ?? []) {
@@ -914,6 +928,10 @@ function lootCommand({ player, parts }) {
 /** Saves the inventory as it is now as the setup bank trips restock (::setup, or the hub menu). */
 function saveSetup(player) {
   const held = contents(player);
+  // Boss gear you can't wear yet is left out (the autopilot couldn't use it), with a word why.
+  const locked = [...held.keys()].map((id) => [id, lockedGear(player, id)]).filter(([, boss]) => boss);
+  for (const [id] of locked) held.delete(id);
+  if (locked.length) message(player, `Left out of the setup until you defeat its boss: ${locked.map(([id, boss]) => `${nameOf(id)} (${boss})`).join(", ")}.`);
   player.setAttribute(SETUP_ATTRIBUTE, [...held]);
   const run = runs.get(player);
   if (run) run.setup = held;

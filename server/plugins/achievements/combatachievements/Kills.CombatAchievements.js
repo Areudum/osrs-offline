@@ -71,7 +71,7 @@ function setCount(player, monster, value) {
  * One more kill (or `amount`), raised to the plugin's own `count` when it is ahead. `announce`
  * hears the new count before any kill-count task finishes.
  */
-function addKill(player, monster, { amount = 1, count = null, announce = null } = {}) {
+function addKill(player, monster, { amount = 1, count = null, announce = null, idle = false } = {}) {
   if (!player || !monster) return;
   const previous = killCount(player, monster);
   const next = Math.max(previous + amount, Number.isFinite(count) ? count : 0);
@@ -79,7 +79,8 @@ function addKill(player, monster, { amount = 1, count = null, announce = null } 
   if (typeof announce === "function") announce(next);
   checkTasks(player, monster);
   // Ours: other plugins (boss mastery) hear every counted kill, NPC deaths and event-counted ones alike.
-  if (next > previous) pluginApi?.emitCustomEvent("combat-achievements:kill-added", { player, monster: monster.name, previous, total: next });
+  // `idle`: kills made away (the Idle World), which some systems (boss gear locks) leave out.
+  if (next > previous) pluginApi?.emitCustomEvent("combat-achievements:kill-added", { player, monster: monster.name, previous, total: next, idle });
 }
 
 /** "combat-achievements:monster-for-npc" { npcName } -> monster: the kill-count monster an NPC counts for, or null. */
@@ -109,6 +110,7 @@ function onKill(request) {
     amount: Number(request.amount ?? 1),
     count: Number.isFinite(request.count) ? request.count : null,
     announce: request.announce ?? null,
+    idle: request.idle === true,
   });
   request.total = killCount(request.player, monster);
 }
