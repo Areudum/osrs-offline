@@ -24,6 +24,7 @@ module.exports = {
     require("./tob/InfoBoard.TheatreOfBlood")(api);
     require("./tob/Stats.TheatreOfBlood")(api);
     require("./tob/CombatAchievements.TheatreOfBlood")(api);
+    require("./tob/RaidRun.TheatreOfBlood")(api);
     require("./tob/EscapeCrystal.TheatreOfBlood")(api);
     require("./tob/Spectate.TheatreOfBlood")(api);
     require("./tob/Books.TheatreOfBlood")(api);

@@ -3,7 +3,7 @@
   "stickyMinutes": 30,
   "idleMinutes": 10,
   "unlockKills": 1,
-  "unlockText": { "Chambers of Xeric": "complete one raid run (Teleport: 3 rooms, then the Olm)", "Barrows": "kill all six brothers once (one Barrows chest)", "TzTok-Jad": "kill TzTok-Jad once (Teleport: Jad on his own, no healers)", "TzKal-Zuk": "kill TzKal-Zuk once (Teleport: Zuk on his own, no waves before him)" },
+  "unlockText": { "Chambers of Xeric": "complete one raid run (Teleport: 3 rooms, then the Olm)", "Theatre of Blood": "complete one raid run (Teleport: 3 rooms, then Verzik)", "Barrows": "kill all six brothers once (one Barrows chest)", "TzTok-Jad": "kill TzTok-Jad once (Teleport: Jad on his own, no healers)", "TzKal-Zuk": "kill TzKal-Zuk once (Teleport: Zuk on his own, no waves before him)" },
   "byKillCount": [
     "Chambers of Xeric", "CM: Chambers of Xeric", "Theatre of Blood", "HM: Theatre of Blood", "EM: Theatre of Blood",
     "Tombs of Amascut", "XM: Tombs of Amascut", "EM: Tombs of Amascut", "TzKal-Zuk", "TzTok-Jad", "Fortis Colosseum",

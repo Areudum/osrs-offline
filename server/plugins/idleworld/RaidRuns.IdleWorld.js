@@ -20,7 +20,8 @@
  * tier's `idleUniqueMultiplier`, counts a completion and fills the collection log; it sets no medal
  * or tier.
  *
- * What a raid's content answers (the Chambers of Xeric: plugins/minigames/cox/RaidRun.ChambersOfXeric.js):
+ * What a raid's content answers (the Chambers of Xeric: plugins/minigames/cox/RaidRun.ChambersOfXeric.js; the
+ * Theatre of Blood: plugins/minigames/tob/RaidRun.TheatreOfBlood.js):
  *   "raid-runs:start" { player, raid, tier, tierSettings, rooms: [{ key, name }], final, uniqueChance,
  *     chanceText } -> started, reason        builds the run and puts the player in it
  *   "raid-runs:scale" { raid, npcId, player } -> scaled { hitpoints, stats, maxHit }   the raid's solo scaling
@@ -405,7 +406,7 @@ function attach(pluginApi) {
   pluginApi.onPlayerDealtDamage(dealt);
   pluginApi.onPlayerBeforeDeath(cheatDeath);
   pluginApi.registerPrayerDrainRateModifier(prayerDrain);
-  pluginApi.registerCommand("raidrun", raidRunCommand, pluginApi.core.PlayerRights.DEVELOPER, "Start a raid run (Idle World): ::raidrun cox [entry|normal|hard]");
+  pluginApi.registerCommand("raidrun", raidRunCommand, pluginApi.core.PlayerRights.DEVELOPER, "Start a raid run (Idle World): ::raidrun <cox|tob> [entry|normal|hard]");
   pluginApi.registerCommand("boons", boonsCommand, undefined, "The boons of your raid run (Idle World)");
 }
 

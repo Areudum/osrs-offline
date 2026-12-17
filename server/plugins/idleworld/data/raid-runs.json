@@ -1,5 +1,5 @@
 {
-  "$comment": "Raid runs (RaidRuns.IdleWorld.js, Idle World only, custom: not OSRS). A run is `rooms` room bosses drawn at random (no repeats) from a raid's `pool`, then its `final` boss, alone, at a tier the player picks. `tiers`: how hard each tier is (`hp`: the monsters' hitpoints, `damage`: their hits on you, as multipliers of the raid's own solo scaling). `activeUniqueMultiplier`: a run's unique chance is the raid's `baseUniqueChance` (1 in N) times this for its tier; `idleUniqueMultiplier`: an away run's, by the best tier completed (Normal when none is recorded but the raid is unlocked). `boons`: offered `boonChoices` at a time after each cleared room boss; each lasts until the run ends (see RaidRuns.IdleWorld.js for what each `effect` does). Per raid: `key` names its events and command (`::raidrun <key>`; the Boss log's Teleport sends `raid-runs:setup:<key>`), the raid's own content builds and runs the rooms (Chambers of Xeric: plugins/minigames/cox/RaidRun.ChambersOfXeric.js). Pool and final entries: `key` the raid's own room key, `name` as chat shows it, `npcs` the monsters an away run's estimate fights there ({ id, label, count: how many a solo raid has, protect: the protection prayer, maxHit: a stand-in max hit where the raid's scaling gives none, unavoidableShare }). `idlePoints`: the points an away run's common loot is rolled at. Chambers of Xeric's base unique chance: the Wiki's Ancient chest gives 1% per 8,676 points; a solo raid of about 26,000 points is about 3%, so 1 in 30 (a 3-room run is shorter than a raid, but has no point cap to work towards).",
+  "$comment": "Raid runs (RaidRuns.IdleWorld.js, Idle World only, custom: not OSRS). A run is `rooms` room bosses drawn at random (no repeats) from a raid's `pool`, then its `final` boss, alone, at a tier the player picks. `tiers`: how hard each tier is (`hp`: the monsters' hitpoints, `damage`: their hits on you, as multipliers of the raid's own solo scaling). `activeUniqueMultiplier`: a run's unique chance is the raid's `baseUniqueChance` (1 in N) times this for its tier; `idleUniqueMultiplier`: an away run's, by the best tier completed (Normal when none is recorded but the raid is unlocked). `boons`: offered `boonChoices` at a time after each cleared room boss; each lasts until the run ends (see RaidRuns.IdleWorld.js for what each `effect` does). Per raid: `key` names its events and command (`::raidrun <key>`; the Boss log's Teleport sends `raid-runs:setup:<key>`), the raid's own content builds and runs the rooms (Chambers of Xeric: plugins/minigames/cox/RaidRun.ChambersOfXeric.js). Pool and final entries: `key` the raid's own room key, `name` as chat shows it, `npcs` the monsters an away run's estimate fights there ({ id, label, count: how many a solo raid has, protect: the protection prayer, maxHit: a stand-in max hit where the raid's scaling gives none, unavoidableShare }). `idlePoints`: the points an away run's common loot is rolled at. Chambers of Xeric's base unique chance: the Wiki's Ancient chest gives 1% per 8,676 points; a solo raid of about 26,000 points is about 3%, so 1 in 30 (a 3-room run is shorter than a raid, but has no point cap to work towards). Theatre of Blood's (plugins/minigames/tob/RaidRun.TheatreOfBlood.js): the Wiki's Monumental chest gives a deathless team one unique in 9.1 whatever its size, shared out, so 1 in 27.3 for each player of a trio (the usual Normal Mode team); a run is four of the six rooms but alone, so 1 in 25. Its away chest rolls the monumental chest's own commons, so it has no `idlePoints`.",
   "boonChoices": 3,
   "tierOrder": ["Entry", "Normal", "Hard"],
   "activeUniqueMultiplier": { "Entry": 1.0, "Normal": 1.5, "Hard": 2.0 },
@@ -47,6 +47,31 @@
         { "id": 7554, "label": "Great Olm (head)", "count": 1, "protect": ["ranged", "magic"], "unavoidableShare": 0.25 },
         { "id": 7555, "label": "Great Olm (left claw)", "count": 3, "protect": "none", "maxHit": 1 },
         { "id": 7553, "label": "Great Olm (right claw)", "count": 3, "protect": "none", "maxHit": 1 }
+      ] }
+    },
+    "Theatre of Blood": {
+      "key": "tob",
+      "baseUniqueChance": 25,
+      "rooms": 3,
+      "tiers": {
+        "Entry": { "hp": 0.7, "damage": 0.7 },
+        "Normal": { "hp": 1.0, "damage": 1.0 },
+        "Hard": { "hp": 1.3, "damage": 1.25 }
+      },
+      "pool": [
+        { "key": "MAIDEN", "name": "The Maiden of Sugadinti", "npcs": [{ "id": 8360, "label": "The Maiden of Sugadinti", "count": 1, "protect": "magic", "maxHit": 36, "unavoidableShare": 0.2 }] },
+        { "key": "BLOAT", "name": "Pestilent Bloat", "npcs": [{ "id": 8359, "label": "Pestilent Bloat", "count": 1, "protect": "none", "maxHit": 20 }] },
+        { "key": "NYLOCAS", "name": "Nylocas Vasilias", "npcs": [
+          { "id": 8345, "label": "Nylocas (waves)", "count": 30, "protect": "none", "maxHit": 8 },
+          { "id": 8354, "label": "Nylocas Vasilias", "count": 1, "protect": ["melee", "ranged", "magic"], "maxHit": 70, "unavoidableShare": 0.1 }
+        ] },
+        { "key": "SOTETSEG", "name": "Sotetseg", "npcs": [{ "id": 8388, "label": "Sotetseg", "count": 1, "protect": ["ranged", "magic"], "maxHit": 50, "unavoidableShare": 0.2 }] },
+        { "key": "XARPUS", "name": "Xarpus", "npcs": [{ "id": 8340, "label": "Xarpus", "count": 1, "protect": "none", "maxHit": 25 }] }
+      ],
+      "final": { "key": "VERZIK", "name": "Verzik Vitur", "npcs": [
+        { "id": 8370, "label": "Verzik Vitur (phase 1)", "count": 1, "protect": "magic", "maxHit": 40, "unavoidableShare": 0.3 },
+        { "id": 8372, "label": "Verzik Vitur (phase 2)", "count": 1, "protect": "ranged", "maxHit": 44, "unavoidableShare": 0.3 },
+        { "id": 8374, "label": "Verzik Vitur (phase 3)", "count": 1, "protect": ["ranged", "magic"], "maxHit": 33, "unavoidableShare": 0.25 }
       ] }
     }
   }
