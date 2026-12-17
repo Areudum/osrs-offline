@@ -105,6 +105,32 @@
         { "id": 11771, "label": "Warden's core", "count": 1, "protect": "none", "maxHit": 1, "unavoidableShare": 0 },
         { "id": 11762, "label": "Warden (last phase)", "count": 1.4, "protect": "none", "unavoidableShare": 0.3 }
       ] }
+    },
+    "Fractured Archive, The": {
+      "$comment": "The Fractured Archive's run (plugins/minigames/tfa/RaidRun.FracturedArchive.js): three of its five boss rooms, then Ocellus. The Archive scales one player as two (Wiki), so a run's bosses have `soloHp` (half) of the duo's hitpoints, before the tier. `the`: false names the final boss without 'the' in chat. Base unique chance: the docs' estimate of 4% a chest (docs/fractured-archive.md, the vault; live's rate isn't known), so 1 in 25.",
+      "key": "tfa",
+      "baseUniqueChance": 25,
+      "rooms": 3,
+      "soloHp": 0.5,
+      "tiers": {
+        "Entry": { "hp": 0.7, "damage": 0.7 },
+        "Normal": { "hp": 1.0, "damage": 1.0 },
+        "Hard": { "hp": 1.3, "damage": 1.25 }
+      },
+      "pool": [
+        { "key": "GUARDIAN", "name": "Archive Guardian", "npcs": [{ "id": 16659, "label": "Archive Guardian", "count": 1, "protect": "ranged", "maxHit": 25, "unavoidableShare": 0.2 }] },
+        { "key": "BORK", "name": "Bork and the Smorks", "npcs": [
+          { "id": 16640, "label": "Bork", "count": 1, "protect": "melee", "maxHit": 30, "unavoidableShare": 0.25 },
+          { "id": 16641, "label": "The Smorks", "count": 1, "protect": "ranged", "maxHit": 25 }
+        ] },
+        { "key": "EZEKIEL", "name": "Ezekiel", "npcs": [{ "id": 16652, "label": "Ezekiel", "count": 1, "protect": ["melee", "magic"], "maxHit": 35, "unavoidableShare": 0.25 }] },
+        { "key": "DREADNOTH", "name": "Dreadnoth the Jellied", "npcs": [{ "id": 16665, "label": "Dreadnoth the Jellied", "count": 1, "protect": "melee", "maxHit": 45, "unavoidableShare": 0.2 }] },
+        { "key": "XARTH", "name": "Xarth", "npcs": [{ "id": 16684, "label": "Xarth", "count": 1, "protect": ["magic", "ranged"], "maxHit": 36, "unavoidableShare": 0.25 }] }
+      ],
+      "final": { "key": "OCELLUS", "name": "Ocellus", "the": false, "npcs": [
+        { "id": 16674, "label": "Ocellus (first phase)", "count": 1, "protect": "magic", "maxHit": 25, "unavoidableShare": 0.25 },
+        { "id": 16677, "label": "Ocellus", "count": 1, "protect": ["melee", "magic"], "maxHit": 40, "unavoidableShare": 0.3 }
+      ] }
     }
   }
 }

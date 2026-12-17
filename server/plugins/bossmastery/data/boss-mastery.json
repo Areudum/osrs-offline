@@ -90,7 +90,8 @@
         "XM: Tombs of Amascut",
         "Fortis Colosseum",
         "Yama",
-        "Doom of Mokhaiotl"
+        "Doom of Mokhaiotl",
+        "Fractured Archive, The"
       ]
     }
   ],
@@ -167,7 +168,8 @@
     "Theatre of Blood": { "event": "raid-runs:setup-tob" },
     "Tombs of Amascut": { "event": "raid-runs:setup-toa" },
     "TzTok-Jad": { "event": "fight-caves:jad-run" },
-    "TzKal-Zuk": { "event": "inferno:zuk-run" }
+    "TzKal-Zuk": { "event": "inferno:zuk-run" },
+    "Fractured Archive, The": { "event": "raid-runs:setup-tfa" }
   },
   "models": {
     "Barrows": "Dharok the Wretched",
@@ -184,7 +186,8 @@
     "Tombs of Amascut": "Tumeken's Warden",
     "XM: Tombs of Amascut": "Tumeken's Warden",
     "EM: Tombs of Amascut": "Tumeken's Warden",
-    "Fortis Colosseum": "Sol Heredit"
+    "Fortis Colosseum": "Sol Heredit",
+    "Fractured Archive, The": 16674
   },
   "collectionLog": {
     "DK: Prime": "Dagannoth Kings",
@@ -219,6 +222,7 @@
     "Corrupted Hunllef": "Crystalline Hunllef",
     "Grotesque Guardians": "Dusk",
     "Leviathan, The": "The Leviathan",
-    "Whisperer, The": "The Whisperer"
+    "Whisperer, The": "The Whisperer",
+    "Fractured Archive, The": "The Fractured Archive"
   }
 }

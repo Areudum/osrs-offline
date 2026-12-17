@@ -29,5 +29,6 @@ module.exports = {
     require("./tfa/Spectate.FracturedArchive")(api);
     require("./tfa/Commands.FracturedArchive")(api);
     require("./tfa/Rewards.FracturedArchive")(api);
+    require("./tfa/RaidRun.FracturedArchive")(api);
   },
 };

@@ -38,7 +38,8 @@
     "XM: Tombs of Amascut",
     "EM: Tombs of Amascut",
     "TzKal-Zuk",
-    "Fortis Colosseum"
+    "Fortis Colosseum",
+    "Fractured Archive, The"
   ],
   "slow": [
     "TzTok-Jad",
@@ -121,7 +122,8 @@
       ["XM: Tombs of Amascut", 27352],
       ["Fortis Colosseum", 28960],
       ["Yama", 30888],
-      ["Doom of Mokhaiotl", 31130]
+      ["Doom of Mokhaiotl", 31130],
+      ["Fractured Archive, The", 34646]
     ]
   },
   "shinyStar": 4

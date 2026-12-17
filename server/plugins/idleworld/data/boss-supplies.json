@@ -49,6 +49,10 @@
       "respawnSeconds": 300, "killsPerTrip": 1, "bankTripSeconds": 60,
       "set": { "membersEvent": "raid-runs:members", "rollEvent": "raid-runs:roll", "countEvent": "raid-runs:count", "walkSeconds": 45, "walks": 4 }
     },
+    "Fractured Archive, The": {
+      "respawnSeconds": 60, "killsPerTrip": 1, "bankTripSeconds": 60,
+      "set": { "membersEvent": "raid-runs:members", "rollEvent": "raid-runs:roll", "countEvent": "raid-runs:count", "walkSeconds": 30, "walks": 4 }
+    },
     "TzTok-Jad": {
       "protect": ["ranged", "magic"],
       "respawnSeconds": 15,

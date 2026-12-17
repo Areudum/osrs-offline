@@ -57,6 +57,8 @@ const raidByKey = (key) => Object.entries(DATA.raids).find(([, raid]) => raid.ke
 const boonOf = (id) => DATA.boons.find((boon) => boon.id === id) ?? null;
 const tierRank = (tier) => DATA.tierOrder.indexOf(tier);
 const say = (player, text) => player.sendMessage(`<col=${COLOUR}>${text}</col>`);
+/** A raid's name as chat says it: a Boss log name such as "Fractured Archive, The" as "The Fractured Archive". */
+const shown = (name) => String(name).replace(/^(.*), The$/, "The $1");
 
 function clock(ms) {
   const seconds = Math.round(ms / 1000);
@@ -110,7 +112,7 @@ function setup(player, name) {
   }
   const pick = (tier) => () => start(player, name, tier);
   const option = (tier) => `${tier} (purple ${oneIn(uniqueChance(name, tier))})`;
-  api.sendMultiChatboxPrompt(player, `${name} run: pick a tier`,
+  api.sendMultiChatboxPrompt(player, `${shown(name)} run: pick a tier`,
     option("Entry"), pick("Entry"), option("Normal"), pick("Normal"), option("Hard"), pick("Hard"), "Not now.", () => {});
 }
 
@@ -137,10 +139,10 @@ function start(player, name, tier, random = Math.random) {
   ask("raid-runs:start", request);
   if (!request.started) {
     runs.delete(player);
-    player.sendMessage(request.reason ?? `A ${name} run can't start here.`);
+    player.sendMessage(request.reason ?? `A run of ${shown(name)} can't start here.`);
     return null;
   }
-  say(player, `${name} run (${tier}): ${rooms.map((room) => room.name).join(", ")}, then the ${request.final.name}. ${request.chanceText}`);
+  say(player, `${shown(name)} run (${tier}): ${rooms.map((room) => room.name).join(", ")}, then ${raid.final.the === false ? "" : "the "}${request.final.name}. ${request.chanceText}`);
   return run;
 }
 
@@ -212,7 +214,7 @@ function completed({ player, raid, ms }) {
   const best = before.ms && before.ms <= ms ? before.ms : ms;
   saved[raid] = { tier, ms: best };
   player.setAttribute(RECORDS_ATTRIBUTE, saved);
-  say(player, `${raid} run complete (${run.tier}) in ${clock(ms)}.${best === ms && before.ms ? " A new best time!" : ""}${tier !== before.tier ? ` Best tier: ${tier}.` : ""}`);
+  say(player, `${shown(raid)} run complete (${run.tier}) in ${clock(ms)}.${best === ms && before.ms ? " A new best time!" : ""}${tier !== before.tier ? ` Best tier: ${tier}.` : ""}`);
   api.emitCustomEvent("idle-medals:run-timed", { player, boss: raid, ms });
 }
 
@@ -220,7 +222,7 @@ function ended({ player, raid }) {
   const run = runOf(player);
   if (!run || run.raid !== raid) return;
   runs.delete(player);
-  if (!run.finished) say(player, `Your ${raid} run has ended.`);
+  if (!run.finished) say(player, `Your run of ${shown(raid)} has ended.`);
 }
 
 // ---------------------------------------------------------------- the tier and the boons in combat
@@ -355,7 +357,8 @@ function idle(request) {
   const set = require("./BossAway.IdleWorld").setOf(boss);
   if (!set) return;
   request.handled = true;
-  ask("teleports:to-boss", { player, boss, found: false });
+  // The teleport list may name the raid otherwise ("The Fractured Archive" for "Fractured Archive, The").
+  ask("teleports:to-boss", { player, boss: require("../bossmastery/mastery/Data.BossMastery").teleportName(boss), found: false });
   api.emitCustomEvent("idle:start-boss", { player, npcId: set.npcId, boss });
 }
 
@@ -382,7 +385,7 @@ function boonsCommand({ player }) {
     return true;
   }
   const boons = run.boons.map(boonOf).filter(Boolean);
-  player.sendMessage(`${run.raid} run (${run.tier}): ${boons.length ? boons.map((boon) => `${boon.name} (${boon.text})`).join("; ") : "no boons yet"}.`);
+  player.sendMessage(`${shown(run.raid)} run (${run.tier}): ${boons.length ? boons.map((boon) => `${boon.name} (${boon.text})`).join("; ") : "no boons yet"}.`);
   return true;
 }
 
