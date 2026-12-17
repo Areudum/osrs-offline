@@ -84,11 +84,14 @@ function dummy(npcId, player) {
  * How a fight with this monster goes: { killsPerHour, damagePerHour, xpPerKill: { skill: xp },
  * hitpoints, name }, or { killsPerHour: 0 } when you can't hurt it.
  */
-function estimate(player, npcId) {
+function estimate(player, npcId, override = null) {
   const definition = core.NpcDefinition.forId(npcId);
-  const hitpoints = Math.max(1, Number(definition?.getHitpoints?.()) || 1);
+  // `override`: the stats the monster really fights with where its definition's aren't (a raid's
+  // scaled monsters): { hitpoints, prepare(npc) } sets them on the stand-in.
+  const hitpoints = Math.max(1, Number(override?.hitpoints ?? definition?.getHitpoints?.()) || 1);
   const name = definition?.getName?.() ?? "monster";
   const npc = dummy(npcId, player);
+  override?.prepare?.(npc);
   const type = playerType(player);
   const maxHit = Math.max(0, Math.floor(core.DamageFormulas.sourceMaxHit(player, type) ?? 0));
   const chance = hitChance(player, npc, type);

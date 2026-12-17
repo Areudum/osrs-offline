@@ -9,7 +9,8 @@
  *
  * Kill times are boss mastery's personal bests (Times.BossMastery.js, first hit to the kill);
  * Barrows' is a full set of the six brothers on their mounds, timed by the Barrows plugin
- * (Hills.Barrows.js: "barrows:hill-set-start", "barrows:hill-set-timed"). The
+ * (Hills.Barrows.js: "barrows:hill-set-start", "barrows:hill-set-timed"); a raid run's is the whole
+ * run, rooms and final boss ("idle-medals:run-timed", RaidRuns.IdleWorld.js). The
  * medal best is its own record: Boss trial kills (an easy fight that can't be lost) and kills the
  * autopilot fights don't count. Bests recorded before medals existed are taken as they are, once
  * (`migrate`), trial kills among them, as they can't be told apart.
@@ -190,6 +191,16 @@ function barrowsSetTimed({ player, ms }) {
   fightTimed({ player, monster: "Barrows", ms, trial: false, previous: null });
 }
 
+/**
+ * "idle-medals:run-timed" { player, boss, ms }: a whole run timed by its own content (a raid run's
+ * rooms and final boss, RaidRuns.IdleWorld.js), said and counted like a kill's.
+ */
+function runTimed({ player, boss, ms }) {
+  if (!IdleWorld.active() || !isReal(player) || !boss || !(ms > 0)) return;
+  player.sendMessage(`<col=${CHAT_COLOUR}>${boss} run time: ${clock(ms)} (${targetText(player, boss)}).</col>`);
+  fightTimed({ player, monster: boss, ms, trial: false, previous: null });
+}
+
 /** Saves a kill time that counts; returns the new medal, or null. */
 function record(player, boss, ms) {
   const before = medalOf(player, boss);
@@ -218,10 +229,11 @@ function attach(pluginApi) {
   pluginApi.onCustomEvent("boss-mastery:fight-timed", fightTimed);
   pluginApi.onCustomEvent("barrows:hill-set-start", barrowsSetStart);
   pluginApi.onCustomEvent("barrows:hill-set-timed", barrowsSetTimed);
+  pluginApi.onCustomEvent("idle-medals:run-timed", runTimed);
 }
 
 module.exports = {
   attach, timesOf, medalFor, medalOf, bestOf, factorOf, speedOf, nextOf, targetText, boardLine, recapLine, helpLine, migrate, clock,
   MEDALS, DATA, BEST_ATTRIBUTE, MIGRATED_ATTRIBUTE,
-  _test: { fightStart, fightTimed, record, barrowsSetStart, barrowsSetTimed },
+  _test: { fightStart, fightTimed, record, barrowsSetStart, barrowsSetTimed, runTimed },
 };

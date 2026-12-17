@@ -559,6 +559,8 @@ function panelOf(player, boss, withPlan = true) {
   } else if (withPlan) {
     idling.push("Can't be idled here.");
   }
+  // Lines other content adds to a boss's details (a raid run's best tier and time, its purple chances).
+  ask("boss-log:details", { player, boss: boss.name, status, idling, unlocked });
   const medals = medalsLine(player, boss.name);
   return {
     title: fit(shortName(boss.name), 300, 495),
@@ -1080,6 +1082,11 @@ function clickIdle(player) {
     return;
   }
   cancelTrial(player);
+  // A boss idled its own way ("boss-log:idle" -> handled: a raid run's, from the safe spot by its entrance).
+  if (ask("boss-log:idle", { player, boss: boss.name, handled: false }).handled) {
+    player.getPacketSender().closeInterface?.(GROUP_ID);
+    return;
+  }
   const npcId = idleNpcOf(boss.name);
   const pilot = ask("autopilot:fight-boss", { player, npcId, started: false });
   if (!pilot.started) {

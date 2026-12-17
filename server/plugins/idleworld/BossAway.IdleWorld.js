@@ -96,15 +96,24 @@ const settingsOf = (boss) => ({ ...DATA.defaults, ...(DATA.bosses[boss] ?? {}) }
 
 const setMembers = new Map(); // set boss -> its members, once its plugin has listed them
 
-/** A set boss's members, in order: [{ name, npcId, protect, unavoidableShare? }], or null. */
+/**
+ * A set boss's members, in order: [{ name, npcId, protect, unavoidableShare?, weight, estimateFor? }],
+ * or null. The members event may give a member's settings itself (`settings`, where `set.members`
+ * has none), how many times a set fights it on average (`weight`: a raid run's rooms are drawn from
+ * a pool) and `estimateFor(player)` -> { hitpoints, prepare(npc) }, the stats it really fights with.
+ */
 function membersOf(boss) {
   const set = DATA.bosses[boss]?.set;
   if (!set) return null;
   if (!setMembers.has(boss)) {
-    const request = { members: null };
+    const request = { boss, members: null };
     api?.emitCustomEvent(set.membersEvent, request);
-    const members = (request.members ?? []).filter((member) => set.members[member.name])
-      .map((member) => ({ ...set.members[member.name], name: member.name, npcId: member.npcId, surface: member.surface ?? null }));
+    const settingsFor = (member) => set.members?.[member.name] ?? member.settings ?? null;
+    const members = (request.members ?? []).filter(settingsFor)
+      .map((member) => ({
+        ...settingsFor(member), name: member.name, npcId: member.npcId, surface: member.surface ?? null,
+        weight: Number.isFinite(member.weight) ? member.weight : 1, estimateFor: member.estimateFor ?? null,
+      }));
     if (!members.length) return null;
     setMembers.set(boss, members);
   }
@@ -184,16 +193,19 @@ function setEstimate(player, set) {
   const fights = [];
   const xpPerKill = {};
   for (const member of members) {
-    const fight = SlayerAway.estimate(player, member.npcId);
+    const fight = SlayerAway.estimate(player, member.npcId, member.estimateFor?.(player) ?? null);
     if (!(fight.killsPerHour > 0)) return { killsPerHour: 0, name: fight.name, boss, mastery };
     const baseFight = TICKS_PER_HOUR / fight.killsPerHour - overhead;
-    const fightTicks = Math.max(1, baseFight / damage);
+    // A member a set fights `weight` times on average (a raid run's room drawn from a pool) counts that share.
+    const fightTicks = Math.max(1, baseFight / damage) * member.weight;
     const damagePerKill = (fight.damagePerHour / fight.killsPerHour) * (fightTicks / baseFight) * taken;
-    fights.push({ name: member.name, npcId: member.npcId, protect: member.protect ?? bossStyle(member.npcId), unavoidableShare: member.unavoidableShare, fightTicks, damagePerKill });
-    for (const [skill, xp] of Object.entries(fight.xpPerKill)) if (skill !== "Slayer") xpPerKill[skill] = (xpPerKill[skill] ?? 0) + xp;
+    fights.push({ name: member.name, npcId: member.npcId, protect: member.protect ?? bossStyle(member.npcId), unavoidableShare: member.unavoidableShare, fightTicks, damagePerKill, weight: member.weight });
+    for (const [skill, xp] of Object.entries(fight.xpPerKill)) if (skill !== "Slayer") xpPerKill[skill] = (xpPerKill[skill] ?? 0) + xp * member.weight;
   }
   const fightTicks = fights.reduce((sum, fight) => sum + fight.fightTicks, 0);
-  const walkTicks = (members.length * (Number(settings.set.walkSeconds) || 0)) / TICK_SECONDS;
+  // `set.walks`: the walks a set makes, where it isn't one to each member (a raid run's rooms).
+  const walks = Number(settings.set.walks) || members.length;
+  const walkTicks = (walks * (Number(settings.set.walkSeconds) || 0)) / TICK_SECONDS;
   const ticksPerKill = fightTicks + walkTicks + settings.respawnSeconds / TICK_SECONDS
     + (settings.bankTripSeconds * Math.max(0, SlayerAway.awayModifiers(player).bankTripFactor)) / TICK_SECONDS / settings.killsPerTrip;
   const damagePerKill = fights.reduce((sum, fight) => sum + fight.damagePerKill, 0);
@@ -584,11 +596,11 @@ function setLoot(player, fight, sets, made, credited, deps) {
   const { set } = settingsOf(fight.boss);
   const rolls = Math.min(sets, MAX_SET_ROLLS);
   const loot = new Map();
-  api.emitCustomEvent(set.rollEvent, { player, sets: rolls, loot });
+  api.emitCustomEvent(set.rollEvent, { player, boss: fight.boss, sets: rolls, loot });
   const full = deps.bankLoot(player, loot, sets / rolls, made);
   const before = { player, monster: fight.boss, total: null };
   api.emitCustomEvent("combat-achievements:count", before);
-  const request = { player, amount: sets, total: null };
+  const request = { player, boss: fight.boss, amount: sets, total: null };
   api.emitCustomEvent(set.countEvent, request);
   const after = { player, monster: fight.boss, total: null };
   api.emitCustomEvent("combat-achievements:count", after);
