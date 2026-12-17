@@ -301,6 +301,8 @@ function followNavigator(event) {
   const { player } = event;
   const raid = raidHere(player);
   const room = raid?.room;
+  // A raid run (Idle World) goes on to its next room instead of the Nexus (RaidRun.*).
+  if (raid?.run && room?.isCompleted()) return raid.run.next?.(player, room) !== false;
   const section = room?.def.section;
   if (!section || !room.isCompleted()) return false;
   raid.moveTo(player, "HUB", returnTile(section, raid.path[section] ?? "east"));

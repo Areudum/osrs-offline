@@ -61,7 +61,12 @@ class VaultRoom extends Raid.Room {
       const chest = this.spawn(named("npc", `tfa_rewards_chest_vault_${slot + 1}_closed`), { x, y, z: 2 }, { scripted: true });
       if (chest) this.chests.set(slot, { npc: chest, open: false });
     });
-    for (const player of this.raid.players) this.loot.set(player.getUsername(), toEntries(rollLoot()));
+    // A raid run's chest (Idle World, RaidRun.*) has its own unique chance, said before the roll.
+    const run = this.raid.run;
+    for (const player of this.raid.players) {
+      if (run) player.sendMessage(run.chanceText);
+      this.loot.set(player.getUsername(), toEntries(rollLoot(run ? 1 / run.uniqueChance : LOOT.uniqueChance)));
+    }
     if ([...this.loot.values()].some((loot) => loot.unique)) {
       this.uniqueChest = this.spawn(named("npc", "tfa_unique_chest_vault_closed"), LAYOUT.unique, { scripted: true });
     }
@@ -194,11 +199,11 @@ function weightedPick(rows, weightAt) {
   return rows[rows.length - 1];
 }
 
-/** One player's loot: a unique, or three standard rolls; then the tertiaries and the pet. */
-function rollLoot() {
+/** One player's loot: a unique (at `uniqueChance`), or three standard rolls; then the tertiaries and the pet. */
+function rollLoot(uniqueChance = LOOT.uniqueChance) {
   const items = [];
   let unique = null;
-  if (Math.random() < LOOT.uniqueChance) {
+  if (Math.random() < uniqueChance) {
     unique = weightedPick(LOOT.uniques, 1)[0];
     items.push([unique, 1]);
   } else {
@@ -429,4 +434,4 @@ module.exports = function registerVault(api) {
   api.onPlayerLogin(deliverHeld);
 };
 
-Object.assign(module.exports, { VaultRoom, LAYOUT, rollLoot, toEntries, awardPet, logLoot, HELD_ATTRIBUTE, deliverHeld });
+Object.assign(module.exports, { VaultRoom, LAYOUT, LOOT, rollLoot, toEntries, awardPet, logLoot, HELD_ATTRIBUTE, deliverHeld });

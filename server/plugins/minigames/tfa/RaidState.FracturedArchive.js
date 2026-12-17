@@ -107,6 +107,8 @@ function areaClass() {
     }
 
     canTeleport(player) {
+      // A raid run (Idle World, RaidRun.*) may have no Passageway in its rooms: teleporting ends it.
+      if (this.raid.run) return true;
       Shared.mesbox(player, "You can't teleport out of the Archive.");
       return false;
     }
@@ -192,10 +194,16 @@ class Room {
   scaled(table, size = this.size) {
     const sizes = Object.keys(table).map(Number).sort((a, b) => a - b);
     const wanted = Math.max(sizes[0], size);
-    if (table[wanted] !== undefined) return table[wanted];
+    if (table[wanted] !== undefined) return this.runScaled(table[wanted]);
     const last = sizes[sizes.length - 1];
     const step = table[last] - table[sizes[sizes.length - 2] ?? last];
-    return table[last] + step * (wanted - last);
+    return this.runScaled(table[last] + step * (wanted - last));
+  }
+
+  /** A raid run's hitpoints (Idle World, RaidRun.*): the table's value times the run's `hpScale`. */
+  runScaled(value) {
+    const factor = Number(this.raid.hpScale) || 1;
+    return factor === 1 ? value : Math.max(1, Math.round(value * factor));
   }
 
   /** Sets an NPC's maximum and current hitpoints. */
@@ -335,7 +343,8 @@ class Room {
       raid.restore(player);
       player.getPacketSender().sendSong(MUSIC.IN_RAID);
       Shared.api().emitCustomEvent("fractured-archive:record", { player, category: this.key, field: "completions" });
-      Shared.api().emitCustomEvent("fractured-archive:record-time", { player, category: this.key, size: this.size, ticks: now - this.startCycle });
+      // A raid run's rooms are scaled its own way: no party-size best time.
+      if (!raid.run) Shared.api().emitCustomEvent("fractured-archive:record-time", { player, category: this.key, size: this.size, ticks: now - this.startCycle });
     }
     if (this.def.navigator) this.later(NAVIGATOR_DELAY, () => this.callNavigator());
     this.onComplete();
@@ -562,6 +571,7 @@ class Raid {
         if (this.players.includes(player)) this.openHud(player);
       });
       room.onArrive?.(player);
+      this.run?.arrived?.(player, room);
       this.pruneRooms();
       this.followWithWatchers(room);
     });
@@ -719,7 +729,7 @@ class Raid {
     for (const player of this.players) {
       player.sendMessage(`The Fractured Archive: Total completion time: <col=ef1020>${formatTime(this.finishedTicks)}</col>`);
       Shared.api().emitCustomEvent("fractured-archive:record", { player, category: "overall", field: "completions" });
-      Shared.api().emitCustomEvent("fractured-archive:record-time", { player, category: "overall", size: this.partySize(), ticks: this.finishedTicks });
+      if (!this.run) Shared.api().emitCustomEvent("fractured-archive:record-time", { player, category: "overall", size: this.partySize(), ticks: this.finishedTicks });
     }
   }
 
@@ -774,6 +784,7 @@ class Raid {
       if (this.players.includes(player)) this.openHud(player);
     });
     room.onArrive?.(player);
+    this.run?.arrived?.(player, room);
     this.refreshPartyStatus();
   }
 
@@ -899,6 +910,8 @@ class Raid {
     for (const other of this.players) {
       if (other !== player) other.sendMessage(`<col=ff0000>${Shared.displayName(player)}</col> has died. Total deaths: <col=ff0000>${deaths}</col>.`);
     }
+    // A raid run (Idle World) takes its own deaths: back to the room's start, the room reset (RaidRun.*).
+    if (this.run?.died?.(player, room) === true) return;
     if (!room || member.roomKey !== room.key || !room.isStarted() || !member.fighting) {
       player.moveTo(Shared.loc(room?.def.arrival ?? TILE.RAID_ARRIVAL));
       return;
@@ -1062,6 +1075,7 @@ class Raid {
     player.setAttribute(ATTR_RAID, null);
     player.setAttribute(ATTR_LOGOUT, null);
     this.closeHud(player);
+    this.run?.left?.(player);
     Shared.api().emitCustomEvent("fractured-archive:left", { player, raid: this });
     player.getPacketSender().sendConfig(Shared.id("varp", "CONTROLLER"), -1);
     Shared.api().emitCustomEvent("boss-hud:hide", { player, fade: false, afterTicks: 0 });
@@ -1085,9 +1099,11 @@ class Raid {
     // Before the save that follows: the room settles what the player is owed (the vault's loot).
     this.room?.onPlayerLogout?.(player);
     const member = this.member(player);
-    const fight = !!this.room?.isStarted() && member.fighting && !member.dead;
-    this.away.set(player.getUsername(), { fight: fight || member.dead });
-    player.setAttribute(ATTR_LOGOUT, { raid: this.id, fight: fight || member.dead });
+    // A raid run ends at a logout, its items kept (RaidRun.*): nothing to come back to.
+    const fight = !this.run && !!this.room?.isStarted() && member.fighting && !member.dead;
+    this.run?.left?.(player);
+    this.away.set(player.getUsername(), { fight: fight || (!this.run && member.dead) });
+    player.setAttribute(ATTR_LOGOUT, { raid: this.id, fight: fight || (!this.run && member.dead) });
     this.players = this.players.filter((other) => other !== player);
     this.members.delete(player);
     player.setAttribute(ATTR_RAID, null);
