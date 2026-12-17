@@ -142,8 +142,15 @@ function experienceGained({ player, skill, experience }) {
   if (IdleWorld.active()) Recipe.record(player, session, skill.getName(), experience, now);
   // A production run is safe to leave once its recipe is known (a few actions), not after a time.
   const byRecipe = recipeRun(session);
-  if (!session.announced && (byRecipe ? Recipe.ready(session, mainSkill(session), player) : !fixedOnlyRun(session) && now - session.start >= minimumSession())) {
+  // A gathering run paid only at a fixed rate is safe once its rate is known: often not at its first
+  // drop (the autopilot learns a course from the lap by hand, a click comes after a stopped run).
+  const byRate = !byRecipe && fixedOnlyRun(session);
+  if (!session.announced && (byRecipe ? Recipe.ready(session, mainSkill(session), player) : byRate ? !!gatherOf(player, session) : now - session.start >= minimumSession())) {
     session.announced = true;
+    if (byRate) {
+      session.gathering = true;
+      session.fixedCheck = null;
+    }
     const notice = awayNotice(player, session);
     player.sendMessage(notice ? `<col=8fd1ff>Idle mode: ${notice}.</col>` : `<col=8fd1ff>Idle mode: log out now and you'll keep ${activityOf(session)} while you're away.</col>`);
   }

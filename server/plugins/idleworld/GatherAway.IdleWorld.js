@@ -135,8 +135,11 @@ function targetFor(player, skill, autopilotTarget, since = null) {
       const trapKind = skills().Hunter.mostCaught?.(player);
       if (trapKind) autopilotTarget = { kind: "hunt", trapKind };
     }
-    // The autopilot off: what was last clicked, if the skill's own formula knows it.
-    if (!autopilotTarget) autopilotTarget = Methods.recentTargets(player, since).find((target) => skillRoll(player, target)?.skill === skill) ?? null;
+    // The autopilot off: what was last clicked, if the skill's own formula knows it. Its target is
+    // only what it last gathered (a tree before this course) once it has stopped: a click wins.
+    if (!autopilotTarget || !autopilotRunning(player, autopilotTarget)) {
+      autopilotTarget = Methods.recentTargets(player, since).find((target) => skillRoll(player, target)?.skill === skill) ?? autopilotTarget ?? null;
+    }
   }
   if (skill === "Cooking") {
     const cook = skills().Cooking.lastCook?.(player);
