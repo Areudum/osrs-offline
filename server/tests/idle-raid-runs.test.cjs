@@ -14,6 +14,7 @@ const { CachePipeline } = require("../dist/game/cache/CachePipeline");
 const { PluginManager: PM } = require("../dist/plugins/PluginManager");
 const { Player } = require("../dist/game/entity/impl/player/Player");
 const { PlayerSession } = require("../dist/net/PlayerSession");
+const { WeaponInterfaceManager } = require("../dist/game/content/combat/WeaponInterfaceManager");
 const RaidRuns = require("../plugins/idleworld/RaidRuns.IdleWorld");
 const BossAway = require("../plugins/idleworld/BossAway.IdleWorld");
 const Medals = require("../plugins/idleworld/Medals.IdleWorld");
@@ -50,6 +51,8 @@ function player(t) {
   const slots = { WEAPON_SLOT: WHIP, HEAD_SLOT: NEITIZNOT, BODY_SLOT: BANDOS_CHEST, LEG_SLOT: BANDOS_TASSETS, SHIELD_SLOT: AVERNIC, AMULET_SLOT: TORTURE, CAPE_SLOT: INFERNAL, FEET_SLOT: PRIMORDIAL, HANDS_SLOT: BARROWS_GLOVES };
   for (const [slot, id] of Object.entries(slots)) p.getEquipment().setItem(core.Equipment[slot], new core.Item(id, 1));
   core.BonusManager.update(p);
+  // As equipping does in game: the whip's own styles (slash), not an unarmed punch's crush.
+  WeaponInterfaceManager.assign(p);
   p.getBank(0).add(new core.Item(PRAYER_POTION, 2000), true);
   p.getBank(0).add(new core.Item(SHARK, 5000), true);
   p.setAttribute(GearLock.MIGRATED_ATTRIBUTE, true);
@@ -342,9 +345,12 @@ test("idling CoX: one idle kill is a run, three average pool rooms and the Olm, 
   // The fights are the raid's solo scaling: Tekton's 300 hitpoints at 126 combat, not his cache 10.
   const tektonFight = fight.members.find((member) => member.npcId === 7540);
   assert.ok(tektonFight.fightTicks / tekton.weight > 20, `Tekton lasts ${tektonFight.fightTicks / tekton.weight} ticks`);
-  // A whip on the Olm's claws is slow (the mage claw's slash defence): about an hour a run at 60%.
-  assert.ok(fight.killsPerHour > 0.2 && fight.killsPerHour < 6, `${fight.killsPerHour} runs an hour`);
+  // A maxed whip: about 1.25 runs an hour at silver's 100%, 0.75 with no medal (60%). The mage
+  // claw's +200 melee defence is the slowest part of a melee-only run.
   assert.deepEqual([fight.speed.medal, fight.speed.percent], [null, 60], "no medal: 60%");
+  assert.ok(fight.killsPerHour > 0.6 && fight.killsPerHour < 1.2, `${fight.killsPerHour} runs an hour with no medal`);
+  const silver = fight.killsPerHour / 0.6;
+  assert.ok(silver > 1 && silver < 2, `${silver} runs an hour at silver`);
   const times = Medals.timesOf(COX);
   assert.deepEqual([times.bronze, times.silver, times.gold], [22 * 60_000, 16 * 60_000, 12 * 60_000]);
   PM.emitCustomEvent("idle-medals:run-timed", { player: p, boss: COX, ms: 11 * 60_000 });
