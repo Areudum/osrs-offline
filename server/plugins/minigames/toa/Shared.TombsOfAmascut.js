@@ -410,7 +410,19 @@ function graphicAt(viewer, id, location, { delay = 0, height = 0 } = {}) {
 function damage(target, amount) {
   const { HitDamage, HitMask } = core();
   if (!target || amount <= 0 || target.getHitpoints() <= 0) return;
-  target.getCombat().getHitQueue().addPendingDamage([new HitDamage(Math.trunc(amount), HitMask.RED)]);
+  const scaled = Math.trunc(amount * damageScale(target));
+  if (scaled <= 0) return;
+  target.getCombat().getHitQueue().addPendingDamage([new HitDamage(scaled, HitMask.RED)]);
+}
+
+/**
+ * Unblockable damage that names no attacker (tiles, bombs, slams) times this: a raid run's tier
+ * (the Idle World's, RaidRun.TombsOfAmascut.js), as its monsters' own hits are; 1 otherwise.
+ */
+let damageScale = () => 1;
+
+function setDamageScale(scale) {
+  damageScale = typeof scale === "function" ? scale : () => 1;
 }
 
 /**
@@ -549,6 +561,7 @@ module.exports = {
   MAX_PARTY_SIZE,
   MAX_LOBBY_PARTIES,
   modeName,
+  setDamageScale,
   VARBIT,
   VARP,
   INTERFACE,

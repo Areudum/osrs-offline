@@ -422,7 +422,7 @@ test("the Boss log: ToB shows the best run and the idle purple chance; Teleport 
   click({ player: p, buttonId: uid(C.IDLE), opId: 1 });
   assert.equal(teleports[0]?.boss, TOB);
   assert.deepEqual([startBoss[0]?.npcId, startBoss[0]?.boss], [BossAway.setOf(TOB).npcId, TOB]);
-  assert.deepEqual(require("../plugins/bossmastery/mastery/Data.BossMastery").DATA.enter[TOB], { event: "raid-runs:setup:tob" });
+  assert.deepEqual(require("../plugins/bossmastery/mastery/Data.BossMastery").DATA.enter[TOB], { event: "raid-runs:setup-tob" });
   // The developer command starts one at a tier.
   ticker(t);
   RaidRuns._test.raidRunCommand({ player: locked, parts: ["raidrun", "tob", "entry"] });

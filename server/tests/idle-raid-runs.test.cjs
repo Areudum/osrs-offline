@@ -421,7 +421,7 @@ test("the Boss log: CoX shows the best run, the idle purple chance, and Idle sta
   const task = Idle._test.leavingTask(p);
   assert.deepEqual(task?.boss, { npcId: BossAway.setOf(COX).npcId, boss: COX }, "safe to leave at once");
   // Teleport asks for the tier.
-  assert.deepEqual(require("../plugins/bossmastery/mastery/Data.BossMastery").DATA.enter[COX], { event: "raid-runs:setup:cox" });
+  assert.deepEqual(require("../plugins/bossmastery/mastery/Data.BossMastery").DATA.enter[COX], { event: "raid-runs:setup-cox" });
 });
 
 test("outside the Idle World CoX is unchanged: no runs, no set, the normal layouts", (t) => {

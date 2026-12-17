@@ -21,7 +21,8 @@
  * or tier.
  *
  * What a raid's content answers (the Chambers of Xeric: plugins/minigames/cox/RaidRun.ChambersOfXeric.js; the
- * Theatre of Blood: plugins/minigames/tob/RaidRun.TheatreOfBlood.js):
+ * Theatre of Blood: plugins/minigames/tob/RaidRun.TheatreOfBlood.js; the Tombs of Amascut:
+ * plugins/minigames/toa/RaidRun.TombsOfAmascut.js):
  *   "raid-runs:start" { player, raid, tier, tierSettings, rooms: [{ key, name }], final, uniqueChance,
  *     chanceText } -> started, reason        builds the run and puts the player in it
  *   "raid-runs:scale" { raid, npcId, player } -> scaled { hitpoints, stats, maxHit }   the raid's solo scaling
@@ -35,7 +36,7 @@
  * Adding a raid: its entry in data/raid-runs.json (pool rooms, final boss, tiers, base chance), its
  * set in data/boss-supplies.json (`membersEvent` "raid-runs:members", `rollEvent` "raid-runs:roll",
  * `countEvent` "raid-runs:count", `walks` rooms + 1), its medal times in data/kill-medals.json, the
- * Boss log's `enter` in plugins/bossmastery/data/boss-mastery.json ({ "event": "raid-runs:setup:<key>" }),
+ * Boss log's `enter` in plugins/bossmastery/data/boss-mastery.json ({ "event": "raid-runs:setup-<key>" }),
  * and a unit in the raid's plugin answering the four events above and sending the five.
  */
 const IdleWorld = require("./IdleWorld");
@@ -389,7 +390,8 @@ function attach(pluginApi) {
   api = pluginApi;
   core = pluginApi.core;
   pluginApi.persistAttribute(RECORDS_ATTRIBUTE, {});
-  for (const [name, raid] of Object.entries(DATA.raids)) pluginApi.onCustomEvent(`raid-runs:setup:${raid.key}`, ({ player }) => setup(player, name));
+  // One colon to an event name (PluginManager drops any other).
+  for (const [name, raid] of Object.entries(DATA.raids)) pluginApi.onCustomEvent(`raid-runs:setup-${raid.key}`, ({ player }) => setup(player, name));
   pluginApi.onCustomEvent("raid-runs:room-entered", roomEntered);
   pluginApi.onCustomEvent("raid-runs:room-cleared", roomCleared);
   pluginApi.onCustomEvent("raid-runs:died", died);

@@ -76,7 +76,8 @@ function announce(player, task, reason) {
 
 /** A task's chance is gone: for the party, or for one `player`. Each is announced once. */
 function failed(raid, task, reason, player = null) {
-  if (raid.failedTasks.has(task)) return;
+  // A raid without tasks (a raid run's) has none to fail either.
+  if (raid.tasksOff || raid.failedTasks.has(task)) return;
   if (!player) {
     raid.failedTasks.add(task);
     for (const member of raid.players) if (!raid.member(member).failedTasks.has(task)) announce(member, task, reason);

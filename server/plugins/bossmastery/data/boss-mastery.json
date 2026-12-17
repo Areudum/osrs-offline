@@ -163,8 +163,9 @@
     "TzKal-Zuk": "TzKal-Zuk"
   },
   "enter": {
-    "Chambers of Xeric": { "event": "raid-runs:setup:cox" },
-    "Theatre of Blood": { "event": "raid-runs:setup:tob" },
+    "Chambers of Xeric": { "event": "raid-runs:setup-cox" },
+    "Theatre of Blood": { "event": "raid-runs:setup-tob" },
+    "Tombs of Amascut": { "event": "raid-runs:setup-toa" },
     "TzTok-Jad": { "event": "fight-caves:jad-run" },
     "TzKal-Zuk": { "event": "inferno:zuk-run" }
   },

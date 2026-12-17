@@ -229,7 +229,11 @@ function rollRaidLoot(raid) {
   const boosts = new Map(players.map((player) => [player, uniqueBoost(player, I)]));
   const boostedPresent = players.reduce((sum, player) => sum + pointsOf(player) * boosts.get(player), 0);
   const boostedTotal = boostedPresent + departed;
-  const chance = uniqueChancePercent(total, raidLevel) * (total > 0 ? boostedTotal / total : 1);
+  // A raid run's chest (the Idle World's, RaidRun.TombsOfAmascut.js) has a fixed unique chance, 1
+  // in `run.uniqueChance` by its tier, said before it is rolled.
+  if (raid.run) for (const player of players) player.sendMessage(`<col=ef1020>${raid.run.chanceText}</col>`);
+  const base = raid.run ? 100 / Math.max(1, Number(raid.run.uniqueChance) || 1) : uniqueChancePercent(total, raidLevel);
+  const chance = base * (total > 0 ? boostedTotal / total : 1);
   const forced = raid.forcedLoot && players.includes(raid.forcedLoot.player) ? raid.forcedLoot : null;
   let uniqueWinner = null;
   let uniqueId = -1;
@@ -238,7 +242,11 @@ function rollRaidLoot(raid) {
     uniqueId = forced.unique === true ? weightedPick(uniqueTable(I, raidLevel), (entry) => entry.weight).id : forced.unique;
   } else if (Math.random() * 100 < chance) {
     const unique = weightedPick(uniqueTable(I, raidLevel), (entry) => entry.weight);
-    if ((raidLevel >= unique.level || Shared.random(0, 49) === 0) && Math.random() * boostedTotal < boostedPresent) {
+    // A run is one player's, whatever their points.
+    if (raid.run && players.length > 0 && raidLevel >= unique.level) {
+      uniqueWinner = players[0];
+      uniqueId = unique.id;
+    } else if ((raidLevel >= unique.level || Shared.random(0, 49) === 0) && Math.random() * boostedTotal < boostedPresent) {
       uniqueWinner = weightedPick(players, (player) => Math.max(0, pointsOf(player)) * boosts.get(player));
       uniqueId = unique.id;
     }
@@ -337,4 +345,6 @@ module.exports = {
   uniqueChancePercent,
   petChancePercent,
   rollRaidLoot,
+  rollPlayer,
+  weightedPick,
 };

@@ -728,7 +728,8 @@ class Raid {
   hitpointFactor(pathLevel) {
     const size = Math.max(1, this.original.size);
     const party = 1 + 0.9 * (Math.min(size, 3) - 1) + 0.6 * Math.max(0, size - 3);
-    return (1 + 0.004 * this.settings.raidLevel) * party * pathFactor(pathLevel);
+    // `hitpointScale`: a raid run's tier (the Idle World's, RaidRun.TombsOfAmascut.js); 1 otherwise.
+    return (1 + 0.004 * this.settings.raidLevel) * party * pathFactor(pathLevel) * (this.hitpointScale ?? 1);
   }
 
   damageFactor(pathLevel) {
@@ -823,6 +824,8 @@ class Raid {
   }
 
   returnToNexus(player) {
+    // A raid run (the Idle World's, RaidRun.TombsOfAmascut.js) goes on to its next room instead.
+    if (this.run?.onward?.(player)) return;
     const before = this.roomKey;
     const path = this.pathsCompleted[this.pathsCompleted.length - 1];
     const back = path ? Shared.PATH_BY_KEY[path] : null;
