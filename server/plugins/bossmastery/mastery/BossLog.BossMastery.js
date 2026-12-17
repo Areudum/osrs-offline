@@ -21,7 +21,9 @@
  *   best and the next target), Idling (what idling it is worth from your gear now:
  *   BossAway.IdleWorld.js kills an hour at the medal's idle speed (Barrows: full sets of the six
  *   brothers on their mounds an hour), supplies an hour, how long your
- *   bank lasts and what runs out first, the next star at that rate), its uniques (Loot.BossMastery.js: its collection log
+ *   bank lasts and what runs out first, the next star at that rate), Unlocks gear (the gear its
+ *   first kill lets you wear, GearLock.BossMastery.js: a padlock on each until then, a tick after;
+ *   gear that is one of its uniques is marked there instead), its uniques (Loot.BossMastery.js: its collection log
  *   page with drop rates and how many of each you have) and its other notable drops.
  *   No loot per hour: you judge that yourself.
  * - Trial readies the boss's trial (a locked boss's trial starts by attacking it), and reads Cancel
@@ -65,9 +67,14 @@ const C = {
   UNIQUE_HEAD: 57, UNIQUE_COUNT: 58, OTHER_HEAD: 59, NOTE: 60,
   // Back to the cards (a short window shows the details in their place), and the bottom bar's prompt.
   BACK_EDGE: 61, BACK: 62, BACK_LABEL: 63, PROMPT: 64,
+  // The gear the boss unlocks (GearLock.BossMastery.js), under Status and Idling.
+  GEAR_HEAD: 65, GEAR_STATUS: 66,
   CARD_START: 100,
   UNIQUE_START: 600,
   OTHER_START: 760,
+  GEAR_START: 820,
+  // A unique that is also gear the boss unlocks: a padlock (or tick) in its corner.
+  UNIQUE_MARK_START: 950,
 };
 const CARD_PARTS = {
   BOX: 0, EDGE: 1, FACE: 2, WELL: 3, MODEL: 4, DIM: 5, LOCK: 6, MOMENTUM: 7, NAME: 8, KILLS: 9,
@@ -79,6 +86,13 @@ const UNIQUE_PARTS = { BOX: 0, BACK: 1, ICON: 2, NAME: 3, INFO: 4 };
 const uniquePart = (slot, name) => C.UNIQUE_START + slot * 5 + UNIQUE_PARTS[name];
 const OTHER_PARTS = { BOX: 0, BACK: 1, ICON: 2, RATE: 3, NAME: 4 };
 const otherPart = (slot, name) => C.OTHER_START + slot * 5 + OTHER_PARTS[name];
+const GEAR_PARTS = { BOX: 0, BACK: 1, ICON: 2, LOCK: 3, TICK: 4 };
+const uniqueMark = (slot, tick) => C.UNIQUE_MARK_START + slot * 2 + (tick ? 1 : 0);
+const gearPart = (slot, name) => C.GEAR_START + slot * 5 + GEAR_PARTS[name];
+/** The cache's tick sprite (an unlocked item's mark). */
+const tickSprite = () => api?.core?.CacheDefinitions?.getSpriteId?.("tick") ?? -1;
+/** Gear icons the "Unlocks gear" block shows at most (Barrows has 24). */
+const GEAR_SLOTS = 24;
 
 /** The window's frame (script 227) leaves its title bar above HEADER.y and a border around. */
 const MARGIN = 10;
@@ -103,6 +117,8 @@ const BLOCK = { head: 20, pad: 6, gap: 6, minWidth: 200 };
 const UNIQUE = { height: 36, gap: 4, minWidth: 190, wideMinWidth: 150, wideView: 600, textX: 42 };
 /** A unique in the grid a long list uses: its icon over its rate. */
 const UNIQUE_CELL = { width: 56, height: 46 };
+/** A gear icon in "Unlocks gear": the item, a padlock (or tick) in its corner. */
+const GEAR_CELL = { width: 40, height: 34, mark: 13 };
 /** Other drops: a strip of icons with their rates, or rows like the uniques' when the view has room. */
 const OTHER = { height: 46 };
 const HEAD_HEIGHT = 18;
@@ -206,6 +222,15 @@ function addDetails(add, root) {
   add(C.IDLING_BACK, view, box(0, 0, 0, 0, { color: COLOR.row, ...hidden }));
   add(C.IDLING_HEAD, view, text(0, 0, 0, 0, { text: "Idling", fontId: 496, textColor: COLOR.orange, yTextAlignment: 1, ...hidden }));
   add(C.IDLING_TEXT, view, text(0, 0, 0, 0, { lineHeight: LINE, ...hidden }));
+  add(C.GEAR_HEAD, view, text(0, 0, 0, 0, { text: "Unlocks gear", fontId: 496, textColor: COLOR.orange, yTextAlignment: 1, ...hidden }));
+  add(C.GEAR_STATUS, view, text(0, 0, 0, 0, { textColor: COLOR.muted, xTextAlignment: 2, yTextAlignment: 1, ...hidden }));
+  for (let slot = 0; slot < GEAR_SLOTS; slot++) {
+    const cell = add(gearPart(slot, "BOX"), view, layer({ ...hidden }));
+    add(gearPart(slot, "BACK"), cell, box(0, 0, 0, 0, { color: COLOR.row, ...wide(), ...tall() }));
+    add(gearPart(slot, "ICON"), cell, { type: TYPE_GRAPHIC, rawX: 1, rawY: 1, rawWidth: 36, rawHeight: 32, width: 36, height: 32, itemQuantityMode: 0 });
+    add(gearPart(slot, "LOCK"), cell, graphic(0, 1, GEAR_CELL.mark, GEAR_CELL.mark, SPRITE.lock, { ...fromRight(1) }));
+    add(gearPart(slot, "TICK"), cell, graphic(0, 1, GEAR_CELL.mark, GEAR_CELL.mark, tickSprite(), { ...fromRight(1), ...hidden }));
+  }
   add(C.UNIQUE_HEAD, view, text(0, 0, 0, 0, { fontId: 496, textColor: COLOR.orange, yTextAlignment: 1, ...hidden }));
   add(C.UNIQUE_COUNT, view, text(0, 0, 0, 0, { textColor: COLOR.muted, xTextAlignment: 2, yTextAlignment: 1, ...hidden }));
   for (let slot = 0; slot < UNIQUE_SLOTS; slot++) {
@@ -214,6 +239,8 @@ function addDetails(add, root) {
     add(uniquePart(slot, "ICON"), row, { type: TYPE_GRAPHIC, rawX: 3, rawY: 2, rawWidth: 36, rawHeight: 32, width: 36, height: 32, itemQuantityMode: 0 });
     add(uniquePart(slot, "NAME"), row, text(UNIQUE.textX, 3, 0, 15, { yTextAlignment: 1, ...wide(UNIQUE.textX + 4) }));
     add(uniquePart(slot, "INFO"), row, text(UNIQUE.textX, 18, 0, 15, { textColor: COLOR.muted, yTextAlignment: 1, ...wide(UNIQUE.textX + 4) }));
+    add(uniqueMark(slot, false), row, graphic(0, 1, GEAR_CELL.mark, GEAR_CELL.mark, SPRITE.lock, { ...fromRight(1), ...hidden }));
+    add(uniqueMark(slot, true), row, graphic(0, 1, GEAR_CELL.mark, GEAR_CELL.mark, tickSprite(), { ...fromRight(1), ...hidden }));
   }
   add(C.OTHER_HEAD, view, text(0, 0, 0, 0, { text: "Other notable drops", fontId: 496, textColor: COLOR.orange, yTextAlignment: 1, ...hidden }));
   for (let slot = 0; slot < OTHER_SLOTS; slot++) {
@@ -645,7 +672,7 @@ function obtained(player, itemId) {
  * note alone (`note`: the prompt or the help). Sends the strings and the content height; returns
  * the geometry entries.
  */
-function layoutView(player, view, { panel = null, loot = null, note = null } = {}) {
+function layoutView(player, view, { panel = null, loot = null, note = null, gear = null } = {}) {
   const sender = player.getPacketSender();
   const show = (component, shown) => sender.sendInterfaceDisplayState(uid(component), !shown);
   const entries = [];
@@ -695,6 +722,9 @@ function layoutView(player, view, { panel = null, loot = null, note = null } = {
   }
   // Uniques: the chase items first, as many columns as fit.
   const uniques = loot?.uniques.slice(0, UNIQUE_SLOTS) ?? [];
+  // Gear among the uniques is marked there; the gear block shows the rest (what's made from them).
+  const gearIds = new Set(gear?.items ?? []);
+  y = layoutGear(player, view, gear, y, at, new Set(uniques.map((drop) => drop.itemId).filter((id) => gearIds.has(id))));
   const others = loot?.others.slice(0, OTHER_SLOTS) ?? [];
   show(C.UNIQUE_HEAD, !!loot);
   show(C.UNIQUE_COUNT, !!loot && loot.items.length > 0);
@@ -721,6 +751,8 @@ function layoutView(player, view, { panel = null, loot = null, note = null } = {
   for (let slot = 0; slot < UNIQUE_SLOTS; slot++) {
     const drop = uniques[slot];
     show(uniquePart(slot, "BOX"), !!drop);
+    show(uniqueMark(slot, false), !!drop && gearIds.has(drop.itemId) && !gear.beaten);
+    show(uniqueMark(slot, true), !!drop && gearIds.has(drop.itemId) && gear.beaten);
     if (!drop) {
       sender.clearItemOnInterface?.(uid(uniquePart(slot, "ICON")));
       continue;
@@ -792,6 +824,49 @@ function layoutView(player, view, { panel = null, loot = null, note = null } = {
   return entries;
 }
 
+/**
+ * "Unlocks gear": the boss's lockable gear (GearLock.BossMastery.js), each with a padlock until the
+ * boss's first kill and a tick after ("Gear unlocked"). Gear that is one of its uniques is marked
+ * in the uniques (`inUniques`); the rest (made from them: a godsword, boots) shows here as a row of
+ * icons. `gear`: { items, beaten } or null (no gear, or the normal game). Returns the y under it.
+ */
+function layoutGear(player, view, gear, y, at, inUniques = new Set()) {
+  const sender = player.getPacketSender();
+  const shown = (gear?.items?.length ?? 0) > 0;
+  const items = (gear?.items ?? []).filter((id) => !inUniques.has(id)).slice(0, GEAR_SLOTS);
+  for (const component of [C.GEAR_HEAD, C.GEAR_STATUS]) sender.sendInterfaceDisplayState(uid(component), !shown);
+  if (shown) {
+    const where = inUniques.size ? (items.length ? " (and the marked uniques)" : ": the marked uniques") : "";
+    const status = gear.beaten ? colour(COLOR.green, "Gear unlocked") : `Locked until your first kill${where}`;
+    sender.sendString(fit(status, view.width - 110), uid(C.GEAR_STATUS));
+    at(C.GEAR_HEAD, 0, y, 108, HEAD_HEIGHT);
+    at(C.GEAR_STATUS, 108, y, view.width - 110, HEAD_HEIGHT);
+    y += HEAD_HEIGHT + 2;
+  }
+  const cells = Math.max(1, Math.floor((view.width + 2) / (GEAR_CELL.width + 2)));
+  for (let slot = 0; slot < GEAR_SLOTS; slot++) {
+    const itemId = items[slot];
+    sender.sendInterfaceDisplayState(uid(gearPart(slot, "BOX")), itemId === undefined);
+    if (itemId === undefined) {
+      sender.clearItemOnInterface?.(uid(gearPart(slot, "ICON")));
+      continue;
+    }
+    sender.sendItemOnInterface?.(uid(gearPart(slot, "ICON")), itemId, 0, 1);
+    sender.sendInterfaceDisplayState(uid(gearPart(slot, "LOCK")), gear.beaten);
+    sender.sendInterfaceDisplayState(uid(gearPart(slot, "TICK")), !gear.beaten);
+    sender.sendInterfaceColour(uid(gearPart(slot, "BACK")), rgb15(gear.beaten ? COLOR.have : COLOR.row));
+    at(gearPart(slot, "BOX"), (slot % cells) * (GEAR_CELL.width + 2), y + Math.floor(slot / cells) * (GEAR_CELL.height + 2), GEAR_CELL.width, GEAR_CELL.height);
+  }
+  if (shown) y += Math.ceil(items.length / cells) * (GEAR_CELL.height + 2) + (items.length ? SECTION_GAP - 2 : 2);
+  return y;
+}
+
+/** The boss's gear and whether it's unlocked ("gear-locks:boss"), or null when it has none. */
+function gearOf(player, boss) {
+  const request = ask("gear-locks:boss", { player, boss, items: null, beaten: false });
+  return request.items?.length ? { items: request.items, beaten: request.beaten === true } : null;
+}
+
 /** With nothing picked: a one-line prompt in the bottom bar. */
 const PROMPT = "Tap a boss for its details.";
 
@@ -845,7 +920,7 @@ function drawDetails(player, layout = layoutOf(player)) {
   sender.sendString(panel.title, uid(C.TITLE));
   // Unlocked: shown, greyed out while a requirement is missing (the details say which).
   setIdleShown(player, panel.unlocked && !!panel.plan, panel.plan?.canIdle !== true);
-  return layoutView(player, layout.view, { panel, loot: Loot.lootOf(api, boss.name, npcOf(boss.name)) });
+  return layoutView(player, layout.view, { panel, loot: Loot.lootOf(api, boss.name, npcOf(boss.name)), gear: gearOf(player, boss.name) });
 }
 
 /** Sends the layout for the window's size: its own parts and the details view's content. */
@@ -1047,5 +1122,5 @@ function attach(pluginApi) {
 
 module.exports = {
   attach, rows, panelOf, cardOf, definition, layoutFor, perPage, BOSSES, GROUP_ID, TAB_NAMES, COLOR, npcOf, idleNpcOf, modelOf, shortName, teleportTo,
-  _test: { open, click, resized, stateOf, part, uniquePart, otherPart, C, uid, layoutView, npcOf, CARD_TEXT, CARD_SLOTS, helpLines, medalsLine },
+  _test: { open, click, resized, stateOf, part, uniquePart, otherPart, gearPart, gearOf, uniqueMark, C, uid, layoutView, npcOf, CARD_TEXT, CARD_SLOTS, helpLines, medalsLine },
 };

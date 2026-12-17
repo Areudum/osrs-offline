@@ -786,7 +786,7 @@ function refresh(player, offer) {
     .sendVarbit(QUANTITY, offer.quantity)
     .sendVarpLong(PRICE_LONG, offer.itemId > 0 ? offerPrice(offer) : 1)
     .sendVarbit(SELECTED_SLOT, offer.slot + 1)
-    .sendInterfaceScript(SET_DESCRIPTION_SCRIPT, [examine(offer.itemId), feeLabel(offer), SETUP_DESC, SETUP_FEE_INFO]);
+    .sendInterfaceScript(SET_DESCRIPTION_SCRIPT, [offerExamine(player, offer.itemId), feeLabel(offer), SETUP_DESC, SETUP_FEE_INFO]);
 }
 
 function feeLabel(offer) {
@@ -795,6 +795,19 @@ function feeLabel(offer) {
 
 function examine(itemId) {
   return itemId > 0 ? ItemDefinition.forId(itemId).getExamine() ?? "" : "";
+}
+
+/**
+ * The offer screen's text under the item: its examine, after "Locked until you defeat Vorkath" for
+ * boss gear this player can't wear yet (Idle World, plugins/bossmastery GearLock.BossMastery.js).
+ * Buying and selling it stay allowed.
+ */
+function offerExamine(player, itemId) {
+  const text = examine(itemId);
+  if (!(itemId > 0)) return text;
+  const request = { player, itemId, locked: false, boss: null };
+  pluginApi?.emitCustomEvent("gear-locks:is-locked", request);
+  return request.locked ? `<col=ff5c5c>Locked until you defeat ${request.boss}.</col> ${text}` : text;
 }
 
 function home(player) {
@@ -867,7 +880,7 @@ function showCompleted(player, slot) {
     .sendConfig(SELECTED_ITEM, -1)
     .sendVarbit(SELECTED_SLOT, 0)
     .sendVarbit(SELECTED_SLOT, slot + 1)
-    .sendInterfaceScript(SET_DESCRIPTION_SCRIPT, [examine(completedOffers(player)[slot].itemId),
+    .sendInterfaceScript(SET_DESCRIPTION_SCRIPT, [offerExamine(player, completedOffers(player)[slot].itemId),
       feeLabel(completedOffers(player)[slot]), DETAILS_DESC, DETAILS_FEE_INFO]);
 }
 
@@ -1182,7 +1195,7 @@ function confirm(player, offer, warned = null) {
   sender.sendInterfaceScript(786, [], { [SELECTED_ITEM]: -1, ...marketVarps(offer.slot, finished) },
       { [SELECTED_SLOT]: offer.slot + 1, [TAX_RATE]: taxExempt(offer.itemId) ? 0 : 1000 / TAX_DIVISOR },
       { [COLLECTIONS[offer.slot]]: collection(finished) })
-    .sendInterfaceScript(SET_DESCRIPTION_SCRIPT, [examine(offer.itemId), feeLabel(offer), DETAILS_DESC, DETAILS_FEE_INFO])
+    .sendInterfaceScript(SET_DESCRIPTION_SCRIPT, [offerExamine(player, offer.itemId), feeLabel(offer), DETAILS_DESC, DETAILS_FEE_INFO])
     .sendMessage("Offer placed. It will fill when the market meets your price.");
   playSound(player, SOUND_OFFER_PLACED);
   scheduleCompletion(player, finished);
@@ -1624,6 +1637,7 @@ module.exports = {
   },
   _test: {
     priceWarning,
+    offerExamine,
     confirm,
     setApi: (api) => { pluginApi = api; },
     setOffer: (player, offer) => offers.set(player, offer),
