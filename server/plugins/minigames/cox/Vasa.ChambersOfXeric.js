@@ -292,8 +292,10 @@ class VasaRoom extends Raid.Room {
     } else {
       this.current = choices.length ? Shared.randomOf(choices) : live[0];
     }
-    this.timer ??= Shared.random(...CRYSTAL_TIMER);
-    if (this.timer <= 0) this.timer = Shared.random(...CRYSTAL_TIMER);
+    // A raid run's tier stretches or shortens the crystal's timer (Shared.tuned: `vasaCrystalTimer`).
+    const timer = () => Shared.tunedTicks(this.raid, "vasaCrystalTimer", Shared.random(...CRYSTAL_TIMER));
+    this.timer ??= timer();
+    if (this.timer <= 0) this.timer = timer();
     this.state = "walking";
     this.boulderTicks ??= 0;
     this.stepped = 0;
@@ -339,7 +341,7 @@ class VasaRoom extends Raid.Room {
       this.vasa.setNpcTransformationId(NPC.VASA);
       return this.goHome();
     }
-    if (++this.siphonTicks % 2 === 1) {
+    if (++this.siphonTicks % Shared.tuned(this.raid, "vasaSiphonTicks", 2) === 1) {
       Shared.areaSound(this.raiders(), SOUND.SIPHON, this.centre(), { range: 12 });
       const share = Math.max(1, Math.floor(this.vasa.getMaxHitpoints() * 0.01));
       this.siphoned += share;

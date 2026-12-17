@@ -88,6 +88,35 @@ function onComplete(hook) {
   completeHooks.push(hook);
 }
 
+/**
+ * A room's own handle on its raid (a raid run's rooms, RaidRun.ChambersOfXeric.js): reads, calls and
+ * writes go to the raid itself, but the tasks the room keys to it (Shared.later(this.raid, ...)) are
+ * keyed to the handle, so `retire()` cancels them all when the room is reset; a retired handle reads
+ * as destroyed with nobody inside. Compare a room's raid with `unwrap(room.raid)`.
+ */
+const RAW = Symbol("cox:raid");
+
+function roomHandle(raid) {
+  let retired = false;
+  const handle = new Proxy(raid, {
+    get(target, prop) {
+      if (prop === RAW) return target;
+      if (retired && prop === "destroyed") return true;
+      if (retired && prop === "players") return new Set();
+      const value = Reflect.get(target, prop, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  const retire = () => {
+    retired = true;
+    Shared.core().TaskManager.cancelTasks(handle);
+  };
+  return { handle, retire };
+}
+
+/** The raid itself, from a room's handle on it (roomHandle) or the raid. */
+const unwrap = (raid) => raid?.[RAW] ?? raid;
+
 function raidOf(player) {
   const raid = player?.getAttribute?.(ATTR_RAID);
   return raid && raids.has(raid) ? raid : null;
@@ -727,4 +756,4 @@ function takeRejoin(username) {
   return raid && !raid.destroyed && raid.original.has(username) ? raid : null;
 }
 
-module.exports = { ATTR_RAID, STAGE, DEATH, POINTS_PER_DAMAGE, Room, EntranceRoom, Raid, registerRoom, onTick, onComplete, onLeave, onSpawn, onRaiderDeath, onRaidArea: CoxMap.onRaidArea, raidOf, all, takeRejoin, roomTypes, _test: { rejoining } };
+module.exports = { ATTR_RAID, STAGE, DEATH, POINTS_PER_DAMAGE, Room, EntranceRoom, Raid, registerRoom, onTick, onComplete, onLeave, onSpawn, onRaiderDeath, onRaidArea: CoxMap.onRaidArea, raidOf, roomHandle, unwrap, all, takeRejoin, roomTypes, _test: { rejoining } };

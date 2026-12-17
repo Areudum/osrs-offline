@@ -436,7 +436,8 @@ class OlmRoom extends Raid.Room {
     this.tickClaws();
     if (this.transitioning) return;
     if (--this.attackWait > 0) return;
-    this.attackWait = 4;
+    // A raid run's tier slows or quickens its rotation (Shared.tuned: `olmStepTicks`).
+    this.attackWait = Shared.tuned(this.raid, "olmStepTicks", TIMING.NEXT_ATTACK);
     if (this.raiders().length === 0) return;
     this.attack();
   }
@@ -570,9 +571,11 @@ class OlmRoom extends Raid.Room {
 
   autoAttack() {
     const roll = Math.random();
-    if (this.lastAttack !== "sphere" && Shared.random(0, 19) === 0) return this.run("sphere", () => this.sphere());
+    // A raid run's Hard tier throws its spheres more often (Shared.tuned: `olmSphereOneIn`).
+    if (this.lastAttack !== "sphere" && Shared.random(0, Shared.tuned(this.raid, "olmSphereOneIn", 20) - 1) === 0) return this.run("sphere", () => this.sphere());
     if (--this.siphonWait <= 0 && this.finalStand() && Shared.random(0, 15) === 0) return this.run("siphon", () => this.lifeSiphon());
-    const chance = this.isLastPhase() ? 1 / 2 : 1 / 3;
+    // A raid run's Hard tier uses its phase attacks as often as in the last phase (`olmPhaseAttackOneIn`).
+    const chance = this.isLastPhase() ? 1 / 2 : 1 / Shared.tuned(this.raid, "olmPhaseAttackOneIn", 3);
     if (!this.usedCycleScript && this.raid.ticks >= this.cycleScriptAt && roll < chance) {
       this.usedCycleScript = true;
       this.cycleScriptAt = this.raid.ticks + 17;
@@ -1043,7 +1046,7 @@ class OlmRoom extends Raid.Room {
         this.bombTiles.add(`${tile.getX()},${tile.getY()}`);
       });
     }
-    Shared.later(this.raid, BOMB_FUSE, () => {
+    Shared.later(this.raid, Shared.tunedTicks(this.raid, "olmTelegraph", BOMB_FUSE), () => {
       for (const object of objects) {
         const at = object.getLocation();
         Shared.graphicAt(this.viewers(), 40, at, { height: 40 });
@@ -1084,7 +1087,8 @@ class OlmRoom extends Raid.Room {
       if (this.clusters.has(key) || this.bombTiles.has(key)) continue;
       const object = new GameObject(OBJECT.CLUSTER, tile, 10, 0, this.map);
       ObjectManager.register(object, true);
-      this.clusters.set(key, { object, ticks: 5, tile });
+      // A raid run's Entry tier gives longer to step off (Shared.tuned: `olmTelegraph`).
+      this.clusters.set(key, { object, ticks: Shared.tunedTicks(this.raid, "olmTelegraph", 5), tile });
     }
   }
 
@@ -1192,7 +1196,9 @@ class OlmRoom extends Raid.Room {
     }
     if (pairs.length === 0) return;
     this.leftSign(ANIM.LEFT_CLAW_SWIRL);
-    for (const delay of [0, 2, 4, 6, 8]) {
+    // A raid run's Entry tier gives longer before the swap (Shared.tuned: `olmTelegraph`).
+    const enact = Shared.tunedTicks(this.raid, "olmTelegraph", 8);
+    for (let delay = 0; delay <= enact; delay += 2) {
       Shared.later(this.raid, delay, () => {
         for (const pair of pairs) {
           pair.primary.performGraphic(Shared.gfx(pair.colour));
@@ -1201,7 +1207,7 @@ class OlmRoom extends Raid.Room {
         }
       });
     }
-    Shared.later(this.raid, 8, () => {
+    Shared.later(this.raid, enact, () => {
       for (const pair of pairs) {
         const { primary, secondary } = pair;
         if (primary.getHitpoints() <= 0 || !this.inChamber(primary.getLocation())) continue;

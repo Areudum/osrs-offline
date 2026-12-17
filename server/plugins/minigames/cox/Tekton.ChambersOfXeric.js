@@ -237,7 +237,8 @@ class TektonRoom extends Raid.Room {
     this.tekton.getMovementQueue().reset();
     this.state = "fighting";
     this.swings = 0;
-    this.swingLimit = this.repaired ? SWINGS.AFTER_REPAIR : SWINGS.FIRST;
+    // A raid run's tier sends him to the anvil later or sooner (Shared.tuned: `tektonSwings`).
+    this.swingLimit = Shared.tunedTicks(this.raid, "tektonSwings", this.repaired ? SWINGS.AFTER_REPAIR : SWINGS.FIRST);
     this.wait = this.enraged ? TIMING.FIRST_SWING_ENRAGED : TIMING.FIRST_SWING;
     this.form(FORM.FIGHTING, FORM.ENRAGED_FIGHTING);
     this.anim(ANIM.STANCE, 30);
@@ -352,7 +353,7 @@ class TektonRoom extends Raid.Room {
       this.tekton.setNpcTransformationId(FORM.IDLE);
       return;
     }
-    if ((tick - 1) % SPARK.EVERY === 0) {
+    if ((tick - 1) % Shared.tuned(this.raid, "tektonSparkTicks", SPARK.EVERY) === 0) {
       let spark = 0;
       for (const player of targets) for (let i = 0; i < SPARK.PER_RAIDER; i++) this.spark(player, this.sparkTiles[spark++ % this.sparkTiles.length]);
     }

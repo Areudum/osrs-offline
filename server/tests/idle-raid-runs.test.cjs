@@ -225,25 +225,53 @@ test("walking into each room says which it is; clearing it offers three boons, o
   assert.equal(RaidRuns._test.prayerDrain(p, 12), 6);
 });
 
-test("a death in a room: back at its start, the room's monsters reset, the run goes on (Ember of Defiance saves one)", (t) => {
+test("a death in a room: back at its start, the room starts over (the dead come back, its objects and timers reset), the run goes on (Ember of Defiance saves one)", (t) => {
   const { p, run, raid, tick } = startRun(t);
   const first = room(raid, run.rooms[0].key);
   walkInto(p, raid, first);
   tick(p, 1);
   const start = p.getLocation().clone();
-  const alive = [...first.npcs].filter((npc) => npc.getMaxHitpoints() > 1);
-  assert.ok(alive.length, "the room has monsters");
-  for (const npc of alive) npc.setHitpoints(Math.max(1, Math.floor(npc.getMaxHitpoints() / 3)));
+  const spawned = [...first.npcs].filter((npc) => npc.isRegistered());
+  assert.ok(spawned.length, "the room has monsters");
+  // One killed outright, the rest hurt; a loc dropped mid-fight; a timer of the room's still pending.
+  const [killed, ...hurt] = spawned;
+  first.removeNpc(killed);
+  for (const npc of hurt) npc.setHitpoints(Math.max(1, Math.floor(npc.getMaxHitpoints() / 3)));
+  const debris = new core.GameObject(30032, start.clone().add(1, 1), 10, 0, raid.map);
+  core.ObjectManager.register(debris, true);
+  let fired = false;
+  Shared.later(first.raid, 5, () => { fired = true; });
+  const exit = first.exitCrystal ?? null;
   p.setLocation(start.clone().add(2, 2));
   const items = p.getInventory().getAmount(SHARK);
   PM.emitPlayerDeath({ player: p });
   tick(p, 1);
   assert.ok(p.getLocation().equals(start), "back at the room's start");
-  for (const npc of alive) assert.equal(npc.getHitpoints(), npc.getMaxHitpoints(), "the room reset");
+  const fresh = room(raid, run.rooms[0].key);
+  assert.notEqual(fresh, first, "the room is loaded afresh");
+  assert.equal(raid.rooms.filter((entry) => entry === first).length, 0);
+  for (const npc of spawned) assert.equal(npc.isRegistered(), false, "the old monsters are gone");
+  const back = [...fresh.npcs].filter((npc) => npc.isRegistered());
+  // As many as the room began with (a woken room may show them in another form).
+  assert.equal(back.length, spawned.length, "every monster back, the killed one too");
+  for (const npc of back) assert.equal(npc.getHitpoints(), npc.getMaxHitpoints(), `at full health (${fresh.key} ${npc.getId()})`);
+  tick(p, 5);
+  assert.equal(fired, false, "the old room's timers are cancelled");
+  assert.ok(!core.World.getObjects().includes(debris), "what the fight left is cleared");
+  if (exit) {
+    const at = fresh.exitCrystal?.getLocation();
+    assert.ok(at?.equals(exit.getLocation()), "the exit crystal is back");
+    const crystals = core.World.getObjects().filter((object) => object.getPrivateArea?.() === raid.map && object.getLocation().equals(at) && object.getType() === 10);
+    assert.equal(crystals.length, 1, "once");
+  }
+  assert.equal(Raid.unwrap(fresh.raid), raid, "the fresh room's handle is on the same raid");
   assert.equal(Raid.raidOf(p), raid, "still in the run");
   assert.ok(RaidRuns.runOf(p) && !RaidRuns.runOf(p).finished, "the run goes on");
   assert.equal(p.getInventory().getAmount(SHARK), items);
   assert.ok(p.messages.some((m) => /wake at the start of/.test(m)));
+  // The room works on: its tick runs with the fresh state.
+  walkInto(p, raid, fresh);
+  tick(p, 3);
   // Ember of Defiance: the first death after it is survived at 1 HP.
   run.boons.push("ember-of-defiance");
   const first1 = { player: p, preventDeath: false };
@@ -253,6 +281,84 @@ test("a death in a room: back at its start, the room's monsters reset, the run g
   const second = { player: p, preventDeath: false };
   RaidRuns._test.cheatDeath(second);
   assert.equal(second.preventDeath, false, "once a run");
+});
+
+/** A run whose rooms are Tekton, Vasa Nistirio and the Vanguards (the pool's first three). */
+function fixedRun(t, tier) {
+  const tick = ticker(t);
+  const p = player(t);
+  const run = RaidRuns.start(p, COX, tier, () => 0);
+  assert.ok(run, p.messages.join("\n"));
+  assert.deepEqual(run.rooms.map((entry) => entry.key), ["TEKTON", "VASA_NISTIRIO", "VANGUARD"]);
+  tick(p, 8);
+  const raid = Raid.raidOf(p);
+  assert.equal(raid.stage, Raid.STAGE.STARTED);
+  return { p, run, raid, tick };
+}
+
+/** The Olm risen with the player in its chamber; ticks until its first attack has set its rotation's wait. */
+function riseOlm(p, raid, tick) {
+  p.setLocation(raid.map.olmCentre.clone());
+  tick(p, 1);
+  raid.olmRoom.rise();
+  tick(p, 8);
+  assert.ok(raid.olmRoom.head?.isRegistered(), "the Olm is up");
+  return raid.olmRoom;
+}
+
+test("dying to the Great Olm restarts its fight: its parts and locs gone, risen again from scratch", (t) => {
+  const { p, raid, tick } = fixedRun(t, "Normal");
+  const olm = riseOlm(p, raid, tick);
+  const parts = [olm.head, olm.leftClaw, olm.rightClaw];
+  const placed = Object.values(olm.objects);
+  olm.phase = 2;
+  PM.emitPlayerDeath({ player: p });
+  tick(p, 2);
+  const fresh = raid.olmRoom;
+  assert.notEqual(fresh, olm, "a fresh Olm");
+  assert.equal(fresh.risen, false, "not risen");
+  assert.equal(fresh.phase, 1, "from the first phase");
+  for (const npc of parts) assert.equal(npc.isRegistered(), false, "its parts are gone");
+  for (const object of placed) assert.ok(!core.World.getObjects().includes(object), "its risen locs are gone");
+  assert.equal(raid.roomAt(raid.map.olmCentre), fresh);
+  // And it rises again as at the start.
+  const again = riseOlm(p, raid, tick);
+  assert.equal(again, fresh);
+  assert.ok(RaidRuns.runOf(p) && !RaidRuns.runOf(p).finished, "the run goes on");
+});
+
+test("tiers tune the rooms' timings: Entry slower warnings and cooldowns, Hard a quicker Olm, Tekton and Vasa", (t) => {
+  const expect = {
+    Entry: { olmStep: 6, phaseOneIn: 3, sphereOneIn: 20, burst: 8, tektonFirst: 14, tektonAfter: 24, sparks: 6, crystal: [99, 101], siphon: 3 },
+    Normal: { olmStep: 4, phaseOneIn: 3, sphereOneIn: 20, burst: 5, tektonFirst: 9, tektonAfter: 16, sparks: 4, crystal: [66, 67], siphon: 2 },
+    Hard: { olmStep: 3, phaseOneIn: 2, sphereOneIn: 12, burst: 5, tektonFirst: 6, tektonAfter: 11, sparks: 3, crystal: [50, 50], siphon: 2 },
+  };
+  for (const [tier, want] of Object.entries(expect)) {
+    const { p, raid, tick } = fixedRun(t, tier);
+    const tekton = room(raid, "TEKTON");
+    const vasa = room(raid, "VASA_NISTIRIO");
+    // Read through a room's own handle on the raid, as the rooms do.
+    assert.equal(Shared.tuned(tekton.raid, "tektonSparkTicks", 4), want.sparks, tier);
+    assert.equal(Shared.tuned(vasa.raid, "vasaSiphonTicks", 2), want.siphon, tier);
+    assert.equal(Shared.tuned(raid.olmRoom.raid, "olmPhaseAttackOneIn", 3), want.phaseOneIn, tier);
+    assert.equal(Shared.tuned(raid.olmRoom.raid, "olmSphereOneIn", 20), want.sphereOneIn, tier);
+    tekton.plant();
+    assert.equal(tekton.swingLimit, want.tektonFirst, `${tier}: Tekton's swings before the anvil`);
+    tekton.repaired = true;
+    tekton.plant();
+    assert.equal(tekton.swingLimit, want.tektonAfter, `${tier}: after a repair`);
+    vasa.timer = undefined;
+    vasa.chooseCrystal();
+    assert.ok(vasa.timer >= want.crystal[0] && vasa.timer <= want.crystal[1], `${tier}: Vasa's crystal timer ${vasa.timer}`);
+    const olm = riseOlm(p, raid, tick);
+    olm.crystalBurst();
+    assert.equal([...olm.clusters.values()][0]?.ticks, want.burst, `${tier}: Crystal Burst's warning`);
+    olm.attackWait = 1;
+    olm.transitioning = false;
+    tick(p, 1);
+    assert.equal(olm.attackWait, want.olmStep, `${tier}: the Olm's rotation step`);
+    assert.equal(raid.challenge, false, `${tier}: never a Challenge Mode raid`);
+  }
 });
 
 test("leaving ends the run and its boons", (t) => {

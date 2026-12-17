@@ -8,7 +8,8 @@
  * Hard), then the raid's own content puts the player alone in the raid with `rooms` room bosses
  * drawn at random from its pool and then its final boss. After each room boss a boon is picked from
  * three; boons last until the run ends. Dying puts the player back at the room's start with the room
- * reset and the run going on; leaving or logging out ends it. Beating the final boss opens the
+ * reset (the raid's content starts the room over: its monsters back, its encounter afresh) and the
+ * run going on; leaving or logging out ends it. Beating the final boss opens the
  * raid's own chest, whose unique chance is fixed: 1 in `baseUniqueChance` times the tier's
  * `activeUniqueMultiplier`, said before it is rolled. A completed run is a completion of the raid
  * (its kill count, and so its gear lock and idling), and records the best tier and run time; the
@@ -25,6 +26,9 @@
  * plugins/minigames/toa/RaidRun.TombsOfAmascut.js):
  *   "raid-runs:start" { player, raid, tier, tierSettings, rooms: [{ key, name }], final, uniqueChance,
  *     chanceText } -> started, reason        builds the run and puts the player in it
+ *     (`tierSettings` is the tier's entry as data/raid-runs.json has it: `hp`, `damage` and, optional,
+ *     `mechanics`, the raid's own timing knobs, which only the raid's content reads; a raid that has
+ *     none ignores it)
  *   "raid-runs:scale" { raid, npcId, player } -> scaled { hitpoints, stats, maxHit }   the raid's solo scaling
  *   "raid-runs:away-chest" { player, raid, runs, uniqueChance, points, loot: Map }   rolls `runs` chests into `loot`
  *   "raid-runs:away-count" { player, raid, amount } -> total   counts `amount` completions quietly (idle)

@@ -11,9 +11,21 @@
  *
  * Each tick the run's room is followed: walking into a room boss's room makes that room's start the
  * respawn and says so ("raid-runs:room-entered"), and a room whose encounter is done
- * ("raid-runs:room-cleared") gets its boon. A death is the raid's safe death, back at that start;
- * the room's living monsters are healed and calmed (the room reset; monsters already killed stay
- * dead, and a room's mechanics carry on from where they were). The Olm's completion is the raid's
+ * ("raid-runs:room-cleared") gets its boon. A death is the raid's safe death, back at that start,
+ * and the room the player died in starts over (resetRoom): its monsters, the dead ones too, come
+ * back at full health, its objects go back to how the raid began (each room's own scenery, crystals
+ * and the like), and its encounter is loaded afresh, so its phases restart; dying to the Great Olm
+ * restarts its fight from before the barrier. Every room of a run keeps its own handle on the raid
+ * (RaidState.roomHandle), so the old room's pending timers are cancelled with it. A room already
+ * cleared is left as it is.
+ *
+ * The tier's `mechanics` (data/raid-runs.json) tune the rooms' own timings through Shared.tuned:
+ * Entry gives longer telegraphs and cooldowns (the Olm's rotation, Crystal Burst, its bombs and Swap;
+ * Tekton's trips to his anvil and his sparks; Vasa's crystal timer and siphon), Hard quickens the
+ * Olm's rotation and throws its phase attacks and spheres more often, sends Tekton to his anvil
+ * sooner with faster sparks and shortens Vasa's crystal timer. These change timings only, never the
+ * monsters' stats, so they add to the tier's hitpoints and damage without scaling twice, and the raid
+ * stays a normal one (no Challenge Mode kill count). The Olm's completion is the raid's
  * (its kill count, the chest, gear lock and idling follow it); a run earns no Combat Achievements
  * (`devAssisted`, as the raid's developer commands), nor a raid personal best.
  *
@@ -21,6 +33,7 @@
  * quietly as idle kills ("raid-runs:away-count"). The normal world is unchanged.
  */
 const Shared = require("./Shared.ChambersOfXeric");
+const CoxMap = require("./Map.ChambersOfXeric");
 const Raid = require("./RaidState.ChambersOfXeric");
 const Layout = require("./Layout.ChambersOfXeric");
 const Monsters = require("./Monsters.ChambersOfXeric");
@@ -65,11 +78,18 @@ function startRun(request) {
   raid.devAssisted = true;
   raid.run = {
     player, tier: request.tier, hp: Number(request.tierSettings?.hp) || 1, rooms: keys,
+    mechanics: { ...(request.tierSettings?.mechanics ?? {}) },
     uniqueChance: request.uniqueChance, chanceText: request.chanceText, entered: -1, cleared: new Set(),
+    snapshots: new Map(),
   };
   raid.enter(player);
+  // Built at once (the map is new): each room gets its own handle on the raid.
+  for (const room of raid.rooms) handOut(raid, room);
   Shared.later(raid, START_TICKS, () => {
-    if (!raid.destroyed && raid.stage === Raid.STAGE.WAITING && raid.players.has(player)) raid.start();
+    if (raid.destroyed || raid.stage !== Raid.STAGE.WAITING || !raid.players.has(player)) return;
+    // The rooms as the map has them, before their encounters load: what a death puts back.
+    for (const room of raid.rooms) if (runIndex(raid, room) >= 0) raid.run.snapshots.set(room.key, snapshot(raid, room));
+    raid.start();
   });
   request.started = true;
 }
@@ -110,17 +130,93 @@ function followRun(raid) {
   });
 }
 
-/** A death in a run: the room's living monsters back to full and out of the fight. */
+/** room -> its handle's retire(): cancels the room's own timers (RaidState.roomHandle). */
+const retirers = new WeakMap();
+
+function handOut(raid, room) {
+  const { handle, retire } = Raid.roomHandle(Raid.unwrap(raid));
+  room.raid = handle;
+  retirers.set(room, retire);
+}
+
+/** A run's room index for a room of its layout (a room boss's or the Olm's), else -1; before the run is followed too. */
+function runIndex(raid, room) {
+  if (!room) return -1;
+  if (room === raid.olmRoom) return raid.run.rooms.length;
+  return room.record?.gridX !== undefined ? raid.run.rooms.indexOf(room.key) : -1;
+}
+
+/** Whether a tile is in the room (the Olm's chamber for the Olm). */
+function inRoom(raid, room, location) {
+  if (room === raid.olmRoom) return raid.map.inOlmChamber(location);
+  return raid.map.roomAt(location) === room.record;
+}
+
+/** The room's chunks on the raid's map: [plane, chunkX, chunkY]. */
+function chunksOf(raid, room) {
+  const chunks = [];
+  if (room === raid.olmRoom) {
+    const { OLM } = CoxMap;
+    for (let x = 0; x < OLM.width; x++) for (let y = 0; y < OLM.height; y++) chunks.push([0, OLM.atChunkX + x, OLM.atChunkY + y]);
+    return chunks;
+  }
+  const { ROOM_CHUNKS } = Layout;
+  const { gridX, gridY, plane } = room.record;
+  for (let x = 0; x < ROOM_CHUNKS; x++) for (let y = 0; y < ROOM_CHUNKS; y++) chunks.push([plane, gridX * ROOM_CHUNKS + x, gridY * ROOM_CHUNKS + y]);
+  return chunks;
+}
+
+const templatesOf = (raid, room) => chunksOf(raid, room).flatMap(([plane, x, y]) => raid.map.getChunkObjects(plane, x, y));
+const placedIn = (raid, room) => Shared.core().World.getObjects().filter((object) => object.getPrivateArea?.() === raid.map && inRoom(raid, room, object.getLocation()));
+
+/** The room's scenery as the map has it: its template objects, and any placed there. */
+function snapshot(raid, room) {
+  return { templates: templatesOf(raid, room), placed: new Set(placedIn(raid, room)) };
+}
+
+/**
+ * A death in a run: the room starts over (see the file comment), and the run says so. Without a
+ * snapshot (a room outside the run's own) its living monsters are only healed and calmed.
+ */
 function resetRoom(raid, player, room) {
   if (!raid.run || player !== raid.run.player) return;
+  const index = runIndex(raid, room);
   if (room && !room.completed) {
-    for (const npc of room.npcs) {
-      if (!npc?.isRegistered?.() || npc.getHitpoints() <= 0) continue;
-      npc.setHitpoints(npc.getMaxHitpoints());
-      npc.getCombat?.()?.reset?.();
-    }
+    const snap = index >= 0 ? raid.run.snapshots?.get(room.key) : null;
+    if (snap) restart(raid, room, snap);
+    else heal(room);
   }
-  emit("raid-runs:died", raid, { index: Math.max(0, indexOf(raid, room)) });
+  emit("raid-runs:died", raid, { index: Math.max(0, index) });
+}
+
+function heal(room) {
+  for (const npc of room.npcs) {
+    if (!npc?.isRegistered?.() || npc.getHitpoints() <= 0) continue;
+    npc.setHitpoints(npc.getMaxHitpoints());
+    npc.getCombat?.()?.reset?.();
+  }
+}
+
+/** The room as the raid began: its timers cancelled, its monsters and objects gone, the map's put back, its encounter loaded anew. */
+function restart(raid, room, snap) {
+  const { ObjectManager, World } = Shared.core();
+  retirers.get(room)?.();
+  room.cleanup();
+  for (const object of placedIn(raid, room)) if (!snap.placed.has(object)) ObjectManager.deregister(object, true);
+  const placed = new Set(World.getObjects());
+  for (const object of snap.placed) if (!placed.has(object)) ObjectManager.register(object, true);
+  const standing = new Set(templatesOf(raid, room));
+  for (const object of snap.templates) if (!standing.has(object)) ObjectManager.register(object, true);
+  const fresh = new room.constructor(raid, room.record);
+  handOut(raid, fresh);
+  raid.rooms[raid.rooms.indexOf(room)] = fresh;
+  if (raid.olmRoom === room) raid.olmRoom = fresh;
+  // Points: what the room still had to give, not a fresh allowance.
+  const pointsCap = room.pointsCap;
+  fresh.load();
+  fresh.pointsCap = Math.min(pointsCap, fresh.combatPoints());
+  // Noticed again where the player now stands (a room's enter()).
+  for (const [player, at] of raid.roomOfPlayer) if (at === room) raid.roomOfPlayer.delete(player);
 }
 
 function runCompleted(raid) {
@@ -196,4 +292,4 @@ module.exports = function registerCoxRaidRuns(pluginApi) {
   pluginApi.onCustomEvent("raid-runs:away-count", awayCount);
 };
 
-Object.assign(module.exports, { startRun, tierHitpoints, followRun, resetRoom, scale, awayChest, awayCount, soloParty, RAID_NAME });
+Object.assign(module.exports, { startRun, tierHitpoints, followRun, resetRoom, runIndex, scale, awayChest, awayCount, soloParty, RAID_NAME });

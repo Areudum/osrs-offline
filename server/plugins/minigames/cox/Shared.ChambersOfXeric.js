@@ -386,6 +386,19 @@ function replaceObject(map, object, id) {
   return next;
 }
 
+/**
+ * A raid run's tuning of a room's timing (Idle World raid runs: a tier's `mechanics` in
+ * plugins/idleworld/data/raid-runs.json, kept on `raid.run.mechanics` by RaidRun.ChambersOfXeric.js):
+ * the run's value for `knob`, else `base`. Raids that aren't runs always get `base`, so they're
+ * unchanged. `tunedTicks(raid, knob, base)` reads a knob that multiplies a number of ticks.
+ */
+function tuned(raid, knob, base) {
+  const value = Number(raid?.run?.mechanics?.[knob]);
+  return Number.isFinite(value) && raid?.run?.mechanics?.[knob] != null ? value : base;
+}
+
+const tunedTicks = (raid, knob, base) => Math.max(1, Math.round(base * tuned(raid, knob, 1)));
+
 function random(min, max) {
   return min + Math.floor(Math.random() * (max - min + 1));
 }
@@ -600,5 +613,5 @@ module.exports = {
   LAYOUT_POOL, LAYOUT_NAMES, isRaidItem, restoreStats, loc, inBox, onMount, cycle, later, repeat, statement, options, raidNotice, raidMessage, fadeMove, sound,
   channelOf, channelByKey, joinChannel, leaveChannel, formatTicks, displayName,
   balanceWalk, crossFire, random, randomOf, shuffle, gfx, graphicAt, areaSound, healSplat, damage, isProtected, projectile, besideFootprint, walkStraight, styleMethod, strike,
-  onObjectIds, replaceObject, action, stopAction, level, baseLevel, addXp, has, wielding, give, animate, axeOf, pickaxeOf,
+  onObjectIds, replaceObject, tuned, tunedTicks, action, stopAction, level, baseLevel, addXp, has, wielding, give, animate, axeOf, pickaxeOf,
 };

@@ -174,7 +174,7 @@ function respawnInRaid(event) {
 function damagePoints(event) {
   const { player, target, hit } = event;
   const room = target?.__coxRoom;
-  if (!room || room.raid !== Raid.raidOf(player)) return;
+  if (!room || Raid.unwrap(room.raid) !== Raid.raidOf(player)) return;
   const dealt = hit?.getTotalDamage?.() ?? 0;
   if (dealt <= 0) return;
   const multiplier = target.__coxPointsMultiplier ?? 1;

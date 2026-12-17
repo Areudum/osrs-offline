@@ -38,7 +38,7 @@ function values(player, npc) {
 /** A hit on one of them shows its bar (or switches it to this one). */
 function showOnHit(event) {
   const { player, target } = event;
-  if (!target?.__coxRoom || !isBoss(target) || target.__coxRoom.raid !== Raid.raidOf(player)) return;
+  if (!target?.__coxRoom || !isBoss(target) || Raid.unwrap(target.__coxRoom.raid) !== Raid.raidOf(player)) return;
   const shown = player.getAttribute(HUD_ATTRIBUTE);
   player.setAttribute(HUD_ATTRIBUTE, target);
   Shared.api().emitCustomEvent(shown === target ? "boss-hud:update" : "boss-hud:show", values(player, target));

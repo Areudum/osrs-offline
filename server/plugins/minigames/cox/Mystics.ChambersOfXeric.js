@@ -184,7 +184,7 @@ class MysticsRoom extends Raid.Room {
     Shared.later(player, PORTAL_OVERLAY.MOVE_AFTER, () => {
       sender.sendClientScript(PORTAL_OVERLAY.CLOSE, uid(1), uid(2), -1, -1);
       // Left the raid or died on the way: no move, and the raid has put its own overlay back or away.
-      if (Raid.raidOf(player) !== this.raid || player.getHitpoints() <= 0) return;
+      if (Raid.raidOf(player) !== Raid.unwrap(this.raid) || player.getHitpoints() <= 0) return;
       player.moveTo(tile.clone());
       Shared.later(player, 1, () => {
         sender.sendSubInterface(Shared.OVERLAY_UID, Shared.INTERFACE.OVERLAY, 1);
