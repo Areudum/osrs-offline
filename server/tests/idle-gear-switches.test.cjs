@@ -210,3 +210,28 @@ test("the live autopilot puts the switch on for the monster it engages, and the 
   assert.ok(p.getInventory().contains(RUNE_CROSSBOW));
   assert.equal(GearSwitch.restore(p, state), false, "nothing more to put back");
 });
+
+test("multi-hit weapons in the fight maths: the scythe's extra hits on a large target, the macuahuitl's gated second half", (t) => {
+  const SCYTHE = core.ItemIdentifiers.SCYTHE_OF_VITUR;
+  const p = player(t);
+  const whip = BossAway.estimate(p, BossAway.setOf(COX).npcId).killsPerHour;
+  const scythe = new core.Item(SCYTHE, 1);
+  scythe.setMetaValue("scythe-of-vitur-charges", 20000);
+  p.getEquipment().setItem(core.Equipment.WEAPON_SLOT, scythe);
+  p.getEquipment().setItem(core.Equipment.SHIELD_SLOT, new core.Item(-1, 0));
+  core.BonusManager.update(p);
+  WeaponInterfaceManager.assign(p);
+  const at = (npcId) => new core.NPC(npcId, p.getLocation().clone());
+  const maiden = at(8360); // 6x6
+  assert.ok(maiden.getSize() >= 3);
+  assert.ok(Math.abs(SlayerAway.swingFactor(p, maiden, 40, 0.9) - (40 + 20 + 10) / 40) < 1e-9, "three hits, each half the one before");
+  const small = [...Array(200).keys()].map((i) => 100 + i).find((id) => core.NpcDefinition.forId(id)?.getName?.() && core.NpcDefinition.forId(id).getSize?.() === 1);
+  assert.equal(SlayerAway.swingFactor(p, at(small), 40, 0.9), 1, "one hit on a 1x1");
+  // A raid run with the scythe now beats the whip, as live (it was slower counting one hit a swing).
+  const runs = BossAway.estimate(p, BossAway.setOf(COX).npcId).killsPerHour;
+  assert.ok(runs > whip * 1.15, `${runs} with the scythe, ${whip} with the whip`);
+  // Dual macuahuitl: the second half only after an accurate first.
+  const q = player(t, { weapon: core.ItemIdentifiers.DUAL_MACUAHUITL });
+  assert.ok(Math.abs(SlayerAway.swingFactor(q, maiden, 40, 0.5) - (20 + 0.5 * 20) / 40) < 1e-9);
+  assert.equal(SlayerAway.swingFactor(player(t), maiden, 40, 0.5), 1, "a whip is one hit");
+});
