@@ -64,6 +64,7 @@ import { OpponentInfoPlugin } from "../../../game/plugins/opponentinfo/OpponentI
 import { PrayerPlugin } from "../../../game/plugins/tabreorder/PrayerPlugin";
 import { FairyRingPlugin } from "../../../game/plugins/fairyring/FairyRingPlugin";
 import { PuzzleSolverPlugin } from "../../../game/plugins/puzzlesolver/PuzzleSolverPlugin";
+import { GearLocksPlugin } from "../../../game/plugins/gearlocks/GearLocksPlugin";
 import { PestControlPlugin } from "../../../game/plugins/pestcontrol/PestControlPlugin";
 import { SpellbookPlugin } from "../../../game/plugins/tabreorder/SpellbookPlugin";
 import { TimersPlugin } from "../../../game/plugins/statustimer/TimersPlugin";
@@ -146,6 +147,7 @@ export const CORE_PLUGINS: ReadonlyArray<PluginClass> = [
     SpellbookPlugin,
     PrayerPlugin,
     PestControlPlugin,
+    GearLocksPlugin,
     CharactersPlugin,
     FairyRingPlugin,
     PuzzleSolverPlugin,

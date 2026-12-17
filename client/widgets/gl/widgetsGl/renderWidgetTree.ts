@@ -28,6 +28,7 @@ import { isChatMessageAreaWidget } from "../../../game/widgets/interaction/chatb
 import { heldWidgetTranslucentUid } from "../../../game/widgets/interaction/widgetDragHelpers";
 import { getWorldMapRetainedSquares } from "../../../game/worldMap/WorldMapImageCache";
 import { GLRenderer } from "../renderer";
+import { isItemLocked, padlockRects, PADLOCK_DARK, PADLOCK_RED } from "../../../ui/item/lockedItems";
 import {
     ClipRect,
     ScissorStack,
@@ -3282,6 +3283,14 @@ export function renderWidgetTreeGL(glr: GLRenderer, root: Widget, opts: GLRender
                         false,
                         alpha,
                     );
+                    // Idle World: a padlock on gear the player can't wear yet (ui/item/lockedItems).
+                    if (isItemLocked(itemId)) {
+                        const iconScale = width / Math.max(1, (w.width ?? 36) | 0);
+                        for (const r of padlockRects(x, y, width, height, iconScale)) {
+                            const c = r.dark ? PADLOCK_DARK : PADLOCK_RED;
+                            glr.drawRect(r.x, r.y, r.w, r.h, [c[0], c[1], c[2], c[3] * alpha]);
+                        }
+                    }
                 }
             }
             if (profileWidgetRender) {

@@ -1,5 +1,6 @@
 import { ObjStackability } from "../rs/config/objtype/ObjStackability";
 import { GearTextureLoader } from "../custom/items/GearTextureLoader";
+import { lockedItemExamine } from "../ui/item/lockedItems";
 import { subscribePluginMessages } from '../network/serverConnection/domain/pluginMessages';
 import { receiveActorVisual } from '../render/gfx/ActorVisuals';
 import { AGILITY_HELPER_HIGHLIGHT_OBSTACLES_ENABLED, HELPER_AGILITY_HIGHLIGHTED_COURSE } from "@runelite/api/gameval/VarbitID";
@@ -7954,6 +7955,8 @@ export class OsrsClient {
                 return false;
             }
             chatHistory.addMessage("game", examine);
+            const locked = lockedItemExamine(itemId);
+            if (locked) chatHistory.addMessage("game", locked);
             const varbit = (id: number) => this.varManager.getVarbit(id) | 0;
             if (varbit(EXAMINE_PRICE_GE_VARBIT) !== 1 && varbit(EXAMINE_PRICE_ALCH_VARBIT) !== 1) {
                 return true;
