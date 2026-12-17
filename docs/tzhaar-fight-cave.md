@@ -50,6 +50,16 @@ diary (rev 235), which are Wiki only.
   dropped. The day is saved per player (`tzhaar:fight-cave-resurrected-on`). No message or
   animation is recorded for it, so none is sent.
 
+## Jad-only runs (Idle World, custom)
+
+Not OSRS. In the Idle World the Boss log's TzTok-Jad Teleport and Idle land at the cave and go
+straight in at wave 63 (`fight-caves:jad-run`, `tzhaar/JadOnly.TzhaarFightCaves.js`, started by the
+`enter` entry in `plugins/bossmastery/data/boss-mastery.json`). No Yt-HurKot spawn at any point.
+A win pays as a full run (8,032 TokKul before the diary, a Fire cape, Jad's kill count); a death or
+leaving pays nothing. A logout goes through at once and the run comes back at the entrance with Jad.
+The autopilot's simulated kills (`idleworld:boss-kill`) each pay a completion in place, and away kills
+add the same TokKul and cape (`npc-drops:offline-add`). Normal runs and the normal world are unchanged.
+
 ## Not covered
 
 - Nothing else here: TzHaar-Mej-Jal's fire cape exchange (8,000 TokKul, or the cape for a 1/200 TzRek-Jad roll) is in

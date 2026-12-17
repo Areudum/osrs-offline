@@ -237,12 +237,14 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId)) {
   let drain = 0;
   if (supplies.restores.length) {
     for (const member of members) {
-      if (member.protect === "none" || prayerLevel < (PROTECT_LEVELS[member.protect] ?? 99)) continue;
+      // A boss that switches styles (a list) is prayed against by turns: one prayer up at a time.
+      const styles = [member.protect].flat();
+      if (styles.includes("none") || styles.some((style) => prayerLevel < (PROTECT_LEVELS[style] ?? 99))) continue;
       drain += DATA.prayers.protect * member.fightTicks;
       member.prayed = true;
-      const prayer = `Protect from ${member.protect === "ranged" ? "Missiles" : member.protect === "magic" ? "Magic" : "Melee"}`;
-      if (!supplies.prayers.includes(prayer)) supplies.prayers.push(prayer);
-      supplies.protectBy[member.name] = prayer;
+      const prayers = styles.map((style) => `Protect from ${style === "ranged" ? "Missiles" : style === "magic" ? "Magic" : "Melee"}`);
+      for (const prayer of prayers) if (!supplies.prayers.includes(prayer)) supplies.prayers.push(prayer);
+      supplies.protectBy[member.name] = prayers.join(" and ");
     }
     const offensive = (DATA.prayers.offensive[style] ?? []).find(([level]) => prayerLevel >= level);
     if (offensive) {

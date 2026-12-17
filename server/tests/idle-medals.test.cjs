@@ -146,7 +146,7 @@ test("Momentum still stacks on the medal's speed: its hours at +25% on top", (t)
 
 test("bosses with no medal times stay at 100% and show no speed", (t) => {
   const p = vorkathSetup(t);
-  for (const boss of ["Chambers of Xeric", "Theatre of Blood", "TzTok-Jad", "Not a boss"]) {
+  for (const boss of ["Chambers of Xeric", "Theatre of Blood", "TzKal-Zuk", "Not a boss"]) {
     assert.equal(Medals.timesOf(boss), null);
     assert.equal(Medals.factorOf(p, boss), 1, boss);
     assert.equal(Medals.speedOf(p, boss), null);

@@ -405,7 +405,8 @@ module.exports = {
     api.persistAttribute(SKIP_WILDERNESS_WARNING_ATTRIBUTE, false);
     api.registerCommand("teleports", openTeleports, undefined, "Browse teleport destinations (Ctrl+;, optional search text, or 'last')");
     api.onCustomEvent("teleports:open", openTeleports);
-    // "teleports:to-boss" { player, boss } -> found: teleports to the destination whose kill count is that boss log name.
+    // "teleports:to-boss" { player, boss, enter? } -> found: teleports to the destination whose kill count is that boss log
+    // name; `enter` (as a destination's) replaces how the landing goes in (the Boss log's Jad-only Fight Cave run).
     // "teleports:boss-npc" { boss, byName? } -> npcId: the monster of the destination whose kill count is that boss log
     // name; with `byName`, else the monster of that name ("Dagannoth Prime", whose destination is the Kings').
     api.onCustomEvent("teleports:boss-npc", (request) => {
@@ -417,7 +418,7 @@ module.exports = {
       const entry = Destinations.DESTINATIONS.find((destination) => destination.kc === request?.boss);
       if (!entry || !request.player) return;
       request.found = true;
-      teleport(request.player, entry);
+      teleport(request.player, request.enter ? { ...entry, enter: request.enter } : entry);
     });
     api.onCustomEvent(Skilling.LIVE_EVENT, Skilling.landing);
     api.onInterfaceActionButton(TAB_UIDS, clickTab);

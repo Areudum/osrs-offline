@@ -3,7 +3,7 @@
   "stickyMinutes": 30,
   "idleMinutes": 10,
   "unlockKills": 1,
-  "unlockText": { "Barrows": "kill all six brothers once (one Barrows chest)" },
+  "unlockText": { "Barrows": "kill all six brothers once (one Barrows chest)", "TzTok-Jad": "kill TzTok-Jad once (Teleport: Jad on his own, no healers)" },
   "byKillCount": [
     "Chambers of Xeric", "CM: Chambers of Xeric", "Theatre of Blood", "HM: Theatre of Blood", "EM: Theatre of Blood",
     "Tombs of Amascut", "XM: Tombs of Amascut", "EM: Tombs of Amascut", "TzKal-Zuk", "TzTok-Jad", "Fortis Colosseum",

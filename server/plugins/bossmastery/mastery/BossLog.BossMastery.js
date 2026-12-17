@@ -1047,9 +1047,13 @@ function clickTrial(player) {
 /** Teleport and Idle drop a readied trial: going there to kill or idle it is a normal fight. */
 const cancelTrial = (player) => ask("boss-trial:cancel", { player, cancelled: null });
 
-/** Teleports to the boss (its entrance used on landing); false when it has none. */
+/**
+ * Teleports to the boss (its entrance used on landing, or the boss's own way in: `enter` in
+ * boss-mastery.json, TzTok-Jad's Jad-only run); false when it has none.
+ */
 function teleportTo(player, boss) {
-  const request = ask("teleports:to-boss", { player, boss: Data.teleportName(boss.name), found: false });
+  const enter = Data.DATA.enter?.[boss.name] ?? null;
+  const request = ask("teleports:to-boss", { player, boss: Data.teleportName(boss.name), enter, found: false });
   if (!request.found) player.sendMessage(`There's no teleport to ${shortName(boss.name)} yet.`);
   else player.getPacketSender().closeInterface?.(GROUP_ID);
   return request.found;

@@ -8,11 +8,14 @@ let FightCaveArea = null;
 const sessions = new WeakMap();
 const CombatAchievements = require("./tzhaar/CombatAchievements.TzhaarFightCaves");
 const Resurrection = require("./tzhaar/Resurrection.TzhaarFightCaves");
+const JadOnly = require("./tzhaar/JadOnly.TzhaarFightCaves");
 
 const ATTR_WAVE = "tzhaar:fight-cave-wave";
 const ATTR_ROTATION = "tzhaar:fight-cave-rotation";
 /** ::fightcavewave outside a run: the wave the next run starts at (not saved). */
 const ATTR_START_WAVE = "tzhaar:fight-cave-start-wave";
+/** A Jad-only run (JadOnly.TzhaarFightCaves.js): straight to wave 63, no healers, saved so a logout resumes it. */
+const ATTR_JAD_ONLY = "tzhaar:fight-cave-jad-only";
 const WAVE_MESSAGE_COLOUR = "ef1020";
 const FINAL_WAVE = 63;
 const DEFEATED_MESSAGE = "You have been defeated!";
@@ -123,18 +126,21 @@ function createArea() {
       sessions.delete(mobile);
       mobile.setAttribute(ATTR_WAVE, null);
       mobile.setAttribute(ATTR_ROTATION, null);
+      mobile.setAttribute(ATTR_JAD_ONLY, false);
     }
   };
   return new FightCaveArea();
 }
 
-function startRun(player, wave, rotation, at) {
+function startRun(player, wave, rotation, at, jadOnly = false) {
   const area = createArea();
   area.enter(player);
   player.moveTo(tile(at));
   player.setAttribute(ATTR_WAVE, wave);
   player.setAttribute(ATTR_ROTATION, rotation);
+  player.setAttribute(ATTR_JAD_ONLY, jadOnly);
   sessions.set(player, {
+    jadOnly,
     area,
     wave,
     rotation,
@@ -182,7 +188,8 @@ function spawnWave(player, session) {
 function tendJad(player, session) {
   const { NpcIdentifiers: Npcs, PathFinder, Graphic } = core;
   const jad = session.jad;
-  if (!jad || jad.getHitpoints() <= 0) return;
+  // A Jad-only run has no healers at all.
+  if (!jad || jad.getHitpoints() <= 0 || session.jadOnly) return;
   const maxHp = jad.getDefinition().getHitpoints();
   session.healers = session.healers.filter((healer) => healer.getHitpoints() > 0);
   if (session.healers.length > 0 && jad.getHitpoints() >= maxHp) session.jadHealedToFull = true;
@@ -276,9 +283,11 @@ function processRun({ player }) {
     session.npcs.delete(npc);
     splitTzKek(player, session, npc);
   }
-  if (session.wave === FINAL_WAVE && session.jad?.getHitpoints() <= 0) {
+  if (session.wave === FINAL_WAVE && (session.jad?.getHitpoints() <= 0 || session.jadWon)) {
     // Jad's fall ends the run; any healers still standing go with him.
     session.healers.forEach((healer) => api.removeNpc(healer));
+    // Beaten by the Idle World's simulated fight (JadOnly.TzhaarFightCaves.js), he is still standing.
+    if (session.jadWon && session.jad?.getHitpoints() > 0) api.removeNpc(session.jad);
     session.exitAt = cycle + EXIT_DELAY_TICKS;
     return;
   }
@@ -304,13 +313,21 @@ function tokkulFor(player, amount) {
   return request.amount;
 }
 
-// Ends the run outside the cave. Tokkul is N(N+1) for N waves cleared, plus 4,000 for Jad.
+/** Tokkul is N(N+1) for N waves cleared, plus 4,000 for Jad (before the diary's doubling). */
+function runTokkul(wavesCleared, wonJad) {
+  return wavesCleared * (wavesCleared + 1) + (wonJad ? JAD_KILL_BONUS : 0);
+}
+
+// Ends the run outside the cave.
 function finishRun(player, wavesCleared, wonJad) {
   const { ItemIdentifiers: Items } = core;
   const session = sessions.get(player);
   sessions.delete(player);
   player.setAttribute(ATTR_WAVE, null);
   player.setAttribute(ATTR_ROTATION, null);
+  player.setAttribute(ATTR_JAD_ONLY, false);
+  // A Jad-only run skipped waves 1 to 62: losing it pays nothing for them.
+  if (session?.jadOnly && !wonJad) wavesCleared = 0;
   if (session) {
     // A pending logout request ends with the run (death, the exit, Jad's win), so its varbit goes too.
     if (session.logoutRequested) {
@@ -327,7 +344,7 @@ function finishRun(player, wavesCleared, wonJad) {
   // Leaving a run in any way clears a TzTok-Jad Slayer task (Wiki: TzHaar Fight Cave, 13 August 2015).
   api.emitCustomEvent("slayer:leave-task-area", { player, npcId: core.NpcIdentifiers.TZTOK_JAD, message: "the fight cave" });
   CombatAchievements.finish(player, wonJad);
-  give(player, Items.TOKKUL, tokkulFor(player, wavesCleared * (wavesCleared + 1) + (wonJad ? JAD_KILL_BONUS : 0)));
+  give(player, Items.TOKKUL, tokkulFor(player, runTokkul(wavesCleared, wonJad)));
   if (wonJad) {
     give(player, Items.FIRE_CAPE, 1);
     api.emitCustomEvent("collection-log:obtain", { player, itemId: Items.FIRE_CAPE, amount: 1 });
@@ -439,7 +456,8 @@ function noTeleportOut(event) {
 // for the exit, which pays the run and then logs out.
 function holdLogout(event) {
   const session = sessions.get(event.player);
-  if (!session || (session.nextWaveAt !== -1 && session.exitAt === -1)) return;
+  // A Jad-only run is one wave: a logout restarts it as it is, so nothing waits.
+  if (!session || session.jadOnly || (session.nextWaveAt !== -1 && session.exitAt === -1)) return;
   if (session.logoutRequested && session.exitAt === -1) return;
   session.logoutRequested = true;
   event.player.getPacketSender().sendVarbit(LOGOUT_VARBIT, 1);
@@ -452,13 +470,17 @@ function holdLogout(event) {
 // saved by someone who had already left the cave is dropped.
 function resumeRun({ player }) {
   const wave = Number(player.getAttribute(ATTR_WAVE) ?? 0);
+  const jadOnly = player.getAttribute(ATTR_JAD_ONLY) === true;
   if (wave >= 1 && wave <= FINAL_WAVE && inCave(player)) {
-    startRun(player, wave, Number(player.getAttribute(ATTR_ROTATION) ?? 0), RESUME);
+    // A Jad-only run comes back where it began, Jad at once, so the autopilot finds both where it left them.
+    startRun(player, wave, Number(player.getAttribute(ATTR_ROTATION) ?? 0), jadOnly ? ENTRY : RESUME, jadOnly);
+    if (jadOnly) sessions.get(player).nextWaveAt = core.World.getProcessCycle();
   } else if (inCave(player)) {
     player.moveTo(tile(EXIT));
   } else {
     player.setAttribute(ATTR_WAVE, null);
     player.setAttribute(ATTR_ROTATION, null);
+    player.setAttribute(ATTR_JAD_ONLY, false);
   }
 }
 
@@ -492,6 +514,8 @@ module.exports = {
     require("./tzhaar/FireCapeExchange.TzhaarFightCaves")(pluginApi);
     pluginApi.persistAttribute(ATTR_WAVE, null);
     pluginApi.persistAttribute(ATTR_ROTATION, null);
+    pluginApi.persistAttribute(ATTR_JAD_ONLY, false);
+    JadOnly(pluginApi, { sessions, startRun, give, say, tokkulFor, runTokkul, ENTRY, FINAL_WAVE, SPAWN_CYCLE });
     pluginApi.onObjectFirstClick(core.ObjectIdentifiers.CAVE_ENTRANCE_44, enterCave);
     pluginApi.onObjectFirstClick(core.ObjectIdentifiers.CAVE_ENTRANCE_45, leaveCave);
     pluginApi.onObjectSecondClick(core.ObjectIdentifiers.CAVE_ENTRANCE_45, leaveCave);
