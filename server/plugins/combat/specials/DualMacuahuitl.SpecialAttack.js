@@ -104,6 +104,18 @@ function playerLogout({ player }) {
   swings.delete(player);
 }
 
+/**
+ * "combat:expected-swing" { player, target, maxHit, chance, factor }: on average an ordinary swing's
+ * second half lands only after an accurate first (each rolls its own accuracy), so a swing is worth
+ * (first + chance x second) / max of one full hit (the Idle World's away and simulated fights).
+ */
+function expectedSwing(request) {
+  const { player, maxHit, chance } = request ?? {};
+  if (!player || !(maxHit > 0) || !resolveOrdinary(player)) return;
+  const first = Math.floor(maxHit / 2);
+  request.factor *= (first + Math.max(0, Math.min(1, Number(chance) || 0)) * (maxHit - first)) / maxHit;
+}
+
 function resolveOrdinary(attacker) {
   if (!attacker?.isPlayer?.()) return null;
   const player = attacker.getAsPlayer();
@@ -159,5 +171,6 @@ module.exports = function registerDualMacuahuitlSpecialAttack(api) {
   api.onPlayerLogout(playerLogout);
   api.onCustomEvent("equipment:effects", addSetText);
   api.registerCombatMethodResolver({ resolve: resolveOrdinary });
+  api.onCustomEvent("combat:expected-swing", expectedSwing);
   api.registerCombatSpecial(buildSpecial());
 };

@@ -91,6 +91,16 @@ function estimate(player, npcId, override = null) {
   return GearSwitch.best(player, () => fightWith(player, npcId, override));
 }
 
+/**
+ * What a swing is worth against one hit of its max, on average: a multi-hit weapon's extra hits
+ * ("combat:expected-swing", answered by the weapon's plugin: the Scythe of Vitur on a large target).
+ */
+function swingFactor(player, target, maxHit, chance) {
+  const request = { player, target, maxHit, chance, factor: 1 };
+  api?.emitCustomEvent("combat:expected-swing", request);
+  return Number.isFinite(request.factor) && request.factor > 0 ? request.factor : 1;
+}
+
 /** The fight in the gear worn now (estimate's fields, without `loadout`). */
 function fightWith(player, npcId, override = null) {
   const definition = core.NpcDefinition.forId(npcId);
@@ -108,7 +118,7 @@ function fightWith(player, npcId, override = null) {
   // The Idle World's relics (Combat.Relics.js): speed, added damage, minimum hits, Executioner, Xeric's.
   const relics = CombatRelics().expectedEffects(player, type, npc);
   const speed = relics.ticksPerAttack(talents.ticksPerAttack(Math.max(1, Number(player.getBaseAttackSpeed?.()) || 4)));
-  const perHit = maxHit > 0 ? relics.scale(talents.hit(maxHit / 2, chance), speed) : 0;
+  const perHit = maxHit > 0 ? relics.scale(talents.hit(maxHit / 2, chance), speed) * swingFactor(player, npc, maxHit, chance) : 0;
   if (!(perHit > 0)) return { killsPerHour: 0, name, hitpoints };
   // Overkill wastes part of the last hit: at least one hit a kill.
   const fightTicks = Math.max(1, relics.hitpointsToKill(talents.hitpointsToKill(hitpoints)) / perHit) * speed;
@@ -195,7 +205,7 @@ function nextTask(player, masterId) {
 module.exports = {
   CONTRACT_ATTRIBUTE,
   bind(pluginApi) { api = pluginApi; core = pluginApi.core; GearSwitch.bind(pluginApi); },
-  settings, chainSize, tripChain, awayModifiers, estimate, healOf, currentTask, monsterFor, nextTask,
+  settings, chainSize, tripChain, awayModifiers, estimate, swingFactor, healOf, currentTask, monsterFor, nextTask,
 };
 
 // ---------------------------------------------------------------- contracts

@@ -189,6 +189,19 @@ function createMethod() {
   })();
 }
 
+/**
+ * "combat:expected-swing" { player, target, maxHit, chance, factor }: the fight maths that work a
+ * swing out on average (the Idle World's away and simulated fights) count the extra hits against a
+ * large target: a swing deals (max + max/2 + max/4) / max of one hit's expected damage on a 3x3.
+ */
+function expectedSwing(request) {
+  const { player, target, maxHit } = request ?? {};
+  if (!player || !(maxHit > 0) || !resolveScythe(player)) return;
+  let total = 0;
+  for (let index = 0; index < hitCount(target); index++) total += hitMax(maxHit, index);
+  request.factor *= total / maxHit;
+}
+
 function resolveScythe(attacker) {
   if (!attacker?.isPlayer?.() || !wieldsScythe(attacker.getAsPlayer())) return null;
   scytheMethod ??= createMethod();
@@ -607,8 +620,10 @@ module.exports = {
     });
     api.onPlayerLogin(syncWell);
     api.registerCombatMethodResolver({ resolve: resolveScythe });
+    api.onCustomEvent("combat:expected-swing", expectedSwing);
   },
   _test: {
+    expectedSwing,
     hitCount,
     cleaveTargets,
     hitMax,

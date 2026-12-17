@@ -24,6 +24,7 @@ const Talents = () => require("../talents/talents/Combat.Talents");
 const Relics = () => require("../relics/relics/Combat.Relics");
 const Momentum = require("./Momentum.IdleWorld");
 const GearSwitch = require("./GearSwitch.IdleWorld");
+const SlayerAway = () => require("./SlayerAway.IdleWorld");
 
 const RESPAWN_TICKS = 8;
 const DAMAGE_SPLAT = { mine: 16, others: 17 };
@@ -177,7 +178,9 @@ function tick(player, fight, now) {
     player.performAnimation(new core.Animation(player.getAttackAnim(npc)));
     // A powered staff's built-in spell is what the formulas read (GearSwitch.IdleWorld.js).
     const { accurate, maxHit } = GearSwitch.withBuiltInSpell(player, () => ({ accurate: Math.random() < hitChance(player, npc, type), maxHit: playerMaxHit(player, type) }));
-    const rolled = accurate ? random(maxHit) : 0;
+    // A multi-hit weapon's extra hits (the Scythe of Vitur on a large boss), on average.
+    const swing = SlayerAway().swingFactor(player, npc, maxHit, hitChance(player, npc, type));
+    const rolled = accurate ? Math.floor(random(maxHit) * swing + Math.random()) : 0;
     // Your PvM talents and relics as in live combat: damage %, Headshot, Consistency, minimum hits, Executioner.
     const style = Talents().styleOf(type);
     const talented = style ? Talents().talentHit(player, style, npc, rolled, accurate, fight.bossHp, fight.bossMax) : rolled;
