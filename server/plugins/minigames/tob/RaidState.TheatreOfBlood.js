@@ -468,6 +468,16 @@ class Raid {
     this.failedTasks = new Set();
     this.over = false;
     this.failed = false;
+    /**
+     * A raid of its own making (the Idle World's raid runs, RaidRun.TheatreOfBlood.js; custom):
+     * `route` the rooms it goes through, in order, in place of the theatre's (Verzik last);
+     * `hitpointFactor` on its monsters' hitpoints (Shared.hitpointShare); `deathRestartsRoom`: a
+     * death in a fight rebuilds the room and puts the player back at its entrance, and a logout is
+     * no death. A raid of the theatre's own has none of them.
+     */
+    this.route = null;
+    this.hitpointFactor = 1;
+    this.deathRestartsRoom = false;
     for (const player of party.members) this.add(player);
     raids.set(this.id, this);
   }
@@ -519,7 +529,7 @@ class Raid {
   scale(npc) {
     const base = npc.getDefinition()?.getHitpoints?.() ?? npc.getHitpoints();
     // Rounded down: the Wiki's 11-hitpoint nylocas have 9 for four players and 8 for three.
-    const hitpoints = Math.max(1, Math.floor(base * Shared.MODES[this.mode].hitpoints(this.size)));
+    const hitpoints = Math.max(1, Math.floor(base * Shared.hitpointShare(this)));
     npc.setMaxHitpoints?.(hitpoints);
     npc.setHitpoints(hitpoints);
   }
@@ -536,7 +546,7 @@ class Raid {
   /** The leader steps in first and the theatre opens; everyone else follows the same way. */
   enter(player) {
     if (!this.players.includes(player)) return;
-    if (!this.room) this.buildRoom("MAIDEN");
+    if (!this.room) this.buildRoom(this.route?.[0] ?? "MAIDEN");
     Shared.api().emitCustomEvent("tob:raid-entered", { raid: this, player });
     Shared.sound(player, ENTER_SOUND);
     player.sendMessage(`You enter the Theatre of Blood ${Shared.MODES[this.mode].tag}...`);
@@ -590,6 +600,12 @@ class Raid {
     });
   }
 
+  /** The room after this one: the next on the raid's route, else the theatre's own next. */
+  nextKey(room) {
+    const at = this.route?.indexOf(room.key) ?? -1;
+    return at >= 0 && at + 1 < this.route.length ? this.route[at + 1] : room.def.next;
+  }
+
   /** A room's passage: on to the next room once this one is completed. */
   advance(player, { force = false } = {}) {
     const room = this.room;
@@ -599,7 +615,7 @@ class Raid {
       player.sendMessage("You can't proceed until the challenge is complete.");
       return;
     }
-    const next = this.buildRoom(room.def.next);
+    const next = this.buildRoom(this.nextKey(room));
     for (const other of this.players) {
       if (other !== player) other.sendMessage(`${Shared.displayName(player)} has advanced to Wave ${next.def.wave}. Join ${Shared.objectPronoun(player)}...`);
     }
@@ -729,6 +745,10 @@ class Raid {
     // for the rest of the party (Wiki: "drop instantly on death so other players can use it").
     room.onMemberDied?.(player, member);
     this.tellDeath(player);
+    if (this.deathRestartsRoom) {
+      this.restartRoom(player, room);
+      return;
+    }
     Shared.fade(player, 255, "If your party survives the wave, you will respawn.");
     this.jail(player, room);
     this.checkWipe();
@@ -813,6 +833,20 @@ class Raid {
       if (this.isEntry) this.retryRoom();
       else this.fail();
     });
+  }
+
+  /**
+   * A raid whose deaths restart the room (`deathRestartsRoom`): the room is built afresh and the
+   * player, restored, is back at its entrance. Anything of the room the player held (the
+   * Dawnbringer) stays with the old room. "tob:room-restarted" { raid, room, player } follows.
+   */
+  restartRoom(player, room) {
+    Shared.removeDawnbringer(player);
+    player.getCombat?.()?.reset?.();
+    const rebuilt = this.buildRoom(room.key);
+    this.restore(player);
+    this.arrive(player, rebuilt);
+    Shared.api().emitCustomEvent("tob:room-restarted", { raid: this, room: rebuilt, player });
   }
 
   /**
@@ -901,7 +935,7 @@ class Raid {
    */
   onLogout(player) {
     const member = this.member(player);
-    const fight = !!this.room?.isStarted() && member.inFight && !member.jailed;
+    const fight = !this.deathRestartsRoom && !!this.room?.isStarted() && member.inFight && !member.jailed;
     if (fight) member.deaths++;
     // The member (deaths, damage, supply points) is kept for when they come back.
     this.away.set(player.getUsername(), { fight: fight || member.jailed, member });

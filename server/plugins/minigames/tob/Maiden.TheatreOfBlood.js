@@ -315,7 +315,7 @@ class MaidenRoom extends Raid.Room {
     const spawn = this.spawn(this.ids.BLOOD_SPAWN, tile, { scale: false, scripted: true });
     if (!spawn) return;
     const base = Shared.byMode(this.raid, BLOOD_SPAWN_HITPOINTS);
-    const hitpoints = Math.max(1, Math.floor(base * Shared.MODES[this.raid.mode].hitpoints(this.raid.size)));
+    const hitpoints = Math.max(1, Math.floor(base * Shared.hitpointShare(this.raid)));
     spawn.setMaxHitpoints?.(hitpoints);
     spawn.setHitpoints(hitpoints);
     spawn.__bornAt = this.ticks;

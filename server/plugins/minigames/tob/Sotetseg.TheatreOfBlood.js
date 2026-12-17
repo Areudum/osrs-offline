@@ -106,8 +106,8 @@ class SotetsegRoom extends Raid.Room {
     if (this.sotetseg) {
       const table = HITPOINTS[this.raid.mode] ?? HITPOINTS.normal;
       const hitpoints = typeof table === "object"
-        ? table[Math.max(1, Math.min(5, this.raid.size))]
-        : Math.floor(table * Shared.MODES[this.raid.mode].hitpoints(this.raid.size));
+        ? Math.floor(table[Math.max(1, Math.min(5, this.raid.size))] * Shared.hitpointFactor(this.raid))
+        : Math.floor(table * Shared.hitpointShare(this.raid));
       this.sotetseg.setMaxHitpoints?.(hitpoints);
       this.sotetseg.setHitpoints(hitpoints);
       this.sotetseg.getMovementQueue().setBlockMovement(true);

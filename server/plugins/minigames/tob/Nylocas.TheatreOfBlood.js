@@ -207,8 +207,8 @@ class NylocasRoom extends Raid.Room {
   applyHitpoints(npc, kind) {
     const value = (HITPOINTS[this.raid.mode] ?? HITPOINTS.normal)[kind];
     const hitpoints = typeof value === "object"
-      ? value[Math.max(1, Math.min(5, this.raid.size))]
-      : Math.max(1, Math.floor(value * Shared.MODES[this.raid.mode].hitpoints(this.raid.size)));
+      ? Math.max(1, Math.floor(value[Math.max(1, Math.min(5, this.raid.size))] * Shared.hitpointFactor(this.raid)))
+      : Math.max(1, Math.floor(value * Shared.hitpointShare(this.raid)));
     npc.setMaxHitpoints?.(hitpoints);
     npc.setHitpoints(hitpoints);
   }

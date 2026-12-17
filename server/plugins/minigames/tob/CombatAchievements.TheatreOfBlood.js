@@ -61,7 +61,9 @@ const SCYTHES = /scythe of vitur/i;
 const BARROWS_WEAPONS = /^(Ahrim's staff|Dharok's greataxe|Guthan's warspear|Karil's crossbow|Torag's hammers|Verac's flail)/i;
 const DAWNBRINGER = /^Dawnbringer$/i;
 
+/** A raid run (the Idle World's, RaidRun.TheatreOfBlood.js: `raid.run`) earns and fails none; its kill count still counts. */
 function appliesTo(raid, task) {
+  if (raid.run) return false;
   const mode = MODE_OF_TASK.get(task);
   return mode === undefined || mode === raid.mode;
 }

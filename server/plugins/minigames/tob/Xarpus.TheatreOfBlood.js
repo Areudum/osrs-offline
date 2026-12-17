@@ -180,7 +180,7 @@ class XarpusRoom extends Raid.Room {
   setStartingHitpoints() {
     const npc = this.xarpus;
     if (!npc) return;
-    const hitpoints = Shared.byMode(this.raid, HITPOINTS) * Shared.MODES[this.raid.mode].hitpoints(this.size);
+    const hitpoints = Shared.byMode(this.raid, HITPOINTS) * Shared.hitpointShare(this.raid, this.size);
     this.hitpointCap = Math.floor(hitpoints / START_SHARE);
     npc.setMaxHitpoints(Math.floor(hitpoints));
     npc.setHitpoints(Math.floor(hitpoints));

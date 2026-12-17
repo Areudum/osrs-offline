@@ -108,6 +108,17 @@ function bestSuffix(best, size, ticks) {
 /** The last wave, for one player: its line, the records and the count, in the captured order. */
 function raidWon({ raid, player, wave }) {
   const { mode, size } = raid;
+  // A raid run (the Idle World's, RaidRun.TheatreOfBlood.js) is a few rooms, not a raid: it is
+  // counted, but its times are its own (RaidRuns.IdleWorld.js), not the theatre's records.
+  if (raid.run) {
+    player.sendMessage(wave);
+    const stats = statsOf(player, mode);
+    stats.completions++;
+    saveStats(player, mode, stats);
+    const count = countCompletion(player, mode);
+    Shared.api().emitCustomEvent("tob:counted", { raid, player, mode, count });
+    return;
+  }
   const stats = statsOf(player, mode);
   const challenge = bestSuffix(stats.challenge, size, raid.totalTicks);
   const overall = bestSuffix(stats.overall, size, raid.overallTicks);

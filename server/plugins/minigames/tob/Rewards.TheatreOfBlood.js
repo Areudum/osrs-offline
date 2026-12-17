@@ -173,7 +173,11 @@ function rollRaid(raid, random = Math.random) {
   };
   const shares = players.reduce((sum, player) => sum + shareOf(player), 0);
   const boost = shares > 0 ? players.reduce((sum, player) => sum + shareOf(player) * boosts.get(player), 0) / shares : 1;
-  if (random() < table.unique * teamStanding * boost) {
+  // A raid run's chest (the Idle World's, RaidRun.TheatreOfBlood.js) has a fixed unique chance,
+  // 1 in `run.uniqueChance` by its tier, said before the roll; deaths don't lower it.
+  if (raid.run) for (const player of players) player.sendMessage(`<col=ef20ff>${raid.run.chanceText}</col>`);
+  const uniqueChance = raid.run ? boost / Math.max(1, Number(raid.run.uniqueChance) || 1) : table.unique * teamStanding * boost;
+  if (random() < uniqueChance) {
     const pick = weightedPick(players, (player) => shareOf(player) * boosts.get(player), random);
     if (pick) {
       uniqueWinner = pick;
@@ -521,4 +525,4 @@ module.exports = function registerTheatreRewards(api) {
   api.onInterfaceActionButton(ITEMS_UID, whileOpen(clickLootItem));
 };
 
-Object.assign(module.exports, { RewardsRoom, rollRaid, standing, lootOf, setLoot, loseLoot, logLoot, openLoot, CHESTS, CHEST_STATE, OPENED, OPEN_ANIMATION, INTERFACE, ATTR_LOOT, LOOT_BY_MODE });
+Object.assign(module.exports, { RewardsRoom, rollRaid, uniqueTable, commonTable, noted, COMMON_ROLLS, standing, lootOf, setLoot, loseLoot, logLoot, openLoot, CHESTS, CHEST_STATE, OPENED, OPEN_ANIMATION, INTERFACE, ATTR_LOOT, LOOT_BY_MODE });

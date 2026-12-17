@@ -339,6 +339,21 @@ function formatTicks(ticks) {
   return `${Math.floor(centis / 6000)}:${String(Math.floor(centis / 100) % 60).padStart(2, "0")}.${String(centis % 100).padStart(2, "0")}`;
 }
 
+/**
+ * A raid's own multiplier on its monsters' hitpoints, on top of its mode and team size: 1 for a
+ * raid of the theatre's own, a raid run's tier otherwise (the Idle World's raid runs,
+ * RaidRun.TheatreOfBlood.js; custom, not OSRS).
+ */
+function hitpointFactor(raid) {
+  const factor = Number(raid?.hitpointFactor);
+  return factor > 0 ? factor : 1;
+}
+
+/** The share of their hitpoints a raid's monsters have: its mode's for the team size, times hitpointFactor. */
+function hitpointShare(raid, size = raid.size) {
+  return MODES[raid.mode].hitpoints(size) * hitpointFactor(raid);
+}
+
 /** The value for a raid's mode from { entry, normal, hard }; `normal` when a mode has no entry. */
 function byMode(raid, table) {
   return table[raid.mode] ?? table.normal;
@@ -568,5 +583,5 @@ module.exports = {
   THEATRE, THEATRE_PLANES, VER_SINHAZA, OUTSIDE, NPC, OBJECT, ITEM, INTERFACE, SCRIPT, VARP, VARBIT,
   HEALTH_BAR, MAX_PARTY_SIZE, MAX_APPLICANTS, LIST_ROWS, OVERLAY_HUD_UID, MODES, ROOMS, ROOM_ORDER,
   loc, tileOf, inBox, inTheatre, inVerSinhaza, cycle, later, repeat, statement, npcSay, options,
-  fade, fadeRed, fadeMove, facing, displayName, partyDisplayName, objectPronoun, formatTicks, byMode, onObject,
+  fade, fadeRed, fadeMove, facing, displayName, partyDisplayName, objectPronoun, formatTicks, byMode, hitpointFactor, hitpointShare, onObject,
 };
