@@ -79,7 +79,7 @@ test("every source is real attackable monsters where the window sends you", () =
   const expect = {
     cyclopes: ["Cyclops"], "cyclopes-basement": ["Cyclops"], trolls: ["Mountain troll", "Thrower troll", "Thrower Troll"],
     "catacomb-demons": ["Abyssal demon", "Black demon", "Greater demon", "Lesser demon"],
-    "saradomin-mages": ["Battle mage"], tzhaar: ["TzHaar-Ket", "TzHaar-Xil", "TzHaar-Mej", "TzHaar-Hur"], "tzhaar-ket": ["TzHaar-Ket"],
+    "saradomin-mages": ["Battle mage"],
   };
   for (const [key, names] of Object.entries(expect)) {
     const from = Common.source(key);
@@ -108,7 +108,7 @@ test("a kill of a matching monster can drop the item, only where it lives", (t) 
   const drops = liveKill(p, demon, GREATER_DEMON_CATACOMBS);
   for (const name of ["Void knight top", "Void mage helm", "Ash sanctifier"]) assert.ok(drops.includes(id(name)), `${name} rolled`);
   assert.ok(!drops.includes(id("Elite void top")), "the elite top waits for the base top");
-  assert.ok(!drops.includes(id("Fire cape")), "no TzHaar gear from a demon");
+  assert.ok(!drops.includes(id("Dragon defender")), "no cyclops gear from a demon");
   assert.deepEqual(liveKill(p, demon, [3000, 3000, 0]), [], "the same NPC outside its area drops nothing extra");
   assert.equal(Common.kills(p)["catacomb-demons"], 1, "the window's kill tally (inside the area only)");
   Drops.force(() => false);
@@ -129,19 +129,11 @@ test("\"once you own\" items roll only after the item before them is owned", (t)
   p.getBank(0).add(new core.Item(id("Rune defender"), 1), true);
   Common.refreshOwned(p);
   assert.ok(liveKill(p, basement, at).includes(id("Dragon defender")), "a banked rune defender unlocks it");
-  const ket = sourceId("tzhaar-ket", "TzHaar-Ket");
-  const city = [Common.source("tzhaar-ket").spot.x, Common.source("tzhaar-ket").spot.y, 0];
-  let drops = liveKill(p, ket, city);
-  assert.ok(drops.includes(id("Fire cape")) && !drops.includes(id("Infernal cape")));
-  p.getEquipment().setItem(core.Equipment.CAPE_SLOT, new core.Item(id("Fire cape"), 1));
-  Common.refreshOwned(p);
-  drops = liveKill(p, ket, city);
-  assert.ok(drops.includes(id("Infernal cape")), "a worn fire cape unlocks the infernal cape");
   // The rows show in the monster's described table (the drop viewer, Pity's uniques).
-  const described = { npcId: ket, player: null, npc: null };
+  const described = { npcId: basement, player: null, npc: null };
   PM.emitCustomEvent("npc-drops:describe", described);
-  const row = described.source.table.tertiary.find((entry) => entry.item_id === id("Infernal cape"));
-  assert.equal(row.out_of, 2500);
+  const row = described.source.table.tertiary.find((entry) => entry.item_id === id("Dragon defender"));
+  assert.ok(row?.out_of > 0, "the dragon defender row");
 });
 
 test("away kills roll them too, into the bank", (t) => {
@@ -267,16 +259,14 @@ test("the window lists every item with its source and buttons, text fitting its 
   const Window = require("../plugins/gearunlocks/unlocks/Window.GearUnlocks");
   const { width } = require("../plugins/interface/textFit");
   const p = player(t);
-  p.getBank(0).add(new core.Item(id("Fire cape"), 1), true);
+  p.getBank(0).add(new core.Item(id("Rune defender"), 1), true);
   Common.refreshOwned(p);
   const combat = Window.combatRows(p);
-  assert.equal(combat.length, 19);
-  const fire = combat.find((row) => row.name === "Fire cape");
-  assert.ok(fire.owned && /Owned/.test(fire.status));
-  assert.match(fire.about, /TzHaar.*\(1\/500\)/);
-  assert.deepEqual(fire.buttons.map((button) => button?.label ?? null), ["Teleport", "Idle"]);
-  const infernal = combat.find((row) => row.name === "Infernal cape");
-  assert.ok(!/once you own/.test(infernal.status), "unlocked by the owned fire cape");
+  assert.equal(combat.length, 17);
+  assert.ok(!combat.some((row) => /Fire cape|Infernal cape/.test(row.name)), "the capes come from Jad and Zuk now");
+  const dragon = combat.find((row) => row.name === "Dragon defender");
+  assert.ok(!/once you own/.test(dragon.status), "unlocked by the owned rune defender");
+  assert.deepEqual(dragon.buttons.map((button) => button?.label ?? null), ["Teleport", "Idle"]);
   assert.match(combat.find((row) => row.name === "Elite void top").status, /once you own a Void knight top/);
   const skilling = Window.skillingRows(p);
   assert.equal(skilling.length, 43);

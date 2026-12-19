@@ -10,8 +10,6 @@
     "saradomin-mages": { "label": "Saradomin battle mages at the Mage Arena", "short": "Saradomin battle mages", "npcs": ["saradomin_mage"], "areas": [[3090, 3915, 3125, 3950, 0]] },
     "zamorak-mages": { "label": "Zamorak battle mages at the Mage Arena", "short": "Zamorak battle mages", "npcs": ["zamorak_mage"], "areas": [[3090, 3915, 3125, 3950, 0]] },
     "guthix-mages": { "label": "Guthix battle mages at the Mage Arena", "short": "Guthix battle mages", "npcs": ["guthix_mage"], "areas": [[3090, 3915, 3125, 3950, 0]] },
-    "tzhaar": { "label": "TzHaar in the TzHaar city", "short": "TzHaar (city)", "names": ["TzHaar-Ket", "TzHaar-Xil", "TzHaar-Mej", "TzHaar-Hur"], "areas": [[2370, 5050, 2560, 5200, 0]] },
-    "tzhaar-ket": { "label": "TzHaar-Ket in the TzHaar city", "short": "TzHaar-Ket (city)", "names": ["TzHaar-Ket"], "areas": [[2370, 5050, 2560, 5200, 0]] },
     "slayer-tower": { "label": "monsters in the Slayer Tower", "short": "Slayer Tower monsters", "names": ["*"], "areas": [[3400, 3530, 3450, 3580, 0], [3400, 3530, 3450, 3580, 1], [3400, 3530, 3450, 3580, 2], [3400, 9930, 3450, 9980, 3]] },
     "wilderness": { "label": "any Wilderness monster", "short": "Wilderness monsters", "native": true }
   },
@@ -30,8 +28,6 @@
     { "item": "Imbued saradomin cape", "source": "saradomin-mages", "chance": 300, "teleport": "mage-arena" },
     { "item": "Imbued zamorak cape", "source": "zamorak-mages", "chance": 300, "teleport": "mage-arena" },
     { "item": "Imbued guthix cape", "source": "guthix-mages", "chance": 300, "teleport": "mage-arena" },
-    { "item": "Fire cape", "source": "tzhaar", "chance": 500, "teleport": "tzhaar-fight-caves" },
-    { "item": "Infernal cape", "source": "tzhaar-ket", "chance": 2500, "requires": "Fire cape", "teleport": "tzhaar-fight-caves" },
     { "item": "Looting bag", "source": "wilderness", "chance": 30, "teleport": "ferox-enclave" },
     { "item": "Bonecrusher", "source": "slayer-tower", "chance": 400, "teleport": "slayer-tower" },
     { "item": "Ash sanctifier", "source": "catacomb-demons", "chance": 400, "teleport": "catacombs-of-kourend" }
