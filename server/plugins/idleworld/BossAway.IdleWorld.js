@@ -310,7 +310,7 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId)) {
     AwaySupplies.forAttacks(loadout, member.fightTicks / Math.max(1, Number(member.attackTicks) || loadout.speed), entries);
   }
   for (const entry of AwaySupplies.hooked(player, npcId, fight, null, [...entries.values()])) {
-    supplies.items[entry.key] = { ...entry, amount: entry.perKill, kind: entry.kind === "runes" ? "runes" : "ammo" };
+    supplies.items[entry.id > 0 ? entry.id : entry.key] = { ...entry, amount: entry.perKill, kind: entry.kind === "runes" ? "runes" : "ammo" };
   }
   // The cuts: two mastery stars (fight.mastery.suppliesFactor), then anything hooked in (relics).
   const starFactor = Number(fight.mastery?.suppliesFactor) || 1;

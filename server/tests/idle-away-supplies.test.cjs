@@ -108,7 +108,7 @@ test("ammo per attack follows live's recovery: none, Ava's devices, the Ranging 
       near(loadout.ammo.perAttack, expected, 1e-9, `${weapon} with ${name}`);
       // The boss plan: attacks a kill x that share.
       const plan = BossAway.plan(p, SARACHNIS);
-      const row = plan.supplies.items[`item-${ammoId}`];
+      const row = plan.supplies.items[ammoId];
       const attacks = plan.fight.fightTicks / plan.fight.attackTicks;
       near(row.amount, attacks * expected, 1e-6, `${weapon} with ${name} per Sarachnis kill`);
     }
@@ -263,7 +263,7 @@ test("boss runs take worn bolts and stop when they run out", (t) => {
   const result = Idle.payOut(p, task, 3 * HOUR);
   assert.match(result.stopped ?? "", /ran out of Runite bolts/, result.stopped);
   const used = result.used.get(RUNITE_BOLTS) ?? 0;
-  assert.ok(used <= 40 && used > 40 - plan.supplies.items[`item-${RUNITE_BOLTS}`].amount - 1, `${used} bolts`);
+  assert.ok(used <= 40 && used > 40 - plan.supplies.items[RUNITE_BOLTS].amount - 1, `${used} bolts`);
   assert.equal(worn(p, "AMMUNITION_SLOT")?.getAmount?.() ?? 0, 40 - used, "taken off the worn stack");
 });
 

@@ -507,6 +507,8 @@ function suppliesLine(plan) {
   return plan.perHour.map((entry) => {
     if (entry.label === "food") return `${fmt(entry.perHour)} HP of food`;
     if (/restore|Prayer potion/.test(entry.label)) return `${fmt(entry.perHour)} prayer points`;
+    // A weapon's charges (a trident's, a tome's), short: the switch line already names the weapon.
+    if (/ charges$/.test(entry.label)) return `${fmt(entry.perHour)} charges`;
     return `${fmt(entry.perHour)} ${entry.label}`;
   }).join(", ");
 }
@@ -584,7 +586,7 @@ function panelOf(player, boss, withPlan = true) {
     idling.push(`${label("Supplies an hour:")} ${suppliesLine(plan)}`);
     // Gear switches from the inventory the idle maths fight with (GearSwitch.IdleWorld.js).
     for (const text of switchTextsOf(plan.fight)) idling.push(`${label("Switch:")} ${text}`);
-    idling.push(`${label("Bank lasts:")} ${plan.lastsMs === null ? "for good" : `${hoursText(plan.lastsMs)}${plan.runsOut ? ` (${plan.runsOut} first)` : ""}`}`);
+    idling.push(`${label("Bank lasts:")} ${plan.lastsMs === null ? "for good" : `${hoursText(plan.lastsMs)}${plan.runsOut ? ` (${/ charges$/.test(plan.runsOut) ? "charges" : plan.runsOut} first)` : ""}`}`);
     if (next !== null && rate > 0) idling.push(`${label("Next star:")} in ${hoursText(((next - kills) / rate) * HOUR)}`);
   } else if (withPlan) {
     idling.push("Can't be idled here.");
