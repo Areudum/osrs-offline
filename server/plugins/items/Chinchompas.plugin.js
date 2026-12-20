@@ -141,6 +141,20 @@ function payThrow(player, weapon, thrown, extra) {
   player.getEquipment().refreshItems();
 }
 
+/**
+ * "idle-world:supplies-per-attack" (the Idle World's away fights): a chinchompa a throw, never
+ * recovered by an Ava's device, less what saving content keeps on average (as consumeChinchompa asks).
+ */
+function awaySupplies(request) {
+  if (request.handled || !wieldedChinchompa(request.player)) return;
+  request.handled = true;
+  request.ammo = {
+    id: request.weaponId,
+    perAttack: request.kept("combat:ammo-saving", { weaponId: request.weaponId })
+      * request.kept("ranged:ammo-saving", { itemId: request.weaponId, amount: 1 }),
+  };
+}
+
 module.exports = {
   name: "Chinchompas",
   description: "Chinchompa weapons: fuse-based accuracy by distance, area explosion hitting nearby targets in multicombat, and one chinchompa used per throw.",
@@ -152,5 +166,6 @@ module.exports = {
     api.registerCombatMethodResolver({ resolve: resolveChinchompa });
     api.registerRangedCombatModifier({ modifyMaxHit: () => null, modifyAttackRoll: fuseAccuracy });
     api.registerRangedAmmoHandler({ checkAmmo: () => null, decrementAmmo: consumeChinchompa });
+    api.onCustomEvent("idle-world:supplies-per-attack", awaySupplies);
   },
 };

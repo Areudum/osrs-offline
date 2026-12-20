@@ -13,7 +13,8 @@
  *   when you have no protection, less what Hitpoints regenerate;
  * - potions by how long a dose lasts while fighting: the antifire or anti-venom a boss needs (it
  *   can't be idled without them) and the boosting potions you carry;
- * - ammo (less what Ava's device saves) and runes, per attack.
+ * - ammo, runes and charges per attack, as live pays them (AwaySupplies.IdleWorld.js: Ava's devices
+ *   and the Ranging cape by live's own recovery, rune and charge saving on average).
  * Each fight (each member of a set) is fought in the worn gear or the fastest switch the inventory
  * holds (GearSwitch.IdleWorld.js): its offensive prayer, boosting potion, ammo and runes are that
  * loadout's.
@@ -43,6 +44,7 @@ const SlayerAway = require("./SlayerAway.IdleWorld");
 const Momentum = require("./Momentum.IdleWorld");
 const Medals = require("./Medals.IdleWorld");
 const GearSwitch = require("./GearSwitch.IdleWorld");
+const AwaySupplies = require("./AwaySupplies.IdleWorld");
 
 const TICKS_PER_HOUR = 6000;
 const TICK_SECONDS = 0.6;
@@ -169,7 +171,7 @@ function estimate(player, npcId) {
   const fightNpc = Number(settingsOf(mastery?.boss ?? npcName(npcId)).fightNpc);
   const fight = SlayerAway.estimate(player, Number.isInteger(fightNpc) && npcName(fightNpc) ? fightNpc : npcId);
   const boss = mastery?.boss ?? fight.name;
-  if (!(fight.killsPerHour > 0)) return { killsPerHour: 0, name: fight.name, boss, mastery };
+  if (!(fight.killsPerHour > 0)) return { killsPerHour: 0, name: fight.name, boss, mastery, cannot: fight.loadout?.cannot ?? null };
   const settings = settingsOf(boss);
   const baseFight = TICKS_PER_HOUR / fight.killsPerHour - SlayerAway.settings().killOverheadTicks;
   // Mastery damage and the variant picked change how long the boss lasts and how hard it hits.
@@ -180,7 +182,7 @@ function estimate(player, npcId) {
   const xpPerKill = Object.fromEntries(Object.entries(fight.xpPerKill).filter(([skill]) => skill !== "Slayer"));
   const speed = Medals.speedOf(player, boss);
   const killsPerHour = (TICKS_PER_HOUR / ticksPerKill) * (speed?.factor ?? 1);
-  return { npcId, name: fight.name, boss, mastery, killsPerHour, fightTicks, ticksPerKill, damagePerKill, xpPerKill, speed, loadout: fight.loadout ?? null };
+  return { npcId, name: fight.name, boss, mastery, killsPerHour, fightTicks, ticksPerKill, damagePerKill, xpPerKill, speed, attackTicks: fight.attackTicks, loadout: fight.loadout ?? null };
 }
 
 /**
@@ -198,12 +200,12 @@ function setEstimate(player, set) {
   const xpPerKill = {};
   for (const member of members) {
     const fight = SlayerAway.estimate(player, member.npcId, member.estimateFor?.(player) ?? null);
-    if (!(fight.killsPerHour > 0)) return { killsPerHour: 0, name: fight.name, boss, mastery };
+    if (!(fight.killsPerHour > 0)) return { killsPerHour: 0, name: fight.name, boss, mastery, cannot: fight.loadout?.cannot ?? null };
     const baseFight = TICKS_PER_HOUR / fight.killsPerHour - overhead;
     // A member a set fights `weight` times on average (a raid run's room drawn from a pool) counts that share.
     const fightTicks = Math.max(1, baseFight / damage) * member.weight;
     const damagePerKill = (fight.damagePerHour / fight.killsPerHour) * (fightTicks / baseFight) * taken;
-    fights.push({ name: member.name, npcId: member.npcId, protect: member.protect ?? bossStyle(member.npcId), unavoidableShare: member.unavoidableShare, fightTicks, damagePerKill, weight: member.weight, loadout: fight.loadout ?? null });
+    fights.push({ name: member.name, npcId: member.npcId, protect: member.protect ?? bossStyle(member.npcId), unavoidableShare: member.unavoidableShare, fightTicks, damagePerKill, weight: member.weight, attackTicks: fight.attackTicks, loadout: fight.loadout ?? null });
     for (const [skill, xp] of Object.entries(fight.xpPerKill)) if (skill !== "Slayer") xpPerKill[skill] = (xpPerKill[skill] ?? 0) + xp * member.weight;
   }
   const fightTicks = fights.reduce((sum, fight) => sum + fight.fightTicks, 0);
@@ -247,7 +249,7 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId)) {
   // What a kill fights: the boss, or a set boss's members in turn, each with its own protection prayer.
   const fixed = Number.isFinite(settings.unavoidable) ? settings.unavoidable : null;
   // Each fought in its own loadout (GearSwitch.IdleWorld.js: the worn gear or a switch from the inventory).
-  const members = (fight.members ?? [{ name: fight.name, fightTicks: fight.fightTicks, damagePerKill: fight.damagePerKill, protect: settings.protect ?? bossStyle(npcId), loadout: fight.loadout }])
+  const members = (fight.members ?? [{ name: fight.name, fightTicks: fight.fightTicks, damagePerKill: fight.damagePerKill, protect: settings.protect ?? bossStyle(npcId), attackTicks: fight.attackTicks, loadout: fight.loadout }])
     .map((member) => ({ ...member, unavoidable: fixed ?? member.damagePerKill * (member.unavoidableShare ?? settings.unavoidableShare), prayed: false }));
   // Prayer drain (prayer points x ticks) over the kill.
   let drain = 0;
@@ -299,13 +301,16 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId)) {
     const boost = Object.keys(DATA.families).find((name) => DATA.families[name].kind === `boost-${style}` && familyCarried(player, name));
     if (boost) supplies.doses[boost] = (supplies.doses[boost] ?? 0) + (member.fightTicks * TICK_SECONDS) / 60 / DATA.families[boost].minutes;
   }
-  // Ammo and runes, per attack of each member's loadout (worn ammo, a thrown weapon, the autocast spell's runes).
+  // Ammo, runes and charges, per attack of each member's loadout (AwaySupplies.IdleWorld.js: what
+  // live pays a shot or a cast, less Ava's recovery and saving effects on average).
+  const entries = new Map();
   for (const member of members) {
     const loadout = member.loadout ?? GearSwitch.worn(player);
     if (!loadout) continue;
-    const attacks = member.fightTicks / Math.max(1, loadout.speed);
-    if (loadout.ammo) supplies.items[loadout.ammo.id] = { amount: (supplies.items[loadout.ammo.id]?.amount ?? 0) + attacks * loadout.ammo.perAttack, kind: "ammo" };
-    for (const rune of loadout.runes ?? []) supplies.items[rune.id] = { amount: (supplies.items[rune.id]?.amount ?? 0) + attacks * rune.perAttack, kind: "runes" };
+    AwaySupplies.forAttacks(loadout, member.fightTicks / Math.max(1, Number(member.attackTicks) || loadout.speed), entries);
+  }
+  for (const entry of AwaySupplies.hooked(player, npcId, fight, null, [...entries.values()])) {
+    supplies.items[entry.key] = { ...entry, amount: entry.perKill, kind: entry.kind === "runes" ? "runes" : "ammo" };
   }
   // The cuts: two mastery stars (fight.mastery.suppliesFactor), then anything hooked in (relics).
   const starFactor = Number(fight.mastery?.suppliesFactor) || 1;
@@ -392,41 +397,15 @@ function pools(player, supplies) {
       },
     });
   }
-  for (const [id, entry] of Object.entries(supplies.items)) {
+  for (const [key, entry] of Object.entries(supplies.items)) {
     if (!(entry.amount > 0)) continue;
     list.push({
-      key: `item-${id}`, label: itemName(id), perKill: entry.amount,
-      have: (counts) => counts.get(Number(id)) ?? 0,
-      take: (amount, used) => takeItem(player, Number(id), Math.ceil(amount), used),
+      key: entry.id > 0 ? `item-${entry.id}` : key, label: AwaySupplies.label(entry), perKill: entry.amount, entry,
+      have: (counts) => AwaySupplies.have(player, entry, counts),
+      take: (amount, used) => AwaySupplies.take(player, entry, Math.ceil(amount - 1e-9), used),
     });
   }
   return list;
-}
-
-/** Takes `amount` of an item, inventory first, then the bank, then what's worn (ammo). */
-function takeItem(player, id, amount, used) {
-  let left = amount;
-  for (const container of sources(player)) {
-    if (left <= 0) break;
-    const taken = Math.min(left, container?.getAmount?.(id) ?? 0);
-    if (taken > 0) {
-      container.delete(id, taken);
-      left -= taken;
-    }
-  }
-  const equipment = player.getEquipment?.();
-  const items = equipment?.getItems?.() ?? [];
-  for (let slot = 0; slot < items.length && left > 0; slot++) {
-    const item = items[slot];
-    if (item?.getId?.() !== id) continue;
-    const taken = Math.min(left, item.getAmount());
-    const rest = item.getAmount() - taken;
-    equipment.setItem(slot, new core.Item(rest > 0 ? id : -1, rest));
-    left -= taken;
-  }
-  if (equipment && left < amount) equipment.refreshItems?.();
-  if (amount - left > 0) used.set(id, (used.get(id) ?? 0) + amount - left);
-  return amount - left;
 }
 
 /**
@@ -476,7 +455,7 @@ function takeFood(player, hitpoints, used) {
  */
 function plan(player, npcId) {
   const fight = estimate(player, npcId);
-  if (!(fight.killsPerHour > 0)) return { fight, supplies: null, perHour: [], lastsMs: 0, runsOut: null, canIdle: false, reason: `You can't hurt ${fight.name} with this gear.` };
+  if (!(fight.killsPerHour > 0)) return { fight, supplies: null, perHour: [], lastsMs: 0, runsOut: null, canIdle: false, reason: SlayerAway.cantHurt(fight, "You") };
   const supplies = suppliesPerKill(player, npcId, fight);
   if (supplies.missing.length) {
     return { fight, supplies, perHour: [], lastsMs: 0, runsOut: null, canIdle: false, reason: `${fight.boss} needs ${supplies.missing.map((kind) => needText(fight.boss, kind)).join(" and ")}.` };
@@ -521,7 +500,7 @@ function payOut(player, task, away, limit, killStop, deps) {
   api.emitCustomEvent("boss-trial:can-idle", gate);
   if (!gate.allowed) return empty(gate.reason ?? `You can't idle ${task.boss.boss} yet.`);
   const fight = estimate(player, npcId);
-  if (!(fight.killsPerHour > 0)) return empty(`Your character can't hurt ${fight.name} with this gear.`);
+  if (!(fight.killsPerHour > 0)) return empty(SlayerAway.cantHurt(fight));
   const supplies = suppliesPerKill(player, npcId, fight);
   if (supplies.missing.length) return empty(`${fight.boss} can't be idled without ${supplies.missing.map(needName).join(" and ")}: your character didn't start.`);
   const msPerKill = HOUR / fight.killsPerHour;

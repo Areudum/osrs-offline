@@ -83,7 +83,7 @@ function dummy(npcId, player) {
 
 /**
  * How a fight with this monster goes: { killsPerHour, damagePerHour, xpPerKill: { skill: xp },
- * hitpoints, name, loadout }, or { killsPerHour: 0 } when you can't hurt it. In the worn gear or
+ * hitpoints, name, fightTicks, attackTicks, loadout }, or { killsPerHour: 0 } when you can't hurt it. In the worn gear or
  * the fastest switch the inventory holds (GearSwitch.IdleWorld.js: `loadout` says which, and what
  * an attack uses).
  */
@@ -134,7 +134,12 @@ function fightWith(player, npcId, override = null) {
   // XP a kill pays.
   const xpPerKill = {};
   const all = core.Skill.values();
-  const styleSkills = player.getFightType?.()?.getStyle?.()?.skill?.(type) ?? [];
+  // Magic trains Magic (and Defence on a defensive style) whatever the staff's melee style says:
+  // FightStyle.skill gives a staff's accurate or aggressive style Attack or Strength.
+  const fightStyle = player.getFightType?.()?.getStyle?.();
+  const styleSkills = type === core.CombatType.MAGIC
+    ? (fightStyle === core.FightStyle.DEFENSIVE ? [core.Skill.MAGIC.getIndex(), core.Skill.DEFENCE.getIndex()] : [core.Skill.MAGIC.getIndex()])
+    : fightStyle?.skill?.(type) ?? [];
   const per = type === core.CombatType.MAGIC ? 2 : 4;
   for (const index of styleSkills) {
     const skill = all.find((entry) => entry.getIndex() === index);
@@ -142,7 +147,18 @@ function fightWith(player, npcId, override = null) {
   }
   xpPerKill.Hitpoints = (xpPerKill.Hitpoints ?? 0) + (hitpoints * 4) / 3;
   xpPerKill.Slayer = hitpoints;
-  return { killsPerHour, damagePerHour, xpPerKill, hitpoints, name };
+  // `fightTicks`, `attackTicks`: how long the monster is alive and an attack takes (the supplies count attacks).
+  return { killsPerHour, damagePerHour, xpPerKill, hitpoints, name, fightTicks, attackTicks: speed };
+}
+
+/**
+ * Why a fight can't be fought (killsPerHour 0), for the recap and the Boss log: "Your character
+ * can't hurt Sarachnis with this gear.", or with the worn weapon's supplies used up (GearSwitch:
+ * `loadout.cannot`) "... can't hurt Sarachnis: no ammo left to fire." `who`: "Your character" or "You".
+ */
+function cantHurt(fight, who = "Your character") {
+  const what = { ammo: "no ammo left to fire", runes: "no runes left to cast with", charges: "no charges left" }[fight?.loadout?.cannot ?? fight?.cannot];
+  return what ? `${who} can't hurt ${fight?.name ?? "it"}: ${what}.` : `${who} can't hurt ${fight?.name ?? "it"} with this gear.`;
 }
 
 /** What a bite of food heals, from data/food.json (special foods count as 20). */
@@ -205,7 +221,7 @@ function nextTask(player, masterId) {
 module.exports = {
   CONTRACT_ATTRIBUTE,
   bind(pluginApi) { api = pluginApi; core = pluginApi.core; GearSwitch.bind(pluginApi); },
-  settings, chainSize, tripChain, awayModifiers, estimate, swingFactor, healOf, currentTask, monsterFor, nextTask,
+  settings, chainSize, tripChain, awayModifiers, estimate, swingFactor, healOf, cantHurt, currentTask, monsterFor, nextTask,
 };
 
 // ---------------------------------------------------------------- contracts

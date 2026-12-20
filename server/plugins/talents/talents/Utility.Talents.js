@@ -109,6 +109,8 @@ function luckReport({ player, sources }) {
 }
 
 function charge(consume) {
+  // Asked for the average (`expected`, away fights): `keep` takes the share saved off.
+  if (consume.expected) { consume.keep *= 1 - Math.min(100, Math.max(0, T.value(consume.player, "charged_preservation"))) / 100; return; }
   if (!consume.skip && T.chance(T.value(consume.player, "charged_preservation"))) consume.skip = true;
 }
 

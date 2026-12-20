@@ -220,13 +220,19 @@ function dealt({ player, target, hit: queued }) {
   }
 }
 
+/**
+ * Asked for the average (`expected`, away fights) it saves nothing here: away, Arcane Conduit is its
+ * supply cut (Away.Relics.js, "idle-boss:supplies"), which every fight away applies.
+ */
 function conduit(request) {
+  if (request.expected) return;
   if (!request.saved && has(request.player, "Arcane Conduit") && Math.random() < E("Arcane Conduit").save) request.saved = true;
 }
 
 /** `ranged:ammo-saving` counts a volley's shots. */
 function conduitAmmo(request) {
   if (!has(request.player, "Arcane Conduit")) return;
+  if (request.expected) return;
   const save = E("Arcane Conduit").save;
   for (let shot = request.saved ?? 0; shot < (request.amount ?? 0); shot++) if (Math.random() < save) request.saved++;
 }

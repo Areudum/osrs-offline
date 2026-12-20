@@ -175,6 +175,7 @@ function attach(pluginApi) {
   api.onItemOnItem(charge, { noted: false });
   api.registerCombatMethodResolver(staff.resolver);
   api.onCustomEvent("item:fill-charges", staff.fillCharges);
+  api.onCustomEvent("powered-staff:spell", staff.answerSpell);
   api.onCombatHitResolved(onHitResolved);
 }
 

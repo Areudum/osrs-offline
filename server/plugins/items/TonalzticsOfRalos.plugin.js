@@ -131,6 +131,31 @@ function decrementAmmo(api, player) {
   return true;
 }
 
+/**
+ * "idle-world:supplies-per-attack" (the Idle World's away fights): a charge an attack, as
+ * decrementAmmo spends it, off the weapon wherever it is later, less what saving content keeps.
+ */
+function awaySupplies(api, request) {
+  if (request.handled || !isTonalzticsId(api, request.weaponId)) return;
+  const item = weaponItem(api, request.player);
+  request.handled = true;
+  if (!isChargedId(api, item?.getId?.()) || charges(item) <= 0) {
+    request.cannot = "charges";
+    return;
+  }
+  const player = request.player;
+  request.items.push({
+    key: `charges-${item.getId()}`, id: null, label: "Tonalztics of Ralos charges", kind: "charges",
+    perAttack: request.kept("combat:consume-charge", { itemId: item.getId() }),
+    have: () => charges(item),
+    take: (_player, amount) => {
+      const taken = Math.min(charges(item), Math.max(0, Math.floor(amount)));
+      if (taken > 0) setCharges(api, player, item, charges(item) - taken);
+      return taken;
+    },
+  });
+}
+
 function ownsClickedItem(api, player, request) {
   const core = api.core;
   const container = request.interfaceId === core.Equipment.INVENTORY_INTERFACE_ID
@@ -341,5 +366,6 @@ module.exports = {
     api.registerCombatMethodResolver({ resolve: resolveNormal.bind(null, api) });
     api.registerRangedCombatModifier({ modifyMaxHit: scaleMaxHit.bind(null, api), modifyAttackRoll: scaleAttackRoll });
     api.registerRangedAmmoHandler({ checkAmmo: checkAmmo.bind(null, api), decrementAmmo: decrementAmmo.bind(null, api) });
+    api.onCustomEvent("idle-world:supplies-per-attack", awaySupplies.bind(null, api));
   },
 };

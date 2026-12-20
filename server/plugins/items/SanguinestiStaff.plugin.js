@@ -301,6 +301,7 @@ module.exports = {
     api.onCombatHitResolved(onHitResolved);
     api.registerCombatMethodResolver(staff.resolver);
     api.onCustomEvent("item:fill-charges", staff.fillCharges);
+    api.onCustomEvent("powered-staff:spell", staff.answerSpell);
   },
   _test: {
     chargesOf,

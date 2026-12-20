@@ -233,7 +233,7 @@ function definePoweredStaff(api, config) {
 
   /**
    * "powered-staff:spell" { player, spell: null }: for the worn staff's special, its built-in
-   * spell, `charges`, `useCharge()`, `attackDistance(character)`, `hitDelay(target)` and
+   * spell, `charges`, `useCharge()`, the staff `item` with `chargesOf()` and `setCharges(n)`, `attackDistance(character)`, `hitDelay(target)` and
    * `sendImpact(target, accurate)` (when the staff times its own impact).
    */
   function answerSpell(request) {
@@ -242,6 +242,12 @@ function definePoweredStaff(api, config) {
     request.spell = spellFor(player);
     request.charges = chargesOf(weaponOf(player));
     request.useCharge = () => useCharge(player);
+    // The staff itself, wherever it is put later (the Idle World's away fights spend its charges by
+    // the hundred, worn or carried as a switch): `chargesOf()`, `setCharges(n)`.
+    const item = weaponOf(player);
+    request.item = item;
+    request.chargesOf = () => chargesOf(item);
+    request.setCharges = (value) => setCharges(item, value);
     request.attackDistance = (character) => getMethod().attackDistance(character);
     request.hitDelay = (target) => (config.hitDelay
       ? config.hitDelay(player, target)

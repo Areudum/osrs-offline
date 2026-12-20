@@ -27,10 +27,18 @@ function savingFor(weaponId) {
   return null;
 }
 
-/** `magic:rune-saving` { player, offensive } -> `saved` (and a chat `message`) when the weapon negates the cost. */
+/**
+ * `magic:rune-saving` { player, offensive } -> `saved` (and a chat `message`) when the weapon negates
+ * the cost. Asked for the average (`expected`, the Idle World's away fights): `keep` is multiplied
+ * by the share of casts that pay.
+ */
 function saveRunes(event) {
   const weaponId = event.player.getEquipment().get(core.Equipment.WEAPON_SLOT)?.getId?.();
   const saving = savingFor(weaponId);
+  if (event.expected) {
+    if (event.offensive && saving) event.keep *= 1 - saving[0];
+    return;
+  }
   if (event.offensive && saving && Math.random() < saving[0]) {
     event.saved = true;
     event.message = saving[1];

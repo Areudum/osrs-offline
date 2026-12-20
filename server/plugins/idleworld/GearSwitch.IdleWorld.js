@@ -20,8 +20,8 @@
  * The live autopilot equips the same switch when it engages a monster (`apply`) and puts the worn
  * gear back at a bank trip or when it stops (`restore`).
  */
-const DATA = require("./data/boss-supplies.json");
 const IdleWorld = require("./IdleWorld");
+const AwaySupplies = require("./AwaySupplies.IdleWorld");
 
 /** A switch must kill this much faster than the worn gear to be used. */
 const MIN_GAIN = 1.02;
@@ -40,6 +40,7 @@ let core;
 function bind(pluginApi) {
   api = pluginApi;
   core = pluginApi.core;
+  AwaySupplies.bind(pluginApi);
 }
 
 const itemName = (id) => core.ItemDefinition.forId(Number(id))?.getName?.() ?? `item ${id}`;
@@ -211,30 +212,17 @@ function castable(player, spell) {
   }
 }
 
-/** What the worn loadout fights with: its style and what an attack uses (ammo, runes). */
+/**
+ * What the worn loadout fights with: its style, speed and what an attack uses (AwaySupplies.perAttack:
+ * ammo, runes, charges, a blowpipe's scales), and `cannot` when it can't attack (no ammo or runes).
+ */
 function usage(player, method) {
   const style = styleOfType(method?.type?.());
-  const equipment = player.getEquipment();
-  const items = equipment.getItems();
-  const weapon = items[core.Equipment.WEAPON_SLOT];
-  const out = { style, speed: Math.max(1, Number(player.getBaseAttackSpeed?.()) || 4), ammo: null, runes: [] };
-  if (style === "ranged") {
-    const thrown = idOf(weapon) > 0 && core.ItemDefinition.forId(idOf(weapon))?.isStackable?.() === true;
-    const ammo = items[core.Equipment.AMMUNITION_SLOT];
-    if (thrown) out.ammo = { id: idOf(weapon), perAttack: 1 };
-    else if (idOf(ammo) > 0 && !(DATA.noAmmoWeapons ?? []).includes(itemName(idOf(weapon)))) {
-      const cape = items[core.Equipment.CAPE_SLOT];
-      const saved = idOf(cape) > 0 ? Number(DATA.avas[itemName(idOf(cape))]) || 0 : 0;
-      out.ammo = { id: idOf(ammo), perAttack: 1 - saved };
-    }
-  } else if (style === "magic" && !player.getCombat().getCastSpell()) {
-    let runes = [];
-    try { runes = player.getCombat().getAutocastSpell()?.itemsToConsume?.(player) ?? []; } catch { runes = []; }
-    for (const rune of runes) {
-      const id = rune?.getId?.() ?? rune?.id;
-      const amount = Number(rune?.getAmount?.() ?? rune?.amount) || 0;
-      if (id > 0 && amount > 0) out.runes.push({ id, perAttack: amount });
-    }
+  const out = { style, speed: Math.max(1, Number(player.getBaseAttackSpeed?.()) || 4), ammo: null, runes: [], extras: [], cannot: null };
+  try {
+    Object.assign(out, AwaySupplies.perAttack(player, method, style));
+  } catch {
+    // The worn gear's supplies can't be read: the fight is still worked out, using none.
   }
   return out;
 }
@@ -352,6 +340,8 @@ function best(player, run) {
     return run();
   }
   if (!IdleWorld.active() || typeof player.getInventory !== "function") return fight;
+  // Worn gear with nothing to fire or cast (its ammo, runes or charges used up) can't attack.
+  if (fight.loadout?.cannot) fight = { ...fight, killsPerHour: 0 };
   let options;
   try { options = switches(player); } catch { return fight; }
   for (const option of options) {
@@ -359,7 +349,8 @@ function best(player, run) {
     try {
       tried = wearing(player, option, (method) => {
         const result = run();
-        return result.killsPerHour > 0 ? { ...result, loadout: { switched: true, key: option.key, label: option.label, items: option.items, ...usage(player, method) } } : null;
+        const used = usage(player, method);
+        return result.killsPerHour > 0 && !used.cannot ? { ...result, loadout: { switched: true, key: option.key, label: option.label, items: option.items, ...used } } : null;
       });
     } catch {
       tried = null;

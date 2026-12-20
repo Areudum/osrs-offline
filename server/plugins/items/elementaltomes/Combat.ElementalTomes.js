@@ -70,8 +70,30 @@ function curseStrength(request) {
   // The enhanced percentage is integral: 5% becomes 7%, not 7.5% (Tome of Water Wiki).
   if (snapshot(request)?.element === 'water' && statCurses.has(request.spell?.spellId?.())) request.percent = Math.floor(request.percent * 1.5);
 }
+/**
+ * "idle-world:supplies-per-attack" (the Idle World's away fights): a charge a matching cast (the
+ * runes it pays are already out of the spell's cost: supplyRune), off the tome wherever it is later.
+ */
+function awaySupplies(request) {
+  if (request.style !== 'magic') return;
+  const worn = Common.getEquipped(request.player);
+  const state = current(request.player);
+  if (!worn || !chargedCast(request.player, request.player.getCombat().getAutocastSpell?.(), state)) return;
+  const { item, definition } = worn;
+  request.items.push({
+    key: `charges-${item.getId()}`, id: null, label: `${definition.name} charges`, kind: 'charges', perAttack: 1,
+    have: () => Common.getDefinition(item.getId()) === definition ? Common.read(item).charges : 0,
+    take: (_player, amount) => {
+      const now = Common.read(item);
+      const taken = Math.min(now.charges, Math.max(0, Math.floor(amount)));
+      if (taken > 0) Common.set(item, definition, now.charges - taken, now.pageId);
+      return taken;
+    },
+  });
+}
 function attach(api) {
   api.onCustomEvent('magic:cast-committed',committed);
+  api.onCustomEvent('idle-world:supplies-per-attack',awaySupplies);
   api.onSpellRuneBypass(supplyRune);
   api.onCustomEvent('combat:magic-hit-bounds',hitBounds);
   api.onCustomEvent('combat:magic-attack-roll-modify',accuracy);

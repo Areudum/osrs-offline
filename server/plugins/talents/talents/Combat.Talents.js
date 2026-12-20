@@ -318,11 +318,14 @@ function reach(event) {
   if (tiles > 0) event.distance += tiles;
 }
 
+/** Bottomless Quiver and Runic Efficiency; asked for the average (`expected`), `keep` takes the share saved off. */
 function ammoSaving(request) {
+  if (request.expected) { request.keep *= 1 - Math.min(100, Math.max(0, T.value(request.player, "bottomless_quiver"))) / 100; return; }
   if (!request.saved && T.chance(T.value(request.player, "bottomless_quiver"))) request.saved = true;
 }
 
 function runeSaving(request) {
+  if (request.expected) { request.keep *= 1 - Math.min(100, Math.max(0, T.value(request.player, "runic_efficiency"))) / 100; return; }
   if (!request.saved && T.chance(T.value(request.player, "runic_efficiency"))) request.saved = true;
 }
 

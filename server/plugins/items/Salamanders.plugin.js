@@ -184,6 +184,20 @@ function decrementAmmo(player, _position, amount) {
   return true;
 }
 
+/** "idle-world:supplies-per-attack" (the Idle World's away fights): `TAR_PER_ATTACK` worn tar an attack. */
+function awaySupplies(request) {
+  const player = request.player;
+  if (request.handled || hiddenBonus(player) === undefined) return;
+  const tar = player.getEquipment().get(core.Equipment.AMMUNITION_SLOT);
+  const tarId = Number(tar?.getId?.() ?? -1);
+  request.handled = true;
+  if (!TARS.some((name) => core.ItemIdentifiers[name] === tarId) || !(tar.getAmount() > 0)) {
+    request.cannot = "ammo";
+    return;
+  }
+  request.ammo = { id: tarId, perAttack: TAR_PER_ATTACK };
+}
+
 /** Wiki (Items Kept on Death): living creatures such as salamanders run away rather than drop or enter a grave. */
 function runAway(event) {
   if (event.kept || event.shouldDropItems === false) return;
@@ -200,6 +214,7 @@ module.exports = {
     core = api.core;
     api.registerCombatMethodResolver({ resolve: resolveSalamander });
     api.registerRangedAmmoHandler({ checkAmmo, decrementAmmo });
+    api.onCustomEvent("idle-world:supplies-per-attack", awaySupplies);
     api.onPlayerDeathItemDrop(runAway);
   },
 };

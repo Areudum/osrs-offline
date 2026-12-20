@@ -41,6 +41,7 @@ const GatherMethods = require("../idleworld/GatherMethods.IdleWorld");
 const KillCredit = require("./KillCredit.Idle");
 const BossAway = require("../idleworld/BossAway.IdleWorld");
 const FightSupplies = require("../idleworld/FightSupplies.IdleWorld");
+const AwaySupplies = require("../idleworld/AwaySupplies.IdleWorld");
 const Momentum = require("../idleworld/Momentum.IdleWorld");
 const Medals = require("../idleworld/Medals.IdleWorld");
 const GearSwitch = require("../idleworld/GearSwitch.IdleWorld");
@@ -604,12 +605,15 @@ function untilNextRate(elapsed) {
  * The task's items as the payout replays them: inputs used up and outputs made, [id, amount per
  * span]. Saved tasks from before the one-off filter are cleaned the same way.
  */
-function activityItems(task, needsFood) {
+function activityItems(task, needsFood, modelled = false) {
   // An Idle World fight never makes what the bank gained while it was measured: its loot is rolled
   // per kill (rolledLoot), and none without one. Scaling the measured change paid lobsters bought at
   // a shop, and runes and ashes picked up, by the hour. Its food is the combat maths' (FightSupplies).
   const fight = IdleWorld.active() && isFight(task);
   const entries = Object.entries(task.items ?? {})
+    // A fight the maths pay (`modelled`) uses its food, potions, ammo and runes by the maths alone:
+    // replaying what the measured minutes used as well would count them twice.
+    .filter(([id, delta]) => !(modelled && delta < 0 && suppliedByMaths(id)))
     // A recipe's own inputs and products always count (an unnoted platebody alched, a longbow made).
     .filter(([id, delta]) => (task.recipe ? true : isActivityItem(id, delta, !!task.gather)) && !(CURRENCIES.has(Number(id)) && delta < 0 && !task.recipe))
     .filter(([id, delta]) => !(delta > 0 && (isCustomItem(id) || isRewardItem(id))))
@@ -620,6 +624,18 @@ function activityItems(task, needsFood) {
   const rollsLoot = IdleWorld.active() && Object.keys(task.killed ?? {}).length > 0;
   const outputs = rollsLoot || fight ? [] : entries.filter(([, delta]) => delta > 0).map(([id, delta]) => [Number(id), delta]);
   return { inputs, outputs, rollsLoot };
+}
+
+/**
+ * What an Idle World fight's maths pay for themselves (FightSupplies, AwaySupplies): food and potions,
+ * runes, and ranged ammo (anything worn in the ammo slot, a thrown weapon's stack).
+ */
+function suppliedByMaths(id) {
+  if (isConsumable(id) || AwaySupplies.isRune(id)) return true;
+  const definition = core.ItemDefinition.forId(Number(id));
+  const base = definition?.isNoted?.() ? core.ItemDefinition.forId(definition.unNote()) : definition;
+  const slot = base?.getEquipmentType?.()?.getSlot?.() ?? -1;
+  return slot === core.Equipment.AMMUNITION_SLOT || (slot === core.Equipment.WEAPON_SLOT && base?.isStackable?.() === true);
 }
 
 /** XP of these skills only comes from fighting. */
@@ -675,7 +691,7 @@ function checkinOf(player, saved) {
   const perHour = (60 * MINUTE) / task.span;
   // An Idle World fight (a Slayer chain or a plain fight): food, prayer and potions by the maths.
   const fight = IdleWorld.active() && !task.boss ? fightPlan(player, task) : null;
-  const { inputs, outputs } = activityItems(task, needsFoodFor(task) && !fight);
+  const { inputs, outputs } = activityItems(task, needsFoodFor(task) && !fight, !!fight);
   const have = totals(player);
   let lastsMs = Infinity;
   let stopReason = null;
@@ -838,7 +854,7 @@ function payRun(player, task, budget, away) {
   // The Idle World's plain fights pay their food, prayer and potions by the combat maths
   // (FightSupplies.IdleWorld.js), not by what the measured minutes happened to eat.
   const fightRun = fightSuppliesRun(player, task);
-  const { inputs, outputs, rollsLoot } = activityItems(task, needsFood && !fightRun);
+  const { inputs, outputs, rollsLoot } = activityItems(task, needsFood && !fightRun, !!fightRun);
   // The production relics' extra products and saved secondaries, as a rate (ProductionAway.IdleWorld.js).
   if (task.production) taskXp = ProductionAway.apply(player, task, inputs, outputs, taskXp);
   // The Idle World's ceilings (AwaySpeeds.IdleWorld.js): a skilling run past its skill's XP an hour
@@ -884,7 +900,9 @@ function payRun(player, task, budget, away) {
     if (fightRun) {
       const due = fightRun.owedKills + task.kills * perSpan * worth;
       const whole = Math.floor(due + 1e-9);
-      const covered = FightSupplies.consume(player, fightRun.model, whole, fightRun.state, used);
+      let covered = FightSupplies.consume(player, fightRun.model, whole, fightRun.state, used);
+      // Out of ammo, runes or charges: on with another switch the inventory holds, if any.
+      while (covered < whole && refit(player, fightRun)) covered += FightSupplies.consume(player, fightRun.model, whole - covered, fightRun.state, used);
       if (covered < whole) {
         share = Math.min(share, covered / (task.kills * perSpan * worth));
         stopped = fightRun.state.stopped;
@@ -986,7 +1004,7 @@ function payRun(player, task, budget, away) {
     const lost = offlineDeath(player);
     stopped = `${stopped.replace(/: your character stopped.*$/, "")} and died. ${lost > 0 ? "Death has your gear: get it back from the hub menu's Reclaim items." : ""}`.trim();
   }
-  return { away, elapsed, effective, levels, made, used, tokens, bonusKind: "skilling", killTokens, stopped, activity: task.activity, slayer, kills, planDone, timeUp, credited, capped };
+  return { away, elapsed, effective, levels, made, used, tokens, bonusKind: "skilling", killTokens, stopped, activity: task.activity, slayer, kills, planDone, timeUp, credited, capped, notes: fightRun?.state.notes ?? [] };
 }
 
 /**
@@ -1002,6 +1020,24 @@ function fightSuppliesRun(player, task) {
   if (!(fight.killsPerHour > 0)) return null;
   const msPerKill = task.span / task.kills;
   return { npcId, msPerKill, fight, model: FightSupplies.model(player, npcId, fight, msPerKill), state: FightSupplies.newState(), owedKills: 0 };
+}
+
+/**
+ * After a fight's ammo, runes or charges ran out (`run.state.outOf`): the fight goes on with another
+ * switch the inventory holds that still has what it fires (GearSwitch.IdleWorld.js), and the recap
+ * says so. False (the run stops) when there's none. `run`: { npcId, fight, model, state, msPerKill? }.
+ */
+function refit(player, run) {
+  const out = run.state.outOf;
+  if (!out) return false;
+  const fight = SlayerAway.estimate(player, run.npcId);
+  if (!(fight.killsPerHour > 0) || !fight.loadout?.switched || fight.loadout.key === run.fight.loadout?.key) return false;
+  run.state.outOf = null;
+  run.state.stopped = null;
+  run.state.notes.push(`Out of ${out.label}: your character switched to the ${fight.loadout.label} for ${fight.name}.`);
+  run.fight = fight;
+  run.model = FightSupplies.model(player, run.npcId, fight, run.msPerKill ?? (60 * MINUTE) / fight.killsPerHour);
+  return true;
 }
 
 /**
@@ -1172,32 +1208,50 @@ function slayerPayOut(player, task, away, limit, killStop) {
   // Food, prayer and potions from the inventory and the bank (FightSupplies.IdleWorld.js), all
   // through the chain: protection while the doses last, food for the hits left, stopping where it runs out.
   const supplies = FightSupplies.newState();
-  const eat = (fight, monster, kills) => {
-    const covered = FightSupplies.consume(player, FightSupplies.model(player, monster, fight), kills, supplies, used);
+  // Fights `kills` kills of `monster` in `timeLeft`: [{ fight, kills, ms }], one per loadout used
+  // (out of ammo, runes or charges, on with another switch the inventory holds: refit).
+  const eat = (fight, monster, kills, timeLeft) => {
+    const run = { npcId: monster, fight, model: FightSupplies.model(player, monster, fight), state: supplies };
+    const parts = [];
+    let left = kills;
+    for (;;) {
+      const msPerKill = (60 * MINUTE) / run.fight.killsPerHour;
+      const covered = FightSupplies.consume(player, run.model, left, supplies, used);
+      parts.push({ fight: run.fight, kills: covered, ms: covered * msPerKill });
+      left -= covered;
+      timeLeft -= covered * msPerKill;
+      if (left <= 0 || !refit(player, run)) break;
+      left = Math.min(left, Math.floor(timeLeft / ((60 * MINUTE) / run.fight.killsPerHour) + 1e-9));
+      if (left <= 0) break;
+    }
     if (supplies.stopped) { stopped = supplies.stopped; starvedOn = supplies.starvedOn; }
-    return covered;
+    return parts;
   };
+  const sum = (parts, key) => parts.reduce((total, part) => total + part[key], 0);
   let lastFought = null; // the monster of the last task with kills: fought on once the chain ends
   const onTask = {}; // npc id -> kills on task
   const spots = {}; // npcId -> where its task sent the character (the first task's: where it already is)
   while (elapsed < limit && !stopped) {
     const fight = SlayerAway.estimate(player, npcId);
     const name = current.name;
-    if (!(fight.killsPerHour > 0)) { stopped = `Your character can't hurt ${fight.name} with this gear.`; break; }
+    if (!(fight.killsPerHour > 0)) { stopped = SlayerAway.cantHurt(fight); break; }
     const msPerKill = (60 * MINUTE) / fight.killsPerHour;
     let kills = Math.min(current.count, Math.floor((limit - elapsed) / msPerKill + 1e-9));
     if (killStop !== null) kills = Math.min(kills, Math.max(0, killStop - totalKills));
-    kills = eat(fight, npcId, kills);
+    const parts = eat(fight, npcId, kills, limit - elapsed);
+    kills = sum(parts, "kills");
     // The Slayer XP this task's kills paid (the monster's hitpoints a kill), for its recap row.
     let taskXp = 0;
     if (kills > 0) {
-      for (const [skillName, perKill] of Object.entries(fight.xpPerKill)) xp.set(skillName, (xp.get(skillName) ?? 0) + perKill * kills * S.xpShare);
-      taskXp = (fight.xpPerKill.Slayer ?? 0) * kills * S.xpShare;
+      for (const part of parts) {
+        for (const [skillName, perKill] of Object.entries(part.fight.xpPerKill)) xp.set(skillName, (xp.get(skillName) ?? 0) + perKill * part.kills * S.xpShare);
+        taskXp += (part.fight.xpPerKill.Slayer ?? 0) * part.kills * S.xpShare;
+      }
       killed[npcId] = (killed[npcId] ?? 0) + kills;
       onTask[npcId] = (onTask[npcId] ?? 0) + kills;
       lastFought = npcId;
       totalKills += kills;
-      elapsed += kills * msPerKill;
+      elapsed += sum(parts, "ms");
       const request = { player, kills, xp: taskXp, left: current.count, completed: false, pointsMultiplier: S.pointsShare * mods.slayerPointsFactor };
       api.emitCustomEvent("slayer:idle-kills", request);
       last = { kills, left: request.left ?? Math.max(0, current.count - kills), completed: request.completed === true };
@@ -1233,14 +1287,17 @@ function slayerPayOut(player, task, away, limit, killStop) {
       if (killStop !== null) kills = Math.min(kills, killStop - totalKills);
       const reason = stopped;
       stopped = null;
-      kills = eat(fight, lastFought, kills);
+      const parts = eat(fight, lastFought, kills, limit - elapsed);
+      kills = sum(parts, "kills");
       if (kills > 0) {
-        for (const [skillName, perKill] of Object.entries(fight.xpPerKill)) {
-          if (skillName !== "Slayer") xp.set(skillName, (xp.get(skillName) ?? 0) + perKill * kills * S.xpShare);
+        for (const part of parts) {
+          for (const [skillName, perKill] of Object.entries(part.fight.xpPerKill)) {
+            if (skillName !== "Slayer") xp.set(skillName, (xp.get(skillName) ?? 0) + perKill * part.kills * S.xpShare);
+          }
         }
         killed[lastFought] = (killed[lastFought] ?? 0) + kills;
         totalKills += kills;
-        elapsed += kills * msPerKill;
+        elapsed += sum(parts, "ms");
         offTask = { monster: fight.name, kills };
       }
       if (!stopped) {
@@ -1314,6 +1371,7 @@ function slayerPayOut(player, task, away, limit, killStop) {
   return {
     away, elapsed: Math.min(elapsed, away), effective: Math.min(elapsed, away), levels, made, used, tokens: 0, bonusKind: "skilling", killTokens,
     stopped, activity: tasks.length > 1 ? `doing ${tasks.length} Slayer tasks` : task.activity, slayer, kills: totalKills, planDone, timeUp, endAt, credited, capped,
+    notes: supplies.notes,
   };
 }
 
@@ -1573,6 +1631,9 @@ function loggedIn({ player }) {
   result.extras = [...KillCredit.lines(result.credited), ...differences(player, before, snapshot(player))];
   if (result.dilated > 0) result.extras.push(`Time Dilation: your time away paid ${hours(result.dilated)} more.`);
   for (const name of new Set(result.capped ?? [])) result.extras.push(AwaySpeeds.cappedLine(name));
+  // What the fight's supplies did (AwaySupplies, FightSupplies): charges spent, a switch, prayer running out.
+  for (const [label, amount] of AwaySupplies.chargesUsed(result.used)) result.extras.push(`Used: ${Math.round(amount).toLocaleString("en-US")} ${label}.`);
+  result.extras.push(...(result.notes ?? []));
   // The kill-time medal's share of the idle speed (Medals.IdleWorld.js): "Vorkath at 80% idle speed (bronze)".
   if (result.speed) result.extras.push(Medals.recapLine(result.speed.boss, result.speed));
   // Momentum a boss run used (BossAway.IdleWorld.js): its hours at +25% kill speed, and what's left.

@@ -286,6 +286,11 @@ function fillCharges(event) {
   staff?.fillCharges(event);
 }
 
+/** "powered-staff:spell": the sceptre's built-in spell and charges (PoweredStaff.js), once it's defined at startup. */
+function answerSpell(request) {
+  staff?.answerSpell(request);
+}
+
 module.exports = {
   name: "WarpedSceptre",
   description: "Adds the warped sceptre as a chargeable powered weapon fed with chaos and earth runes, including its cast animation and Magic level check.",
@@ -329,5 +334,6 @@ module.exports = {
     api.onPlayerLogout(closeChargingInterface);
     api.registerCombatMethodResolver({ resolve: resolveSceptre });
     api.onCustomEvent("item:fill-charges", fillCharges);
+    api.onCustomEvent("powered-staff:spell", answerSpell);
   },
 };

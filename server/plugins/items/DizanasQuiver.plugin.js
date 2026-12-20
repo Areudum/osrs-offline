@@ -576,6 +576,32 @@ function decrementAmmo(player, pos, amount, delayTicks = 0) {
   return true;
 }
 
+/**
+ * "idle-world:supplies-per-attack" (the Idle World's away fights): when the weapon fires the quiver's
+ * ammo, an arrow a shot of which BREAK_CHANCE% breaks and (80 - recovery)% drops (as decrementAmmo
+ * rolls), taken out of the quiver, less what saving content keeps on average.
+ */
+function awaySupplies(request) {
+  const { player } = request;
+  if (request.handled || !firedAmmunition(player)) return;
+  const ammoId = stored(player).id;
+  request.handled = true;
+  request.ammo = {
+    key: `quiver-${ammoId}`, id: ammoId, kind: "ammo",
+    perAttack: request.kept("combat:ammo-saving", { weaponId: request.weaponId })
+      * request.kept("ranged:ammo-saving", { itemId: ammoId, amount: 1 })
+      * (BREAK_CHANCE + Math.max(0, 80 - request.recovery)) / 100,
+    have: () => (stored(player)?.id === ammoId ? stored(player).amount : 0),
+    take: (_player, amount) => {
+      const ammo = stored(player);
+      if (!ammo || ammo.id !== ammoId) return 0;
+      const taken = Math.min(ammo.amount, Math.max(0, Math.floor(amount)));
+      store(player, { id: ammoId, amount: ammo.amount - taken }, true);
+      return taken;
+    },
+  };
+}
+
 function hasSunfire(player) {
   const quiver = wornQuiverItem(player);
   if (!quiver) return false;
@@ -788,6 +814,7 @@ module.exports = {
     api.registerRangedAmmoHandler({ checkAmmo, decrementAmmo });
     api.registerRangedAmmoRecovery({ recovery: avaRecovery });
     api.registerBonusProvider({ apply: quiverBonuses });
+    api.onCustomEvent("idle-world:supplies-per-attack", awaySupplies);
   },
   ATTRIBUTE,
   CHARGE_META,

@@ -127,8 +127,33 @@ function defineCrystalWeapon(api, config) {
     });
   }
 
+  /**
+   * "idle-world:supplies-per-attack" (the Idle World's away fights): a charge an attack, off the
+   * weapon wherever it is later (worn, or carried as a switch), less what saving content keeps.
+   */
+  function awaySupplies(request) {
+    if (request.handled || !isCharged(request.weaponId)) return;
+    const item = weaponOf(request.player);
+    if (!item || item.getId() !== request.weaponId) return;
+    request.handled = true;
+    request.ammo = null;
+    request.items.push({
+      key: `charges-${item.getId()}`, id: null, label: `${config.chargedName} charges`, kind: "charges",
+      perAttack: request.kept("combat:consume-charge", { itemId: item.getId() }),
+      have: () => chargesOf(item),
+      take: (_player, amount) => {
+        const charges = chargesOf(item);
+        const taken = Math.min(charges, Math.max(0, Math.floor(amount)));
+        if (taken > 0) store(item, charges - taken, usedOf(item) + taken);
+        return taken;
+      },
+    });
+    if (chargesOf(item) <= 0) request.cannot = "charges";
+  }
+
   function attach() {
     api.onCustomEvent("combat:attack-finished", onAttackFinished);
+    api.onCustomEvent("idle-world:supplies-per-attack", awaySupplies);
     api.onItemAction(config.chargedName, { Check: check });
     api.onItemOnItem(SHARD_NAME, config.chargedName, addShards, { noted: false });
     api.onItemOnItem(SHARD_NAME, config.inactiveName, addShards, { noted: false });

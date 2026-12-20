@@ -784,6 +784,56 @@ function spendArmedShot(character) {
   }
 }
 
+/**
+ * "idle-world:supplies-per-attack" (the Idle World's away fights): what a shot spends, as
+ * spendArmedShot does on average: a dart unless the Ava's device recovers it (the pipe's own
+ * recovery roll, no break chance), and a scale two shots in three (maybeConsumeScale); a pipe
+ * without scales spends darts alone, less what saving content keeps (dartSaved). Both are taken out
+ * of the pipe, worn or carried as a switch.
+ */
+function awaySupplies(request) {
+  const { player } = request;
+  const pipe = BlowpipeState.equipped(player);
+  if (request.handled || !pipe) return;
+  request.handled = true;
+  if (!isCharged(pipe)) {
+    request.cannot = "ammo";
+    return;
+  }
+  const { dartId } = BlowpipeState.read(pipe);
+  const scaled = kindOf(pipe)?.scales !== false;
+  const keep = scaled ? 1 : request.kept("ranged:ammo-saving", { itemId: dartId, amount: 1 });
+  const dartsLeft = () => {
+    const state = BlowpipeState.read(pipe);
+    return state.dartId === dartId ? state.dartAmount : 0;
+  };
+  request.ammo = {
+    key: `blowpipe-darts-${dartId}`, id: dartId, kind: "ammo",
+    perAttack: keep * Math.max(0, 100 - request.recovery) / 100,
+    have: dartsLeft,
+    take: (_player, amount) => {
+      const taken = Math.min(dartsLeft(), Math.max(0, Math.floor(amount)));
+      if (taken > 0) {
+        BlowpipeState.update(pipe, (state) => {
+          const left = state.dartAmount - taken;
+          return { ...state, dartId: left > 0 ? state.dartId : -1, dartAmount: left };
+        });
+      }
+      return taken;
+    },
+  };
+  if (!scaled) return;
+  request.items.push({
+    key: "blowpipe-scales", id: core.ItemIdentifiers.ZULRAHS_SCALES, kind: "ammo", perAttack: 2 / 3,
+    have: () => BlowpipeState.read(pipe).scales,
+    take: (_player, amount) => {
+      const taken = Math.min(BlowpipeState.read(pipe).scales, Math.max(0, Math.floor(amount)));
+      if (taken > 0) BlowpipeState.update(pipe, (state) => ({ ...state, scales: state.scales - taken }));
+      return taken;
+    },
+  });
+}
+
 function rangedAmmoResolverResolve(player) {
   const blowpipeItem = BlowpipeState.equipped(player);
   if (!blowpipeItem || !isChargedBlowpipeItemId(blowpipeItem.getId())) {
@@ -946,6 +996,7 @@ module.exports = {
     api.registerRangedAmmoHandler({ checkAmmo: rangedAmmoHandlerCheckAmmo, decrementAmmo: rangedAmmoHandlerDecrementAmmo });
     api.registerBonusProvider({ apply: bonusProviderApply });
     api.registerCombatMethodResolver({ resolve: combatMethodResolverResolve });
+    api.onCustomEvent("idle-world:supplies-per-attack", awaySupplies);
     api.onItemOnItem(itemOnItem);
     api.onGroundItemPickup(pickupIntoBlowpipe);
     api.onCustomEvent("item:fill-charges", fillCharges);
