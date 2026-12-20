@@ -207,7 +207,10 @@ test("out of ammo with another weapon carried: the run switches to it and says s
   p.getInventory().add(new core.Item(ABYSSAL_WHIP, 1), true);
   // The knives first (99 Ranged, 70 Attack and Strength), the whip once they're gone.
   for (const skill of [core.Skill.ATTACK, core.Skill.STRENGTH]) p.getSkillManager().setMaxLevel(skill, 70).setCurrentLevel(skill, 70, true);
+  // A fixed task (the assignment is random): the same easy monster every run.
+  const random = t.mock.method(Math, "random", () => 0.05);
   const task = slayerTask(p);
+  random.mock.restore();
   const npcId = Number(Object.keys(task.killed)[0]);
   assert.equal(SlayerAway.estimate(p, npcId).loadout.switched, false, "the knives are the better weapon");
   const result = Idle.payOut(p, task, HOUR);

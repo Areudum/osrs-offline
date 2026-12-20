@@ -645,10 +645,13 @@ function activityItems(task, needsFood, modelled = false) {
  * What an Idle World fight's maths pay for themselves (FightSupplies, AwaySupplies): food and potions,
  * runes, ranged ammo (anything worn in the ammo slot, a thrown weapon's stack) and cannonballs.
  */
+/** Steel (2) and granite (21728) cannonballs (ItemIdentifiers); plain ids so the check works before core is set. */
+const CANNONBALL_IDS = new Set([2, 21728]);
+
 function suppliedByMaths(id) {
   if (isConsumable(id) || AwaySupplies.isRune(id)) return true;
   // A cannon's balls: CannonAway.IdleWorld.js pays them by its maths, never as measured.
-  if ([core.ItemIdentifiers.STEEL_CANNONBALL, core.ItemIdentifiers.GRANITE_CANNONBALL].includes(Number(id))) return true;
+  if (CANNONBALL_IDS.has(Number(id))) return true;
   const definition = core.ItemDefinition.forId(Number(id));
   const base = definition?.isNoted?.() ? core.ItemDefinition.forId(definition.unNote()) : definition;
   const slot = base?.getEquipmentType?.()?.getSlot?.() ?? -1;

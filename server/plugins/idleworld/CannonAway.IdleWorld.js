@@ -60,7 +60,8 @@ function ask(name, fields) {
 
 /** The owner's cannon (standing now, or saved over a restart), or null. */
 const state = (player) => ask("dwarf-cannon:state", { player, cannon: null }).cannon;
-const ballIds = () => ({ granite: core.ItemIdentifiers.GRANITE_CANNONBALL, steel: core.ItemIdentifiers.STEEL_CANNONBALL });
+// Granite and steel cannonballs (ItemIdentifiers); plain ids, so a recap works before core is set.
+const ballIds = () => ({ granite: 21728, steel: 2 });
 const containers = (player) => [player.getInventory(), ...(player.getBanks?.() ?? [])];
 const held = (player, id) => containers(player).reduce((sum, container) => sum + (container?.getAmount?.(id) ?? 0), 0);
 
