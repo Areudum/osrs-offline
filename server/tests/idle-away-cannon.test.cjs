@@ -89,7 +89,14 @@ function cannonHere(p, { steel = 0, granite = 0, fired = true } = {}) {
 function slayerTask(p, master = 2, count = 0) {
   const Tasks = require("../plugins/skills/slayer/Tasks.Slayer");
   const Data = require("../plugins/skills/slayer/Data.Slayer");
-  Tasks.assign(p, Data.get().masters.get(master));
+  // A fixed task (the assignment is random), so every run tests the same monster.
+  const random = Math.random;
+  Math.random = () => 0.05;
+  try {
+    Tasks.assign(p, Data.get().masters.get(master));
+  } finally {
+    Math.random = random;
+  }
   // A long task, so a test's time away never finishes it.
   if (count > 0) require("../plugins/skills/slayer/State.Slayer").setVarp(p, "slayer_count", count);
   const current = SlayerAway.currentTask(p);
