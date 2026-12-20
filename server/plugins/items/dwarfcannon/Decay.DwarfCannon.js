@@ -6,6 +6,7 @@
 const Cannon = require("./Common.DwarfCannon");
 const Data = require("./Data.DwarfCannon");
 const Ammo = require("./Ammo.DwarfCannon");
+const IdleWorld = require("../../idleworld/IdleWorld");
 
 /** Ours, or unverified (docs/dwarf-cannon.md). */
 const MESSAGE = {
@@ -17,8 +18,12 @@ const MESSAGE = {
 const PICKED_UP = "You pick up the cannon. It's really heavy.";
 const LOST = "<col=ef1020>Your cannon has decayed. Speak to Nulodion to get a new one!";
 
-/** Every tick the cannon stands. */
+/**
+ * Every tick the cannon stands. The Idle World (custom) ages it only while its owner is on: away,
+ * idle mode's maths count its repairs instead.
+ */
 function tick(cannon) {
+  if (IdleWorld.active() && !cannon.player) return;
   cannon.age++;
   if (cannon.age >= Data.LOSE_TICKS) lose(cannon);
   else if (!cannon.broken && cannon.age >= Data.BREAK_TICKS && cannon.stage === 4) breakDown(cannon);
@@ -28,6 +33,7 @@ function breakDown(cannon) {
   cannon.broken = true;
   if (cannon.firing) Ammo.stopFiring(cannon);
   Cannon.setLoc(cannon, Cannon.KINDS[cannon.kind].broken);
+  Cannon.save(cannon);
   cannon.player?.sendMessage(MESSAGE.BROKEN);
 }
 
@@ -53,6 +59,7 @@ function repair({ player, object }) {
   cannon.broken = false;
   cannon.age = 0;
   Cannon.setLoc(cannon, Cannon.KINDS[cannon.kind].locs[3]);
+  Cannon.save(cannon);
   player.sendMessage(MESSAGE.REPAIRED);
   return true;
 }
@@ -86,7 +93,11 @@ function pickUp({ player, object }) {
   return true;
 }
 
-/** Back on: the cannon is still up (re-attach it), or it went with the server (lost). */
+/**
+ * Back on: the cannon is still up (re-attach it), or it went with the server (lost). The Idle World
+ * (custom), whose server stops every time the app closes, puts it back where it stood instead,
+ * with its balls, its age and whether it was broken.
+ */
 function reattach({ player }) {
   const loadX = Number(player.getAttribute(Cannon.LOAD_X_ATTRIBUTE) ?? 0);
   if (loadX > 0) player.getPacketSender().sendVarbit(Data.VARBIT.LOAD_X, loadX);
@@ -97,7 +108,30 @@ function reattach({ player }) {
     return;
   }
   const saved = player.getAttribute(Cannon.STATE_ATTRIBUTE);
-  if (saved && Cannon.KINDS[saved.kind]) markLost(player, saved.kind, saved.stage ?? 4, saved.steel ?? 0, saved.granite ?? 0);
+  if (!saved || !Cannon.KINDS[saved.kind]) return;
+  if (IdleWorld.active() && restore(player, saved)) return;
+  markLost(player, saved.kind, saved.stage ?? 4, saved.steel ?? 0, saved.granite ?? 0);
+}
+
+/** The saved cannon back in the world where it stood (Idle World). False when its spot is taken. */
+function restore(player, saved) {
+  const { core } = Cannon;
+  const stage = Math.max(1, Math.min(4, Number(saved.stage) || 4));
+  const sw = new core.Location(Number(saved.x), Number(saved.y), Number(saved.z) || 0);
+  if (!Number.isFinite(sw.getX()) || !Number.isFinite(sw.getY()) || Cannon.cannonAt(sw)) return false;
+  const cannon = {
+    owner: player.getUsername(), player, kind: saved.kind, sw, centre: sw.transform(1, 1), stage,
+    steel: Math.max(0, Number(saved.steel) || 0), granite: Math.max(0, Number(saved.granite) || 0),
+    direction: 0, firing: false, firedAt: 0, age: Math.max(0, Number(saved.age) || 0), broken: saved.broken === true && stage === 4,
+    fired: saved.fired === true, gone: false, object: null, setupTime: core.World.getProcessCycle(),
+  };
+  Cannon.cannons.set(cannon.owner, cannon);
+  const kind = Cannon.KINDS[cannon.kind];
+  Cannon.setLoc(cannon, cannon.broken ? kind.broken : kind.locs[stage - 1]);
+  require("./Firing.DwarfCannon").start(cannon);
+  Cannon.save(cannon);
+  Cannon.resendVars(cannon);
+  return true;
 }
 
 /** Logged out: the cannon stays up, but stops firing (nobody to fire for). */
@@ -105,6 +139,8 @@ function detach({ player }) {
   const cannon = Cannon.cannonOf(player);
   if (!cannon) return;
   if (cannon.firing) cannon.firing = false;
+  // Its age and balls as they are now, for the Idle World's restart (reattach).
+  Cannon.save(cannon);
   cannon.player = null;
 }
 
@@ -133,4 +169,4 @@ module.exports = function attachDecay(api) {
   api.registerCommand("cannondecay", fastForwardDecay, api.core.PlayerRights.DEVELOPER, "Break your cannon, or make a broken one disappear");
 };
 
-Object.assign(module.exports, { tick, breakDown, lose, repair, pickUp, reattach, detach, fastForwardDecay, MESSAGE, PICKED_UP, LOST });
+Object.assign(module.exports, { tick, breakDown, lose, repair, pickUp, reattach, restore, detach, fastForwardDecay, MESSAGE, PICKED_UP, LOST });

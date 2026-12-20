@@ -22,7 +22,9 @@
  * - ammo, runes and charges for each attack of the kill's fight (AwaySupplies.IdleWorld.js: what live
  *   pays a shot or a cast, less Ava's recovery and saving effects on average), from the inventory,
  *   the rune pouch, the bank and what's worn. Out of them, the run stops at the last kill they
- *   covered (Idle.plugin.js may carry on with another switch the inventory holds: `outOf`).
+ *   covered (Idle.plugin.js may carry on with another switch the inventory holds: `outOf`);
+ * - a dwarf multicannon's balls (CannonAway.IdleWorld.js), a ball a shot: out of them, only the
+ *   cannon stops (`cannonOut`) and the fight goes on at your own pace.
  */
 const DATA = require("./data/boss-supplies.json");
 const SlayerAway = require("./SlayerAway.IdleWorld");
@@ -167,7 +169,10 @@ function model(player, npcId, fight, msPerKill = HOUR / fight.killsPerHour) {
   // food, prayer and potions go by the fight's own rules here: Hearty Meals' heal, no stars).
   const cuts = { player, npcId, boss: null, fight, supplies: { factors: { food: 1, prayer: 1, potions: 1, ammo: 1, runes: 1 }, prayerRestore: 0, missing: [], needs: [], doses: {} } };
   if (items.length) api?.emitCustomEvent("idle-boss:supplies", cuts);
-  for (const entry of items) entry.perKill *= Math.max(0, Number(cuts.supplies.factors[entry.kind === "runes" ? "runes" : "ammo"]) || 0);
+  // (A cannon's balls aren't the fight's ammo: no relic saves them.)
+  for (const entry of items) {
+    if (entry.kind !== "cannonballs") entry.perKill *= Math.max(0, Number(cuts.supplies.factors[entry.kind === "runes" ? "runes" : "ammo"]) || 0);
+  }
   return {
     name: fight.name, hitsPerKill, hpPerKill,
     protect: prays ? { name: protect.name, pointsPerKill } : null,
@@ -180,7 +185,7 @@ function model(player, npcId, fight, msPerKill = HOUR / fight.killsPerHour) {
 function newState() {
   return {
     owedHp: 0, prayerLeft: 0, owedBoost: 0, owedItems: {}, doses: {}, lastFood: null, ateAny: false, stopped: null, starvedOn: null,
-    outOf: null, kills: 0, notes: [],
+    outOf: null, cannonOut: null, kills: 0, notes: [],
   };
 }
 
@@ -277,7 +282,15 @@ function consume(player, m, kills, state, used) {
     state.notes.push(`Prayer potions ran out: your character fought ${m.name} on without ${m.protect.name}, eating instead.`);
   }
   state.kills += covered;
-  if (short && covered >= asked && !state.stopped) {
+  if (short?.optional && covered >= asked && !state.stopped) {
+    // An optional supply (a cannon's balls) out: the last few go, and only its part stops; the
+    // caller fights on without it (Idle.plugin.js refit, payRun).
+    AwaySupplies.take(player, short, AwaySupplies.have(player, short), used);
+    state.owedItems[short.key] = 0;
+    state.cannonOut = { kind: short.kind, label: AwaySupplies.label(short), key: short.key };
+    const note = `You ran out of ${AwaySupplies.label(short)}: your character fought ${m.name} on without the cannon.`;
+    if (!state.notes.includes(note)) state.notes.push(note);
+  } else if (short && covered >= asked && !state.stopped) {
     // The last few (too few for a whole kill) go at the next monster before it stops or switches.
     AwaySupplies.take(player, short, AwaySupplies.have(player, short), used);
     state.owedItems[short.key] = 0;
@@ -324,7 +337,8 @@ function perHour(player, npcId, fight, msPerKill = HOUR / fight.killsPerHour) {
     const have = AwaySupplies.have(player, entry);
     items.push({ name: AwaySupplies.label(entry), perHour: -entry.perKill * killsPerHour, have });
     const covers = have / entry.perKill;
-    if (covers < lastsKills) { lastsKills = covers; runsOut = AwaySupplies.label(entry); }
+    // An optional supply (a cannon's balls) running out stops only its part, never the run.
+    if (!entry.optional && covers < lastsKills) { lastsKills = covers; runsOut = AwaySupplies.label(entry); }
   }
   return {
     items,

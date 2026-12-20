@@ -217,7 +217,7 @@ test("out of ammo with another weapon carried: the run switches to it and says s
   assert.ok(result.kills > 40, `${result.kills} kills`);
 });
 
-test("plain fights: knives by the maths, not the measured minutes; food and prayer by the maths; cannonballs as measured", (t) => {
+test("plain fights: knives by the maths, not the measured minutes; food and prayer by the maths; measured cannonballs never replay", (t) => {
   const p = player(t, knives(20000, { CAPE_SLOT: [ACCUMULATOR] }));
   p.getInventory().add(new core.Item(STEEL_BALL, 5000), false);
   const fight = SlayerAway.estimate(p, HILL_GIANT);
@@ -226,7 +226,7 @@ test("plain fights: knives by the maths, not the measured minutes; food and pray
   const used = result.used.get(RUNE_KNIFE) ?? 0;
   const expected = result.kills * (fight.fightTicks / fight.attackTicks) * 0.28;
   near(used, expected, expected * 0.1 + 3, "knives in a plain fight");
-  assert.ok((result.used.get(STEEL_BALL) ?? 0) > 0, "the measured cannonballs still replay (the cannon's own model comes later)");
+  assert.equal(result.used.get(STEEL_BALL) ?? 0, 0, "measured cannonballs don't replay: the cannon's own maths pay them (idle-away-cannon)");
   // Food and prayer potions against a monster that hurts, at a mid level.
   const hurt = player(t, { WEAPON_SLOT: [ABYSSAL_WHIP], HEAD_SLOT: [1163], BODY_SLOT: [1127], LEG_SLOT: [1079] }, { level: 70 });
   const demon = Idle.payOut(hurt, plainFight(hurt, ABYSSAL_DEMON), HOUR);

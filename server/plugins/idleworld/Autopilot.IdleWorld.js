@@ -17,6 +17,12 @@
  * A weapon (with its shield, ammo and armour) carried in the inventory that kills the monster it
  * engages faster is put on first, as the away maths would fight it (GearSwitch.IdleWorld.js), and
  * the worn gear goes back on at a bank trip and when the run stops; the setup keeps carried gear.
+ * Fighting next to your dwarf multicannon, it looks after it (plugins/items/dwarfcannon, through
+ * its "dwarf-cannon:*" events): fires it, reloads it from the inventory when it's out (bank trips
+ * bring more balls), repairs it when it breaks, and picks it up when the autopilot leaves the spot
+ * (a new spot or task, out of food, the Boss log), but not when you take over yourself. Sent to a
+ * monster by idle mode (a Slayer chain's return) with a whole cannon and balls carried, it sets the
+ * cannon up there first, where it's allowed.
  * What it does is ordinary play, so the idle system measures it and keeps it going while you're away.
  */
 const IdleWorld = require("./IdleWorld");
@@ -52,6 +58,9 @@ const THIEVING = new Set(["steal-from", "steal from", "pickpocket"]);
 const THIEVING_STUCK_TICKS = 14; // a pickpocket stun is 8 ticks; auto-repeat goes on by itself after it
 const COURSE_GIVE_UP_TICKS = 30; // an obstacle clicked with no Agility XP this long: click it again (a fall)
 const COURSE_LEARN_TICKS = 40; // an obstacle's XP comes at most this long after its click
+const CANNON_CHECK_TICKS = 3; // how often it looks at the cannon
+const CANNON_SETUP_TICKS = 14; // a setup's parts and first load, with a little to spare
+const CANNON_RESTOCK = 1000; // balls it takes from the bank when the inventory has none
 
 let api;
 let core;
@@ -76,6 +85,8 @@ function message(player, text) {
 function begin(player, run) {
   const previous = runs.get(player);
   if (previous && previous !== run) switchBack(player, previous);
+  // A new spot away from the cannon: it comes along (picked up), as you'd take it.
+  if (run.anchor && !cannonNear(player, run.anchor)) cannonPickUp(player, previous?.anchor ?? null);
   if (run.kind === "object") gathering.set(player, { kind: "object", objectName: run.objectName });
   else if (run.kind === "spot") gathering.set(player, { kind: "spot", npcId: run.npcId, clickType: run.option });
   else if (run.kind === "hunt") gathering.set(player, { kind: "hunt", trapKind: run.trapKind });
@@ -102,15 +113,106 @@ function begin(player, run) {
   }
 }
 
-function stop(player, why) {
+function stop(player, why, { pickUpCannon = false } = {}) {
   const run = runs.get(player);
   if (!run) return;
   runs.delete(player);
+  // Leaving the spot (not you taking over): the cannon by the fight comes along.
+  if (pickUpCannon && run.anchor) cannonPickUp(player, run.anchor);
   player.setAttribute(RESUME_ATTRIBUTE, null);
   if (run.kind === "boss") BossFight.stopPraying(player, run.fight);
   switchBack(player, run);
   if (why) message(player, `Autopilot stopped: ${why}`);
   api.emitCustomEvent("autopilot:stopped", { player });
+}
+
+// ---------------------------------------------------------------- the dwarf multicannon
+
+function cannonState(player) {
+  const request = { player, cannon: null };
+  api.emitCustomEvent("dwarf-cannon:state", request);
+  return request.cannon;
+}
+
+/** The player's cannon standing in the world by `anchor` (the run's spot), or null. */
+function cannonNear(player, anchor) {
+  const cannon = cannonState(player);
+  return cannon?.live && anchor && near(cannon.centre, anchor, RADIUS + 3) ? cannon : null;
+}
+
+/** Picks the cannon up when it stands by `anchor` (null: wherever it is in this area). */
+function cannonPickUp(player, anchor) {
+  const cannon = cannonState(player);
+  if (!cannon?.live || (anchor && !near(cannon.centre, anchor, RADIUS + 3))) return false;
+  if (anchor === null && !player.getLocation().isWithinDistance(cannon.centre, RADIUS * 2)) return false;
+  const request = { player, done: false };
+  api.emitCustomEvent("dwarf-cannon:pick-up", request);
+  if (request.done) message(player, "Autopilot picked up your cannon.");
+  return request.done;
+}
+
+const BALLS = () => [core.ItemIdentifiers.GRANITE_CANNONBALL, core.ItemIdentifiers.STEEL_CANNONBALL];
+const ballsCarried = (player) => BALLS().reduce((sum, id) => sum + player.getInventory().getAmount(id), 0);
+
+/**
+ * The cannon by the fight: repaired when broken, fired (loaded from the inventory) when it isn't
+ * firing; out of balls with none carried, the next bank trip brings more. True while it's busy.
+ */
+function cannonCare(player, run) {
+  if (run.cannonSetupUntil && tick < run.cannonSetupUntil) return true;
+  if (tick - (run.cannonCheck ?? -CANNON_CHECK_TICKS) < CANNON_CHECK_TICKS) return false;
+  run.cannonCheck = tick;
+  const cannon = cannonNear(player, run.anchor);
+  if (!cannon || cannon.stage < 4) return false;
+  if (cannon.broken) {
+    const request = { player, repaired: false };
+    api.emitCustomEvent("dwarf-cannon:repair", request);
+    if (request.repaired) message(player, "Autopilot repaired your cannon.");
+    return false;
+  }
+  const loaded = cannon.steel + cannon.granite;
+  if (cannon.firing && loaded > 0) return false;
+  if (loaded === 0 && ballsCarried(player) === 0) {
+    if (BALLS().some((id) => bankTotal(player, id) > 0) && !run.cannonRestocked) {
+      run.cannonRestocked = true;
+      bankTrip(player, run, "fetching cannonballs");
+      return true;
+    }
+    return false;
+  }
+  run.cannonRestocked = false;
+  api.emitCustomEvent("dwarf-cannon:reload", { player, loaded: 0 });
+  return false;
+}
+
+/** Sent to a monster with a whole cannon and balls carried: set it up here first (where it may be). */
+function cannonSetUp(player, run) {
+  if (cannonState(player) || ballsCarried(player) === 0) return;
+  const carried = { player, kind: null };
+  api.emitCustomEvent("dwarf-cannon:carried", carried);
+  if (!carried.kind) return;
+  const request = { player, refusal: null, started: null };
+  api.emitCustomEvent("dwarf-cannon:set-up-here", request);
+  if (request.started === null) return;
+  run.cannonSetupUntil = tick + CANNON_SETUP_TICKS;
+  message(player, "Autopilot is setting up your cannon.");
+}
+
+/** A bank trip by the cannon: the balls it needs, granite first, when the inventory has none. */
+function cannonRestock(player, run) {
+  if (!cannonNear(player, run.anchor) || ballsCarried(player) > 0) return;
+  const inventory = player.getInventory();
+  let left = CANNON_RESTOCK;
+  for (const id of BALLS()) {
+    for (const tab of player.getBanks?.() ?? []) {
+      if (left <= 0 || !tab) break;
+      const take = Math.min(tab.getAmount(id), left);
+      if (take <= 0 || (!inventory.contains(id) && inventory.getFreeSlots() === 0)) continue;
+      tab.delete(id, take);
+      inventory.adds(id, take);
+      left -= take;
+    }
+  }
 }
 
 // ---------------------------------------------------------------- gear switches
@@ -315,7 +417,7 @@ function fightBoss(request) {
   const set = BossAway.setOf(npcId);
   const name = set?.boss ?? core.NpcDefinition.forId(npcId)?.getName?.();
   if (!name) return;
-  stop(player, null);
+  stop(player, null, { pickUpCannon: true });
   seeking.set(player, { npcId, name, until: tick + SEEK_TICKS, set });
   request.started = true;
 }
@@ -488,7 +590,7 @@ function eat(player, run) {
     return true;
   }
   if (hp < max * FLEE_BELOW && run.kind !== "object" && run.kind !== "spot") {
-    stop(player, null);
+    stop(player, null, { pickUpCannon: true });
     message(player, "Autopilot: out of food, so your character teleported home.");
     teleport(player, core.WorldDefinition.WORLD_SPAWN, null);
     return true;
@@ -546,6 +648,7 @@ function drink(player, run) {
 }
 
 function fight(player, run) {
+  if (cannonCare(player, run)) return;
   const combat = player.getCombat();
   const target = combat.getTarget();
   if (target && live(target)) return;
@@ -882,10 +985,11 @@ function bank(player, run) {
       taken += have;
     }
   }
+  cannonRestock(player, run);
   inventory.refreshItems();
 }
 
-const SUPPLY_WORDS = /rune$|arrows?$|bolts$|dart$|javelin$|thrownaxe$|chinchompa$|fishing bait|sandworms/i;
+const SUPPLY_WORDS = /rune$|arrows?$|bolts$|dart$|javelin$|thrownaxe$|chinchompa$|cannonball$|fishing bait|sandworms/i;
 function isSupply(id) {
   return SUPPLY_WORDS.test(core.ItemDefinition.forId(id).getName?.() ?? "");
 }
@@ -1053,7 +1157,7 @@ function attach(pluginApi) {
   });
   api.onCustomEvent("hunter:trap-laid", trapLaid);
   api.onPlayerDeath(({ player }) => { seeking.delete(player); stop(player, null); });
-  api.onCustomEvent("autopilot:stop", ({ player, why }) => player && stop(player, why ?? null));
+  api.onCustomEvent("autopilot:stop", ({ player, why }) => player && stop(player, why ?? null, { pickUpCannon: true }));
   // "autopilot:resume" { player, run, resumed }: picks a run back up (`run`, as "autopilot:resume" saved it, else the
   // saved one) once content that took the character away (the Ghost Raid) brings it back; `resumed` says if it did.
   api.onCustomEvent("autopilot:resume", (event) => {
@@ -1067,6 +1171,8 @@ function attach(pluginApi) {
     if (!player || !Number.isInteger(npcId) || !enabled(player)) return;
     const name = core.NpcDefinition.forId(npcId)?.getName?.() ?? "monster";
     begin(player, { kind: "combat", npcId, name, anchor: where(player.getLocation()), hold });
+    const run = runs.get(player);
+    if (run) cannonSetUp(player, run);
   });
   api.onCustomEvent("autopilot:fight-boss", fightBoss);
   api.onPlayerLogout(({ player }) => { runs.delete(player); resumeDue.delete(player); seeking.delete(player); });

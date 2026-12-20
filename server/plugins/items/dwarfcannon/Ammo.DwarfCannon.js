@@ -63,6 +63,7 @@ function fire({ player, object }) {
     player.sendMessage(MESSAGE.NO_BALLS);
     return true;
   }
+  cannon.fired = true;
   if (!cannon.firing) {
     cannon.firing = true;
     // The firing flag goes out the next tick, and the barrel turns from the one after.
@@ -83,6 +84,8 @@ function empty({ player, object }) {
   if (cannon === null) return false;
   if (!cannon) return true;
   if (!giveBalls(player, cannon)) return true;
+  cannon.fired = false;
+  Cannon.save(cannon);
   stopFiring(cannon);
   return true;
 }

@@ -151,6 +151,22 @@ A further **18 previously missing outlines** are now supported:
 
 These four remain listed without guessed rectangles. Older imported Near-Reality outlines also retain their explicit unverified provenance.
 
+## Idle World (custom)
+With `IDLE_WORLD=1` only; the normal world is unchanged.
+- **The app closing:** the Idle World's server stops every time the app closes, so a cannon saved on
+  its owner comes back where it stood at the next login (`Decay.reattach` -> `restore`), with its balls,
+  age and broken state, instead of going to Nulodion. Its 25/35-minute decay only counts while its
+  owner is logged in (`Decay.tick`); the away maths count the repairs instead.
+- **Away** (`plugins/idleworld/CannonAway.IdleWorld.js`): a whole cannon, fired and not emptied since,
+  standing within 15 tiles of where the player logged out fires during plain fights and Slayer chains
+  (carried along a chain, or carried in parts, it's set up at each later task's spot), by the
+  restrictions, immune monsters and single-combat rule above; ~1 shot per 8 ticks per target (1 target
+  in single combat, 2 in multi), the owner's accuracy roll, 0-30/35 damage capped at the monster's
+  hitpoints, 2 Ranged XP a damage, a ball a shot (granite first: cannon, inventory, bank), a reload every
+  capacity's worth and a repair every 25 minutes. Out of balls, the fight goes on without it.
+- **The autopilot** (`Autopilot.IdleWorld.js`) fires, reloads, repairs and restocks the cannon by its fight
+  and picks it up when it leaves the spot, through `Away.DwarfCannon.js`'s `dwarf-cannon:*` events.
+
 ## Follow-ups
 - not yet done, from the Wiki: a Forestry event spawning where the cannon stands decays it; the Kalphite Queen, King Black Dragon, thermonuclear smoke devil, God Wars Dungeon inhabitants and the Giant Roc destroy cannons; a very low accuracy bonus can deal 1 instead of 0;
 - the four unsupported active outlines listed above, and independent verification of older imported outlines;

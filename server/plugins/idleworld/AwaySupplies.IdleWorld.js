@@ -33,7 +33,10 @@
  *
  * "idle-world:away-supplies" { player, npcId, fight, attacks, items }: emitted for each fight away
  * with the per-kill list (`perKill`), so more consumables can be added (a dwarf multicannon's
- * cannonballs: push { key, id, label, perKill, kind: "cannonballs" }).
+ * cannonballs, CannonAway.IdleWorld.js: { key, id, label, perKill, kind: "cannonballs", optional,
+ * records, have, take }). An `optional` supply running out ends only its own part, never the run
+ * (FightSupplies.consume `state.cannonOut`); `records`: its `take(player, amount, used)` notes what
+ * it took in `used` itself.
  */
 
 let api;
@@ -243,8 +246,9 @@ function take(player, entry, amount, used) {
   const wanted = Math.max(0, Math.floor(amount));
   if (!(wanted > 0)) return 0;
   if (typeof entry.take === "function") {
-    const taken = Math.max(0, Math.floor(Number(entry.take(player, wanted)) || 0));
-    record(used, entry, taken);
+    // `records`: the entry notes what it took itself (cannonballs: granite and steel apart).
+    const taken = Math.max(0, Math.floor(Number(entry.take(player, wanted, entry.records ? used : undefined)) || 0));
+    if (!entry.records) record(used, entry, taken);
     return taken;
   }
   const id = Number(entry.id);

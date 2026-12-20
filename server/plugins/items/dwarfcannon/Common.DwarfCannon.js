@@ -99,6 +99,9 @@ function save(cannon) {
   player.setAttribute(STATE_ATTRIBUTE, {
     kind: cannon.kind, x: cannon.sw.getX(), y: cannon.sw.getY(), z: cannon.sw.getZ(),
     stage: cannon.stage, steel: cannon.steel, granite: cannon.granite,
+    // The Idle World keeps a cannon over a restart (Decay.reattach): whether it was fired (and not
+    // emptied since), how long it has stood and whether it's broken.
+    ...(cannon.fired ? { fired: true } : {}), ...(cannon.age > 0 ? { age: cannon.age } : {}), ...(cannon.broken ? { broken: true } : {}),
   });
 }
 

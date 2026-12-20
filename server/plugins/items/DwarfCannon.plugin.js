@@ -18,6 +18,7 @@ module.exports = {
     require("./dwarfcannon/Decay.DwarfCannon")(api);
     require("./dwarfcannon/Nulodion.DwarfCannon")(api);
     require("./dwarfcannon/Ornament.DwarfCannon")(api);
+    require("./dwarfcannon/Away.DwarfCannon")(api);
     api.onCombatHitResolved(Firing.payExperience);
   },
 };

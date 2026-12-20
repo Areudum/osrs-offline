@@ -184,7 +184,13 @@ function shoot(cannon, owner, npc) {
 function payExperience({ attacker, hit }) {
   if (!cannonballMethod || hit?.getCombatMethod?.() !== cannonballMethod || !attacker?.isPlayer?.()) return;
   const damage = hit.getTotalDamage();
-  if (damage > 0) attacker.getAsPlayer().getSkillManager().addExperience(Cannon.core.Skill.RANGED, damage * Data.RANGED_XP_PER_DAMAGE, true);
+  if (!(damage > 0)) return;
+  const owner = attacker.getAsPlayer();
+  const skills = owner.getSkillManager();
+  const before = skills.getExperience(Cannon.core.Skill.RANGED);
+  skills.addExperience(Cannon.core.Skill.RANGED, damage * Data.RANGED_XP_PER_DAMAGE, true);
+  // "dwarf-cannon:hit" { player, damage, xp }: a cannonball landed (idle mode measures the cannon's share of a fight).
+  Cannon.api?.emitCustomEvent?.("dwarf-cannon:hit", { player: owner, damage, xp: skills.getExperience(Cannon.core.Skill.RANGED) - before });
 }
 
-module.exports = { start, tick, canTarget, targetFor, shoot, payExperience, ammoNotification, OUT_OF_AMMO };
+module.exports = { start, tick, canTarget, targetFor, shoot, payExperience, ammoNotification, accuracyStyle, OUT_OF_AMMO };

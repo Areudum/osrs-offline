@@ -48,6 +48,7 @@ const GearSwitch = require("../idleworld/GearSwitch.IdleWorld");
 const ProductionAway = require("../idleworld/ProductionAway.IdleWorld");
 const Recipe = require("../idleworld/Recipe.IdleWorld");
 const AwaySpeeds = require("../idleworld/AwaySpeeds.IdleWorld");
+const CannonAway = require("../idleworld/CannonAway.IdleWorld");
 // The Idle World pays every minute in full ("watching" and "sending idle" match), for up to a day,
 // keeps all of a fight's kill tokens and adds no idle bonus.
 const IDLE_WORLD_CAP_HOURS = 24;
@@ -237,6 +238,18 @@ function npcDied({ killer, npc }) {
   if (request.onTask) session.taskKills += 1;
 }
 
+/**
+ * A cannonball of the player's own cannon landed ("dwarf-cannon:hit"): the run measures the cannon's
+ * damage and Ranged XP apart, so idle mode can take them out of what you did yourself (the Idle
+ * World counts the cannon by its own maths: CannonAway.IdleWorld.js).
+ */
+function cannonHit({ player, damage, xp }) {
+  const session = isTrackable(player) ? sessions.get(player) : null;
+  if (!session || !(damage > 0)) return;
+  session.cannonDamage = (session.cannonDamage ?? 0) + damage;
+  session.cannonXp = (session.cannonXp ?? 0) + (Number(xp) || 0);
+}
+
 /** Damage taken in the current run (food is only needed when this outpaces regeneration). */
 function damaged({ player, hit }) {
   const session = isTrackable(player) ? sessions.get(player) : null;
@@ -418,6 +431,8 @@ function taskFrom(player, session) {
     kills: session.kills, taskKills, slayerTask, damageTaken: session.damageTaken, tokens,
     killed: Object.fromEntries(session.killed ?? []), ...(boss ? { boss } : {}), ...(production ? { production } : {}),
     ...(session.fighting || session.kills > 0 || session.bossRun ? { fighting: true } : {}),
+    // The cannon's measured share (cannonHit): taken out again where idle mode pays it by its maths.
+    ...(session.cannonDamage > 0 ? { cannon: { damage: session.cannonDamage, xp: Math.max(0, session.cannonXp ?? 0) } } : {}),
   };
 }
 
@@ -628,10 +643,12 @@ function activityItems(task, needsFood, modelled = false) {
 
 /**
  * What an Idle World fight's maths pay for themselves (FightSupplies, AwaySupplies): food and potions,
- * runes, and ranged ammo (anything worn in the ammo slot, a thrown weapon's stack).
+ * runes, ranged ammo (anything worn in the ammo slot, a thrown weapon's stack) and cannonballs.
  */
 function suppliedByMaths(id) {
   if (isConsumable(id) || AwaySupplies.isRune(id)) return true;
+  // A cannon's balls: CannonAway.IdleWorld.js pays them by its maths, never as measured.
+  if ([core.ItemIdentifiers.STEEL_CANNONBALL, core.ItemIdentifiers.GRANITE_CANNONBALL].includes(Number(id))) return true;
   const definition = core.ItemDefinition.forId(Number(id));
   const base = definition?.isNoted?.() ? core.ItemDefinition.forId(definition.unNote()) : definition;
   const slot = base?.getEquipmentType?.()?.getSlot?.() ?? -1;
@@ -663,6 +680,7 @@ function mostKilled(task) {
  * and damage go down together. Bosses (BossAway) and Slayer chains (slayerPayOut) have their own maths.
  */
 function pacedFight(player, task) {
+  task = withoutMeasuredCannon(task);
   if (!IdleWorld.active() || !task || task.boss || !(Number(task.kills) > 0) || !(task.span > 0)) return task;
   const npcId = mostKilled(task);
   if (npcId === null) return task;
@@ -674,6 +692,32 @@ function pacedFight(player, task) {
   return {
     ...task, kills: task.kills * factor, taskKills: (Number(task.taskKills) || 0) * factor, xp: scale(task.xp), tokens: scale(task.tokens),
     damageTaken: (Number(task.damageTaken) || 0) * factor, pace: (Number(task.pace) || 1) * factor,
+  };
+}
+
+/**
+ * An Idle World fight measured with the player's cannon firing (task.cannon: its damage and Ranged
+ * XP): what you did yourself, the cannon's share taken out, since its maths pay it while away
+ * (CannonAway.IdleWorld.js) and the measured pace would count it twice. Kills go down to your share
+ * of the damage, your Hitpoints XP's (4/3 a damage, at the world's rate as the cannon's own XP -
+ * 2 a damage - reads it); the cannon's Ranged XP comes off.
+ */
+function withoutMeasuredCannon(task) {
+  const cannon = task?.cannon;
+  if (!IdleWorld.active() || !(Number(cannon?.damage) > 0)) return task;
+  const rate = cannon.xp > 0 ? cannon.xp / (2 * cannon.damage) : 1;
+  const own = ((Number(task.xp?.Hitpoints) || 0) * 3) / 4 / rate;
+  const share = own > 0 ? own / (own + cannon.damage) : 1;
+  const scale = (values) => Object.fromEntries(Object.entries(values ?? {}).map(([key, value]) => [key, (Number(value) || 0) * share]));
+  const xp = { ...(task.xp ?? {}) };
+  if (xp.Ranged !== undefined) {
+    xp.Ranged = Math.max(0, (Number(xp.Ranged) || 0) - (Number(cannon.xp) || 0));
+    if (!(xp.Ranged > 0)) delete xp.Ranged;
+  }
+  const { cannon: _measured, ...rest } = task;
+  return {
+    ...rest, xp, kills: (Number(task.kills) || 0) * share, taskKills: (Number(task.taskKills) || 0) * share,
+    killed: scale(task.killed), tokens: scale(task.tokens), measuredCannon: true,
   };
 }
 
@@ -719,6 +763,17 @@ function checkinOf(player, saved) {
     if (skill) xpNow[name] = skills.getExperience(skill);
   }
   const item = ([id, amount], sign) => ({ name: itemName(id), perHour: sign * amount * perHour, have: have.get(id) ?? 0 });
+  // The cannon (CannonAway.IdleWorld.js): kills faster, your XP your share of the damage, its Ranged XP.
+  let xpPerHour = Object.fromEntries(Object.entries(task.xp ?? {}).map(([name, xp]) => [name, xp * perHour]));
+  let killsPerHour = (Number(task.kills) || 0) * perHour;
+  const cannon = fight?.cannon ?? null;
+  if (cannon && cannon.pace !== 1) {
+    xpPerHour = Object.fromEntries(Object.entries(xpPerHour).map(([name, xp]) => [name, xp * cannon.pace * (name === "Slayer" ? 1 : cannon.ownShare)]));
+    killsPerHour *= cannon.pace;
+    xpPerHour.Ranged = (xpPerHour.Ranged ?? 0) + cannon.xpPerKill * killsPerHour;
+    const ranged = core.Skill.RANGED;
+    if (xpNow.Ranged === undefined) xpNow.Ranged = skills.getExperience(ranged);
+  }
   // A boss run: kills and supplies as the maths has them now, and what runs out first.
   const boss = IdleWorld.active() && task.boss ? BossAway.plan(player, task.boss.npcId) : null;
   if (boss) {
@@ -739,14 +794,17 @@ function checkinOf(player, saved) {
     lastsMs: Number.isFinite(lastsMs) ? Math.max(0, lastsMs) : null,
     stopReason,
     slayer,
-    xpPerHour: Object.fromEntries(Object.entries(task.xp ?? {}).map(([name, xp]) => [name, xp * perHour])),
+    xpPerHour,
     xpNow,
-    killsPerHour: boss ? boss.fight.killsPerHour : (Number(task.kills) || 0) * perHour,
+    killsPerHour: boss ? boss.fight.killsPerHour : killsPerHour,
     // A boss run's kill-time medal speed, for the card: "Vorkath at 80% idle speed (bronze)".
     speed: boss?.fight?.speed ? Medals.recapLine(boss.fight.boss, boss.fight.speed) : null,
     // Gear switches from the inventory the fight maths use (GearSwitch.IdleWorld.js), short:
     // "Switch: Trident of the swamp for the Olm's right claw".
     switches: checkinSwitches(player, task, boss),
+    // The player's cannon at the fight: "Cannon: 1,240 steel cannonballs/h, +18,400 Ranged XP/h", or
+    // "Cannon not allowed here: ..." (CannonAway.IdleWorld.js).
+    cannon: !boss && cannon ? cannon.line : null,
     // Supplies as items an hour, with what you hold (the card shows no more used than that).
     items: boss ? FightSupplies.bossItems(player, boss.perHour)
       : [...outputs.map((entry) => item(entry, 1)), ...inputs.map((entry) => item(entry, -1)), ...(fight?.items ?? [])],
@@ -772,11 +830,24 @@ function fightPlan(player, task) {
   if (task.taskKills > 0) {
     const npcId = Number(Object.entries(task.killed ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0]);
     if (!Number.isInteger(npcId)) return null;
-    const fight = SlayerAway.estimate(player, npcId);
-    return fight.killsPerHour > 0 ? FightSupplies.perHour(player, npcId, fight) : null;
+    const base = SlayerAway.estimate(player, npcId);
+    if (!(base.killsPerHour > 0)) return null;
+    // The cannon where you left (CannonAway.IdleWorld.js): its balls an hour and its line.
+    const cannon = CannonAway.checkin(player, npcId, base);
+    const fight = cannon?.fight ?? base;
+    return { ...FightSupplies.perHour(player, npcId, fight), cannon: cannonOverlay(cannon, base, fight) };
   }
   const run = fightSuppliesRun(player, task);
-  return run ? FightSupplies.perHour(player, run.npcId, run.fight, run.msPerKill) : null;
+  if (!run) return null;
+  const cannon = run.trip?.standing ? CannonAway.checkin(player, run.npcId, run.cannon?.base ?? run.fight) : null;
+  return { ...FightSupplies.perHour(player, run.npcId, run.fight, run.msPerKill), cannon: cannonOverlay(cannon, run.cannon?.base ?? run.fight, run.fight) };
+}
+
+/** The card's cannon: { line, pace, ownShare, xpPerKill } (pace 1 when it doesn't fire), or null. */
+function cannonOverlay(cannon, base, fight) {
+  if (!cannon) return null;
+  if (!fight.cannon) return { line: cannon.line, pace: 1, ownShare: 1, xpPerKill: 0 };
+  return { line: cannon.line, pace: fight.killsPerHour / base.killsPerHour, ownShare: fight.cannon.ownShare, xpPerKill: fight.cannon.xpPerKill };
 }
 
 /** Hands the page the check-in for the task left behind (null: nothing keeps going). */
@@ -878,6 +949,19 @@ function payRun(player, task, budget, away) {
   let effective = 0;
   let stopped = null;
   let starvedOn = null;
+  // A cannon firing at the fight (CannonAway.IdleWorld.js): kills `killPace` times as fast, your own
+  // XP your share of the damage, and the cannon's Ranged XP; out of balls, back to your own pace.
+  // `killWorth`: the active time the kills so far are worth at the measured pace.
+  const ownXp = taskXp;
+  let killPace = 1;
+  let cannonXpPerKill = 0;
+  let cannonXp = 0;
+  let killWorth = 0;
+  if (fightRun?.cannon) {
+    killPace = fightRun.cannon.pace;
+    cannonXpPerKill = fightRun.cannon.xpPerKill;
+    taskXp = Object.fromEntries(Object.entries(ownXp).map(([name, gained]) => [name, gained * killPace * (name === "Slayer" ? 1 : fightRun.cannon.ownShare)]));
+  }
   while (elapsed < limit && !stopped) {
     const rate = rateAt(elapsed);
     if (!(rate > 0)) break;
@@ -886,24 +970,30 @@ function payRun(player, task, budget, away) {
     let step = Math.min(STEP, limit - elapsed, untilNextRate(elapsed));
     // Stop the minute the Slayer task's last kill lands.
     if (slayer.left !== null) {
-      const killsLeft = slayer.left - task.taskKills * perSpan * effective;
-      step = Math.min(step, killsLeft / (task.taskKills * perSpan * rate));
+      const killsLeft = slayer.left - task.taskKills * perSpan * killWorth;
+      step = Math.min(step, killsLeft / (task.taskKills * perSpan * rate * killPace));
       if (!(step > 0)) break;
     }
     if (killStop !== null) {
-      const killsLeft = killStop - task.kills * perSpan * effective;
-      step = Math.min(step, killsLeft / (task.kills * perSpan * rate));
+      const killsLeft = killStop - task.kills * perSpan * killWorth;
+      step = Math.min(step, killsLeft / (task.kills * perSpan * rate * killPace));
       if (!(step > 0)) break;
     }
     const worth = step * rate; // active-play ms this step is worth
     let share = 1;
+    let cannonOut = false;
     if (fightRun) {
-      const due = fightRun.owedKills + task.kills * perSpan * worth;
+      const due = fightRun.owedKills + task.kills * perSpan * worth * killPace;
       const whole = Math.floor(due + 1e-9);
       let covered = FightSupplies.consume(player, fightRun.model, whole, fightRun.state, used);
       // Out of ammo, runes or charges: on with another switch the inventory holds, if any.
-      while (covered < whole && refit(player, fightRun)) covered += FightSupplies.consume(player, fightRun.model, whole - covered, fightRun.state, used);
-      if (covered < whole) {
+      while (covered < whole && !fightRun.state.cannonOut && refit(player, fightRun)) covered += FightSupplies.consume(player, fightRun.model, whole - covered, fightRun.state, used);
+      if (covered < whole && fightRun.state.cannonOut && fightRun.cannon && !fightRun.state.stopped) {
+        // Out of cannonballs: this step's share at the cannon's pace, then on at your own.
+        share = Math.min(share, covered / (task.kills * perSpan * worth * killPace));
+        fightRun.owedKills = 0;
+        cannonOut = true;
+      } else if (covered < whole) {
         share = Math.min(share, covered / (task.kills * perSpan * worth));
         stopped = fightRun.state.stopped;
         starvedOn = fightRun.state.starvedOn;
@@ -942,12 +1032,28 @@ function payRun(player, task, budget, away) {
       owedOut.set(id, owed - whole);
     }
     for (const [name, gained] of Object.entries(taskXp)) xp.set(name, (xp.get(name) ?? 0) + gained * perSpan * worth * share);
+    cannonXp += cannonXpPerKill * task.kills * perSpan * worth * share * killPace;
     elapsed += step * share;
     effective += worth * share;
+    killWorth += worth * share * killPace;
+    if (cannonOut) {
+      // The cannon stops; the fight goes on at the measured pace, in the gear it had.
+      fightRun.state.cannonOut = null;
+      fightRun.fight = fightRun.fight.cannon?.base ?? fightRun.cannon.base;
+      fightRun.msPerKill = task.span / task.kills;
+      fightRun.withCannon = null;
+      fightRun.model = FightSupplies.model(player, fightRun.npcId, fightRun.fight, fightRun.msPerKill);
+      fightRun.cannon = null;
+      killPace = 1;
+      cannonXpPerKill = 0;
+      taskXp = ownXp;
+      continue;
+    }
     if (share < 1) break;
   }
   const skills = player.getSkillManager();
   const levels = [];
+  let cannonPaid = 0;
   paying.add(player);
   try {
     for (const [name, amount] of xp) {
@@ -959,11 +1065,22 @@ function payRun(player, task, budget, away) {
       const after = skills.getMaxLevel(skill);
       levels.push([name, Math.floor(amount), before, after]);
     }
+    // The cannon's Ranged XP, by its maths (2 a damage), at the world's rate.
+    if (cannonXp >= 1) {
+      const ranged = core.Skill.RANGED;
+      const before = skills.getMaxLevel(ranged);
+      const xpBefore = skills.getExperience(ranged);
+      skills.addExperience(ranged, Math.floor(cannonXp), true);
+      cannonPaid = skills.getExperience(ranged) - xpBefore;
+      const row = levels.find(([name]) => name === ranged.getName());
+      if (row) { row[1] += Math.floor(cannonPaid); row[3] = skills.getMaxLevel(ranged); }
+      else if (cannonPaid >= 1) levels.push([ranged.getName(), Math.floor(cannonPaid), before, skills.getMaxLevel(ranged)]);
+    }
   } finally {
     paying.delete(player);
   }
   if (slayer.left !== null) {
-    slayer.kills = Math.min(slayer.left, Math.floor(task.taskKills * perSpan * effective + 1e-6));
+    slayer.kills = Math.min(slayer.left, Math.floor(task.taskKills * perSpan * killWorth + 1e-6));
     // Finishing a task while away pays `idleSlayerPoints` of its Slayer points; its Slayer XP counts
     // in the task's total (the run stops with the task, so all of it was on task).
     const slayerXp = levels.find(([name]) => name === "Slayer")?.[1] ?? 0;
@@ -973,7 +1090,7 @@ function payRun(player, task, budget, away) {
     slayer.completed = request.completed === true;
     if (slayer.completed && !stopped) stopped = "Your Slayer task is complete!";
   }
-  const kills = Math.floor((Number(task.kills) || 0) * perSpan * effective + 1e-6);
+  const kills = Math.floor((Number(task.kills) || 0) * perSpan * killWorth + 1e-6);
   // The kills made before any stop (food running out included) still drop their loot.
   const credited = [];
   if (rollsLoot && kills > 0) {
@@ -989,7 +1106,7 @@ function payRun(player, task, budget, away) {
   // Kills keep paying a share (`combatTokenRate`) of the PvM and boss tokens the run earned.
   const killTokens = {};
   for (const [kind, gained] of Object.entries(task.tokens ?? {})) {
-    const amount = Math.floor(gained * perSpan * effective * combatTokenRate());
+    const amount = Math.floor(gained * perSpan * killWorth * combatTokenRate());
     if (amount > 0 && TOKEN_ITEMS[kind]) {
       killTokens[kind] = amount;
       api.emitCustomEvent("rewards:give-token", { player, itemId: TOKEN_ITEMS[kind], amount });
@@ -1004,7 +1121,10 @@ function payRun(player, task, budget, away) {
     const lost = offlineDeath(player);
     stopped = `${stopped.replace(/: your character stopped.*$/, "")} and died. ${lost > 0 ? "Death has your gear: get it back from the hub menu's Reclaim items." : ""}`.trim();
   }
-  return { away, elapsed, effective, levels, made, used, tokens, bonusKind: "skilling", killTokens, stopped, activity: task.activity, slayer, kills, planDone, timeUp, credited, capped, notes: fightRun?.state.notes ?? [] };
+  // The cannon's part (CannonAway.IdleWorld.js): what it fired, or why it couldn't.
+  const cannonLine = CannonAway.recapLine(used, cannonPaid);
+  const notes = [...(fightRun?.state.notes ?? []), ...(fightRun?.trip?.refusals ?? []), ...(cannonLine ? [cannonLine] : [])];
+  return { away, elapsed, effective, levels, made, used, tokens, bonusKind: "skilling", killTokens, stopped, activity: task.activity, slayer, kills, planDone, timeUp, credited, capped, notes };
 }
 
 /**
@@ -1018,8 +1138,15 @@ function fightSuppliesRun(player, task) {
   if (!Number.isInteger(npcId)) return null;
   const fight = SlayerAway.estimate(player, npcId);
   if (!(fight.killsPerHour > 0)) return null;
-  const msPerKill = task.span / task.kills;
-  return { npcId, msPerKill, fight, model: FightSupplies.model(player, npcId, fight, msPerKill), state: FightSupplies.newState(), owedKills: 0 };
+  // The cannon standing where you left (CannonAway.IdleWorld.js): its speed-up on the measured pace.
+  const trip = CannonAway.plan(player);
+  const fired = trip.standing ? CannonAway.forTask(player, trip, npcId, fight, null) : fight;
+  const cannon = fired.cannon
+    ? { pace: fired.killsPerHour / fight.killsPerHour, ownShare: fired.cannon.ownShare, xpPerKill: fired.cannon.xpPerKill, base: fight, fight: fired }
+    : null;
+  const msPerKill = task.span / task.kills / (cannon?.pace ?? 1);
+  const withCannon = cannon ? (next) => CannonAway.forTask(player, trip, npcId, next, null) : null;
+  return { npcId, msPerKill, fight: fired, model: FightSupplies.model(player, npcId, fired, msPerKill), state: FightSupplies.newState(), owedKills: 0, cannon, trip, withCannon };
 }
 
 /**
@@ -1028,9 +1155,19 @@ function fightSuppliesRun(player, task) {
  * says so. False (the run stops) when there's none. `run`: { npcId, fight, model, state, msPerKill? }.
  */
 function refit(player, run) {
+  // Out of cannonballs (FightSupplies `cannonOut`): on without the cannon, in the same gear.
+  if (run.state.cannonOut) {
+    run.state.cannonOut = null;
+    if (!run.fight?.cannon) return false;
+    run.fight = run.fight.cannon.base;
+    run.model = FightSupplies.model(player, run.npcId, run.fight, (60 * MINUTE) / run.fight.killsPerHour);
+    return true;
+  }
   const out = run.state.outOf;
   if (!out) return false;
-  const fight = SlayerAway.estimate(player, run.npcId);
+  const estimated = SlayerAway.estimate(player, run.npcId);
+  // The cannon goes on firing beside the new switch (CannonAway: `withCannon`), while it has balls.
+  const fight = run.withCannon ? run.withCannon(estimated) : estimated;
   if (!(fight.killsPerHour > 0) || !fight.loadout?.switched || fight.loadout.key === run.fight.loadout?.key) return false;
   run.state.outOf = null;
   run.state.stopped = null;
@@ -1208,16 +1345,25 @@ function slayerPayOut(player, task, away, limit, killStop) {
   // Food, prayer and potions from the inventory and the bank (FightSupplies.IdleWorld.js), all
   // through the chain: protection while the doses last, food for the hits left, stopping where it runs out.
   const supplies = FightSupplies.newState();
+  // The dwarf multicannon (CannonAway.IdleWorld.js): standing at the task you left, then along the
+  // chain (picked up and set up at each task's spot) or carried in parts. `cannonSpot`: null at the
+  // first task (where it stands), the spot of a later one, false where there is none.
+  const trip = CannonAway.plan(player);
+  let cannonSpot = null;
+  let cannonXp = 0;
+  const withCannon = (monster, fight) => CannonAway.forTask(player, trip, monster, fight, cannonSpot);
   // Fights `kills` kills of `monster` in `timeLeft`: [{ fight, kills, ms }], one per loadout used
-  // (out of ammo, runes or charges, on with another switch the inventory holds: refit).
+  // (out of ammo, runes or charges, on with another switch the inventory holds: refit; out of
+  // cannonballs, on without the cannon).
   const eat = (fight, monster, kills, timeLeft) => {
-    const run = { npcId: monster, fight, model: FightSupplies.model(player, monster, fight), state: supplies };
+    const run = { npcId: monster, fight, model: FightSupplies.model(player, monster, fight), state: supplies, withCannon: (next) => withCannon(monster, next) };
     const parts = [];
     let left = kills;
     for (;;) {
       const msPerKill = (60 * MINUTE) / run.fight.killsPerHour;
       const covered = FightSupplies.consume(player, run.model, left, supplies, used);
       parts.push({ fight: run.fight, kills: covered, ms: covered * msPerKill });
+      if (run.fight.cannon) cannonXp += run.fight.cannon.xpPerKill * covered * S.xpShare;
       left -= covered;
       timeLeft -= covered * msPerKill;
       if (left <= 0 || !refit(player, run)) break;
@@ -1232,7 +1378,7 @@ function slayerPayOut(player, task, away, limit, killStop) {
   const onTask = {}; // npc id -> kills on task
   const spots = {}; // npcId -> where its task sent the character (the first task's: where it already is)
   while (elapsed < limit && !stopped) {
-    const fight = SlayerAway.estimate(player, npcId);
+    const fight = withCannon(npcId, SlayerAway.estimate(player, npcId));
     const name = current.name;
     if (!(fight.killsPerHour > 0)) { stopped = SlayerAway.cantHurt(fight); break; }
     const msPerKill = (60 * MINUTE) / fight.killsPerHour;
@@ -1272,6 +1418,11 @@ function slayerPayOut(player, task, away, limit, killStop) {
     if (!monster) { stopped = `Your next task (${current.name}) is only in the Wilderness: go and do it yourself.`; break; }
     npcId = monster.npcId;
     if (monster.spot) spots[npcId] = monster.spot;
+    // The cannon comes along: picked up here, set up at the next task's spot (if it may be).
+    if (trip.follows) {
+      trip.moved = true;
+      cannonSpot = monster.spot ?? false;
+    }
   }
   // The chain is over (its tasks done, or the next one can't be done away) with time left: the
   // character keeps fighting the last task's monster, off task, for the rest of the time away
@@ -1280,7 +1431,7 @@ function slayerPayOut(player, task, away, limit, killStop) {
   const fatal = starvedOn !== null || /can't hurt/.test(stopped ?? "");
   const finished = tasks.length > 0 && tasks[tasks.length - 1].completed || /next task|No Slayer master|No new Slayer task/.test(stopped ?? "");
   if (!fatal && finished && lastFought !== null && elapsed < limit && (killStop === null || totalKills < killStop)) {
-    const fight = SlayerAway.estimate(player, lastFought);
+    const fight = withCannon(lastFought, SlayerAway.estimate(player, lastFought));
     if (fight.killsPerHour > 0) {
       const msPerKill = (60 * MINUTE) / fight.killsPerHour;
       let kills = Math.floor((limit - elapsed) / msPerKill + 1e-9);
@@ -1368,10 +1519,15 @@ function slayerPayOut(player, task, away, limit, killStop) {
   const done = tasks.filter((entry) => entry.completed).length;
   const slayer = { ...last, kills: tasks.reduce((sum, entry) => sum + entry.kills, 0), tasks, done, offTask };
   if (tasks.length > 1) slayer.left = last.left;
+  // The cannon's part, and where it is now: moved on with the chain, it's back in your inventory.
+  const notes = [...supplies.notes, ...trip.refusals];
+  const cannonLine = CannonAway.recapLine(used, cannonXp);
+  if (cannonLine) notes.push(cannonLine);
+  if (trip.moved && trip.standing && CannonAway.pickUp(player)) notes.push("Your cannon went along the Slayer chain: it's back in your inventory.");
   return {
     away, elapsed: Math.min(elapsed, away), effective: Math.min(elapsed, away), levels, made, used, tokens: 0, bonusKind: "skilling", killTokens,
     stopped, activity: tasks.length > 1 ? `doing ${tasks.length} Slayer tasks` : task.activity, slayer, kills: totalKills, planDone, timeUp, endAt, credited, capped,
-    notes: supplies.notes,
+    notes,
   };
 }
 
@@ -1825,6 +1981,7 @@ module.exports = {
     pluginApi.onCustomEvent("idle:fighting", ({ player }) => player && hitNpc({ player, target: { isNpc: () => true } }));
     pluginApi.onCustomEvent("idle:damaged", ({ player, damage }) => player && damaged({ player, hit: { getTotalDamage: () => damage } }));
     pluginApi.onPlayerHitModify(damaged);
+    pluginApi.onCustomEvent("dwarf-cannon:hit", cannonHit);
     pluginApi.onPlayerLogout(loggedOut);
     pluginApi.onPlayerLogin(loggedIn);
     pluginApi.onCustomEvent("idle:bank-trip", bankTrip);
