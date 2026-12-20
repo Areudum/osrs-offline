@@ -916,6 +916,8 @@
       if (checkin.speed) rows.push(`<div class="row"><span class="name">${escape(checkin.speed)}</span></div>`);
       // Gear switches from the inventory the fight uses (GearSwitch.IdleWorld.js): "Switch: Trident of the swamp for ...".
       for (const line of (checkin.switches ?? []).slice(0, 2)) rows.push(`<div class="row"><span class="name">${escape(line)}</span></div>`);
+      // The player's dwarf multicannon at the fight (CannonAway.IdleWorld.js): "Cannon: 1,240 steel cannonballs/h, +18,400 Ranged XP/h".
+      if (checkin.cannon) rows.push(`<div class="row"><span class="name">${escape(checkin.cannon)}</span></div>`);
       for (const item of checkin.items ?? []) {
         const amount = Math.abs(item.perHour) * hoursRan;
         const shownAmount = item.perHour < 0 ? Math.min(amount, item.have ?? amount) : amount;
