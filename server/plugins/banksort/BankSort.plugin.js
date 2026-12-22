@@ -1,7 +1,7 @@
 /**
  * Bank sorting (custom, not OSRS): the bank's "?" button (bankmain:bank_tut, relabelled "Sort
  * bank" by the client) and ::sortbank put every item in its category's tab, laid out on the
- * bank's grid (Layout.BankSort.js: armour sets as columns, potions beside food), the same way every time. With autoSortOnOpen the bank is sorted each time it opens, and a
+ * bank's grid (Layout.BankSort.js: armour sets as columns, potions beside food), the same way every time. With autoSortOnOpen (always in the Idle World) the bank is sorted each time it opens, and a
  * deposit of an item the bank doesn't hold yet goes straight to the tab its category has.
  * Tabs, rules, orders and layouts: data/bank-sort.json.
  */
@@ -157,16 +157,22 @@ function sortCommand({ player }) {
   return true;
 }
 
+/** Whether this player's bank sorts itself on open: their own choice, else the world's default. */
+function sortsOnOpen(player) {
+  const choice = player.getAttribute(AUTO_ATTRIBUTE);
+  if (choice === true || choice === false) return choice;
+  return process.env.IDLE_WORLD === "1" ? DATA.autoSortOnOpenIdleWorld : DATA.autoSortOnOpen;
+}
+
 function autoCommand({ player }) {
-  const on = player.getAttribute(AUTO_ATTRIBUTE) !== true;
+  const on = !sortsOnOpen(player);
   player.setAttribute(AUTO_ATTRIBUTE, on);
   player.sendMessage(on ? "Your bank now sorts itself whenever you open it." : "Your bank no longer sorts itself when you open it; the Sort bank button still does.");
   return true;
 }
 
 function bankOpened({ player }) {
-  const choice = player.getAttribute(AUTO_ATTRIBUTE);
-  if (choice === false || (choice !== true && !DATA.autoSortOnOpen)) return;
+  if (!sortsOnOpen(player)) return;
   if (player?.isPlayerBot?.() === true) return;
   sortBank(player);
 }
@@ -175,7 +181,7 @@ module.exports = {
   name: "BankSort",
   description: "One-click bank sorting into fixed category tabs (the bank's Sort button, ::sortbank).",
   DATA,
-  _test: { categoryOf, sortBank, newItemTab },
+  _test: { categoryOf, sortBank, newItemTab, bankOpened, autoCommand },
   register(pluginApi) {
     api = pluginApi;
     core = pluginApi.core;

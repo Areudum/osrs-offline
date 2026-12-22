@@ -54,7 +54,7 @@ test("sorting puts each category in its own tab, in order, every time", (t) => {
   const p = player(t);
   fill(p, [385, 4151, 1127, 995, 12695, 563, 207, 1515, 1275, 11286, 11865]);
   const names = Sort._test.sortBank(p);
-  assert.deepEqual(names, ["Main", "Combat gear", "Teleports & runes", "Potions & food", "Skilling", "Materials", "Herblore & farming", "Slayer", "Boss & rare loot"]);
+  assert.deepEqual(names, ["Main", "Combat gear", "Teleports & runes", "Potions & food", "Boss & rare loot", "Skilling", "Materials", "Herblore & farming", "Slayer"]);
   assert.equal(p.getBank(0).getValidItems()[0].getId(), 995);
   const before = names.map((_, tab) => namesIn(p, tab));
   assert.deepEqual(Sort._test.sortBank(p), names);
@@ -103,4 +103,24 @@ test("the layout never loses or repeats an entry, whatever the bank holds", () =
       assert.ok(out.every(Boolean), `${layout} ${size}: no holes`);
     }
   }
+});
+
+test("the Idle World's bank tidies itself on open, and ::autosort turns that off", (t) => {
+  const before = process.env.IDLE_WORLD;
+  t.after(() => { if (before === undefined) delete process.env.IDLE_WORLD; else process.env.IDLE_WORLD = before; });
+  const p = player(t);
+  const mess = () => { p.getBank(2).add(new core.Item(4151, 1), false); };
+  const { bankOpened, autoCommand } = Sort._test;
+  delete process.env.IDLE_WORLD;
+  mess(); bankOpened({ player: p });
+  assert.equal(p.getBank(2).getValidItems().length, 1, "the normal game leaves the bank alone");
+  process.env.IDLE_WORLD = "1";
+  bankOpened({ player: p });
+  assert.equal(p.getBank(2).getValidItems().length, 0);
+  autoCommand({ player: p });
+  mess(); bankOpened({ player: p });
+  assert.equal(p.getBank(2).getValidItems().length, 1, "off after ::autosort");
+  autoCommand({ player: p });
+  bankOpened({ player: p });
+  assert.equal(p.getBank(2).getValidItems().length, 0, "and on again");
 });

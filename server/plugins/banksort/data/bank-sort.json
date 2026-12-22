@@ -1,6 +1,7 @@
 {
   "$comment": "Bank sorting (custom, not OSRS): one click puts every item in its tab, laid out on the bank's 8-wide grid the way players lay out their own banks: armour and skilling outfits as columns (helmet, body, legs, boots), full potions beside the food with part-used doses below, herbs as columns, runes and materials in their usual order. `rules` pick an item's tab: they run in order and the first match wins (`match`/`not` are case-insensitive name patterns). `groups` order a tab: each group is a list of name patterns in order; what no group names comes last. `layout` says how the tab is drawn (Layout.BankSort.js): sets, supplies, herbs or list. A category with no items gets no tab.",
   "autoSortOnOpen": false,
+  "autoSortOnOpenIdleWorld": true,
   "categories": [
     { "key": "main", "name": "Main", "layout": "list", "groups": [
       ["^coins$", "^platinum token$", "^bond|bond$", "^mark of grace$", "^tokkul$", "^crystal shard$", "^golden nugget$", "^unidentified minerals$", "^stardust$", "^molch pearl$", "^hallowed mark$", "^abyssal pearls$", "^numulite$", "^ecto-token$", "^warrior guild token$", "^trading sticks$", "^blood money$", "token|ticket$|point"],
@@ -19,6 +20,7 @@
       ["^divine super combat", "^divine ranging|^divine bastion", "^divine magic|^divine battlemage", "^super combat", "^ranging potion", "^magic potion", "^bastion", "^battlemage", "^prayer potion", "^super restore", "^sanfew", "^saradomin brew", "^prayer regeneration", "^stamina", "^super energy", "^energy", "^extended super antifire", "^super antifire", "^extended antifire", "^antifire", "^extended anti-venom", "^anti-venom\\+", "^anti-venom", "^antidote\\+\\+", "^antidote", "^superantipoison", "^antipoison", "^super attack", "^super strength", "^super defence", "^attack potion", "^strength potion", "^defence potion", "^combat potion", "^restore potion", "^guthix rest", "^zamorak brew", "^ancient brew", "^forgotten brew", "^imbued heart|^saturated heart", "potion", "brew", "mix"],
       ["^anglerfish", "^dark crab", "^manta ray", "^sea turtle", "^shark$", "^cooked karambwan$", "^tuna potato", "^monkfish", "^curry$", "^swordfish", "^lobster", "^tuna$", "^bass$", "^salmon$", "^trout$", "pizza", "pie$", "cake", "potato"]
     ] },
+    { "key": "loot", "name": "Boss & rare loot", "layout": "list", "groups": [["visage$", "^godsword (blade|shard)", "hilt$", "sigil$", "vestige$", "synapse$|^araxyte", "shard", "^jar of"]] },
     { "key": "skilling", "name": "Skilling", "layout": "sets", "groups": [
       ["pickaxe$", "felling axe$", "[^e]axe$|^axe$", "harpoon$", "fishing rod", "big fishing net|^karambwan vessel|lobster pot", "^hammer$|imcando hammer", "^chisel$", "^knife$|fletching knife", "^tinderbox$", "saw$", "secateurs", "seed dibber$", "^spade$", "^rake$", "watering can|gricoller", "trowel$", "^needle$|costume needle", "^thread$", "glassblowing pipe", "pestle and mortar", "mould$"],
       ["pouch$|^colossal pouch", "^coal bag", "^gem bag", "^herb sack", "^seed box", "^plank sack", "^log basket|forestry", "^fish barrel|fish sack", "^tackle box", "^bolt pouch|^huntsman|fur pouch|meat pouch", "bottomless compost"],
@@ -49,7 +51,6 @@
       ["^bonecrusher", "^ash sanctifier", "^looting bag", "^herb sack"],
       ["totem|dark (altar|claw)"]
     ] },
-    { "key": "loot", "name": "Boss & rare loot", "layout": "list", "groups": [["visage$", "^godsword (blade|shard)", "hilt$", "sigil$", "vestige$", "synapse$|^araxyte", "shard", "^jar of"]] },
     { "key": "misc", "name": "Miscellaneous", "layout": "list", "groups": [] }
   ],
   "rules": [
