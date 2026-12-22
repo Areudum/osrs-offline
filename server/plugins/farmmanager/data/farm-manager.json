@@ -1,0 +1,21 @@
+{
+  "$comment": "The Farm manager's own patches (Idle World, FarmManager.plugin.js), a card each in this order. `types`: the crop types (skills/farming Data.Farming.js) its patches take. `levels`: the Farming level each patch opens at, so its length is the patch count: never more than the real world has of that type (checked by the test), about what a player doing every run looks after. `noun`: one patch. `icon`: the item on the card while nothing grows there. Growth times, seeds a patch, XP and yields all come from the Farming plugin.",
+  "groups": [
+    { "key": "herbs", "name": "Herbs", "noun": "herb patch", "types": ["HERB"], "icon": "Guam seed", "levels": [9, 9, 20, 32, 45, 55, 65, 75, 85] },
+    { "key": "allotments", "name": "Allotments", "noun": "allotment", "types": ["ALLOTMENT"], "icon": "Potato seed", "levels": [1, 1, 12, 20, 31, 47, 61, 75] },
+    { "key": "flowers", "name": "Flowers", "noun": "flower patch", "types": ["FLOWER"], "icon": "Marigold seed", "levels": [2, 11, 24, 40, 60] },
+    { "key": "hops", "name": "Hops", "noun": "hops patch", "types": ["HOPS"], "icon": "Barley seed", "levels": [3, 8, 21, 37, 60] },
+    { "key": "bushes", "name": "Bushes", "noun": "bush patch", "types": ["BUSH"], "icon": "Redberry seed", "levels": [10, 22, 36, 48, 65] },
+    { "key": "trees", "name": "Trees", "noun": "tree patch", "types": ["TREE"], "icon": "Acorn", "levels": [15, 15, 30, 40, 50, 60, 75] },
+    { "key": "fruit-trees", "name": "Fruit trees", "noun": "fruit tree patch", "types": ["FRUIT_TREE"], "icon": "Apple tree seed", "levels": [27, 27, 39, 51, 57, 68, 81] },
+    { "key": "hardwoods", "name": "Hardwoods", "noun": "hardwood patch", "types": ["HARDWOOD_TREE"], "icon": "Teak seed", "levels": [35, 50, 66, 80] },
+    { "key": "seaweed", "name": "Seaweed", "noun": "seaweed patch", "types": ["SEAWEED"], "icon": "Seaweed spore", "levels": [23, 40] },
+    { "key": "cactus", "name": "Cactus", "noun": "cactus patch", "types": ["CACTUS"], "icon": "Cactus seed", "levels": [55, 70] },
+    { "key": "mushrooms", "name": "Mushrooms", "noun": "mushroom patch", "types": ["MUSHROOM"], "icon": "Mushroom spore", "levels": [53] },
+    { "key": "belladonna", "name": "Belladonna", "noun": "belladonna patch", "types": ["BELLADONNA"], "icon": "Belladonna seed", "levels": [63] },
+    { "key": "calquats", "name": "Calquats", "noun": "calquat patch", "types": ["CALQUAT"], "icon": "Calquat tree seed", "levels": [72, 85] },
+    { "key": "celastrus", "name": "Celastrus", "noun": "celastrus patch", "types": ["CELASTRUS"], "icon": "Celastrus seed", "levels": [85] },
+    { "key": "redwood", "name": "Redwood", "noun": "redwood patch", "types": ["REDWOOD"], "icon": "Redwood tree seed", "levels": [90] }
+  ],
+  "announceMinutes": 10
+}

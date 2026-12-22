@@ -100,6 +100,13 @@
       "text": "Boss gear you have unlocked or not, minigame gear and skilling outfits, with teleports."
     },
     {
+      "name": "Farm manager",
+      "icon": 5295,
+      "event": "farm-manager:open",
+      "idleWorldOnly": true,
+      "text": "Give seeds from your bank: his patches grow, harvest and replant by themselves for days."
+    },
+    {
       "name": "Weekly bounties",
       "icon": 50029,
       "event": "idleworld:bounties-open",

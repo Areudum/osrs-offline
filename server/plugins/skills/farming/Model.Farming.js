@@ -157,6 +157,32 @@ function saveLifeChance(crop, level, secateurs = false, cape = false, diary = 0,
     const chance = (1 + Math.floor((boost(low) * (99 - level) + boost(high) * (level - 1)) / 98 + 0.5)) / rates.denominator;
     return Math.max(0, Math.min((rates.denominator - 1) / rates.denominator, chance));
 }
+/** One-pick crops: the whole harvest comes with the first pick. */
+const SINGLE_PICK = new Set(["FLOWER", "BELLADONNA", "CRYSTAL_TREE"]);
+/** Whether a pick may leave the crop's harvest life in place (saveLifeChance). */
+const savesLives = (crop) => Data.COMPOSTABLE_YIELD.has(crop.type) || ["BUSH", "CACTUS", "GRAPES", "CORAL"].includes(crop.type);
+/** The Farming XP of putting compost, supercompost or ultracompost on a patch, by tier. */
+const COMPOST_XP = [0, 18, 26, 36];
+/** How many items one pick gives. */
+function pickAmount(crop, level, { secateurs = false, attas = false, compost = 0 } = {}, random = Math.random) {
+    const { belladonna } = Data.FORMULAS;
+    return crop.key === "WOAD" ? 3 : crop.key === "LIMPWURT" ? 3 + Math.floor(Math.floor(random() * level) * (secateurs ? 1.1 : 1) * (attas ? 1.05 : 1) / 10)
+        : crop.type === "BELLADONNA" ? belladonna.base + Math.floor(random() * (Math.floor(level / belladonna.levelStep) + 1))
+        : crop.type === "CRYSTAL_TREE" ? 16 + compost * 4 + Math.floor(random() * 5) : 1;
+}
+/** A pick's Farming XP: flowers and belladonna pay once for the lot, other crops per item. */
+const pickExperience = (crop, amount) => crop.harvest * (["FLOWER", "BELLADONNA"].includes(crop.type) ? 1 : amount);
+/**
+ * Roots from a tree's stump. Wiki Tree_roots_(Farming): one more root every eight levels above
+ * planting, capped at four; temporary boosts apply when the stump is dug.
+ */
+const treeRoots = (crop, level) => Math.max(1, 1 + Math.min(3, Math.floor((level - crop.level) / 8)));
+/** How long a healthy crop takes from planting to grown, in ms at the world's growth rate. */
+function growTime(crop) {
+    let minutes = 0;
+    for (let stage = 0; stage < crop.stages; stage++) minutes += Data.stageMinutes(crop, stage);
+    return growthDuration(minutes);
+}
 function activeAnima(farm, at) {
     return Object.values(farm.patches).find(s => s.crop && Data.CACHE.timing[s.crop]?.type === "ANIMA"
         && at >= s.plantedAt && at < s.nextAt + (8 - s.stage - 1) * growthDuration(640) && s.status !== "dead")?.crop;
@@ -348,4 +374,4 @@ function addPatch(patch) {
     PATCH_BY_KEY.set(Data.patchKey(patch), patch);
 }
 
-Object.assign(module.exports, { addPatch, MINUTE, setGrowthMultiplier, growthDuration, applyGrowthRate, advanceTithe, titheDeposit, nextGrowth, tickIndex, stageAt, emptyPatch, startingLives, diseaseChance, saveLifeChance, activeAnima, advanceFarm, diseaseFree, nextDue, patchValue, willowBranches, resetWillowBranches });
+Object.assign(module.exports, { addPatch, MINUTE, setGrowthMultiplier, growthMultiplier: () => growthRate, growthDuration, applyGrowthRate, advanceTithe, titheDeposit, nextGrowth, tickIndex, stageAt, emptyPatch, startingLives, SINGLE_PICK, savesLives, COMPOST_XP, pickAmount, pickExperience, treeRoots, growTime, diseaseChance, saveLifeChance, activeAnima, advanceFarm, diseaseFree, nextDue, patchValue, willowBranches, resetWillowBranches });

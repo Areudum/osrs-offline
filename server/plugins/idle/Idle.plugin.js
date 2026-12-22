@@ -1671,6 +1671,7 @@ function report(player, result) {
   if (result.killTokens?.boss) tokenLines.push(`Boss tokens from kills: +${result.killTokens.boss.toLocaleString()}`);
   if (result.tokens) tokenLines.push(`Bonus ${result.bonusKind ?? "skilling"} tokens: +${result.tokens.toLocaleString()}`);
   if (tokenLines.length) lines.push("", ...tokenLines);
+  if (result.farm) lines.push("", `Farm: ${result.farm.text}`);
   if (result.extras?.length) lines.push("", ...result.extras);
   // A chain of tasks ends with its own reason (chain done, a boss task next...).
   const finished = result.slayer?.completed && !(result.slayer.tasks?.length && result.stopped);
@@ -1805,6 +1806,10 @@ function loggedIn({ player }) {
     api.emitCustomEvent("idle-world:second-self-away", second);
     if (second.second) result.second = second.second;
     else if (second.lines.length) result.extras.push(...second.lines);
+    // What the farm manager harvested meanwhile (plugins/farmmanager), as its own row: { text, what, xp, icons }.
+    const farm = { player, harvest: null };
+    api.emitCustomEvent("idle-world:farm-away", farm);
+    if (farm.harvest) result.farm = farm.harvest;
   }
   api.emitCustomEvent("idle:paid-out", { player, minutes: Math.floor(result.elapsed / MINUTE), result });
   waiting.set(player, result);

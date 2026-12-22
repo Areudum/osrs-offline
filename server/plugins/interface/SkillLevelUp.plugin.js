@@ -75,6 +75,7 @@ const POPUP_OPENED_EVENT = "level-up:popup-opened";
 // { player, skill, oldLevel, newLevel, unlocks }: a skill level-up is being announced (after any
 // conversation); unlocks is whether the levels gained unlock anything.
 const ANNOUNCED_EVENT = "level-up:announced";
+const QUIET_EVENT = "level-up:quiet";
 
 // What the game tells the player they just unlocked, per skill and level, as the OSRS Wiki
 // records it (see the file's _source). A nested entry carries the transcript's own qualifier.
@@ -298,7 +299,11 @@ function trackCombatLevel({ player }) {
  * 20261029T203602 t7336-7346): experience paid mid-conversation lands at once, but its level-up
  * (message, jingle, pop-up) waits until the conversation has closed, the tick after.
  */
-function showLevelUp(event) {
+function showLevelUp({ player, skill, oldLevel, newLevel }) {
+  // XP from something running beside what the player does (the Idle World's farm manager) sets
+  // `quiet`: the chat line and jingle, without the pop-up that pauses their activity.
+  const event = { player, skill, oldLevel, newLevel, quiet: false };
+  pluginApi.emitCustomEvent(QUIET_EVENT, event);
   if (inConversation(event.player)) return awaitDialogueEnd(event);
   announceLevelUp(event);
 }
@@ -326,7 +331,7 @@ function awaitDialogueEnd(event) {
   })());
 }
 
-function announceLevelUp({ player, skill, oldLevel, newLevel }) {
+function announceLevelUp({ player, skill, oldLevel, newLevel, quiet = false }) {
   const skills = player.getSkillManager();
   const name = skill.getName();
   // Before the message, as live sends the skill guide's levelup_list varbit (SkillGuide).
@@ -338,7 +343,7 @@ function announceLevelUp({ player, skill, oldLevel, newLevel }) {
   } else {
     celebrate(player, `Congratulations, you've just advanced your ${name} level. You are now level ${newLevel}.`, LEVELUP_ANIM);
   }
-  const popupOpens = popupsEnabled(player) && pluginApi.getPluginConfig(INTERRUPT_ACTIONS_CONFIG, true) !== false;
+  const popupOpens = !quiet && popupsEnabled(player) && pluginApi.getPluginConfig(INTERRUPT_ACTIONS_CONFIG, true) !== false;
   // With "Show level & unlocks" the unlock box says it, and logs it in the chat as it opens.
   // The setting at level-up decides Continue and cancelling, even if it changes while the pop-up is open.
   const boxed = popupOpens && listsUnlocks(player);

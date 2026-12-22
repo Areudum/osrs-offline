@@ -695,7 +695,7 @@ function canCompost(player, patch) {
     }
     return true;
 }
-function treat(player, patch, tier, xp = [0, 18, 26, 36][tier]) {
+function treat(player, patch, tier, xp = Model.COMPOST_XP[tier]) {
     const state = stateFor(player, patch);
     state.compost = tier;
     if (state.status === "grown" && Data.COMPOSTABLE_YIELD.has(patch.type)) state.lives += tier;
@@ -703,7 +703,7 @@ function treat(player, patch, tier, xp = [0, 18, 26, 36][tier]) {
     syncPatch(player, patch);
 }
 /** Treats the patch at once (the Fertile Soil spell). */
-function fertilize(player, patch, tier, consume = true, xp = [0, 18, 26, 36][tier]) {
+function fertilize(player, patch, tier, consume = true, xp = Model.COMPOST_XP[tier]) {
     if (!canCompost(player, patch)) return false;
     if (consume) {
         const id = Data.itemId(["", "Compost", "Supercompost", "Ultracompost"][tier]);
@@ -845,16 +845,13 @@ function harvest(player, patch) {
     const pickLine = (PICKS[crop.type] ?? (crop.type === "CRYSTAL_TREE" ? { each: "You shatter the crystal tree into crystal shards." } : {})).each;
     const level = player.getSkillManager().getCurrentLevel(core.Skill.FARMING);
     const attas = Model.activeAnima(farmFor(player), Date.now()) === "ATTAS";
-    const belladonna = Data.FORMULAS.belladonna;
-    let amount = crop.key === "WOAD" ? 3 : crop.key === "LIMPWURT" ? 3 + Math.floor(Math.floor(Math.random() * level) * (hasTool(player, "Magic secateurs") ? 1.1 : 1) * (attas ? 1.05 : 1) / 10)
-        : crop.type === "BELLADONNA" ? belladonna.base + Math.floor(Math.random() * (Math.floor(level / belladonna.levelStep) + 1))
-        : crop.type === "CRYSTAL_TREE" ? 16 + state.compost * 4 + Math.floor(Math.random() * 5) : 1;
+    const amount = Model.pickAmount(crop, level, { secateurs: hasTool(player, "Magic secateurs"), attas, compost: state.compost });
     let produce = crop.produce;
     const blessing = crop.type === "GRAPES" && player.getInventory().contains(Data.itemId("Bologa's blessing"));
     if (blessing) produce = Data.itemId("Zamorak's grapes");
     // Content may change what one pick yields and its XP ("farming:pick", a league relic's triple, noted harvests),
     // or take some of it itself (`stored`, a league fragment's banked harvests).
-    const experience = crop.harvest * (["FLOWER", "BELLADONNA"].includes(crop.type) ? 1 : amount);
+    const experience = Model.pickExperience(crop, amount);
     const pick = { player, crop: crop.key, patch, itemId: produce, amount, experience, stored: 0 };
     core.PluginManager.emitCustomEvent("farming:pick", pick);
     const picked = Number.isInteger(pick.itemId) && pick.itemId > 0 ? pick.itemId : produce;
@@ -867,11 +864,10 @@ function harvest(player, patch) {
     if (pickLine) spam(player, pickLine === true ? `You pick ${article(core.CacheDefinitions.getItem(picked).name.toLowerCase())}.`
         : pickLine.startsWith("You ") ? pickLine : `You pick ${pickLine}.`);
     award(player, Number.isFinite(pick.experience) && pick.experience >= 0 ? pick.experience : experience, patch);
-    const variable = Data.COMPOSTABLE_YIELD.has(crop.type) || ["BUSH", "CACTUS", "GRAPES", "CORAL"].includes(crop.type);
     // Wiki: a worn Farming cape (or max cape) saves herb lives more often.
     const chance = saveLifeChance(player, patch, crop, level, attas);
-    if (!variable || Math.random() >= chance) state.lives--;
-    if (["FLOWER", "BELLADONNA", "CRYSTAL_TREE"].includes(crop.type)) state.lives = 0;
+    if (!Model.savesLives(crop) || Math.random() >= chance) state.lives--;
+    if (Model.SINGLE_PICK.has(crop.type)) state.lives = 0;
     if (state.lives === 0) {
         if (PICKS[crop.type]?.begin) player.sendMessage(`The ${patchNoun(patch)} is now empty.`);
         awardPendingPlantExperience(player, patch, state);
@@ -931,10 +927,7 @@ function clearCrop(player, patch, state, crop) {
             return;
         }
         if (state.stump && crop.type === "TREE") {
-            // Wiki Tree_roots_(Farming): one more root every eight levels above planting,
-            // capped at four; temporary boosts apply when the stump is dug.
-            const roots = 1 + Math.min(3, Math.floor((player.getSkillManager().getCurrentLevel(core.Skill.FARMING) - crop.level) / 8));
-            const amount = Math.max(1, roots);
+            const amount = Model.treeRoots(crop, player.getSkillManager().getCurrentLevel(core.Skill.FARMING));
             const itemId = Data.itemId(`${crop.name} roots`);
             if (!give(player, itemId, amount)) return;
             core.PluginManager.emitCustomEvent("farming:roots", { player, crop: crop.key, patch, itemId, amount });

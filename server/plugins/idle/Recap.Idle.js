@@ -39,6 +39,7 @@ function toData(result) {
     levels: result.levels, made: [...(result.made ?? [])], used: [...(result.used ?? [])],
     tokens: result.tokens ?? 0, killTokens: result.killTokens ?? {}, slayer: result.slayer ?? null,
     stopped: result.stopped ?? null, extras: result.extras ?? [], hoard: result.hoard ?? null, second: result.second ?? null,
+    farm: result.farm ?? null,
   };
 }
 
@@ -129,6 +130,8 @@ function summaryRows(data) {
     : data.stopped
       ? { name: "Stopped early", about: data.stopped, have: data.elapsed, need: Math.max(data.elapsed, data.away), done: false, barText: "Stopped" }
       : { name: "Kept going", about: "It kept going the whole time you were away.", have: 1, need: 1, done: true, barText: "The whole time" });
+  // The farm manager's harvests (plugins/farmmanager): apart from the run, so not on the other tabs.
+  if (data.farm) rows.push({ name: `Farm: +${fmt(data.farm.xp)} Farming XP`, about: data.farm.what, have: 1, need: 1, done: true, barText: "Harvested for you", rewards: data.farm.icons });
   rows.push(...secondRows(data));
   return rows;
 }

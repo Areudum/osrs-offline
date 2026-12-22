@@ -107,7 +107,7 @@ function setupHub() {
 
   const removed = removedRoles();
   for (const entry of HUB.npcs) {
-    if (removed.has(entry.role)) continue;
+    if (removed.has(entry.role) || (entry.idleWorld && !IdleWorld.active())) continue;
     // "exact": the tile was placed by hand (the AFK zone's gate), outside the flood fill's reach.
     const tile = entry.exact ? { x: entry.x, y: entry.y } : nearestFree(entry.x, entry.y, taken);
     taken.add(key(tile.x, tile.y));

@@ -36,15 +36,15 @@ const TOOL_CAPACITY = { "Rake": 100, "Seed dibber": 100, "Spade": 100, "Secateur
 const CONTAINERS = [["Potato", "Potatoes", 10], ["Onion", "Onions", 10], ["Cabbage", "Cabbages", 10],
     ["Cooking apple", "Apples", 5], ["Banana", "Bananas", 5], ["Orange", "Oranges", 5], ["Strawberry", "Strawberries", 5], ["Tomato", "Tomatoes", 5]];
 
-function cropRewards(player, crop) {
+/** A harvested patch's Hespori seed and Tangleroot rolls. `giveSeed(id)` hands the seed over (the inventory by default). */
+function cropRewards(player, crop, giveSeed = (id) => player.getInventory().getAddableAmount(new core.Item(id)) >= 1 && Patches.give(player, id)) {
     const base = Data.petRate(crop);
     if (!base) return;
     const level = Math.min(99, player.getSkillManager().getCurrentLevel(core.Skill.FARMING));
     if (crop.type !== "HESPORI" && !Patches.farmFor(player).disableHesporiSeeds) {
         const denominator = ["BARLEY", "HAMMERSTONE"].includes(crop.key) ? 244 : Math.floor(base / 500);
         if (Math.random() < 1 / denominator) {
-            const seed = new core.Item(Data.itemId("Hespori seed"));
-            if (player.getInventory().getAddableAmount(seed) >= 1 && Patches.give(player, seed.getId()))
+            if (giveSeed(Data.itemId("Hespori seed")))
                 player.sendMessage("You find a Hespori seed!");
         }
     }
