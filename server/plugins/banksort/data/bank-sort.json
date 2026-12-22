@@ -1,33 +1,81 @@
 {
-  "$comment": "Bank sorting (custom, not OSRS): one click puts every item in its tab, the same way every time. Tabs follow the layout most players use (each tab one job, the things you take every trip first): the main tab for coins and this server's own items, then gear, weapons, potions, food, runes and teleports, skilling supplies, herblore and farming, slayer and boss items, and everything else. A category with no items gets no tab (the bank closes empty tabs up). Rules run in order and the first match wins; `match` is a case-insensitive name pattern. `sort` orders a tab: slot (equipment slot, then value), value (dearest first), dose (by name, 4 doses first) or name.",
+  "$comment": "Bank sorting (custom, not OSRS): one click puts every item in its tab, laid out on the bank's 8-wide grid the way players lay out their own banks: armour and skilling outfits as columns (helmet, body, legs, boots), full potions beside the food with part-used doses below, herbs as columns, runes and materials in their usual order. `rules` pick an item's tab: they run in order and the first match wins (`match`/`not` are case-insensitive name patterns). `groups` order a tab: each group is a list of name patterns in order; what no group names comes last. `layout` says how the tab is drawn (Layout.BankSort.js): sets, supplies, herbs or list. A category with no items gets no tab.",
   "autoSortOnOpen": false,
-  "slotOrder": [0, 1, 2, 13, 4, 5, 7, 9, 10, 12, 3],
   "categories": [
-    { "key": "main", "name": "Main", "sort": "value" },
-    { "key": "gear", "name": "Gear", "sort": "slot" },
-    { "key": "weapons", "name": "Weapons", "sort": "value" },
-    { "key": "potions", "name": "Potions", "sort": "dose" },
-    { "key": "food", "name": "Food", "sort": "value" },
-    { "key": "magic", "name": "Runes & teleports", "sort": "name" },
-    { "key": "skilling", "name": "Skilling", "sort": "name" },
-    { "key": "herblore", "name": "Herblore & farming", "sort": "name" },
-    { "key": "slayer", "name": "Slayer & boss", "sort": "value" },
-    { "key": "misc", "name": "Miscellaneous", "sort": "name" }
+    { "key": "main", "name": "Main", "layout": "list", "groups": [
+      ["^coins$", "^platinum token$", "^bond|bond$", "^mark of grace$", "^tokkul$", "^crystal shard$", "^golden nugget$", "^unidentified minerals$", "^stardust$", "^molch pearl$", "^hallowed mark$", "^abyssal pearls$", "^numulite$", "^ecto-token$", "^warrior guild token$", "^trading sticks$", "^blood money$", "token|ticket$|point"],
+      ["^max cape|max cape$", "^infernal max|max hood$", "^quest point cape|^quest cape", "^achievement diary cape", "^music cape", "^champion's cape", "cape\\(t\\)$|cape \\(t\\)$|cape$", "hood$"],
+      ["mystery box|loot (box|key)", "key$|key half|^(tooth|loop) half", "^imbue"],
+      ["^clue scroll \\(beginner", "^clue scroll \\(easy", "^clue scroll \\(medium", "^clue scroll \\(hard", "^clue scroll \\(elite", "^clue scroll \\(master", "^scroll box", "casket|^clue|^challenge scroll|^puzzle box", "^stash|^master scroll book"]
+    ] },
+    { "key": "combat", "name": "Combat gear", "layout": "sets", "groups": [] },
+    { "key": "magic", "name": "Teleports & runes", "layout": "list", "groups": [
+      ["^air rune$", "^water rune$", "^earth rune$", "^fire rune$", "^mind rune$", "^body rune$", "^cosmic rune$", "^chaos rune$", "^astral rune$", "^nature rune$", "^law rune$", "^death rune$", "^blood rune$", "^soul rune$", "^wrath rune$", "^sunfire rune$", "^aether rune$", "^mist rune$", "^dust rune$", "^mud rune$", "^smoke rune$", "^steam rune$", "^lava rune$", "rune pouch"],
+      ["^amulet of (eternal )?glory", "^ring of dueling", "^games necklace", "^skills necklace", "^combat bracelet", "^ring of wealth", "^necklace of passage", "^digsite pendant", "^burning amulet", "^slayer ring", "xeric's talisman", "drakan's medallion", "book of the dead|kharedst", "royal seed pod", "ectophial", "teleport crystal", "enchanted lyre", "pharaoh's sceptre", "quetzal whistle", "pendant of ates", "giantsoul", "ardougne cloak", "chronicle"],
+      ["^teleport to house", "^varrock t", "^lumbridge t", "^falador t", "^camelot t", "^ardougne t", "^watchtower t", "teleport|tablet"],
+      [" orb$", "^bones to "]
+    ] },
+    { "key": "supplies", "name": "Potions & food", "layout": "supplies", "groups": [
+      ["^divine super combat", "^divine ranging|^divine bastion", "^divine magic|^divine battlemage", "^super combat", "^ranging potion", "^magic potion", "^bastion", "^battlemage", "^prayer potion", "^super restore", "^sanfew", "^saradomin brew", "^prayer regeneration", "^stamina", "^super energy", "^energy", "^extended super antifire", "^super antifire", "^extended antifire", "^antifire", "^extended anti-venom", "^anti-venom\\+", "^anti-venom", "^antidote\\+\\+", "^antidote", "^superantipoison", "^antipoison", "^super attack", "^super strength", "^super defence", "^attack potion", "^strength potion", "^defence potion", "^combat potion", "^restore potion", "^guthix rest", "^zamorak brew", "^ancient brew", "^forgotten brew", "^imbued heart|^saturated heart", "potion", "brew", "mix"],
+      ["^anglerfish", "^dark crab", "^manta ray", "^sea turtle", "^shark$", "^cooked karambwan$", "^tuna potato", "^monkfish", "^curry$", "^swordfish", "^lobster", "^tuna$", "^bass$", "^salmon$", "^trout$", "pizza", "pie$", "cake", "potato"]
+    ] },
+    { "key": "skilling", "name": "Skilling", "layout": "sets", "groups": [
+      ["pickaxe$", "felling axe$", "[^e]axe$|^axe$", "harpoon$", "fishing rod", "big fishing net|^karambwan vessel|lobster pot", "^hammer$|imcando hammer", "^chisel$", "^knife$|fletching knife", "^tinderbox$", "saw$", "secateurs", "seed dibber$", "^spade$", "^rake$", "watering can|gricoller", "trowel$", "^needle$|costume needle", "^thread$", "glassblowing pipe", "pestle and mortar", "mould$"],
+      ["pouch$|^colossal pouch", "^coal bag", "^gem bag", "^herb sack", "^seed box", "^plank sack", "^log basket|forestry", "^fish barrel|fish sack", "^tackle box", "^bolt pouch|^huntsman|fur pouch|meat pouch", "bottomless compost"],
+      ["^box trap", "^bird snare", "^small fishing net", "^rope$", "^rabbit snare", "^teasing stick", "^noose wand", "butterfly net", "^butterfly jar", "^impling jar|impling jar$", "^magic box"],
+      ["^feather$", "^fishing bait$", "bait$|bait ", "^bucket", "lockpick$"]
+    ] },
+    { "key": "materials", "name": "Materials", "layout": "list", "groups": [
+      ["^logs$", "^achey", "^oak logs", "^willow logs", "^teak logs", "^arctic pine", "^juniper", "^maple logs", "^mahogany logs", "^yew logs", "^blisterwood", "^magic logs", "^redwood logs", "logs$"],
+      ["^plank$", "^oak plank", "^teak plank", "^mahogany plank", "plank$", "nails$", "bark$|leaves$|^nature offerings"],
+      ["^clay$", "^soft clay", "^copper ore", "^tin ore", "^iron ore", "^silver ore", "^coal$", "^gold ore", "^mithril ore", "^adamantite ore", "^runite ore", "^amethyst$", " ore$", "^rune essence|^pure essence|^daeyalt|essence", "sandstone|granite|limestone|marble"],
+      ["^bronze bar", "^iron bar", "^silver bar", "^steel bar", "^gold bar", "^mithril bar", "^adamantite bar", "^runite bar", " bar$"],
+      ["^uncut opal", "^uncut jade", "^uncut red topaz", "^uncut sapphire", "^uncut emerald", "^uncut ruby", "^uncut diamond", "^uncut dragonstone", "^uncut onyx", "^uncut zenyte", "^opal$", "^jade$", "^red topaz$", "^sapphire$", "^emerald$", "^ruby$", "^diamond$", "^dragonstone$", "^onyx$", "^zenyte$"],
+      ["^cowhide", "leather$", "^green dragonhide", "^blue dragonhide", "^red dragonhide", "^black dragonhide", "dragonhide", "hide$|fur$|pelt$"],
+      ["^bones$", "^big bones", "^babydragon bones", "^wyvern bones", "^dragon bones", "^wyrm bones", "^drake bones", "^lava dragon bones", "^hydra bones", "^dagannoth bones", "^superior dragon bones", "bones$", "ashes$"],
+      ["^flax", "^bow string", "^arrow shaft", "^headless arrow", "shaft$", "\\(u\\)$|unstrung|unfinished", "arrowtips$|dart tip|javelin heads|bolt tips"],
+      ["^raw ", "^sacred eel|^infernal eel|^leaping"],
+      ["seaweed$", "^soda ash", "^bucket of sand", "^molten glass", "chinchompa$", "salamander$|lizard$"]
+    ] },
+    { "key": "herblore", "name": "Herblore & farming", "layout": "herbs", "groups": [
+      ["^vial of water", "^vial$", "^eye of newt", "^unicorn horn dust", "^unicorn horn$", "^limpwurt root", "^red spiders' eggs", "^chocolate dust", "^chocolate bar", "^white berries", "^toad's legs", "^goat horn", "^desert goat horn", "^snape grass", "^mort myre fungus", "^dragon scale dust", "^blue dragon scale", "^wine of zamorak", "^potato cactus", "^jangerberries", "^crushed nest", "^bird nest", "^amylase", "^zulrah's scales", "^lava scale", "^nihil", "^ancient essence"],
+      ["\\(unf\\)$"],
+      ["spirit seed$", "^(acorn|willow seed|maple seed|yew seed|magic seed|redwood tree seed)$", "^(apple|banana|orange|curry|pineapple|papaya|palm|dragonfruit) tree seed|^(pineapple|papaya) .*seed", "^(teak|mahogany|calquat|celastrus|crystal acorn|camphor|ironwood|rosewood)", "sapling$|seedling$", "seeds?$", "^(ultra|super)compost", "compost$", "plant pot"]
+    ] },
+    { "key": "slayer", "name": "Slayer", "layout": "sets", "groups": [
+      ["slayer helmet \\(i\\)$", "slayer helmet", "^black mask", "^salve amulet", "^slayer gem|enchanted gem|^eternal gem", "^slayer ring", "expeditious bracelet|bracelet of slaughter"],
+      ["^cannon base", "^cannon stand", "^cannon barrels", "^cannon furnace", "^steel cannonball|^cannonball", "^granite cannonball", "cannonball$"],
+      ["^leaf-bladed", "^broad|broad bolts", "^nose peg", "^earmuffs", "^facemask", "^reinforced goggles", "^spiny helmet", "^mirror shield|^v's shield", "^slayer's staff", "^witchwood icon", "^slayer gloves", "^(insulated boots|boots of stone|boots of brimstone)", "^rock hammer|^rock thrownhammer", "^bag of salt", "^ice cooler", "^fungicide", "^crystal chime", "bug lantern"],
+      ["^bonecrusher", "^ash sanctifier", "^looting bag", "^herb sack"],
+      ["totem|dark (altar|claw)"]
+    ] },
+    { "key": "loot", "name": "Boss & rare loot", "layout": "list", "groups": [["visage$", "^godsword (blade|shard)", "hilt$", "sigil$", "vestige$", "synapse$|^araxyte", "shard", "^jar of"]] },
+    { "key": "misc", "name": "Miscellaneous", "layout": "list", "groups": [] }
   ],
   "rules": [
     { "category": "main", "ids": [995, 13204, 20594] },
+    { "category": "main", "match": "^(mark of grace|tokkul|crystal shard|golden nugget|unidentified minerals|stardust|molch pearl|hallowed mark|abyssal pearls|numulite|ecto-token|warrior guild token|trading sticks|blood money)$|^clue scroll|^scroll box|^challenge scroll|^puzzle box|^reward casket|^casket|^crystal key|key half|(brimstone|larran's|muddy|crystal|shield|grubby|giant) key|^larran's|^(old school|charged) bond" },
     { "category": "main", "custom": true, "wearable": false },
-    { "category": "skilling", "match": "pickaxe|(^|[^e])axe$|hatchet|harpoon|fishing rod|fishing net|lobster pot|fly fishing|^hammer$|chisel|^knife$|tinderbox|secateurs|^rake$|^spade$|seed dibber|^saw$|trowel|watering can|^needle$|glassblowing pipe|pestle and mortar|^bucket$|^thread$|^ammo mould|^amulet mould|^ring mould|^necklace mould|^bracelet mould|^tiara mould|^sickle mould|^unholy mould|felling axe|big fishing net|karambwan vessel|^small fishing net|^bird snare|^box trap|^butterfly net|^noose wand|^rabbit snare|^teasing stick" },
-    { "category": "magic", "match": "rune pouch|teleport|tablet$|^law rune|^(air|water|earth|fire|mind|body|cosmic|chaos|nature|law|death|blood|soul|astral|wrath|mist|dust|mud|smoke|steam|lava|sunfire) runes?$|^(fire|water|air|earth) orb$|scroll of redirection" },
-    { "category": "weapons", "wearSlots": [3, 13] },
-    { "category": "gear", "wearable": true },
-    { "category": "potions", "action": "Drink" },
-    { "category": "potions", "match": "\\(\\d\\)$|potion|brew|mix\\(|^vial of" },
-    { "category": "food", "action": "Eat" },
-    { "category": "herblore", "match": "^grimy |^(guam|marrentill|tarromin|harralander|ranarr|toadflax|irit|avantoe|kwuarm|huasca|snapdragon|cadantine|lantadyme|dwarf weed|torstol)( leaf| weed)?$|seed$|seeds$|sapling$|seedling$|compost|\\(unf\\)$|^vial$|^vial of water|eye of newt|snape grass|limpwort|red spiders' eggs|white berries|wine of zamorak|jangerberries|potato cactus|mort myre fungus|unicorn horn|chocobo|crushed nest|goat horn|dragon scale dust|nail beast nails|lava scale|amylase|zulrah's scales|bird nest" },
-    { "category": "skilling", "match": "\\b(ore|bar|logs|plank|essence|uncut|bones|ashes|hide|leather|coal|clay|flax|bow string|feather|arrow ?shafts|unstrung|gold leaf|marble block|magic stone|limestone brick|sandstone|granite|soft clay|molten glass|bucket of sand|seaweed|soda ash|raw [a-z ]+|leaves|bark|tar)\\b|^(sapphire|emerald|ruby|diamond|dragonstone|onyx|zenyte|opal|jade|red topaz)$" },
-    { "category": "slayer", "match": "slayer|shard|totem|key|core|visage|hilt|fang|claw|tail|head$|jar of|crystal seed|tentacle|unsired|imbued|ancient|enhanced|pet dye|mutagen|scale$|tooth|eye$|heart|essence of|antler|horn$|egg$|dragonbone" },
-    { "category": "slayer", "tradeable": false },
+    { "category": "main", "wearSlots": [0, 1], "match": "(max|quest point|achievement diary|music|champion's|attack|strength|defence|ranging|prayer|magic|runecraft|hitpoints|agility|herblore|thieving|crafting|fletching|slayer|construct\\.?|construction|mining|smithing|fishing|cooking|firemaking|woodcutting|woodcut\\.?|farming|hunter|sailing) (cape|hood)( ?\\(t\\))?$" },
+    { "category": "slayer", "match": "slayer helmet|^black mask|^salve amulet|^slayer|^enchanted gem|^eternal gem|expeditious bracelet|bracelet of slaughter|^cannon (base|stand|barrels|furnace)|cannonball|^leaf-bladed|^broad (arrows|bolts)|broad bolts$|^nose peg|^earmuffs|^facemask|^reinforced goggles|^spiny helmet|^mirror shield|^v's shield|^witchwood icon|^insulated boots|^boots of (stone|brimstone)|^rock (hammer|thrownhammer)|^bag of salt|^ice cooler|^fungicide|^crystal chime|bug lantern|^bonecrusher|^ash sanctifier|^looting bag|^(dark|ancient) totem|^dark totem" },
+    { "category": "magic", "match": "^amulet of (eternal )?glory|^ring of dueling|^games necklace|^skills necklace|^combat bracelet|^ring of wealth|^necklace of passage|^digsite pendant|^burning amulet|xeric's talisman|drakan's medallion|book of the dead|kharedst|royal seed pod|ectophial|teleport crystal|^enchanted lyre|pharaoh's sceptre|quetzal whistle|pendant of ates|^giantsoul|^ardougne cloak|^chronicle$|rune pouch|teleport|tablet$|^(air|water|earth|fire|mind|body|cosmic|chaos|nature|law|death|blood|soul|astral|wrath|mist|dust|mud|smoke|steam|lava|sunfire|aether) runes?$|^(fire|water|air|earth) orb$|scroll of redirection|^bones to " },
+    { "category": "skilling", "match": "pickaxe|(^|[^e])axe$|felling axe|harpoon", "not": "battleaxe|greataxe|soulreaper|zombie axe|bearded|thrownaxe|dharok|morrigan" },
+    { "category": "skilling", "match": "^(graceful |prospector |lumberjack |angler (hat|top|waders|boots)|farmer's |pyromancer |rogue |carpenter's|spirit angler|smiths|forestry|zealot's|varrock armour|guild hunter|(larupia|graahk|kyatt|polar camo|wood camo|jungle camo|desert camo)|(hat|top|robe|robes|boots) of the eye|raiments|golden (prospector|tench)|ring of endurance|celestial|bracelet of clay|goldsmith gauntlets|cooking gauntlets|karamja gloves|falador shield|kandarin headgear|crystal crown|chef's hat|golden chef|gardening|woodcutting guild)" },
+    { "category": "skilling", "match": "fishing rod|fishing net|lobster pot|^hammer$|imcando|chisel|^knife$|fletching knife|tinderbox|secateurs|^rake$|^spade$|seed dibber|(^|crystal |amy's )saw$|trowel|watering can|gricoller|^needle$|costume needle|glassblowing pipe|pestle and mortar|^bucket( pack)?$|^thread$|mould$|karambwan vessel|^bird snare|^box trap|butterfly net|^butterfly jar|impling jar$|^magic box|^noose wand|^rabbit snare|^teasing stick|(small|medium|large|giant|colossal) pouch|^coal bag|^gem bag|^herb sack|^seed box|^plank sack|^log basket|^fish (barrel|sack)|^tackle box|^bolt pouch|fur pouch|meat pouch|^huntsman|bottomless compost|^feather$|bait$|^rope$|lockpick|dark lantern|bullseye lantern" },
+    { "category": "combat", "wearable": true },
+    { "category": "herblore", "match": "\\(unf\\)$|^vial( of water)?$" },
+    { "category": "supplies", "action": "Drink" },
+    { "category": "supplies", "match": "\\([1-4]\\)$|(^| )potion$|^imbued heart|^saturated heart|^(super|extended|divine) " , "not": "supercompost" },
+    { "category": "herblore", "match": "^grimy |^(guam|marrentill|tarromin|harralander|ranarr|toadflax|irit|avantoe|kwuarm|huasca|snapdragon|cadantine|lantadyme|dwarf weed|torstol)( leaf| weed)?$|seeds?$|^acorn$|^crystal acorn$|sapling$|seedling$|compost|plant pot|^eye of newt|^snape grass|^limpwurt|^red spiders' eggs|^white berries|^wine of zamorak|^jangerberries|^potato cactus|^mort myre fungus|^unicorn horn|^crushed nest|^bird nest|goat horn|^dragon scale dust|^blue dragon scale|^lava scale|^amylase|^zulrah's scales|^chocolate (dust|bar)|^toad's legs|^nihil|^ancient essence", "not": "royal seed|crystal (weapon|armour|tool) seed|enhanced crystal" },
+    { "category": "materials", "match": "^raw |^leaping |^(sacred|infernal) eel" },
+    { "category": "supplies", "action": "Eat" },
+    { "category": "materials", "match": "\\b(ore|bar|logs|plank|nails|essence|uncut|bones|ashes|hide|cowhide|dragonhide|leather|fur|coal|clay|flax|bow string|shafts?|headless arrow|arrowtips|bolt tips|dart tip|javelin heads|unstrung|gold leaf|marble block|magic stone|limestone|sandstone|granite|amethyst|molten glass|bucket of sand|seaweed|soda ash|leaves|bark|tar|chinchompa|salamander|lizard)\\b|\\(u\\)$|^(sapphire|emerald|ruby|diamond|dragonstone|onyx|zenyte|opal|jade|red topaz)$", "not": "hydra|bludgeon|essence of|jar of" },
+    { "category": "loot", "match": "visage|godsword|hilt$|sigil|vestige|synapse|shard|jar of|crystal (weapon|armour|tool)? ?seed|enhanced crystal|tentacle|unsired|mutagen|pet |totem|(^|[^t])heads?$|(dragon|hydra|vorkath|kbd|kq).*(claw|eye|fang|heart)|hydra|bludgeon|fang$|claw$|tail$|horn$|core$|antler|tooth$|kit$|orb$|ornament|araxyte|ring$|^primordial|^pegasian|^eternal crystal|^smouldering|^torn prayer|prayer scroll|^dexterous|^arcane|^ancient (hilt|icon|ceremonial)|^zaryte|^nihil horn" },
+    { "category": "magic", "match": "talisman$|^enchant (sapphire|emerald|ruby|diamond|dragonstone|onyx)" },
+    { "category": "herblore", "match": "^weapon poison|^coconut milk|^cactus spine|^poison ivy berries|^cadava berries|^(magic|yew|maple|willow|oak) roots$|^mort myre (stem|pear)|hops$|^barley( malt)?$|^jute fibre|^(marigolds|nasturtiums|rosemary|woad leaf)$|^plant cure|^ground guam|^kebbit teeth dust|^(calquat|papaya) fruit$|^mushroom$|^ale yeast|^vampyre dust" },
+    { "category": "materials", "match": "^silk$|wool$|^bolt of cloth|^fine cloth|^linen$|^silver dust|snakeskin|dye$|^unfired |bolttips$|^kebbit|^sinew|^steel studs|^charcoal|^swamp paste|firelighter$|^pot of flour|^pastry dough|^swamp weed|^clockwork|remains$|^shield (left|right) half" },
+    { "category": "loot", "match": "page [1-4]$|^(gold|stone|pottery) seal|(scarab|statuette)$|^archaic emblem|mix$|paint$|armour set$|scroll$|^mole skin" },
     { "category": "misc" }
-  ]
+  ],
+  "herbs": ["guam", "marrentill", "tarromin", "harralander", "ranarr", "toadflax", "irit", "avantoe", "kwuarm", "huasca", "snapdragon", "cadantine", "lantadyme", "dwarf weed", "torstol"]
 }

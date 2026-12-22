@@ -1,11 +1,12 @@
 /**
  * Bank sorting (custom, not OSRS): the bank's "?" button (bankmain:bank_tut, relabelled "Sort
- * bank" by the client) and ::sortbank put every item in its category's tab, in a fixed order,
- * the same way every time. With autoSortOnOpen the bank is sorted each time it opens, and a
+ * bank" by the client) and ::sortbank put every item in its category's tab, laid out on the
+ * bank's grid (Layout.BankSort.js: armour sets as columns, potions beside food), the same way every time. With autoSortOnOpen the bank is sorted each time it opens, and a
  * deposit of an item the bank doesn't hold yet goes straight to the tab its category has.
- * Tabs, rules and orders: data/bank-sort.json.
+ * Tabs, rules, orders and layouts: data/bank-sort.json.
  */
 const DATA = require("./data/bank-sort.json");
+const Layout = require("./Layout.BankSort");
 
 const AUTO_ATTRIBUTE = "bank-sort:auto"; // true/false: sorting on open on or off (::autosort)
 const BUTTON_ATTRIBUTE = "bank-sort:tutorial-button"; // true: the "?" plays the tutorial again (::banktutorial)
@@ -59,6 +60,7 @@ function categoryOf(itemId) {
     if (rule.action && !actions(id).includes(rule.action.toLowerCase())) continue;
     if (rule.tradeable !== undefined && (definition?.isTradeable?.() !== false) !== rule.tradeable) continue;
     if (rule.match && !regex(rule.match).test(name)) continue;
+    if (rule.not && regex(rule.not).test(name)) continue;
     found = rule.category;
     break;
   }
@@ -66,32 +68,35 @@ function categoryOf(itemId) {
   return found;
 }
 
-function value(item) {
-  try {
-    return (item.getDefinition().getValue?.() ?? 0) * Math.max(1, item.getAmount());
-  } catch {
-    return 0;
+/** Where a tab's groups put an item, or UNRANKED when none names it. */
+function rankOf(category, name) {
+  let rank = 0;
+  for (const group of category.groups ?? []) {
+    for (const pattern of group) {
+      if (regex(pattern).test(name)) return rank;
+      rank++;
+    }
   }
+  return Layout.UNRANKED;
 }
 
-/** Comparator for a tab's sort order. */
-function comparator(kind) {
-  const nameOf = (item) => (core.ItemDefinition.forId(item.getId())?.getName?.() ?? "").toLowerCase();
-  const byName = (a, b) => nameOf(a).localeCompare(nameOf(b)) || a.getId() - b.getId();
-  if (kind === "slot") {
-    const rank = (item) => {
-      const index = DATA.slotOrder.indexOf(wearSlot(item.getDefinition()));
-      return index === -1 ? DATA.slotOrder.length : index;
-    };
-    return (a, b) => rank(a) - rank(b) || value(b) - value(a) || byName(a, b);
-  }
-  if (kind === "value") return (a, b) => value(b) - value(a) || byName(a, b);
-  if (kind === "dose") {
-    const base = (item) => nameOf(item).replace(/\(\d\)$/, "").trim();
-    const dose = (item) => Number((nameOf(item).match(/\((\d)\)$/) ?? [])[1] ?? 0);
-    return (a, b) => base(a).localeCompare(base(b)) || dose(b) - dose(a) || a.getId() - b.getId();
-  }
-  return byName;
+/** What the layout needs to know about a bank item (Layout.BankSort.js). */
+function entryOf(item, category) {
+  const id = unnoted(item.getId());
+  const definition = core.ItemDefinition.forId(id);
+  const name = definition?.getName?.() ?? "";
+  const needs = definition?.getRequirements?.() ?? [];
+  const melee = Math.max(needs[0] ?? 0, needs[2] ?? 0);
+  const ranged = needs[4] ?? 0;
+  const magic = needs[6] ?? 0;
+  return {
+    item, id, name, slot: wearSlot(definition),
+    value: definition?.getValue?.() ?? 0, // each, so a stack growing never moves it
+    level: Math.max(0, ...Array.from(needs, Number).filter(Number.isFinite)),
+    style: magic > 0 && magic >= ranged && magic >= melee ? 2 : ranged > 0 && ranged >= melee ? 1 : 0, // melee, ranged, magic
+    rank: rankOf(category, name),
+    food: actions(id).includes("eat"),
+  };
 }
 
 const tabs = () => Array.from({ length: core.Bank.TOTAL_BANK_TABS }, (_, tab) => tab).filter((tab) => tab !== core.Bank.BANK_SEARCH_TAB_INDEX);
@@ -106,7 +111,11 @@ function sortBank(player) {
   for (const tab of tabs()) for (const item of player.getBank(tab).getValidItems()) all.push(item.clone());
   const groups = DATA.categories.map(() => []);
   for (const item of all) groups[CATEGORY_INDEX.get(categoryOf(item.getId())) ?? CATEGORY_INDEX.get("misc")].push(item);
-  groups.forEach((group, index) => group.sort(comparator(DATA.categories[index].sort)));
+  groups.forEach((group, index) => {
+    const category = DATA.categories[index];
+    const entries = group.map((item) => entryOf(item, category));
+    groups[index] = Layout.arrange(category.layout, entries, { herbs: DATA.herbs }).map((entry) => entry.item);
+  });
   // The main tab holds the main category; the rest fill tabs 1-9 in order. With more than nine
   // non-empty categories (there are nine), the last ones share the last tab.
   const order = [groups[0], ...groups.slice(1).filter((group) => group.length)];
