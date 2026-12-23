@@ -131,6 +131,11 @@ function experienceGained({ player, skill, experience }) {
     }
     // Production (Idle World) is paid by its recipe: this first drop is where its actions start.
     if (IdleWorld.active()) Recipe.record(player, session, skill.getName(), experience, now);
+    // A whole load crafted at once (Runecrafting) is known from its first drop.
+    if (!session.announced && recipeRun(session) && Recipe.ready(session, mainSkill(session), player)) {
+      session.announced = true;
+      player.sendMessage(`<col=8fd1ff>Idle mode: log out now and you'll keep ${activityOf(session)} while you're away.</col>`);
+    }
     return;
   }
   // One drop far above the run's usual (a reward paid outside a marked scope: a quest's closing
@@ -503,7 +508,9 @@ function awayStatus(player) {
   const session = sessions.get(player);
   // A gathering run is paid by its rate, not measured: a slow catch at a low level doesn't end it.
   // A Boss log run is paid by the maths too: the walk in, respawns and bank trips don't end it.
-  const fresh = session?.gathering || session?.bossRun ? DATA.sessionGapMinutes * MINUTE : BADGE_FRESH_MS;
+  // Runecrafting laps are longer than a minute by themselves.
+  const laps = recipeRun(session) && Recipe.BY_INPUTS.has(mainSkill(session));
+  const fresh = session?.gathering || session?.bossRun || laps ? DATA.sessionGapMinutes * MINUTE : BADGE_FRESH_MS;
   if (!session?.announced || Date.now() - session.last > fresh) return null;
   if (fixedOnlyRun(session) && !taskFrom(player, session)) return null;
   return session.bossRun ? `fighting ${session.bossRun.boss}` : activityOf(session);
@@ -2003,7 +2010,10 @@ module.exports = {
       // tells the server, which saves what runs while you're away and pays it when you're back.
       globalThis.__idleWorldHooks = { suspend, resume, checkpoint };
       // The page's "safe to leave" badge: checked every few ticks, sent when it changes.
-      pluginApi.onPlayerProcess(({ player }) => { if (core.World.getProcessCycle() % 3 === 0) updateBadge(player); });
+      pluginApi.onPlayerProcess(({ player }) => {
+        if (isTrackable(player)) Recipe.snapshot(player);
+        if (core.World.getProcessCycle() % 3 === 0) updateBadge(player);
+      });
       pluginApi.onPlayerLogin(({ player }) => updateBadge(player, true));
       pluginApi.onPlayerLogout(({ player }) => { badges.delete(player); globalThis.__idleWorldStatus?.({ safe: false, activity: null }); });
     }

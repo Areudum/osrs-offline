@@ -9,7 +9,7 @@
  * walking slowed the rate. A recipe run reads each action instead:
  * - every XP drop of the skill is one action; the inventory's change since the drop before is
  *   what that action used and made (a log out, a longbow (u) in);
- * - the run's recipe is the change seen most often (at least `MIN_ACTIONS` times), so a bank trip,
+ * - the run's recipe is the change seen most often (at least `MIN_ACTIONS` times; Runecrafting once, see `minActions`), so a bank trip,
  *   a purchase or an item picked up between two actions never counts;
  * - the action time is the OSRS time of that action (AwayProduction.IdleWorld.js: the skill's own
  *   data, or data/away-production.json), plus a trip per inventory of unstackable inputs (laps,
@@ -23,6 +23,12 @@ const AwayProduction = require("./AwayProduction.IdleWorld");
 const SKILLS = new Set(["Cooking", "Fletching", "Herblore", "Crafting", "Smithing", "Firemaking", "Prayer", "Magic", "Runecrafting", "Construction"]);
 /** Skills whose actions are told apart by what they use, not what they make (Ourania's random runes, pouches emptied). */
 const BY_INPUTS = new Set(["Runecrafting"]);
+/**
+ * One craft at an altar uses the whole load, and the same load is back in the inventory by the next
+ * one: between two XP drops nothing changed. Those skills compare with the inventory a tick before
+ * the drop (`snapshot`), so their first action says it all.
+ */
+const minActions = (skill) => (BY_INPUTS.has(skill) ? 1 : MIN_ACTIONS);
 const MIN_ACTIONS = 3; // drops with the same recipe before it's safe to leave
 const HOUR = 3_600_000;
 const MAX_GAP_MS = 10 * 60_000; // a gap this long isn't the action's pace (a break, a trip elsewhere)
@@ -41,6 +47,12 @@ function inventoryOf(player) {
     if (id > 0 && amount > 0) counts.set(id, (counts.get(id) ?? 0) + amount);
   }
   return counts;
+}
+
+const lastTick = new WeakMap(); // player -> the inventory at the last tick
+/** Every tick of an Idle World player (plugins/idle). */
+function snapshot(player) {
+  lastTick.set(player, inventoryOf(player));
 }
 
 function change(before, after) {
@@ -63,8 +75,11 @@ function record(player, session, skill, experience, now = Date.now()) {
   session.recipes ??= {};
   const state = (session.recipes[skill] ??= { skill, inventory: inventoryOf(player), at: now, patterns: new Map() });
   const inventory = inventoryOf(player);
-  const delta = change(state.inventory, inventory);
-  if (state.started) {
+  const before = BY_INPUTS.has(skill) ? lastTick.get(player) : null;
+  const delta = change(before ?? state.inventory, inventory);
+  // Counted: the next drop of the same tick starts from here.
+  if (before) lastTick.set(player, inventory);
+  if (state.started || before) {
     const gap = now - state.at;
     if (delta.length) {
       const key = BY_INPUTS.has(skill)
@@ -108,8 +123,11 @@ function bestOf(session, skill) {
   const state = session?.recipes?.[skill ?? mainOf(session)];
   if (!state) return null;
   let best = null;
-  for (const pattern of state.patterns.values()) if (!best || pattern.count > best.count) best = pattern;
-  if (!best || best.count < MIN_ACTIONS || best.gaps.length < MIN_ACTIONS - 1) return null;
+  // A whole load at once: the craft, not what prepares it (essence blocks at the Dark Altar), pays the XP.
+  const weight = BY_INPUTS.has(state.skill) ? (pattern) => pattern.xp : (pattern) => pattern.count;
+  for (const pattern of state.patterns.values()) if (!best || weight(pattern) > weight(best)) best = pattern;
+  const least = minActions(state.skill);
+  if (!best || best.count < least || best.gaps.length < least - 1) return null;
   return { state, pattern: best };
 }
 
@@ -182,4 +200,4 @@ function task(player, session, now, activity, production, skill = null) {
   };
 }
 
-module.exports = { attach, record, recipeOf, ready, unknown, supersedes, task, SKILLS, MIN_ACTIONS };
+module.exports = { attach, record, snapshot, BY_INPUTS, recipeOf, ready, unknown, supersedes, task, SKILLS, MIN_ACTIONS };
