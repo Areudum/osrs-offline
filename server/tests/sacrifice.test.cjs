@@ -4,6 +4,7 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { before, after, test } = require("node:test");
+const { partOf, press } = require("./helpers/kit-window.cjs");
 require("../dist/Server").Server.installProductionPathResolver();
 const { CachePipeline } = require("../dist/game/cache/CachePipeline");
 const { PluginManager: PM } = require("../dist/plugins/PluginManager");
@@ -516,14 +517,16 @@ test("Ghost Raid trip: a crash mid-trip leaves the chest (what's left of it) to 
 test("the window draws every tab", (t) => {
   const p = player(t, { "soul-harvest": 1, "patron-boss": 1 }, { lifetime: 1_200_000, balance: 10_000 });
   Souls.harvest(p, VORKATH, "Vorkath", 10);
+  const { WINDOW } = Interface;
   for (let tab = 0; tab < 5; tab++) Interface.open(p, tab);
-  const st = Interface._test.stateOf(p);
-  st.tab = 4;
-  Interface.open(p, 4);
-  Interface._test.clickRow(p, 0, "Shop");
-  assert.equal(st.boss, "Vorkath");
-  Interface.open(p, 1);
-  for (let page = 0; page < 5; page++) Interface._test.boonRows(p, page);
+  press(WINDOW, p, /^Vorkath$/);
+  assert.equal(WINDOW.stateOf(p).view.boss, "Vorkath");
+  assert.ok(partOf(WINDOW, p, /^10 souls$/));
+  for (let group = 0; group < 5; group++) {
+    Interface.open(p, 1, { group });
+    assert.deepEqual(WINDOW.sceneOf(p, { width: 512, height: 758 }).cut, []);
+    assert.ok(Interface._test.boonRows(p, group).length);
+  }
   assert.ok(Interface._test.bossNames().includes("Vorkath"));
 });
 

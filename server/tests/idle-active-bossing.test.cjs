@@ -6,6 +6,7 @@ process.env.IDLE_WORLD = "1";
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { before, after, test } = require("node:test");
+const { flawsOf, partOf, press, SIZES, textsOf } = require("./helpers/kit-window.cjs");
 require("../dist/Server").Server.installProductionPathResolver();
 const { CachePipeline } = require("../dist/game/cache/CachePipeline");
 const { PluginManager: PM } = require("../dist/plugins/PluginManager");
@@ -306,13 +307,10 @@ test("Vorkath's uniques: no pet, each with its value's chance; the window shows 
   for (const drop of list) assert.ok(drop.chance > 0 && drop.chance <= 0.2 && Math.abs(drop.chance - Math.min(0.2, 3e6 / drop.value)) < 1e-12);
   weekWith(p, ["Vorkath", "Zulrah", "King Black Dragon"], Date.now());
   BountyWindow.open({ player: p });
-  const shown = [];
-  const sender = p.getPacketSender();
-  const send = sender.sendString.bind(sender);
-  sender.sendString = (value, id) => { shown.push(String(value)); return send(value, id); };
-  BountyWindow._test.clickCard(p, 0);
-  assert.ok(shown.some((line) => /1 in \d/.test(line)), "chances on screen");
-  assert.ok(shown.some((line) => /any unique 1 in/.test(line)));
+  press(BountyWindow.WINDOW, p, /^Vorkath$/);
+  assert.equal(textsOf(BountyWindow.WINDOW, p).filter((line) => /^1 in \d/.test(line)).length, list.length, "chances on screen");
+  assert.ok(partOf(BountyWindow.WINDOW, p, /^Any: 1 in/));
+  assert.deepEqual(flawsOf(BountyWindow.WINDOW.sceneOf(p, SIZES.portrait)), []);
 });
 
 const points = (p) => ask("tasks:points-earned", { player: p, points: null }).points ?? 0;
@@ -383,14 +381,6 @@ const clickChest = (p, clickType) => {
 };
 const finishRoll = () => { for (let tick = 0; tick <= RollWindow.SPIN_TICKS + 1; tick++) core.TaskManager.process(); };
 /** The strings the window sends while `run` runs. */
-function strings(p, run) {
-  const shown = [];
-  const sender = p.getPacketSender();
-  const send = sender.sendString;
-  sender.sendString = (value, id) => { shown.push(String(value)); return send.call(sender, value, id); };
-  try { run(); } finally { sender.sendString = send; }
-  return shown;
-}
 
 test("the Bounty chest stands in the hub (Idle World): its own loc with the Gauntlet chest's look, Open and Check", () => {
   const object = chestObject();
@@ -444,17 +434,14 @@ test("the window no longer opens chests away from the Bounty chest: its button t
   const p = vorkathSetup(t); // in Varrock
   weekWith(p, ["Vorkath", "Zulrah", "King Black Dragon"], Date.now());
   for (let i = 0; i < 5; i++) own(p, "Vorkath", Date.now());
-  const shown = strings(p, () => BountyWindow.open({ player: p }));
-  assert.ok(shown.includes("To chest (1)"), shown.filter((line) => /chest/i.test(line)).join(" | "));
-  const { click, uid, C } = BountyWindow._test;
-  click({ player: p, buttonId: uid(C.OPEN) });
+  BountyWindow.open({ player: p });
+  press(BountyWindow.WINDOW, p, /^To chest \(1\)$/);
   assert.equal(Bounties.chests(p).length, 1, "still waiting");
   assert.equal(RollWindow.isRolling(p), false);
   // At the chest the same button opens it.
   atChest(p);
   BountyWindow.open({ player: p });
-  assert.ok(strings(p, () => BountyWindow._test.draw(p)).includes("Open chest (1)"));
-  click({ player: p, buttonId: uid(C.OPEN) });
+  press(BountyWindow.WINDOW, p, /^Open chest \(1\)$/);
   assert.equal(Bounties.chests(p).length, 0, "opened at the chest");
   finishRoll();
 });
@@ -468,11 +455,11 @@ test("the Grand chest at the Bounty chest: Open shows its choice, the pick and c
   clickChest(p, 1);
   assert.equal(p.getInterfaceId(), BountyWindow.GROUP_ID, "the window, on the Grand chest's choice");
   assert.equal(Bounties.chests(p).length, 1, "not rolled before a boss is picked");
-  const shown = strings(p, () => BountyWindow._test.clickChip(p, 0));
-  assert.ok(shown.some((line) => /any unique 1 in/.test(line)), "the chance shows before rolling");
-  const { click, uid, C } = BountyWindow._test;
+  press(BountyWindow.WINDOW, p, /^Vorkath$/);
+  assert.ok(partOf(BountyWindow.WINDOW, p, /^Any: 1 in/), "the chance shows before rolling");
+  assert.deepEqual(flawsOf(BountyWindow.WINDOW.sceneOf(p, SIZES.portrait)), []);
   const gold = held(p, 50029);
-  click({ player: p, buttonId: uid(C.OPEN) });
+  press(BountyWindow.WINDOW, p, /^Open chest \(1\)$/);
   assert.equal(Bounties.chests(p).length, 0);
   assert.match(p.messages.join("\n"), /You open your Grand bounty chest: unique roll 1 in/);
   finishRoll();
