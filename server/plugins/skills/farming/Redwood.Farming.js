@@ -55,4 +55,4 @@ function refresh(player, patch) {
     }
 }
 
-Object.assign(module.exports, { REGROW_TICKS, DEPLETION_ROLL, branchIndex, advance, nextDue, value, refresh });
+Object.assign(module.exports, { REGROW_TICKS, DEPLETION_ROLL, BRANCH_COUNT, branchIndex, advance, nextDue, value, refresh });

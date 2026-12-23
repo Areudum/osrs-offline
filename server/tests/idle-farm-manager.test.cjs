@@ -200,7 +200,28 @@ test("levels gate crops and patches; saplings, notes and the backpack all count"
   assert.equal(Farm.addSeeds(p, "trees", id("Willow seed"), Infinity, START).taken, 2);
   const report = Farm.settle(p, START + 30 * DAY, never);
   assert.equal(report.crops.get("WILLOW"), 6, "a seed and a sapling each make one tree");
-  assert.equal(report.items.get(id("Willow logs")), undefined, "logs are felled, not farmed");
+  assert.ok(report.items.get(id("Willow logs")) >= 6, "each tree is felled for its logs");
+});
+
+test("felled trees give about the logs chopping them would: 8 a tree, 44 a redwood, none from fruit trees", (t) => {
+  let seed32 = 7; // the suite pins Math.random; this one spreads evenly and repeats
+  const random = () => (seed32 = (seed32 * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const p = player(t, 99);
+  const kinds = [["trees", "Yew seed", "Yew logs", 8], ["hardwoods", "Mahogany seed", "Mahogany logs", 8], ["redwood", "Redwood tree seed", "Redwood logs", 44]];
+  for (const [group, seed, , mean] of kinds) {
+    stock(p, seed, 400);
+    assert.equal(Farm.addSeeds(p, group, id(seed), 400, START).taken, 400);
+    assert.equal(Farm.average(p, Farm.plantableOf(id(seed)).crop).items, mean);
+  }
+  const report = Farm.settle(p, START + 4000 * DAY, random);
+  for (const [, , logs, mean] of kinds) {
+    const each = report.items.get(id(logs)) / 400;
+    assert.ok(Math.abs(each - mean) < mean * 0.3, `${logs}: ${each} a tree`);
+  }
+  stock(p, "Papaya tree seed", 7);
+  Farm.addSeeds(p, "fruit-trees", id("Papaya tree seed"), 7, START + 4000 * DAY);
+  const fruit = Farm.settle(p, START + 4010 * DAY);
+  assert.ok([...fruit.items.keys()].every((item) => !/logs/i.test(Farm.itemName(item))));
 });
 
 test("compost: the best first, one a patch, only where it adds to the yield", (t) => {
@@ -329,7 +350,7 @@ test("the Welcome back recap has a Farm row, and what it said isn't said again",
   Farm.advance(p, 2 * DAY);
   const request = { player: p, harvest: null };
   PM.emitCustomEvent("idle-world:farm-away", request);
-  assert.match(request.harvest.text, /^6 yew trees, \d+ grimy ranarr weed, \+[\d,]+ Farming XP$/);
+  assert.match(request.harvest.text, /^[\d,]+ yew logs, \d+ grimy ranarr weed, \+[\d,]+ Farming XP$/);
   const data = Recap.toData({ levels: [], away: 1, elapsed: 1, farm: request.harvest });
   const row = Recap.summaryRows(data).find(({ name }) => name.startsWith("Farm"));
   assert.match(row.name, /^Farm: \+[\d,]+ Farming XP$/);
@@ -482,7 +503,7 @@ test("the window: every text fits its box and nothing overlaps, on a phone, in l
   stock(high, "Ultracompost", 1_000);
   Farm.moveCompost(high, 3, 500, START);
   Farm.farmOf(high).held = { 199: 1_234_567 };
-  Farm.farmOf(mid).last = { at: START, text: "1,234 grimy ranarr weed, 56 yew trees and 12 more, +1,141,200 Farming XP" };
+  Farm.farmOf(mid).last = { at: START, text: "1,234 grimy ranarr weed, 56,789 yew logs and 12 more, +1,141,200 Farming XP" };
   for (const [name, size] of Object.entries(sizes)) for (const [who, p] of Object.entries({ fresh, mid, high })) {
     for (const view of [null, "compost", ...Farm.GROUPS.map((group) => group.key)]) {
       Window._test.stateOf(p).view = view;

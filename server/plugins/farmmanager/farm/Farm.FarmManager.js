@@ -21,6 +21,7 @@
  */
 const Data = require("../../skills/farming/Data.Farming");
 const Model = require("../../skills/farming/Model.Farming");
+const Redwood = require("../../skills/farming/Redwood.Farming");
 const RewardScope = require("../../idle/RewardScope.Idle");
 const { groups: GROUPS } = require("../data/farm-manager.json");
 
@@ -129,11 +130,22 @@ function helpers(player) {
   };
 }
 
+/** A farmed tree gives logs until it falls: 1 in 8 a log, and a redwood's four spots 1 in 11 each (OSRS Wiki: Farming patches). */
+const FELLING = { TREE: { spots: 1, odds: 8 }, HARDWOOD_TREE: { spots: 1, odds: 8 }, REDWOOD: { spots: Redwood.BRANCH_COUNT, odds: Redwood.DEPLETION_ROLL } };
+function logsOf(crop, random) {
+  const { spots, odds } = FELLING[crop.type];
+  let logs = 0;
+  // One roll a spot: how many logs came before the one that felled it.
+  for (let spot = 0; spot < spots; spot++) logs += 1 + Math.floor(Math.log(1 - random()) / Math.log(1 - 1 / odds));
+  return logs;
+}
+
 /** One grown patch, harvested in full: { items: [[id, amount]], xp } (planting, compost, health check and every pick). */
 function harvestOf(player, crop, compost, help, random = Math.random) {
   const items = new Map();
   let xp = crop.plant + Model.COMPOST_XP[compost] + crop.check;
   if (crop.type === "TREE") items.set(Data.itemId(`${crop.name} roots`), Model.treeRoots(crop, help.level));
+  if (Data.WOOD_TREES.has(crop.type)) items.set(crop.produce, logsOf(crop, random));
   let lives = crop.produce > 0 && !Data.WOOD_TREES.has(crop.type) ? Model.startingLives(crop, compost) : 0;
   const chance = Model.saveLifeChance(crop, help.level, help.secateurs, help.cape);
   while (lives > 0) {
@@ -374,18 +386,15 @@ function duration(ms) {
   return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / unit)}${big}${rest ? ` ${rest}${small}` : ""}`;
 }
 
-const TREES = new Set(["TREE", "HARDWOOD_TREE", "REDWOOD"]);
 /**
- * What a report's harvests were, the best first: { text: "84 grimy ranarr weed, 6 yew trees and 2 more",
- * icons: [[itemId, amount]] } (trees by the tree, the rest by what they gave).
+ * What a report's harvests were, the best first: { text: "84 grimy ranarr weed, 48 yew logs and 2 more",
+ * icons: [[itemId, amount]] } (a tree's roots go without saying).
  */
 function summary(report, limit = 3) {
   const entries = [];
   const roots = new Set();
-  for (const [key, count] of report.crops) {
+  for (const key of report.crops.keys()) {
     const crop = cropOf(key);
-    if (!TREES.has(crop.type)) continue;
-    entries.push({ amount: count, name: `${crop.name.toLowerCase()} tree${count === 1 ? "" : "s"}`, itemId: iconOf(crop), level: crop.level });
     if (crop.type === "TREE") roots.add(Data.itemId(`${crop.name} roots`));
   }
   const crops = [...report.crops.keys()].map(cropOf);
@@ -402,7 +411,7 @@ function summary(report, limit = 3) {
     icons: shown.map(({ itemId, amount }) => [itemId, amount]),
   };
 }
-/** "84 grimy ranarr weed, 6 yew trees, +41,200 Farming XP" */
+/** "84 grimy ranarr weed, 48 yew logs, +41,200 Farming XP" */
 const describe = (report, limit) => `${summary(report, limit).text}, +${fmt(report.xp)} Farming XP`;
 /** The item that stands for a grown crop: what it gives, or its sapling or seed. */
 const iconOf = (crop) => (crop.produce > 0 ? crop.produce : crop.sapling ?? crop.seed);
@@ -422,7 +431,8 @@ function average(player, crop, compost = 0, help = helpers(player)) {
   const each = Model.pickAmount(crop, help.level, { secateurs: help.secateurs, compost }, () => 0.5);
   const lives = crop.produce > 0 && !Data.WOOD_TREES.has(crop.type) ? Model.startingLives(crop, compost) : 0;
   const picks = Model.SINGLE_PICK.has(crop.type) ? 1 : lives / (1 - chance);
-  return { ms: Model.growTime(crop), items: picks * each, xp: crop.plant + Model.COMPOST_XP[compost] + crop.check + picks * Model.pickExperience(crop, each) };
+  const felling = FELLING[crop.type];
+  return { ms: Model.growTime(crop), items: felling ? felling.spots * felling.odds : picks * each, xp: crop.plant + Model.COMPOST_XP[compost] + crop.check + picks * Model.pickExperience(crop, each) };
 }
 
 /**

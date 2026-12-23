@@ -332,7 +332,7 @@ function bedOf(player, key, now) {
     lines.push(seen.dry ? colour(COLOR.red, seen.growing ? "Out of seeds: this is the last crop." : "Out of seeds: the patches are empty.") : `Lasts ${Farm.duration(seen.lastsMs)}${before ? `, after the ${before.name.toLowerCase()} growing now` : ""}`);
   } else lines.push(seen.growing ? `${colour(COLOR.gold, cropName(shown))}: last crop, then empty` : !seen.open ? `Opens at Farming level ${seen.nextLevel}.` : "Pick a seed to plant.");
   if (shown && seen.growing) {
-    const items = Data.WOOD_TREES.has(shown.type) ? 0 : (seen.mean.items * seen.growing * Farm.DAY) / seen.mean.ms;
+    const items = (seen.mean.items * seen.growing * Farm.DAY) / seen.mean.ms;
     lines.push(`A day: ${items ? `${fmt(items)} ${unit(shown)}, ` : ""}${fmt(seen.xpPerDay)} XP`);
   }
   const choices = Farm.choices(player, key).slice(0, CHOICES);
