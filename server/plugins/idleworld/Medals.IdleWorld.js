@@ -157,10 +157,21 @@ function autopilotFighting(player) {
   return request.run?.kind === "boss" || !!request.run?.boss;
 }
 
+/**
+ * Whether the player's companions fight along ("squad:helping" { player, boss, start, helping }):
+ * such a kill never earns or improves a medal. `start`: a new fight, which settles it.
+ */
+function withSquad(player, boss, start = false) {
+  const request = { player, boss, start, helping: false };
+  api.emitCustomEvent("squad:helping", request);
+  return request.helping === true;
+}
+
 /** "boss-mastery:fight-start": a normal fight against a boss with medals says what it is going for. */
 function fightStart({ player, monster, trial }) {
-  if (!IdleWorld.active() || !isReal(player) || trial || !timesOf(monster)) return;
-  if (autopilotFighting(player)) return;
+  if (!IdleWorld.active() || !isReal(player)) return;
+  // The Squad (plugins/squad) decides now whether companions join, and says so when they do.
+  if (withSquad(player, monster, true) || trial || !timesOf(monster) || autopilotFighting(player)) return;
   const target = targetText(player, monster);
   player.sendMessage(`<col=${CHAT_COLOUR}>${monster}: a normal kill, timed for medals (${target}).</col>`);
   PrayerHint.setStatus(player, `${monster}: ${target}`, { ticks: FIGHT_LINE_TICKS });
@@ -175,7 +186,7 @@ function fightTimed({ player, monster, ms, trial, previous }) {
   // Times saved this fight already: what it had before is what migrates.
   migrate(player, { [monster]: previous ?? 0 });
   if (PrayerHint.statusOf(player)?.startsWith(`${monster}:`)) PrayerHint.clearStatus(player);
-  if (trial || !(ms > 0) || autopilotFighting(player)) return;
+  if (trial || !(ms > 0) || autopilotFighting(player) || withSquad(player, monster)) return;
   record(player, monster, ms);
 }
 
@@ -217,7 +228,7 @@ function record(player, boss, ms) {
 /** The (?) help's line. */
 function helpLine() {
   const pct = (key) => `${Math.round(DATA.factors[key] * 100)}%`;
-  return `kill a boss yourself fast enough for a bronze, silver or gold time and idling it runs at ${pct("bronze")}, ${pct("silver")} or ${pct("gold")} speed (${pct("none")} without a medal). Trial kills don't count.`;
+  return `kill a boss yourself fast enough for a bronze, silver or gold time and idling it runs at ${pct("bronze")}, ${pct("silver")} or ${pct("gold")} speed (${pct("none")} without a medal). Trial kills and kills with your squad don't count.`;
 }
 
 function attach(pluginApi) {

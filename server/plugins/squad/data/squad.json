@@ -1,0 +1,32 @@
+{
+  "$comment": "The Squad (custom, Idle World only: IDLE_WORLD=1): three companions who fight bosses with you (plugins/squad/Squad.plugin.js). `companions`: their names (the player can rename them) and look (gender 0/1, then the kits and colours of Appearance.ts, in its order). `recruit`: the steps that each let the player pick one, by Boss log kills made themself (tiers from boss-mastery.json; `raids` are the Boss log's raids). `level`: `xpPerHour` is what an hour of bossing at a silver-medal pace gives, so 99 (13,034,431 XP) takes about 300 hours; a kill gives its share of that hour: the boss's silver time plus its respawn and bank-trip time, or without medal times `secondsPerHitpoint` for its hitpoints. `tripShare` of it on a companion's own trip. `share`: the part of the damage its gear would deal that a companion deals, beside you (level 1 to 99) and on its own trip (from 70 to just below 99, then 99). `loot`: seconds a kill saves with one companion of that level there. `moves`: the signature move by the weapon's style, from level `level`, stronger from `strongLevel`; only the best one works in a fight: sunder takes that share of the boss's Defence, pierce takes `share` of the hitpoints it has left (at most `max`) at the start and every `seconds`, hex adds that share to every hit. `soloMedal`: until you hold this medal, fights you fight yourself are fought alone while \"Fight alone\" is on. `trips`: a companion's own trip needs this medal or better and lasts at most `hours`. `raidsPerDay`: raids together a day, by the lowest level of the three. `pack`: backpack slots.",
+  "companions": [
+    { "key": "brannock", "name": "Brannock", "line": "Steady, and first through the door.", "look": [0, 4, 21, 27, 33, 37, 42, 14, 3, 6, 9, 2, 1] },
+    { "key": "merewen", "name": "Merewen", "line": "Never wastes a step.", "look": [1, 48, 57, 62, 67, 72, 79, -1, 5, 9, 4, 3, 0] },
+    { "key": "tazhir", "name": "Tazhir", "line": "Has read about every boss there is.", "look": [0, 1, 18, 26, 34, 39, 43, 11, 0, 12, 2, 1, 5] }
+  ],
+  "recruit": [
+    { "key": "tier2", "tier": 2, "text": "Beat a tier II boss" },
+    { "key": "tier3", "tier": 3, "text": "Beat a tier III boss (not a raid)" },
+    { "key": "raid", "raid": true, "text": "Complete a raid" }
+  ],
+  "raids": ["EM: Theatre of Blood", "Theatre of Blood", "HM: Theatre of Blood", "EM: Tombs of Amascut", "Tombs of Amascut", "XM: Tombs of Amascut", "Chambers of Xeric", "CM: Chambers of Xeric", "Fractured Archive, The"],
+  "level": { "xpPerHour": 43450, "secondsPerHitpoint": 0.35, "tripShare": 0.5 },
+  "share": { "beside": [0.15, 0.25], "trip": [0.33, 0.4], "tripMaster": 0.6 },
+  "loot": { "level": 20, "seconds": 10 },
+  "moves": {
+    "level": 40,
+    "strongLevel": 80,
+    "melee": { "kind": "sunder", "name": "Sunder", "defence": [0.1, 0.2] },
+    "ranged": { "kind": "pierce", "name": "Pierce", "share": 0.05, "max": 20, "seconds": [60, 30] },
+    "magic": { "kind": "hex", "name": "Hex", "hits": [0.07, 0.15] }
+  },
+  "duoLevel": 60,
+  "squadLevel": 90,
+  "masterLevel": 99,
+  "soloMedal": "gold",
+  "trips": { "level": 70, "medal": "silver", "hours": 24 },
+  "raidsPerDay": { "90": 1, "99": 2 },
+  "pack": 8,
+  "announceMinutes": 30
+}

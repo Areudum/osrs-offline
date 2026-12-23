@@ -31,6 +31,8 @@ const MAX_WEAPONS = 6;
 const MAX_OPTIONS = 14;
 /** How long a player's switch list is kept while nothing they hold changes. */
 const CACHE_MS = 5_000;
+/** How many setups' switches are kept: your own and each companion's (plugins/squad). */
+const CACHED = 5;
 /** Bonus indices in an item definition's bonuses (BonusManager.update's order). */
 const B = { STAB: 0, SLASH: 1, CRUSH: 2, MAGIC: 3, RANGE: 4, STRENGTH: 10, RANGED_STRENGTH: 11, MAGIC_DAMAGE: 12 };
 
@@ -283,10 +285,14 @@ function switches(player) {
     "|", ...["ATTACK", "STRENGTH", "RANGED", "MAGIC"].map((skill) => player.getSkillManager().getCurrentLevel(core.Skill[skill])),
     player.getSpellbook?.()?.toString?.() ?? "",
   ].join(",");
-  const hit = cache.get(player);
-  if (hit && hit.signature === signature && Date.now() - hit.at < CACHE_MS) return hit.list;
+  if (!cache.has(player)) cache.set(player, new Map());
+  const kept = cache.get(player);
+  const hit = kept.get(signature);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.list;
   const list = build(player);
-  cache.set(player, { signature, at: Date.now(), list });
+  kept.delete(signature);
+  kept.set(signature, { at: Date.now(), list });
+  if (kept.size > CACHED) kept.delete(kept.keys().next().value);
   return list;
 }
 
@@ -448,4 +454,4 @@ function equipFromInventory(player, id) {
   return idOf(player.getEquipment().getItems()[slotOf(id)]) === id;
 }
 
-module.exports = { bind, best, worn, withBuiltInSpell, switchEntries, entryText, switchTexts, switchLines, apply, restore, MIN_GAIN, _test: { switches, wearing, cache } };
+module.exports = { bind, best, worn, wearing, wearable, score, slotOf, styleOfType, usage, withBuiltInSpell, switchEntries, entryText, switchTexts, switchLines, apply, restore, MIN_GAIN, _test: { switches, wearing, cache } };

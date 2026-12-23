@@ -263,7 +263,7 @@ test("the Boss log shows the medals lit, the best and next target, the idle spee
   assert.match(panel.medals, /<col=ffd700>Gold/);
   assert.match(plain(panel.idling.join(" ")), /Idle speed: 120% \(gold\)/);
   const help = plain(BossLog._test.helpLines(p).join(" "));
-  assert.match(help, /Medals: .*80%, 100% or 120% speed \(60% without a medal\)\. Trial kills don't count\./);
+  assert.match(help, /Medals: .*80%, 100% or 120% speed \(60% without a medal\)\. Trial kills and kills with your squad don't count\./);
 });
 
 test("the recap and the check-in card of a boss run say its idle speed", (t) => {
