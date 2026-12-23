@@ -191,12 +191,16 @@ function raid(pen, ctx) {
 
 // ---------------------------------------------------------------- gear
 
-const stylesText = (styles) => (styles.length === 3 ? "Works for every set" : styles.length ? `${styles.map((style, index) => (index ? style : STYLE_NAME[style])).join(" and ")}${styles.length === 1 ? " only" : ""}` : "Adds nothing");
+const stylesText = (styles) => (styles.length === 3 ? "Works for every set" : styles.length ? `${styles.map((style, index) => (index ? style : STYLE_NAME[style])).join(" and ")}${styles.length === 1 ? " only" : ""}` : "No use for any set");
+
+/** Below this room a tapped slot opens as a page of its own: under the set it would be out of sight. */
+const SHORT = 560;
 
 function gear(pen, ctx) {
-  const { player, view } = ctx;
+  const { player, view, room } = ctx;
   const companion = State.companionOf(player);
   view.style ??= Visible.styleOf(companion);
+  const short = room < SHORT;
   const { style } = view;
   const set = companion.sets[style];
   view.slot ??= Gear.weaponSlot();
@@ -212,21 +216,32 @@ function gear(pen, ctx) {
     const [x, y] = [10 + column * (cell.width + cell.gap), pen.y + 10 + row * (cell.height + cell.gap)];
     if (!set[slot]) pen.text(name, x + 1, y, cell.width - 2, cell.height, { font: "small", align: "centre", color: "muted" });
     pen.slot(x, y, cell.width, cell.height, {
-      item: set[slot] ?? null, on: view.slot === slot, fn: () => Object.assign(view, { slot, note: null, page: 0 }),
+      item: set[slot] ?? null, on: !short && view.slot === slot, go: short,
+      fn: () => (short ? ctx.show({ tab: "gear", style, slot, open: true }) : Object.assign(view, { slot, note: null, page: 0 })),
     });
   }
   pen.person(personOf(companion, style), side + 22, pen.y + 10, pen.width - side - 32, tall - 20);
   pen.y += tall + 6;
 
+  powerCard(pen, companion, style);
+  if (!short) slotCard(pen, ctx, companion);
+  else if (view.note) pen.card({ look: "on" }, (c) => c.line(view.note, { color: "yellow", lines: 2 }));
+}
+
+function powerCard(pen, companion, style) {
   const power = Gear.powerOf(companion, style);
   pen.card({}, (c) => {
     c.heading(`${STYLE_NAME[style]} power`, percent(power), { rightColor: "yellow" });
     c.progress(power, { tone: "gold" });
     c.line("Each piece you give them adds power.", { color: "muted" });
   });
+}
 
+/** What a slot wears, and what the bank has for it. */
+function slotCard(pen, { player, view }, companion) {
+  const { style } = view;
   const { name } = Gear.SLOTS().find(({ slot }) => slot === view.slot);
-  const worn = set[view.slot];
+  const worn = companion.sets[style][view.slot];
   const options = Gear.optionsFor(player, companion, style, view.slot);
   const pages = Math.max(1, Math.ceil(options.length / PAGE.items));
   const page = Math.min(view.page ?? 0, pages - 1);
@@ -246,15 +261,21 @@ function gear(pen, ctx) {
     if (!options.length) c.line(worn ? "Nothing else for this slot." : "Nothing for this slot yet.", { color: "muted" });
     for (const { id, gain, styles, own } of options.slice(page * PAGE.items, (page + 1) * PAGE.items)) {
       const change = Math.round(gain * 100);
-      const words = change === 0 && gain > 0.0005 ? "+<1%" : `${change < 0 ? "" : "+"}${change}%`;
+      const words = change === 0 && gain > 0.0005 ? `+${Math.max(0.1, gain * 100).toFixed(1)}%` : `${change < 0 ? "" : "+"}${change}%`;
       c.item(id, 0, c.y + 2);
       c.text(Gear.itemName(id), 46, c.y + 2, c.width - 100, 16);
-      c.text(own ? "Already theirs, from another set" : stylesText(styles), 46, c.y + 18, c.width - 100, 16, { color: "muted" });
+      c.text(own ? "Already theirs, from another set" : gain > 0.0005 && !styles.length ? "Adds a little" : stylesText(styles), 46, c.y + 18, c.width - 100, 16, { color: "muted" });
       c.text(words, c.width - 52, c.y, 52, 36, { align: "right", font: gain > 0.0005 ? "bold" : "body", color: gain > 0.0005 ? "lime" : gain < -0.0005 ? "red" : "muted" });
       c.hit(0, c.y, c.width, 37, () => { view.note = Gear.give(player, companion, style, id); });
       c.y += 38;
     }
   });
+}
+
+function slotPage(pen, ctx) {
+  const companion = State.companionOf(ctx.player);
+  powerCard(pen, companion, ctx.view.style);
+  slotCard(pen, ctx, companion);
 }
 
 function gearFoot(pen, ctx) {
@@ -342,7 +363,7 @@ function bosses(pen, ctx) {
   pen.grid(all.slice(page * PAGE.bosses, (page + 1) * PAGE.bosses), { minWidth: 400, maxColumns: 2, height: 144 }, (cell, entry) => {
     const { boss } = entry;
     const closed = Solo.closed(player, boss);
-    const picked = state.target === boss && !closed;
+    const picked = free && state.target === boss && !closed;
     cell.panel(0, 0, cell.width, 144, picked ? "on" : "card");
     const well = 116;
     cell.npc(modelOf(boss), 10, 10, well, 124);
@@ -428,14 +449,18 @@ const kit = createKitWindow({
   groupId: GROUP_ID,
   title: (player) => (has(player) ? State.companionOf(player).name : "Companion"),
   tabs: (player) => (has(player) ? TABS : null),
-  back: (player, ctx) => (ctx.view.page === "raid" ? () => ctx.show({ tab: "home" }) : null),
+  back: (player, { view, show }) => {
+    if (view.page === "raid") return () => show({ tab: "home" });
+    return view.open ? () => show({ tab: "gear", style: view.style }) : null;
+  },
   draw(pen, ctx) {
     if (!has(ctx.player)) alone(pen, ctx);
     else if (ctx.view.tab === "home" && ctx.view.page === "raid") raid(pen, ctx);
+    else if (ctx.view.open) slotPage(pen, ctx);
     else VIEWS[ctx.view.tab](pen, ctx);
   },
-  foot: (pen, ctx) => { if (ctx.view.tab === "gear") gearFoot(pen, ctx); },
-  footHeight: (player, ctx) => (has(player) && ctx.view.tab === "gear" ? BUTTON.height : 0),
+  foot: (pen, ctx) => { if (ctx.view.tab === "gear" && !ctx.view.open) gearFoot(pen, ctx); },
+  footHeight: (player, ctx) => (has(player) && ctx.view.tab === "gear" && !ctx.view.open ? BUTTON.height : 0),
   onOpen: (player) => { if (has(player)) Solo.settle(player); },
   desktop: { maxWidth: 640, maxHeight: 700 },
   pools: { view: { model: 6, person: 1, box: 170, text: 130 } },

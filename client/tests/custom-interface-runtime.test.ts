@@ -6,7 +6,7 @@ import {
     setCustomInterface,
 } from "../common/gamemode/GamemodeContentStore";
 import { alignPosition, alignSize } from "../widgets/layout/WidgetLayout";
-import { CustomInterfaceRuntime, filterRows, spanHeaders } from "../widgets/custom/CustomInterfaceRuntime";
+import { parsePersonModel, CustomInterfaceRuntime, filterRows, spanHeaders } from "../widgets/custom/CustomInterfaceRuntime";
 
 // A server-declared interface: one search box, a 2x2 grid of result slots, status text.
 const GROUP_ID = 30002;
@@ -789,3 +789,13 @@ async function main(): Promise<void> {
 }
 
 void main();
+
+// A model part may be a person: who they are, what they wear and how they stand.
+{
+    const person: any = parsePersonModel("1/3.2.1.0.5/45.-1.56.61.67.70.79/1163.-1.6585.4151/1658");
+    assert.deepEqual([person.modelType, person.ownPose, person.fitModel, person.sequenceId], [7, true, true, 1658]);
+    assert.deepEqual(person.playerAppearance.colors, [3, 2, 1, 0, 5]);
+    assert.deepEqual(person.playerAppearance.kits, [45, -1, 56, 61, 67, 70, 79]);
+    assert.deepEqual(person.playerAppearance.equip, [1163, -1, 6585, 4151, ...Array(10).fill(-1)]);
+    assert.equal(parsePersonModel("16750623"), undefined);
+}

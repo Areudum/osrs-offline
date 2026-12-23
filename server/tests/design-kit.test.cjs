@@ -85,3 +85,14 @@ test("bold text is measured too", () => {
   assert.equal(fit("General Graardor", 200, 496), "General Graardor");
   assert.match(fit("General Graardor", 60, 496), /\.\.\.$/);
 });
+
+test("a person: their looks, worn items and stance go to the client in one text, drawn only where asked for", () => {
+  const draw = (pen) => pen.person({ look: [1, 45, 56, 61, 67, 70, 79, -1, 3, 2, 1, 0, 5], worn: [1163, , 6585, 4151], animation: 1658 }, 0, 0, 100, 150);
+  const { window, player } = counter({ pools: { view: { person: 1 } }, draw });
+  window.open(player);
+  const geometry = player.sent.filter(([name, words]) => name === "sendString" && /1658/.test(words));
+  assert.equal(geometry.length, 1);
+  assert.match(geometry[0][1], /,1\/3\.2\.1\.0\.5\/45\.-1\.56\.61\.67\.70\.79\/1163\.-1\.6585\.4151(\.-1){10}\/1658/);
+  const none = counter({ draw });
+  assert.equal(none.window.sceneOf(none.player).dropped.get("view.person"), 1);
+});

@@ -72,7 +72,10 @@ test("every view fits a phone upright and sideways and a desktop", (t) => {
   state.companion.last = { boss: "Commander Zilyana", kills: 1041, why: "Out of prayer potions.", best: [[995, 1_500_000], [385, 12], [2434, 3]] };
   const E = core.Equipment;
   const views = { home: { tab: "home" }, bosses: { tab: "bosses" }, "bosses 2": { tab: "bosses", page: 1 }, "bosses 3": { tab: "bosses", page: 2 }, abilities: { tab: "abilities" }, raid: { tab: "home", page: "raid" } };
-  for (const style of State.STYLES) for (const slot of [E.WEAPON_SLOT, E.HANDS_SLOT, E.HEAD_SLOT, E.AMMUNITION_SLOT, E.RING_SLOT]) views[`gear ${style} ${slot}`] = { tab: "gear", style, slot };
+  for (const style of State.STYLES) for (const slot of [E.WEAPON_SLOT, E.HANDS_SLOT, E.HEAD_SLOT, E.AMMUNITION_SLOT, E.RING_SLOT]) {
+    views[`gear ${style} ${slot}`] = { tab: "gear", style, slot };
+    views[`slot ${style} ${slot}`] = { tab: "gear", style, slot, open: true };
+  }
   views["gear note"] = { tab: "gear", style: "melee", slot: E.WEAPON_SLOT, note: "There's no Neitiznot faceguard in your bank.", sure: true };
   const check = (name) => {
     for (const [view, shown] of Object.entries(views)) {
@@ -135,6 +138,9 @@ test("Home: the job switch, Fight alone, and the ways on", (t) => {
 test("Gear: tap a slot, tap an item; Best from bank; everything back", (t) => {
   const p = opened(t, (one) => { full(one); companion(one, 50, {}); });
   W.show(p, { tab: "gear", style: "melee" });
+  // A short window opens the slot as a page.
+  assert.doesNotMatch(words(p), /in your bank/);
+  press(W, p, /^Weapon$/);
   assert.match(words(p), /Weapon: in your bank/);
   const [first] = textsOf(W, p).filter((line) => /whip|scimitar/i.test(line));
   assert.equal(first, "Abyssal whip", "the best first");
@@ -147,10 +153,12 @@ test("Gear: tap a slot, tap an item; Best from bank; everything back", (t) => {
   assert.equal(one.sets.melee[core.Equipment.WEAPON_SLOT], 4151);
   press(W, p, /^Take off$/);
   assert.equal(banked(p, 4151), 1);
+  press(W, p, /^Back$/);
   press(W, p, /^Best from bank$/);
   assert.equal(one.sets.melee[core.Equipment.WEAPON_SLOT], 4151);
-  W.show(p, { tab: "gear", style: "melee", slot: core.Equipment.HANDS_SLOT });
+  W.show(p, { tab: "gear", style: "melee", slot: core.Equipment.HANDS_SLOT, open: true });
   assert.match(words(p), /Adds \d%/);
+  press(W, p, /^Back$/);
   press(W, p, /^All to bank$/);
   assert.ok(one.items[4151], "asks first");
   press(W, p, /^Sure/);
@@ -169,7 +177,8 @@ test("Bosses: the best set, what can't hit, and where it goes alone", (t) => {
     }
     return assert.fail(boss);
   };
-  assert.match(page("Kree'arra"), /No hit\nBest\nNo set\n[\d.]+ an hour together/);
+  assert.match(page("Kree'arra"), /No hit\nBest\nNo set\nYour own gear can't hit it/, "the player holds a whip");
+  assert.match(page(BOSS), /[\d.]+ an hour together/);
   assert.match(page(BOSS), /Best\n/);
   assert.match(page(BOSS), /Can go alone/);
   assert.match(page("Cerberus"), /Win a silver medal to send them alone/);

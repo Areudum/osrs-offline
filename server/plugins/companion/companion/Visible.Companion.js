@@ -17,9 +17,9 @@ const BOT_ACTIVITY = "companion";
 const COPY_ATTRIBUTE = "companion:bot";
 const CHECK_TICKS = 5;
 const NEAR_TILES = 40;
-/** Where it stands in the hub, beside the Guildmaster. */
+/** Where it stands in the hub, beside the Guildmaster (a lamp is on the next tile north). */
 const GUILDMASTER = HUB.npcs.find((npc) => npc.role === "open:companion");
-const PLACES = [[-1, 1]];
+const PLACES = [[-1, 0]];
 /** Beside a fighting player, the first free tiles. */
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0]];
 /** Attack, Ranging and Magic capes (t). */
