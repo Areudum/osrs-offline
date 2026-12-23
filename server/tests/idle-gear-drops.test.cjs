@@ -262,7 +262,7 @@ test("the window lists every item with its source and buttons, text fitting its 
   p.getBank(0).add(new core.Item(id("Rune defender"), 1), true);
   Common.refreshOwned(p);
   const combat = Window.combatRows(p);
-  assert.equal(combat.length, 17);
+  assert.equal(combat.length, 18);
   assert.ok(!combat.some((row) => /Fire cape|Infernal cape/.test(row.name)), "the capes come from Jad and Zuk now");
   const dragon = combat.find((row) => row.name === "Dragon defender");
   assert.ok(!/once you own/.test(dragon.status), "unlocked by the owned rune defender");
@@ -279,4 +279,32 @@ test("the window lists every item with its source and buttons, text fitting its 
   // The hub menu lists it next to the Boss log.
   const panels = require("../plugins/hubmenu/data/hub-menu.json").panels.map((panel) => panel.event);
   assert.equal(panels.indexOf("gear-unlocks:open"), panels.indexOf("boss-log:open") + 1);
+});
+
+test("the colossal pouch drops in the Abyss until you own one, and the smaller pouches only while missing", (t) => {
+  const at = [3016, 4826, 0];
+  const p = player(t, at);
+  const leech = sourceId("abyss", "Abyssal leech");
+  assert.ok(leech, "leeches live there");
+  assert.equal(core.CacheDefinitions.getNpc(Common.source("abyss").spot.npcId).name, "Abyssal leech", "Idle goes to the leeches");
+  const [small, medium, colossal] = [id("Small pouch"), id("Medium pouch"), id("Colossal pouch")];
+  assert.equal(colossal, core.CacheDefinitions.getObjId("rcu_pouch_colossal"), "the undamaged one");
+  const trimmed = (itemIds) => {
+    const drops = itemIds.map((itemId) => ({ itemId, amount: 1 }));
+    PM.emitCustomEvent("npc-drops:offline-add", { player: p, npcId: leech, drops });
+    return drops.map((drop) => drop.itemId);
+  };
+  Drops.force(() => false);
+  t.after(() => Drops.force(null));
+  assert.deepEqual(trimmed([medium, 526]), [526], "no medium pouch before the small one");
+  assert.deepEqual(trimmed([small]), [small]);
+  assert.deepEqual(trimmed([small, medium]), [medium], "one small pouch is enough");
+  Drops.force(() => true);
+  assert.deepEqual(liveKill(p, leech, at), [colossal]);
+  assert.deepEqual(liveKill(p, leech, at), [], "one is enough");
+  assert.deepEqual(trimmed([id("Large pouch")]), [], "nor any smaller pouch now");
+  // Another player who already keeps one in the bank, worn out.
+  const q = player(t, at);
+  q.getBank(0).add(new core.Item(core.CacheDefinitions.getObjId("rcu_pouch_colossal_degrade"), 1), true);
+  assert.deepEqual(liveKill(q, leech, at), []);
 });

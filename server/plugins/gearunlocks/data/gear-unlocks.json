@@ -1,5 +1,5 @@
 {
-  "$comment": "Gear unlocks (custom, Idle World only; plugins/gearunlocks). The Idle World has no token stores: what they sold (gear OSRS gates behind minigames) drops instead. `combat`: a rare drop from a source's monsters, 1 in `chance` kills, live and while away (the drop-rate bonuses, The Collector and Pity apply); `requires` names an item that must already be owned (bank, inventory or worn) for it to roll. `native`: the item already drops in OSRS as listed (the looting bag), so nothing extra is rolled and the window only shows it. `sources`: the monsters, by NPC name (or `npcs`, gameval names, where names repeat) and `areas` [x1, y1, x2, y2, plane]; only NPCs with an Attack option that spawn in an area count, so a monster of the same name elsewhere doesn't. `teleport` is a key of plugins/interface/data/teleports.json. `outfits`: skilling outfits, a missing piece at a time, in the listed order, about one every `outfitMinutes` minutes of training the skill (time between its XP drops, at most `outfitGapSeconds` each; every minute of a run while away).",
+  "$comment": "Gear unlocks (custom, Idle World only; plugins/gearunlocks). The Idle World has no token stores: what they sold (gear OSRS gates behind minigames) drops instead. `combat`: a rare drop from a source's monsters, 1 in `chance` kills, live and while away (the drop-rate bonuses, The Collector and Pity apply); `requires` names an item that must already be owned (bank, inventory or worn) for it to roll; `once`: it stops rolling while one is owned. `native`: the item already drops in OSRS as listed (the looting bag), so nothing extra is rolled and the window only shows it. `sources`: the monsters, by NPC name (or `npcs`, gameval names, where names repeat) and `areas` [x1, y1, x2, y2, plane]; only NPCs with an Attack option that spawn in an area count, so a monster of the same name elsewhere doesn't. `teleport` is a key of plugins/interface/data/teleports.json. `outfits`: skilling outfits, a missing piece at a time, in the listed order, about one every `outfitMinutes` minutes of training the skill (time between its XP drops, at most `outfitGapSeconds` each; every minute of a run while away).",
   "outfitMinutes": 150,
   "outfitGapSeconds": 120,
   "sources": {
@@ -11,6 +11,7 @@
     "zamorak-mages": { "label": "Zamorak battle mages at the Mage Arena", "short": "Zamorak battle mages", "npcs": ["zamorak_mage"], "areas": [[3090, 3915, 3125, 3950, 0]] },
     "guthix-mages": { "label": "Guthix battle mages at the Mage Arena", "short": "Guthix battle mages", "npcs": ["guthix_mage"], "areas": [[3090, 3915, 3125, 3950, 0]] },
     "slayer-tower": { "label": "monsters in the Slayer Tower", "short": "Slayer Tower monsters", "names": ["*"], "areas": [[3400, 3530, 3450, 3580, 0], [3400, 3530, 3450, 3580, 1], [3400, 3530, 3450, 3580, 2], [3400, 9930, 3450, 9980, 3]] },
+    "abyss": { "label": "monsters in the Abyss", "short": "Abyss monsters", "names": ["Abyssal leech", "Abyssal guardian", "Abyssal walker"], "idleNames": ["Abyssal leech"], "areas": [[3008, 4800, 3071, 4927, 0]] },
     "wilderness": { "label": "any Wilderness monster", "short": "Wilderness monsters", "native": true }
   },
   "combat": [
@@ -30,7 +31,8 @@
     { "item": "Imbued guthix cape", "source": "guthix-mages", "chance": 300, "teleport": "mage-arena" },
     { "item": "Looting bag", "source": "wilderness", "chance": 30, "teleport": "ferox-enclave" },
     { "item": "Bonecrusher", "source": "slayer-tower", "chance": 400, "teleport": "slayer-tower" },
-    { "item": "Ash sanctifier", "source": "catacomb-demons", "chance": 400, "teleport": "catacombs-of-kourend" }
+    { "item": "Ash sanctifier", "source": "catacomb-demons", "chance": 400, "teleport": "catacombs-of-kourend" },
+    { "item": "Colossal pouch", "source": "abyss", "chance": 1000, "once": true, "teleport": "abyss" }
   ],
   "outfits": [
     { "name": "Prospector", "skill": "Mining", "pieces": ["Prospector helmet", "Prospector jacket", "Prospector legs", "Prospector boots"] },

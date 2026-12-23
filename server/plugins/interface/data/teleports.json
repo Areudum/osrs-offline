@@ -2918,6 +2918,20 @@
       "terms": "slayer"
     },
     {
+      "key": "abyss",
+      "name": "The Abyss",
+      "tab": "places",
+      "group": "Dungeons",
+      "tile": [
+        3063,
+        4824,
+        0
+      ],
+      "icon": "abyssal_needle",
+      "description": "The Abyss's outer ring. Its monsters attack on sight and drop essence pouches.",
+      "terms": "pouch runecraft leech"
+    },
+    {
       "key": "stronghold-of-security",
       "name": "Stronghold of Security",
       "tab": "places",

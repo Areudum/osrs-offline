@@ -9,7 +9,10 @@
  *   boons, pet perks) raise an item's chance by its name, as they do for the monster's own table.
  * - "npc-drops:describe-rows": the rows join the monster's described table, so the drop viewer and
  *   the simulator show them and Pity counts them as uniques.
- * An item with `requires` rolls only once that item is owned (bank, inventory or worn).
+ * An item with `requires` rolls only once that item is owned (bank, inventory or worn); one with
+ * `once` only while it isn't.
+ * - The Abyss's ordinary essence pouches keep OSRS's rule, live and away: a pouch drops only while
+ *   it's missing and every smaller one is owned, and none once the colossal pouch is.
  */
 const Common = require("./Common.GearUnlocks");
 const Caps = require("../../bonuses/Caps.Bonuses");
@@ -55,10 +58,29 @@ function noteFound(player, name) {
   recent.get(player).set(name, Date.now());
 }
 
+const has = (player, name) => hasFound(player, name) || Common.owns(player, name);
+
+const POUCHES = ["Small pouch", "Medium pouch", "Large pouch", "Giant pouch"];
+const COLOSSAL = "Colossal pouch";
+let pouchIds = null;
+/** Takes the pouches this player wouldn't get off a kill's drops (the table rolls each one every time). */
+function trimPouches(player, drops) {
+  pouchIds ??= POUCHES.map((name) => Common.itemId(name));
+  if (!drops.some((drop) => pouchIds.includes(drop?.itemId))) return;
+  const kept = drops.filter((drop) => {
+    const size = pouchIds.indexOf(drop?.itemId);
+    if (size < 0) return true;
+    if (has(player, COLOSSAL) || has(player, POUCHES[size]) || !POUCHES.slice(0, size).every((name) => has(player, name))) return false;
+    noteFound(player, POUCHES[size]);
+    return true;
+  });
+  drops.splice(0, drops.length, ...kept);
+}
+
 /** The items one kill of `npcId` drops for this player: [{ itemId, amount }]. */
 function roll(player, npc, npcId, at) {
   const entries = Common.entriesFor(npcId, at).filter((entry) => Number.isInteger(entry.id)
-    && (!entry.requires || hasFound(player, entry.requires) || Common.owns(player, entry.requires)));
+    && (!entry.requires || has(player, entry.requires)) && !(entry.once && has(player, entry.item)));
   if (!entries.length) return [];
   const rules = chanceRules(player, npc, npcId);
   const dropped = entries.filter((entry) => rolls(entry, rules));
@@ -73,6 +95,7 @@ function liveKill(event) {
   if (!Common.isRealPlayer(player) || !Array.isArray(drops) || !Number.isInteger(npcId)) return;
   const at = where(npc);
   if (!at) return;
+  trimPouches(player, drops);
   Common.addKills(player, Common.sourcesFor(npcId, at));
   for (const drop of roll(player, npc, npcId, at)) {
     drops.push({ itemId: drop.itemId, amount: 1 });
@@ -86,6 +109,7 @@ function awayKill(request) {
   const { player, drops } = request;
   const npcId = Number(request.npcId);
   if (!Common.isRealPlayer(player) || !Array.isArray(drops) || !Number.isInteger(npcId)) return;
+  trimPouches(player, drops);
   Common.addKills(player, Common.sourcesFor(npcId));
   for (const drop of roll(player, null, npcId, null)) drops.push({ itemId: drop.itemId, amount: 1 });
 }
@@ -98,7 +122,7 @@ function describeRows(request) {
     if (!Number.isInteger(entry.id)) continue;
     request.rows.push({
       item_id: entry.id, name: entry.item, quantity: [1, 1], weight: 1, out_of: entry.chance, rarity: 1 / entry.chance,
-      section: SECTION, notes: entry.requires ? [`Only once you own a ${entry.requires}.`] : [],
+      section: SECTION, notes: entry.requires ? [`Only once you own a ${entry.requires}.`] : entry.once ? ["Only while you don't own one."] : [],
     });
   }
 }
