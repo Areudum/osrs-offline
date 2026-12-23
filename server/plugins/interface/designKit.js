@@ -447,9 +447,9 @@ const FRAME_PARTS = "ROOT GEOMETRY OUTLINE BORDER FACE TITLE CLOSE_EDGE CLOSE CL
  * ([edge, face, label], parent, words, overrides); returns the rest of the definition (list, search,
  * tabs). `place(put, size, player)` says where everything goes at a size: put(component, x, y, width,
  * height, ...look), put.framed([edge, face], ...), put.button([edge, face, label], ...),
- * put.look(component, ...look).
+ * put.look(component, ...look). `tall(size, player)`: the height it needs, where that is less than what it was given.
  */
-function createPanel({ groupId, title, components: C2, desktop = DESKTOP, cover = true, build, place }) {
+function createPanel({ groupId, title, components: C2, desktop = DESKTOP, cover = true, tall = null, build, place }) {
   const uid = (component) => (groupId << 16) | component;
   const sizes = new WeakMap();
   const isOpen = (player) => player.getInterfaceId?.() === groupId;
@@ -492,13 +492,19 @@ function createPanel({ groupId, title, components: C2, desktop = DESKTOP, cover 
   /** Where every part goes at a size: Map(component -> [x, y, width, height, ...look]). */
   function placesOf(player = null, size = sizeOf(player)) {
     const width = Math.max(MIN_WIDTH, Math.round(size.width));
-    const height = Math.max(HEIGHT, Math.round(size.height));
+    const room = Math.max(HEIGHT, Math.round(size.height));
+    const height = Math.min(room, Math.round(tall?.({ width, height: room }, player) ?? room));
     const places = new Map();
     const put = (component, x, y, w, h, ...look) => places.set(component, [x, y, Math.max(0, w), Math.max(0, h)].map(Math.round).concat(look));
     // Only a look, for a list row's part: the list moves those itself.
     put.look = (component, ...look) => places.set(component, ["", "", "", "", ...look]);
     put.framed = ([edge, face], x, y, w, h) => { put(edge, x, y, w, h); put(face, x + 1, y + 1, w - 2, h - 2); };
     put.button = ([edge, face, label], x, y, w, h) => { put.framed([edge, face], x, y, w, h); put(label, x + 2, y, w - 4, h); };
+    if (height < room) {
+      put(C2.OUTLINE, 0, 0, width, height);
+      put(C2.BORDER, 2, 2, width - 4, height - 4);
+      put(C2.FACE, 5, 5, width - 10, height - 10);
+    }
     place(put, { width, height, wide: width >= 600, x: SPACE.margin, y: TABS.y, inner: width - SPACE.margin * 2, bottom: height - SPACE.margin }, player);
     return places;
   }

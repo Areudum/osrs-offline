@@ -18,7 +18,7 @@ const Actions = require("./Actions.Grouping");
 const Leaving = require("./Leaving.Grouping");
 const Leadership = require("./Leadership.Grouping");
 
-const { GROUP_ID, MAIN_MODAL_UID, COMPONENT, BUTTONS, uid } = Layout;
+const { GROUP_ID, COMPONENT, BUTTONS, uid } = Layout;
 const { KIND, ACTION } = Rows;
 const TAB = Object.freeze({ GROUP: 0, INVITES: 1, FIND: 2 });
 const TAB_UIDS = Layout.TAB_LABELS.map((_, index) => uid(COMPONENT.TAB_START + index));
@@ -73,7 +73,8 @@ function send(player, active = undefined) {
 /** Shows the buttons the selected row has an action for, and hides the others. */
 function showButtons(player, actions) {
   const sender = player.getPacketSender();
-  BUTTONS.forEach(({ button, label }, index) => {
+  BUTTONS.forEach(({ edge, button, label }, index) => {
+    sender.sendInterfaceDisplayState(uid(edge), !actions[index]);
     sender.sendInterfaceDisplayState(uid(button), !actions[index]);
     sender.sendInterfaceDisplayState(uid(label), !actions[index]);
   });
@@ -96,10 +97,7 @@ function open(player) {
   const now = Date.now();
   const tab = !Store.groupOf(me.profile, me.account) && Store.invitationsFor(me.profile, me.account, now).length
     ? TAB.INVITES : TAB.GROUP;
-  player.setInterfaceId(GROUP_ID);
-  player.getPacketSender().sendSubInterface(MAIN_MODAL_UID, GROUP_ID, 0, {
-    postScripts: [{ scriptId: 227, args: [uid(COMPONENT.FRAME), TITLE] }],
-  });
+  Layout.PANEL.open(player);
   viewOf(player).selected = null;
   send(player, tab);
   showEmptyPanel(player);

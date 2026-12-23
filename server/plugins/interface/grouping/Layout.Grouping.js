@@ -1,138 +1,115 @@
 "use strict";
 
 /**
- * The ::group widget group: Group, Invites and Find tabs over a searchable list on the left, and
- * the selected row's details with up to two actions on the right. The list is the shared
- * custom-interface runtime's (widgets/custom/CustomInterfaceRuntime.ts): it filters, switches tabs
- * and fills the details panel client-side, and sends each row's id back with the click.
+ * The ::group window in the design kit's look: Group, Invites and Find tabs over a searchable list,
+ * and the selected row's details with up to two actions: under the list on an upright phone, beside
+ * it on a wide or short window. The list is the shared custom-interface runtime's
+ * (widgets/custom/CustomInterfaceRuntime.ts): it filters, switches tabs and fills the details
+ * client-side, and sends each row's id back with the click.
  */
-
-const { FLAG_OP1, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("../widgetGroup");
+const { COLOR, FONT, FRAME_PARTS, SCROLLBAR_WIDTH, componentNames, createPanel, tint } = require("../designKit");
 
 const GROUP_ID = 30020;
-const MAIN_MODAL_UID = (161 << 16) | 16;
-const COMPONENT = {
-  ROOT: 0, FRAME: 1, SEARCH_BOX: 2, SEARCH_INPUT: 3, STATUS: 4, DATA: 5, LIST_VIEW: 6, LIST_SCROLLBAR: 7,
-  PANEL: 8, PANEL_TITLE: 9, PANEL_SUBTITLE: 10, PANEL_INFO: 11, PANEL_INFO2: 12, PANEL_DESCRIPTION: 13,
-  PRIMARY_BUTTON: 14, PRIMARY_LABEL: 15, SECONDARY_BUTTON: 16, SECONDARY_LABEL: 17, LAYOUT: 18,
-  TAB_START: 20, TAB_LABEL_START: 30, ROW_BACKGROUND_START: 40, ROW_LABEL_START: 60,
-};
 const TAB_LABELS = ["Group", "Invites", "Find"];
-const TAB_WIDTH = 84;
-const TAB_STEP = 88;
-const ROW_SLOTS = 10;
-const ROW_HEIGHT = 20;
-const LIST = { x: 18, y: 96, width: 258, height: 204 };
-const PANEL = { x: 298, y: 32, width: 178, height: 268 };
+const ROW_SLOTS = 24;
+const ROW_HEIGHT = 30;
+const COMPONENT = componentNames(FRAME_PARTS, `
+  TAB_EDGE_START*3 TAB_START*3 TAB_LABEL_START*3 SEARCH_EDGE SEARCH_BOX SEARCH_INPUT STATUS DATA LAYOUT
+  LIST_VIEW LIST_SCROLLBAR ROW_BACKGROUND_START*${ROW_SLOTS} ROW_LABEL_START*${ROW_SLOTS}
+  PANEL_EDGE PANEL PANEL_TITLE PANEL_SUBTITLE PANEL_INFO PANEL_INFO2 PANEL_DESCRIPTION
+  PRIMARY_EDGE PRIMARY_BUTTON PRIMARY_LABEL SECONDARY_EDGE SECONDARY_BUTTON SECONDARY_LABEL`);
 const BUTTONS = [
-  { button: COMPONENT.PRIMARY_BUTTON, label: COMPONENT.PRIMARY_LABEL },
-  { button: COMPONENT.SECONDARY_BUTTON, label: COMPONENT.SECONDARY_LABEL },
+  { edge: COMPONENT.PRIMARY_EDGE, button: COMPONENT.PRIMARY_BUTTON, label: COMPONENT.PRIMARY_LABEL },
+  { edge: COMPONENT.SECONDARY_EDGE, button: COMPONENT.SECONDARY_BUTTON, label: COMPONENT.SECONDARY_LABEL },
 ];
 const uid = (component) => (GROUP_ID << 16) | component;
 
-const text = (x, y, width, height, overrides = {}) => ({
-  type: TYPE_TEXT, rawX: x, rawY: y, rawWidth: width, rawHeight: height, width, height,
-  text: "", fontId: 494, textColor: 0xe8ded0, textShadowed: true, ...overrides,
-});
-const box = (x, y, width, height, overrides = {}) => ({
-  type: TYPE_RECTANGLE, rawX: x, rawY: y, rawWidth: width, rawHeight: height, width, height,
-  filled: true, color: 0x211b16, opacity: 32, ...overrides,
-});
-
-function addTabs(add, root) {
+function build(parts) {
   TAB_LABELS.forEach((_, index) => {
-    const x = 18 + index * TAB_STEP;
-    add(COMPONENT.TAB_START + index, root, box(x, 32, TAB_WIDTH, 20, {
-      color: 0x2b241b, mouseOverColor: 0x3a3125, actions: ["Open"], flags: FLAG_OP1,
-    }));
-    add(COMPONENT.TAB_LABEL_START + index, root, text(x, 32, TAB_WIDTH, 20, { textColor: 0xffd27f, xTextAlignment: 1, yTextAlignment: 1 }));
+    parts.box(COMPONENT.TAB_EDGE_START + index, undefined, { color: COLOR.line });
+    parts.box(COMPONENT.TAB_START + index, undefined, { color: COLOR.tab, actions: ["Open"], flags: 2 });
+    parts.text(COMPONENT.TAB_LABEL_START + index, undefined, { xTextAlignment: 1 });
   });
-}
-
-function addList(add, root) {
-  add(COMPONENT.SEARCH_BOX, root, box(18, 56, 274, 20, { color: 0x2b241b, mouseOverColor: 0x3a3125, actions: ["Search"], flags: FLAG_OP1 }));
-  add(COMPONENT.SEARCH_INPUT, root, text(24, 56, 262, 20, { yTextAlignment: 1, actions: ["Search"], flags: FLAG_OP1 }));
-  add(COMPONENT.STATUS, root, text(18, 78, 274, 16, { textColor: 0xffd27f, yTextAlignment: 1 }));
-  add(COMPONENT.DATA, root, { type: TYPE_TEXT, hidden: true, isHidden: true });
-  add(COMPONENT.LAYOUT, root, { type: TYPE_TEXT, hidden: true, isHidden: true });
-  const list = add(COMPONENT.LIST_VIEW, root, {
-    rawX: LIST.x, rawY: LIST.y, rawWidth: LIST.width, rawHeight: LIST.height,
-    width: LIST.width, height: LIST.height, scrollWidth: LIST.width, scrollHeight: LIST.height,
-  });
-  add(COMPONENT.LIST_SCROLLBAR, root, {
-    rawX: LIST.x + LIST.width, rawY: LIST.y, rawWidth: 16, rawHeight: LIST.height, width: 16, height: LIST.height, noClickThrough: true,
-  });
+  parts.framed([COMPONENT.SEARCH_EDGE, COMPONENT.SEARCH_BOX], undefined, "card", { actions: ["Search"], flags: 2 });
+  parts.text(COMPONENT.SEARCH_INPUT, undefined, { actions: ["Search"], flags: 2 });
+  parts.text(COMPONENT.STATUS, undefined, { fontId: FONT.small.id, textColor: COLOR.muted, xTextAlignment: 2 });
+  parts.hidden(COMPONENT.DATA);
+  parts.hidden(COMPONENT.LAYOUT);
+  const list = parts.layer(COMPONENT.LIST_VIEW);
+  parts.layer(COMPONENT.LIST_SCROLLBAR, undefined, { noClickThrough: true });
+  const tall = { rawHeight: ROW_HEIGHT - 3, height: ROW_HEIGHT - 3 };
   for (let slot = 0; slot < ROW_SLOTS; slot++) {
-    add(COMPONENT.ROW_BACKGROUND_START + slot, list, box(0, 0, LIST.width - 2, ROW_HEIGHT - 2, { mouseOverColor: 0x3a3125 }));
-    add(COMPONENT.ROW_LABEL_START + slot, list, text(6, 0, LIST.width - 12, ROW_HEIGHT - 2, {
-      yTextAlignment: 1, actions: ["Select"], flags: FLAG_OP1,
-    }));
+    parts.box(COMPONENT.ROW_BACKGROUND_START + slot, list, { widthMode: 1, ...tall, mouseOverColor: COLOR.on });
+    parts.text(COMPONENT.ROW_LABEL_START + slot, list, { rawX: 10, rawWidth: 14, widthMode: 1, ...tall, actions: ["Select"], flags: 2 });
   }
-}
-
-function addPanel(add, root) {
-  const { x, y, width, height } = PANEL;
-  add(COMPONENT.PANEL, root, box(x, y, width, height));
-  add(COMPONENT.PANEL_TITLE, root, text(x + 6, y + 4, width - 12, 20, { fontId: 496, textColor: 0xff981f, yTextAlignment: 1 }));
-  add(COMPONENT.PANEL_SUBTITLE, root, text(x + 6, y + 24, width - 12, 16, { textColor: 0xb8ab94, yTextAlignment: 1 }));
-  add(COMPONENT.PANEL_INFO, root, text(x + 6, y + 44, width - 12, 16));
-  add(COMPONENT.PANEL_INFO2, root, text(x + 6, y + 60, width - 12, 16));
-  add(COMPONENT.PANEL_DESCRIPTION, root, text(x + 6, y + 82, width - 12, height - 122));
-  const buttonWidth = (width - 18) / 2;
-  const buttonY = y + height - 30;
-  BUTTONS.forEach(({ button, label }, index) => {
-    const buttonX = x + 6 + index * (buttonWidth + 6);
-    add(button, root, box(buttonX, buttonY, buttonWidth, 24, {
-      color: 0x3b2f20, mouseOverColor: 0x54432c, actions: ["Select"], flags: FLAG_OP1, hidden: true, isHidden: true,
-    }));
-    add(label, root, text(buttonX, buttonY, buttonWidth, 24, {
-      textColor: 0xffd27f, xTextAlignment: 1, yTextAlignment: 1, actions: ["Select"], flags: FLAG_OP1, hidden: true, isHidden: true,
-    }));
-  });
-}
-
-function buildInterface() {
-  const { widgets, add } = createWidgetGroup(GROUP_ID);
-  const root = add(COMPONENT.ROOT, -1, {
-    rawWidth: 18, rawHeight: 18, widthMode: 1, heightMode: 1,
-    width: 494, height: 316, xPositionMode: 1, yPositionMode: 1,
-  });
-  add(COMPONENT.FRAME, root, { widthMode: 1, heightMode: 1, width: 494, height: 316 });
-  addTabs(add, root);
-  addList(add, root);
-  addPanel(add, root);
+  parts.framed([COMPONENT.PANEL_EDGE, COMPONENT.PANEL]);
+  parts.text(COMPONENT.PANEL_TITLE, undefined, { fontId: FONT.bold.id, textColor: COLOR.orange });
+  for (const component of [COMPONENT.PANEL_SUBTITLE, COMPONENT.PANEL_INFO, COMPONENT.PANEL_INFO2, COMPONENT.PANEL_DESCRIPTION]) {
+    parts.text(component, undefined, { textColor: component === COMPONENT.PANEL_SUBTITLE ? COLOR.muted : COLOR.text, yTextAlignment: 0 });
+  }
+  BUTTONS.forEach(({ edge, button, label }, index) => parts.button([edge, button, label], undefined, "", { tone: index ? "normal" : "primary", actions: ["Select"], hidden: true, isHidden: true }));
   return {
-    groupId: GROUP_ID, widgets,
     search: {
       inputComponent: COMPONENT.SEARCH_INPUT, backgroundComponent: COMPONENT.SEARCH_BOX,
-      dataComponent: COMPONENT.DATA, maxLength: 12, placeholder: "<col=8f7f66>Search names...</col>",
-      caret: "|", textTemplate: "%s", focusColor: 0x3a3125, blurColor: 0x2b241b,
+      dataComponent: COMPONENT.DATA, maxLength: 12, placeholder: tint("muted", "Search names..."),
+      caret: "|", textTemplate: "%s", focusColor: COLOR.on, blurColor: COLOR.card,
     },
     list: {
       viewComponent: COMPONENT.LIST_VIEW, scrollbarComponent: COMPONENT.LIST_SCROLLBAR,
       slotCount: ROW_SLOTS, columns: 1, rowHeight: ROW_HEIGHT, textOnly: true,
       backgroundStart: COMPONENT.ROW_BACKGROUND_START, iconStart: COMPONENT.ROW_LABEL_START,
-      itemLabel: "%name<col=9f9f9f>%detail</col>", headerLabel: "<col=ff981f>%name</col>", clickable: true,
+      itemLabel: `%name${tint("muted", "%detail")}`, headerLabel: tint("orange", "%name"), clickable: true,
       select: {
-        op: 1,
+        op: 1, backgroundColor: COLOR.tabOn,
         texts: {
           title: COMPONENT.PANEL_TITLE, subtitle: COMPONENT.PANEL_SUBTITLE, info: COMPONENT.PANEL_INFO,
           info2: COMPONENT.PANEL_INFO2, description: COMPONENT.PANEL_DESCRIPTION,
           primary: COMPONENT.PRIMARY_LABEL, secondary: COMPONENT.SECONDARY_LABEL,
         },
         // Shown at once; the server hides a button the selected row has no action for.
-        showComponents: BUTTONS.flatMap(({ button, label }) => [button, label]),
+        showComponents: BUTTONS.flatMap(({ edge, button, label }) => [edge, button, label]),
       },
     },
-    status: { component: COMPONENT.STATUS, matches: "%total listed", empty: "Nothing to show here." },
+    status: { component: COMPONENT.STATUS, matches: "%total listed", empty: "None" },
     tabs: {
       components: TAB_LABELS.map((_, index) => COMPONENT.TAB_START + index),
       labelComponents: TAB_LABELS.map((_, index) => COMPONENT.TAB_LABEL_START + index),
       labels: TAB_LABELS,
-      activeTemplate: "<col=ffffff>%s</col>", inactiveTemplate: "<col=ffd27f>%s</col>",
+      activeTemplate: tint("tabOnText", "%s"), inactiveTemplate: tint("tabText", "%s"),
+      activeColor: COLOR.tabOn, inactiveColor: COLOR.tab,
       layoutComponent: COMPONENT.LAYOUT, clearQuery: true,
     },
   };
 }
 
-module.exports = { GROUP_ID, MAIN_MODAL_UID, COMPONENT, TAB_LABELS, ROW_SLOTS, BUTTONS, uid, buildInterface };
+function place(put, { width, height, x, y, inner, bottom }) {
+  const stacked = width < 600 && height >= 500;
+  const tab = (inner - 8) / 3;
+  TAB_LABELS.forEach((_, index) => {
+    const at = [Math.round(x + index * (tab + 4)), y, Math.round(tab), 30];
+    put.framed([COMPONENT.TAB_EDGE_START + index, COMPONENT.TAB_START + index], ...at);
+    put(COMPONENT.TAB_LABEL_START + index, ...at);
+  });
+  const top = y + 38;
+  const listWidth = stacked ? inner : Math.floor(inner * 0.54);
+  const panel = stacked ? { x, y: bottom - 168, width: inner, height: 168 } : { x: x + listWidth + 8, y: top, width: inner - listWidth - 8, height: bottom - top };
+  const listBottom = stacked ? panel.y - 6 : bottom;
+  put.framed([COMPONENT.SEARCH_EDGE, COMPONENT.SEARCH_BOX], x, top, listWidth, 30);
+  put(COMPONENT.SEARCH_INPUT, x + 10, top, listWidth - 80, 30);
+  put(COMPONENT.STATUS, x + listWidth - 72, top, 64, 30);
+  put(COMPONENT.LIST_VIEW, x, top + 36, listWidth - SCROLLBAR_WIDTH - 2, listBottom - top - 36);
+  put(COMPONENT.LIST_SCROLLBAR, x + listWidth - SCROLLBAR_WIDTH + 2, top + 36, SCROLLBAR_WIDTH, listBottom - top - 36);
+  put.framed([COMPONENT.PANEL_EDGE, COMPONENT.PANEL], panel.x, panel.y, panel.width, panel.height);
+  const left = panel.x + 10, wide = panel.width - 20;
+  put(COMPONENT.PANEL_TITLE, left, panel.y + 8, wide, 18);
+  put(COMPONENT.PANEL_SUBTITLE, left, panel.y + 28, wide, 15);
+  put(COMPONENT.PANEL_INFO, left, panel.y + 46, wide, 15);
+  put(COMPONENT.PANEL_INFO2, left, panel.y + 62, wide, 15);
+  put(COMPONENT.PANEL_DESCRIPTION, left, panel.y + (stacked ? 46 : 80), wide, stacked ? 70 : panel.height - 130);
+  const half = (wide - 6) / 2;
+  BUTTONS.forEach(({ edge, button, label }, index) => put.button([edge, button, label], left + index * (half + 6), panel.y + panel.height - 44, half, 34));
+}
+
+const PANEL = createPanel({ groupId: GROUP_ID, title: "Grouping", components: COMPONENT, desktop: { maxWidth: 640, maxHeight: 520 }, tall: ({ height }) => Math.min(height, 520), build, place });
+
+module.exports = { GROUP_ID, COMPONENT, TAB_LABELS, ROW_SLOTS, BUTTONS, PANEL, uid };

@@ -7,6 +7,7 @@ process.env.DISABLE_PLAYER_BOTS = "1";
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { before, after, test } = require("node:test");
+const { flawsOf, partOf, press, SIZES } = require("./helpers/kit-window.cjs");
 require("../dist/Server").Server.installProductionPathResolver();
 const { CachePipeline } = require("../dist/game/cache/CachePipeline");
 const { PluginManager: PM } = require("../dist/plugins/PluginManager");
@@ -428,130 +429,60 @@ test("playing: harvests are told in one line now and then, and a level doesn't o
 
 // ---------------------------------------------------------------- the window
 
-/** Every shown part's box in the window, from the definition, the geometry and the parents. */
-function boxesOf(out, size) {
-  const { C, uid } = Window._test;
-  const defs = new Map(Window._test.definition().widgets.map((widget) => [widget.uid ?? widget.id, widget]));
-  const get = (component) => defs.get(uid(component));
-  const memo = new Map();
-  const boxOf = (component) => {
-    if (component === C.ROOT) return { x: 0, y: 0, ...size };
-    if (memo.has(component)) return memo.get(component);
-    const widget = get(component);
-    const parent = boxOf((widget.parentUid ?? widget.parentId ?? uid(C.ROOT)) & 0xffff);
-    const place = out.places.get(component);
-    let rect;
-    if (place) rect = { x: place[0], y: place[1], width: place[2], height: place[3] };
-    else {
-      const width = widget.widthMode === 1 ? parent.width - widget.rawWidth : widget.rawWidth;
-      const height = widget.heightMode === 1 ? parent.height - widget.rawHeight : widget.rawHeight;
-      const x = widget.xPositionMode === 2 ? parent.width - width - widget.rawX : widget.xPositionMode === 1 ? (parent.width - width) / 2 + widget.rawX : widget.rawX;
-      const y = widget.yPositionMode === 2 ? parent.height - height - widget.rawY : widget.rawY;
-      rect = { x, y, width, height };
-    }
-    const abs = { x: parent.x + rect.x, y: parent.y + rect.y, width: rect.width, height: rect.height, parent, widget };
-    memo.set(component, abs);
-    return abs;
-  };
-  return boxOf;
-}
-const LEAF = (component) => Window._test.layerOf(component) === component;
-
-function checkLayout(p, size, label) {
-  const { C, sceneOf } = Window._test;
-  const out = sceneOf(p, size, START + 30 * MINUTE);
-  const boxOf = boxesOf(out, size);
-  const texts = [];
-  for (const component of out.shown) {
-    const rect = boxOf(component);
-    const scrolled = component === C.VIEW || boxChain(rect, boxOf(C.VIEW));
-    assert.ok(rect.x >= rect.parent.x - 0.5 && rect.x + rect.width <= rect.parent.x + rect.parent.width + 0.5, `${label}: ${component} is inside its parent's width`);
-    if (!(scrolled && LEAF(component))) assert.ok(rect.y >= rect.parent.y - 0.5 && rect.y + rect.height <= rect.parent.y + rect.parent.height + 0.5, `${label}: ${component} is inside its parent's height`);
-    const words = out.texts.get(component) ?? "";
-    if (!words) continue;
-    const lines = String(words).split("<br>");
-    const font = rect.widget.fontId;
-    for (const line of lines) assert.ok(textWidth(line, font === 496 ? 495 : font) <= rect.width + 0.5, `${label}: "${line}" fits ${rect.width}px`);
-    assert.ok(lines.length * 13 <= rect.height + 2, `${label}: "${words}" fits ${rect.height}px high`);
-    // Scrolled out of the view: not drawn there.
-    if (scrolled && rect.y + rect.height > boxOf(C.VIEW).y + boxOf(C.VIEW).height) continue;
-    texts.push({ component, words, x: rect.x, y: rect.y, right: rect.x + Math.max(...lines.map((line) => textWidth(line, font === 496 ? 495 : font))), bottom: rect.y + rect.height, box: rect });
-  }
-  // Texts never share space (centred ones take their whole box).
-  for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
-    const [a, b] = [texts[i], texts[j]];
-    const over = Math.min(a.right, b.right) - Math.max(a.x, b.x) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y) > 1;
-    assert.ok(!over, `${label}: "${a.words}" over "${b.words}"`);
-  }
-  return out;
-}
-function boxChain(rect, view) {
-  for (let at = rect.parent; at; at = at.parent) if (at === view) return true;
-  return false;
-}
-
 test("the window: every text fits its box and nothing overlaps, on a phone, in landscape and on a desktop", (t) => {
-  const sizes = { phone: { width: 500, height: 505 }, tall: { width: 500, height: 640 }, landscape: { width: 440, height: 334 }, small: { width: 512, height: 334 }, desktop: { width: 720, height: 600 } };
+  const { WINDOW } = Window;
   const fresh = player(t, 1);
   const mid = player(t, 48);
   const high = player(t, 99);
   for (const crop of Data.CROPS.values()) for (const p of [mid, high]) p.getBank(0).add(new core.Item(crop.seed, 123_456), true);
+  const now = Date.now();
   for (const p of [mid, high]) for (const group of Farm.GROUPS) {
     const best = Farm.choices(p, group.key)[0];
-    if (best) Farm.addSeeds(p, group.key, best.itemId, 10_000, START);
+    if (best) Farm.addSeeds(p, group.key, best.itemId, 10_000, now);
   }
   stock(high, "Ultracompost", 1_000);
-  Farm.moveCompost(high, 3, 500, START);
+  Farm.moveCompost(high, 3, 500, now);
   Farm.farmOf(high).held = { 199: 1_234_567 };
-  Farm.farmOf(mid).last = { at: START, text: "1,234 grimy ranarr weed, 56,789 yew logs and 12 more, +1,141,200 Farming XP" };
-  for (const [name, size] of Object.entries(sizes)) for (const [who, p] of Object.entries({ fresh, mid, high })) {
-    for (const view of [null, "compost", ...Farm.GROUPS.map((group) => group.key)]) {
-      Window._test.stateOf(p).view = view;
-      checkLayout(p, size, `${name} ${who} ${view ?? "garden"}`);
+  Farm.farmOf(mid).last = { at: now, text: "1,234 grimy ranarr weed, 56,789 yew logs and 12 more, +1,141,200 Farming XP" };
+  for (const [name, size] of Object.entries(SIZES)) for (const [who, p] of Object.entries({ fresh, mid, high })) {
+    for (const bed of [null, "compost", ...Farm.GROUPS.map((group) => group.key)]) {
+      WINDOW.stateOf(p).view = { bed };
+      assert.deepEqual(flawsOf(WINDOW.sceneOf(p, size)), [], `${name} ${who} ${bed ?? "garden"}`);
     }
-    Window._test.stateOf(p).view = null;
+    WINDOW.stateOf(p).view = {};
   }
   for (const group of Farm.GROUPS) {
     const crops = [...Data.CROPS.values()].filter((crop) => group.types.includes(crop.type));
-    assert.ok(crops.length + crops.filter((crop) => crop.sapling).length <= Window._test.CHOICES, `${group.name}'s seeds fit the picker`);
+    assert.ok(crops.length + crops.filter((crop) => crop.sapling).length <= Window.CHOICES, `${group.name}'s seeds fit the picker`);
   }
-  // Every part the window sends to exists (the client drops texts and places for ones that don't).
-  const defined = new Set(Window._test.definition().widgets.map((widget) => widget.uid));
-  for (const p of [fresh, high]) for (const view of [null, "herbs", "compost"]) {
-    Window._test.stateOf(p).view = view;
-    const out = Window._test.sceneOf(p, sizes.phone, START);
-    for (const component of [...out.shown, ...out.places.keys(), ...out.texts.keys(), Window._test.C.GEOMETRY]) assert.ok(defined.has(Window._test.uid(component)), `${component} exists`);
-  }
-  Window._test.stateOf(high).view = null;
   // A phone shows all fifteen cards at once.
-  const { C } = Window._test;
-  assert.equal(Window._test.sceneOf(high, sizes.phone, START).shown.has(C.SCROLLBAR), false);
+  assert.equal(WINDOW.sceneOf(high, SIZES.portrait).contentHeight, 0);
 });
 
 test("the window: a card opens its bed, a seed and an amount plant it, Take back returns the rest", (t) => {
-  const { C, card, choice, uid, click, stateOf } = Window._test;
+  const { WINDOW } = Window;
   const p = player(t, 60);
   stock(p, "Ranarr seed", 70);
   stock(p, "Guam seed", 70);
   Window.open({ player: p });
-  const press = (component) => click({ player: p, buttonId: uid(component) });
-  press(card(0, "HIT"));
-  assert.equal(stateOf(p).view, "herbs");
-  press(choice(0, "HIT"));
-  assert.equal(stateOf(p).seed, id("Ranarr seed"), "the best seed first");
-  press(C.TEN + 1);
-  press(C.FIFTY + 1);
+  const tap = (match) => press(WINDOW, p, match);
+  tap(/^Herbs$/);
+  assert.equal(WINDOW.stateOf(p).view.bed, "herbs");
+  tap(/^Ranarr/);
+  assert.equal(WINDOW.stateOf(p).view.seed, id("Ranarr seed"));
+  tap(/^Add 10$/);
+  tap(/^Add 50$/);
   const farm = Farm.farmOf(p);
   assert.equal(farm.groups.herbs.seeds + farm.groups.herbs.patches.filter(Boolean).length, 60);
-  press(C.TAKE + 1);
+  tap(/^Take back$/);
   assert.equal(bankOf(p, id("Ranarr seed")), 70 - farm.groups.herbs.patches.filter(Boolean).length);
-  // Everything handed over: another Add never swaps the crop for the next seed in the list.
-  press(C.ALL + 1);
-  press(C.ALL + 1);
+  // Everything handed over: nothing is picked, so another Add never swaps the crop for the next seed.
+  tap(/^Add all$/);
+  assert.equal(partOf(WINDOW, p, /^Add all$/), undefined);
   assert.equal(farm.groups.herbs.crop, "RANARR");
   assert.equal(bankOf(p, id("Guam seed")), 70);
-  press(C.BACK + 1);
-  assert.equal(stateOf(p).view, null);
+  tap(/^Back$/);
+  assert.equal(WINDOW.stateOf(p).view.bed, undefined);
 });
 
 test("the hub: the gardener stands on free ground and opens the window; the menu has him too", (t) => {

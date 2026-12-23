@@ -220,7 +220,7 @@ function luckReport({ player, sources }) {
       best = Math.max(best, dropRate);
     }
   }
-  if (best > 0) sources.push({ name: "Boss mastery", percent: best, when: `up to, on ${bosses} boss${bosses === 1 ? "" : "es"} with milestones` });
+  if (best > 0) sources.push({ name: "Boss mastery", percent: best, when: `at most, on ${bosses} boss${bosses === 1 ? "" : "es"}` });
 }
 
 /** ::setkc <count> <boss name> (owner only, for testing): sets a boss log count without kill rewards. */
