@@ -55,9 +55,9 @@ function drawCard(cell, seen, now) {
   const next = seen.patches.map((entry) => entry.planted).filter(Boolean).sort((a, b) => a.ready - b.ready)[0];
   const crop = next ? Farm.cropOf(next.crop) : seen.crop;
   cell.item(crop ? Farm.iconOf(crop) : Data.itemId(group.icon), 6 + (ground - 36) / 2, 7 + (size - 32) / 2);
-  cell.text(crop ? cropName(crop) : plural(seen.open, "patch", "patches"), x, 24, wide, 14, { font: "small" });
+  cell.text(crop ? cropName(crop) : plural(seen.open, "patch", "patches"), x, 22, wide, 14, { font: "small" });
   const [stock, color] = seen.dry ? ["Out of seeds", "red"] : !seen.crop && next ? ["Last crop", "muted"] : seen.crop ? [`Lasts ${Farm.duration(seen.lastsMs).replace(/^(\d{2,}d) .*/, "$1")}`, "muted"] : [null, null];
-  if (stock) cell.text(stock, x, 39, wide, 14, { font: "small", color });
+  if (stock) cell.text(stock, x, 35, wide, 14, { font: "small", color });
   const y = cell.height - barHeight - 6;
   if (next) cell.bar(7, y, cell.width - 14, barHeight, progressOf(next, now), { words: Farm.duration(next.ready - now) });
   else cell.text("Tap to plant", 7, y, cell.width - 14, barHeight, { font: "small", color: "lime", align: "centre" });
@@ -80,7 +80,7 @@ function drawGarden(pen, { player, show }) {
     cell.text(words, 4, 22, cell.width - 8, 14, { font: "small", color: "muted", align: "centre" });
   });
   const rows = Math.ceil(groups.length / COLUMNS);
-  const height = clamp(Math.floor((pen.height - pen.y + 6) / rows) - 6, 74, 106);
+  const height = clamp(Math.floor((pen.height - pen.y + 6) / rows) - 6, 70, 106);
   pen.grid(groups, { columns: COLUMNS, height, gap: 6 }, (cell, seen) => {
     drawCard(cell, seen, now);
     cell.hit(0, 0, cell.width, cell.height, () => show({ bed: seen.group.key }), { go: true });

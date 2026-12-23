@@ -205,6 +205,7 @@ async function main(): Promise<void> {
         registerCustomInterface: (definition: any) => { commandsDefinition = definition; },
         registerCommand() {},
         onCustomEvent() {},
+        onInterfaceActionButton() {},
     });
     setCustomInterface(commandsDefinition);
     for (const widget of commandsDefinition.widgets) {
@@ -218,38 +219,36 @@ async function main(): Promise<void> {
     const commandUids = commandsDefinition.widgets.map((w: any) => w.uid);
     assert.equal(new Set(commandUids).size, commandUids.length,
         "every widget has its own uid: the client keeps one widget per uid, so a shared id drops one");
-    // The list fills the modal it opens in, however tall (#6584): a taller parent grows the list
+    // The list fills the window it opens in, however tall (#6584): a taller window grows the list
     // and the scrollbar, and the recycled row pool still covers it.
-    const commandWidget = (component: number) => commandsDefinition.widgets.find((w: any) => w.uid === commandUid(component));
-    for (const [modalWidth, modalHeight] of [[494, 316], [603, 815]]) {
-        const sized = (component: number) => {
-            const widget = { ...commandWidget(component) };
-            alignSize(widget, modalWidth, modalHeight);
-            alignPosition(widget, modalWidth, modalHeight);
-            return widget;
-        };
-        const view = sized(COMPONENT.LIST_VIEW);
-        const bar = sized(COMPONENT.LIST_SCROLLBAR);
-        assert.equal(view.height, modalHeight - 94, "the list ends where the classic one did, relative to the modal's bottom");
-        assert.equal(bar.height, view.height, "the scrollbar is as tall as the list");
-        assert.equal(view.width, modalWidth - 52);
-        assert.equal(bar.x + bar.width, modalWidth - 14, "the scrollbar stays against the right edge");
-        assert.ok(view.x + view.width <= bar.x, "the list does not run under the scrollbar");
-        assert.ok(commandsDefinition.list.slotCount * commandsDefinition.list.rowHeight >= view.height + commandsDefinition.list.rowHeight,
+    const { PANEL } = Commands._test;
+    for (const [width, height] of [[512, 334], [512, 758], [600, 900]]) {
+        const places = PANEL.placesOf(null, { width, height });
+        const [viewX, viewY, viewWidth, viewHeight] = places.get(COMPONENT.LIST_VIEW);
+        const [barX, , barWidth, barHeight] = places.get(COMPONENT.LIST_SCROLLBAR);
+        assert.equal(viewY + viewHeight, height - 13, "the list ends at the window's margin");
+        assert.equal(barHeight, viewHeight, "the scrollbar is as tall as the list");
+        assert.ok(barX + barWidth <= width - 5, "the scrollbar stays inside the window");
+        assert.ok(viewX + viewWidth <= barX, "the list does not run under the scrollbar");
+        assert.ok(commandsDefinition.list.slotCount * commandsDefinition.list.rowHeight >= viewHeight + commandsDefinition.list.rowHeight,
             "enough recycled rows to fill the list");
     }
     requestedUrl = "";
     runtime.onInterfaceOpened(commandsDefinition.groupId);
+    const geometry = [...PANEL.placesOf(null, { width: 512, height: 334 })].map(([component, place]: any) => `${component},${place.join(",")}`).join(";");
+    runtime.handleSetText(commandUid(COMPONENT.GEOMETRY), geometry);
+    widgets.get(commandUid(COMPONENT.GEOMETRY)).text = geometry;
+    runtime.tick();
     const commandRows = Array.from({ length: 300 }, (_, index) => ({
         id: index + 1, name: `::test${index} - ${index === 299 ? "Teleport to coordinates" : "Plugin command"}`,
     }));
     runtime.handleSetText(commandUid(COMPONENT.DATA), JSON.stringify(commandRows));
-    assert.equal(widgets.get(commandUid(COMPONENT.STATUS)).text, "Commands: 300");
+    assert.equal(widgets.get(commandUid(COMPONENT.STATUS)).text, "300 commands");
     assert.equal(widgets.get(commandUid(COMPONENT.ROW_START)).text, "::test0 - Plugin command");
     assert.equal(widgets.get(commandUid(COMPONENT.ROW_START)).itemId, -1, "text results are not inventory items");
     const commandsView = widgets.get(commandUid(COMPONENT.LIST_VIEW));
-    assert.equal(commandsView.scrollHeight, 300 * 16);
-    commandsView.scrollY = 280 * 16;
+    assert.equal(commandsView.scrollHeight, 300 * 38);
+    commandsView.scrollY = 280 * 38;
     runtime.tick();
     assert.equal(widgets.get(commandUid(COMPONENT.ROW_START)).text, "::test280 - Plugin command",
         "virtual rows allow scrolling past the old 128-row limit");
@@ -258,18 +257,18 @@ async function main(): Promise<void> {
         "the prefill searches descriptions without case sensitivity");
     assert.equal(commandsView.scrollY, 0, "filtering resets scroll");
     runtime.handleSetText(commandUid(COMPONENT.SEARCH_INPUT), "test29");
-    assert.equal(widgets.get(commandUid(COMPONENT.STATUS)).text, "Commands: 11", "names are searchable too");
+    assert.equal(widgets.get(commandUid(COMPONENT.STATUS)).text, "11 commands", "names are searchable too");
     runtime.handleWidgetClick(commandsDefinition.groupId, COMPONENT.LIST_VIEW);
     assert.equal(runtime.isSearchFocused(), false);
     runtime.handleWidgetClick(commandsDefinition.groupId, COMPONENT.SEARCH_BOX);
     assert.equal(runtime.isSearchFocused(), true, "clicking the box resumes filtering");
     type("z");
-    assert.equal(widgets.get(commandUid(COMPONENT.STATUS)).text, "No matching commands.");
+    assert.equal(widgets.get(commandUid(COMPONENT.STATUS)).text, "Nothing found");
     assert.equal(widgets.get(commandUid(COMPONENT.ROW_START)).hidden, true);
     runtime.handleSearchKeyEvents([{ keyTyped: 85, keyPressed: 0 }]);
-    assert.equal(widgets.get(commandUid(COMPONENT.STATUS)).text, "Commands: 11");
+    assert.equal(widgets.get(commandUid(COMPONENT.STATUS)).text, "11 commands");
     runtime.handleSetText(commandUid(COMPONENT.SEARCH_INPUT), "");
-    assert.equal(widgets.get(commandUid(COMPONENT.STATUS)).text, "Commands: 300", "clearing restores the full catalog");
+    assert.equal(widgets.get(commandUid(COMPONENT.STATUS)).text, "300 commands", "clearing restores the full catalog");
     runtime.handleSetText(commandUid(COMPONENT.DATA), "invalid JSON");
     assert.equal(widgets.get(commandUid(COMPONENT.ROW_START)).hidden, true, "bad data clears old rows");
     runtime.handleSetText(commandUid(COMPONENT.DATA), JSON.stringify(commandRows));

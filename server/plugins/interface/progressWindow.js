@@ -62,7 +62,7 @@ function createProgressWindow(groupId, options) {
     groupId,
     title: (player) => (typeof options.title === "function" ? options.title(player) : options.title),
     desktop: { maxWidth: 560, maxHeight: 620 },
-    pools: { view: { card: PER_PAGE * 2, well: 0, model: 0, shade: 0, sprite: 0, over: 0, go: 0, box: PER_PAGE * 7, item: PER_PAGE * REWARDS, text: PER_PAGE * 5, hit: PER_PAGE }, fixed: { item: 0, sprite: 0 } },
+    pools: { view: { card: PER_PAGE * 2, well: 0, model: 0, shade: 0, sprite: 0, over: 0, go: 0, box: PER_PAGE * 7, item: PER_PAGE * REWARDS, text: PER_PAGE * 5, hit: PER_PAGE }, fixed: { item: 0, sprite: 2 } },
     // One tab says nothing the title doesn't.
     tabs: () => (options.tabs.length > 1 ? options.tabs.map((label, key) => ({ key, label })) : null),
     onTab: (player, key, ctx) => ctx.show({ tab: key, page: 0 }),

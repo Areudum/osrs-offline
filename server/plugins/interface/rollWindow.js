@@ -15,31 +15,23 @@
  * Rewards are the caller's to give before rolling: closing the window or logging out mid-roll
  * loses nothing. onReveal runs when the reel stops (chat lines, announcements).
  */
-const { FLAG_OP1, TYPE_GRAPHIC, TYPE_LAYER, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("./widgetGroup");
+const { COLOR, FONT, FRAME_PARTS, componentNames, createPanel, fmt, tint: words } = require("./designKit");
 
 const GROUP_ID = 30058;
-const MAIN_MODAL_UID = (161 << 16) | 16;
-const WIDTH = 512;
-const HEIGHT = 334;
 const SPIN_MS = 5200;
 const SPIN_TICKS = Math.ceil(SPIN_MS / 600);
-const REEL = { x: 16, y: 54, width: 480, height: 72, cell: 64, slots: 9 };
-const RESULT = { y: 134, height: 106, slots: 5, cell: 76 };
-const STRIP = { y: 244, slots: 8, cell: 58 };
-const C = {
-  ROOT: 0, FRAME: 1, INTRO: 2, REEL_BACK: 3, REEL_LAYER: 4, REEL_DATA: 5,
-  REEL_LINE_TOP: 6, REEL_LINE_BOTTOM: 7, MARKER: 8, MARKER_TOP: 9, MARKER_BOTTOM: 10,
-  RESULT_BACK: 11, HEADLINE: 12, TOTAL: 13, STRIP_TITLE: 14, STRIP_BACK: 15,
-  AGAIN_EDGE: 16, AGAIN: 17, AGAIN_LABEL: 18, CLOSE_EDGE: 19, CLOSE: 20, CLOSE_LABEL: 21,
-  LINE_START: 22, SHADE_START: 26,
-  CELL_BACK_START: 40, CELL_ICON_START: 50,
-  RESULT_GLOW_START: 60, RESULT_INNER_START: 66, RESULT_ICON_START: 72, RESULT_VALUE_START: 78,
-  STRIP_CELL_START: 84, STRIP_ICON_START: 92, STRIP_LABEL_START: 100,
-};
-const COLOR = {
-  well: 0x1b1916, panel: 0x24211e, bar: 0x2e2a25, cell: 0x3a332b, edge: 0x8a7040, gold: 0xffd27a,
-  orange: 0xff981f, text: 0xe6d6b0, muted: 0xb8ab94, button: 0x5a4a2e, buttonHover: 0x6e5a36,
-};
+const REEL = { width: 480, height: 84, cell: 64, slots: 9 };
+const RESULT = { slots: 5, cell: 80, box: 58 };
+const STRIP = { slots: 8, height: 60 };
+// Widgets draw in component order.
+const C = componentNames(FRAME_PARTS, `INTRO REEL_EDGE REEL_BACK REEL_LAYER REEL_DATA SHADE_START*6 MARKER MARKER_TOP MARKER_BOTTOM
+  RESULT_EDGE RESULT_BACK HEADLINE TOTAL STRIP_TITLE STRIP_EDGE STRIP_BACK
+  AGAIN_EDGE AGAIN AGAIN_LABEL DONE_EDGE DONE DONE_LABEL LINE_START*3
+  CELL_BACK_START*${REEL.slots} CELL_ICON_START*${REEL.slots}
+  RESULT_GLOW_START*${RESULT.slots} RESULT_INNER_START*${RESULT.slots} RESULT_ICON_START*${RESULT.slots} RESULT_VALUE_START*${RESULT.slots}
+  STRIP_CELL_START*${STRIP.slots} STRIP_ICON_START*${STRIP.slots} STRIP_LABEL_START*${STRIP.slots}`);
+const AGAIN = [C.AGAIN_EDGE, C.AGAIN, C.AGAIN_LABEL];
+const DONE = [C.DONE_EDGE, C.DONE, C.DONE_LABEL];
 /** Worth colours: the rarity scale (rarity.js), the same as the loot beams' value tiers. */
 const Rarity = require("./rarity");
 const worthOf = (value) => {
@@ -48,13 +40,12 @@ const worthOf = (value) => {
 };
 const hex = (rgb) => rgb.toString(16).padStart(6, "0");
 const uid = (component) => (GROUP_ID << 16) | component;
-const rgb15 = (rgb) => (((rgb >> 19) & 31) << 10) | (((rgb >> 11) & 31) << 5) | ((rgb >> 3) & 31);
+const WELL = COLOR.wellBottom;
 /** A dark tint of a worth colour for a reel cell. */
 function tint(rgb, share = 0.2) {
-  const mix = (shift) => Math.round(((COLOR.well >> shift) & 255) * (1 - share) + ((rgb >> shift) & 255) * share);
+  const mix = (shift) => Math.round(((WELL >> shift) & 255) * (1 - share) + ((rgb >> shift) & 255) * share);
   return (mix(16) << 16) | (mix(8) << 8) | mix(0);
 }
-const fmt = (n) => Math.floor(n).toLocaleString("en-US");
 function short(n) {
   if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
   if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
@@ -62,71 +53,42 @@ function short(n) {
   return fmt(n);
 }
 
-const text = (x, y, width, height, extra = {}) => ({
-  type: TYPE_TEXT, rawX: x, rawY: y, rawWidth: width, rawHeight: height, width, height, text: "", fontId: 494,
-  textColor: COLOR.text, textShadowed: true, xTextAlignment: 1, yTextAlignment: 1, ...extra,
-});
-const rect = (x, y, width, height, color, extra = {}) => ({
-  type: TYPE_RECTANGLE, rawX: x, rawY: y, rawWidth: width, rawHeight: height, width, height, filled: true, color, opacity: 0, ...extra,
-});
-const icon = (x, y, extra = {}) => ({ type: TYPE_GRAPHIC, rawX: x, rawY: y, rawWidth: 36, rawHeight: 32, width: 36, height: 32, itemQuantityMode: 2, ...extra });
-
-function button(add, root, edge, face, label, x, y, width, caption) {
-  add(edge, root, rect(x, y, width, 24, COLOR.edge));
-  add(face, root, rect(x + 1, y + 1, width - 2, 22, COLOR.button, { mouseOverColor: COLOR.buttonHover, actions: [caption], flags: FLAG_OP1 }));
-  add(label, root, text(x, y, width, 24, { text: caption, textColor: COLOR.orange, fontId: 495 }));
-}
-
-function definition() {
-  const { widgets, add } = createWidgetGroup(GROUP_ID);
-  const root = add(C.ROOT, -1, { rawWidth: 0, rawHeight: 0, widthMode: 1, heightMode: 1, width: WIDTH, height: HEIGHT, xPositionMode: 1, yPositionMode: 1 });
-  add(C.FRAME, root, { widthMode: 1, heightMode: 1, width: WIDTH, height: HEIGHT });
-  add(C.INTRO, root, text(16, 32, WIDTH - 32, 20, { textColor: COLOR.muted }));
-  // The reel: a dark well, a clipping layer the cells slide in, gold lines above and below.
-  add(C.REEL_BACK, root, rect(REEL.x, REEL.y, REEL.width, REEL.height, COLOR.well));
-  const layer = add(C.REEL_LAYER, root, { type: TYPE_LAYER, rawX: REEL.x, rawY: REEL.y, rawWidth: REEL.width, rawHeight: REEL.height, width: REEL.width, height: REEL.height });
+function build(parts) {
+  const hidden = { hidden: true, isHidden: true };
+  parts.text(C.INTRO, undefined, { textColor: COLOR.muted, xTextAlignment: 1 });
+  // The reel: a dark well, a clipping layer the cells slide in, its ends fading into the well.
+  parts.box(C.REEL_EDGE, undefined, { color: COLOR.line });
+  parts.box(C.REEL_BACK, undefined, { color: WELL });
+  const layer = parts.layer(C.REEL_LAYER);
   for (let slot = 0; slot < REEL.slots; slot++) {
-    add(C.CELL_BACK_START + slot, layer, rect(slot * REEL.cell + 3, 5, REEL.cell - 6, REEL.height - 10, COLOR.cell, { hidden: true }));
-    add(C.CELL_ICON_START + slot, layer, icon(slot * REEL.cell + 14, 20, { hidden: true }));
+    parts.box(C.CELL_BACK_START + slot, layer, { rawX: slot * REEL.cell + 3, rawY: 6, rawWidth: REEL.cell - 6, rawHeight: REEL.height - 14, width: REEL.cell - 6, height: REEL.height - 14, ...hidden });
+    parts.item(C.CELL_ICON_START + slot, layer, { rawX: slot * REEL.cell + 14, rawY: 25, rawWidth: 36, rawHeight: 32, width: 36, height: 32, itemQuantityMode: 2, ...hidden });
   }
-  add(C.REEL_DATA, root, text(0, 0, 1, 1, { hidden: true }));
-  // Fade the reel's ends into the well.
-  [[0, 205], [14, 150], [28, 70]].forEach(([dx, opacity], index) => {
-    add(C.SHADE_START + index, root, rect(REEL.x + dx, REEL.y, 14, REEL.height, COLOR.well, { opacity: 255 - opacity }));
-    add(C.SHADE_START + 3 + index, root, rect(REEL.x + REEL.width - 14 - dx, REEL.y, 14, REEL.height, COLOR.well, { opacity: 255 - opacity }));
-  });
-  add(C.REEL_LINE_TOP, root, rect(REEL.x, REEL.y - 1, REEL.width, 1, COLOR.edge));
-  add(C.REEL_LINE_BOTTOM, root, rect(REEL.x, REEL.y + REEL.height, REEL.width, 1, COLOR.edge));
-  const mid = REEL.x + REEL.width / 2;
-  add(C.MARKER, root, rect(mid - 1, REEL.y - 5, 2, REEL.height + 10, COLOR.gold));
-  add(C.MARKER_TOP, root, rect(mid - 6, REEL.y - 6, 12, 3, COLOR.gold));
-  add(C.MARKER_BOTTOM, root, rect(mid - 6, REEL.y + REEL.height + 3, 12, 3, COLOR.gold));
+  parts.hidden(C.REEL_DATA);
+  [205, 150, 70, 205, 150, 70].forEach((shown, index) => parts.box(C.SHADE_START + index, undefined, { color: WELL, opacity: 255 - shown }));
+  for (const component of [C.MARKER, C.MARKER_TOP, C.MARKER_BOTTOM]) parts.box(component, undefined, { color: COLOR.onLine });
   // The result: what the reel landed on and what came with it.
-  add(C.RESULT_BACK, root, rect(16, RESULT.y, WIDTH - 32, RESULT.height, COLOR.panel));
-  add(C.HEADLINE, root, text(16, RESULT.y + 3, WIDTH - 32, 18, { fontId: 496 }));
+  parts.framed([C.RESULT_EDGE, C.RESULT_BACK]);
+  parts.text(C.HEADLINE, undefined, { fontId: FONT.bold.id, xTextAlignment: 1 });
   for (let slot = 0; slot < RESULT.slots; slot++) {
-    const x = 16 + slot * RESULT.cell;
-    add(C.RESULT_GLOW_START + slot, root, rect(x, RESULT.y + 24, 56, 52, COLOR.cell, { hidden: true }));
-    add(C.RESULT_INNER_START + slot, root, rect(x + 3, RESULT.y + 27, 50, 46, COLOR.bar, { hidden: true }));
-    add(C.RESULT_ICON_START + slot, root, icon(x + 10, RESULT.y + 34, { hidden: true }));
-    add(C.RESULT_VALUE_START + slot, root, text(x - 10, RESULT.y + 77, 76, 12, { textColor: COLOR.muted, hidden: true }));
+    parts.box(C.RESULT_GLOW_START + slot, undefined, hidden);
+    parts.box(C.RESULT_INNER_START + slot, undefined, { color: COLOR.slot, ...hidden });
+    parts.item(C.RESULT_ICON_START + slot, undefined, { itemQuantityMode: 2, ...hidden });
+    parts.text(C.RESULT_VALUE_START + slot, undefined, { fontId: FONT.small.id, xTextAlignment: 1, ...hidden });
   }
-  add(C.TOTAL, root, text(16, RESULT.y + 90, WIDTH - 32, 14, { textColor: COLOR.gold }));
+  parts.text(C.TOTAL, undefined, { textColor: COLOR.yellow, xTextAlignment: 1 });
   // The strip: the source's best rewards with their odds, or a few lines of text.
-  add(C.STRIP_TITLE, root, text(16, STRIP.y, WIDTH - 32, 14, { textColor: COLOR.orange }));
-  add(C.STRIP_BACK, root, rect(16, STRIP.y + 15, WIDTH - 32, 40, COLOR.bar));
-  const stripLeft = 16 + (WIDTH - 32 - STRIP.slots * STRIP.cell) / 2;
+  parts.text(C.STRIP_TITLE, undefined, { fontId: FONT.bold.id, textColor: COLOR.orange });
+  parts.framed([C.STRIP_EDGE, C.STRIP_BACK]);
   for (let slot = 0; slot < STRIP.slots; slot++) {
-    const x = stripLeft + slot * STRIP.cell;
-    add(C.STRIP_CELL_START + slot, root, rect(x + 2, STRIP.y + 17, STRIP.cell - 4, 36, COLOR.cell));
-    add(C.STRIP_ICON_START + slot, root, icon(x + (STRIP.cell - 36) / 2, STRIP.y + 16));
-    add(C.STRIP_LABEL_START + slot, root, text(x, STRIP.y + 41, STRIP.cell, 12, { textColor: COLOR.muted }));
+    parts.box(C.STRIP_CELL_START + slot, undefined, { color: COLOR.slot });
+    parts.item(C.STRIP_ICON_START + slot, undefined, { itemQuantityMode: 2 });
+    parts.text(C.STRIP_LABEL_START + slot, undefined, { fontId: FONT.small.id, textColor: COLOR.muted, xTextAlignment: 1 });
   }
-  for (let line = 0; line < 3; line++) add(C.LINE_START + line, root, text(20, STRIP.y + 16 + line * 13, WIDTH - 40, 13, { textColor: COLOR.muted, hidden: true }));
-  button(add, root, C.AGAIN_EDGE, C.AGAIN, C.AGAIN_LABEL, WIDTH / 2 - 134, 302, 128, "Open another");
-  button(add, root, C.CLOSE_EDGE, C.CLOSE, C.CLOSE_LABEL, WIDTH / 2 + 6, 302, 128, "Close");
+  for (let line = 0; line < 3; line++) parts.text(C.LINE_START + line, undefined, { fontId: FONT.small.id, yTextAlignment: 0, ...hidden });
+  parts.button(AGAIN, undefined, "Open another", { tone: "primary" });
+  parts.button(DONE, undefined, "Close");
   return {
-    groupId: GROUP_ID, widgets,
     spinner: {
       dataComponent: C.REEL_DATA, iconStart: C.CELL_ICON_START, backgroundStart: C.CELL_BACK_START,
       slotCount: REEL.slots, cellWidth: REEL.cell, viewWidth: REEL.width, iconX: 14, backgroundX: 3,
@@ -134,13 +96,65 @@ function definition() {
   };
 }
 
+const TALL = 440;
+function place(put, { width, height, x, y, inner, bottom }, player) {
+  const items = state.get(player)?.shown ?? [];
+  const short = height < TALL; // a phone on its side
+  const reel = { x: Math.round((width - REEL.width) / 2), y: y + (short ? 12 : 26) };
+  put(C.INTRO, x, short ? y - 6 : y, inner, 16);
+  put(C.REEL_EDGE, Math.max(x, reel.x) - 1, reel.y - 1, Math.min(inner, REEL.width) + 2, REEL.height + 2);
+  put(C.REEL_BACK, Math.max(x, reel.x), reel.y, Math.min(inner, REEL.width), REEL.height);
+  put(C.REEL_LAYER, reel.x, reel.y, REEL.width, REEL.height);
+  for (let index = 0; index < 3; index++) {
+    put(C.SHADE_START + index, Math.max(x, reel.x) + index * 14, reel.y, 14, REEL.height);
+    put(C.SHADE_START + 3 + index, Math.min(x + inner, reel.x + REEL.width) - 14 * (index + 1), reel.y, 14, REEL.height);
+  }
+  const mid = reel.x + REEL.width / 2;
+  put(C.MARKER, mid - 1, reel.y - 5, 2, REEL.height + 10);
+  put(C.MARKER_TOP, mid - 6, reel.y - 7, 12, 3);
+  put(C.MARKER_BOTTOM, mid - 6, reel.y + REEL.height + 4, 12, 3);
+
+  const result = { y: reel.y + REEL.height + 14, height: short ? 118 : 126 };
+  put.framed([C.RESULT_EDGE, C.RESULT_BACK], x, result.y, inner, result.height);
+  put(C.HEADLINE, x + 6, result.y + 6, inner - 12, 18);
+  const left = x + (inner - items.length * RESULT.cell) / 2;
+  for (let slot = 0; slot < RESULT.slots; slot++) {
+    const at = left + slot * RESULT.cell + (RESULT.cell - RESULT.box) / 2;
+    const top = result.y + 28;
+    const color = items[slot] ? worthOf(items[slot].value).color : COLOR.slot;
+    put(C.RESULT_GLOW_START + slot, at, top, RESULT.box, 52, slot === 0 ? color : tint(color, 0.6));
+    put(C.RESULT_INNER_START + slot, at + 2, top + 2, RESULT.box - 4, 48);
+    put(C.RESULT_ICON_START + slot, at + (RESULT.box - 36) / 2, top + 10, 36, 32);
+    put(C.RESULT_VALUE_START + slot, at - 10, top + 53, RESULT.box + 20, 13);
+  }
+  put(C.TOTAL, x + 6, result.y + result.height - 23, inner - 12, 16);
+
+  const strip = result.y + result.height + (short ? 200 : 8); // no room for it on its side
+  put(C.STRIP_TITLE, x, strip, inner, short ? 0 : 18);
+  const shown = short ? 0 : STRIP.height;
+  put.framed([C.STRIP_EDGE, C.STRIP_BACK], x, strip + 22, inner, shown);
+  const cell = (inner - 8) / STRIP.slots;
+  for (let slot = 0; slot < STRIP.slots; slot++) {
+    const at = x + 4 + slot * cell;
+    put(C.STRIP_CELL_START + slot, at + 2, strip + 26, cell - 4, shown && 52);
+    put(C.STRIP_ICON_START + slot, at + (cell - 36) / 2, strip + 28, 36, shown && 32);
+    put(C.STRIP_LABEL_START + slot, at, strip + 62, cell, shown && 14);
+  }
+  for (let line = 0; line < 3; line++) put(C.LINE_START + line, x + 10, strip + 30 + line * 16, inner - 20, shown && 14);
+  const half = (inner - 6) / 2;
+  put.button(AGAIN, x, bottom - 38, half, 38);
+  put.button(DONE, x + half + 6, bottom - 38, half, 38);
+}
+
+const state = new WeakMap(); // player -> { onAgain, rolling, againLabel, shown (the revealed items) }
+const PANEL = createPanel({ groupId: GROUP_ID, title: "", components: C, desktop: { maxWidth: 560, maxHeight: TALL }, tall: () => TALL, build, place });
+
 let api;
 let core;
 let attached = false;
 let sequence = 0;
-const state = new WeakMap(); // player -> { onAgain, rolling, againLabel }
 
-const isOpen = (player) => player.getInterfaceId?.() === GROUP_ID;
+const { isOpen } = PANEL;
 
 function hide(sender, component, hidden) {
   sender.sendInterfaceDisplayState(uid(component), hidden);
@@ -150,19 +164,15 @@ function hide(sender, component, hidden) {
 function showResult(player, result, revealed) {
   const sender = player.getPacketSender();
   const items = revealed ? result.items.slice(0, RESULT.slots) : [];
-  sender.sendString(revealed ? result.headline : "<col=b8ab94>Rolling...</col>", uid(C.HEADLINE));
+  sender.sendString(revealed ? result.headline : words("muted", "Rolling..."), uid(C.HEADLINE));
   sender.sendString(revealed && result.total ? result.total : "", uid(C.TOTAL));
-  const left = 16 + (WIDTH - 32 - items.length * RESULT.cell + (RESULT.cell - 56)) / 2;
+  const entry = state.get(player);
+  if (entry) entry.shown = items;
+  PANEL.layOut(player);
   for (let slot = 0; slot < RESULT.slots; slot++) {
     const item = items[slot];
     for (const start of [C.RESULT_GLOW_START, C.RESULT_INNER_START, C.RESULT_ICON_START, C.RESULT_VALUE_START]) hide(sender, start + slot, !item);
     if (!item) continue;
-    const x = Math.round(left + slot * RESULT.cell);
-    sender.sendInterfacePosition(uid(C.RESULT_GLOW_START + slot), x, RESULT.y + 24);
-    sender.sendInterfacePosition(uid(C.RESULT_INNER_START + slot), x + 3, RESULT.y + 27);
-    sender.sendInterfacePosition(uid(C.RESULT_ICON_START + slot), x + 10, RESULT.y + 34);
-    sender.sendInterfacePosition(uid(C.RESULT_VALUE_START + slot), x - 10, RESULT.y + 77);
-    sender.sendInterfaceColour(uid(C.RESULT_GLOW_START + slot), rgb15(slot === 0 ? worthOf(item.value).color : tint(worthOf(item.value).color, 0.6)));
     sender.sendItemOnInterfaces(uid(C.RESULT_ICON_START + slot), item.itemId, item.amount);
     sender.sendString(`<col=${hex(worthOf(item.value).color)}>${short(item.value)}</col>`, uid(C.RESULT_VALUE_START + slot));
   }
@@ -215,9 +225,9 @@ function roll(player, options) {
   const entry = { onAgain: options.onAgain, rolling: true, againLabel: options.againLabel ?? "Open another", deliver: options.deliver };
   state.set(player, entry);
   if (!isOpen(player)) {
-    player.setInterfaceId(GROUP_ID);
-    sender.sendSubInterface(MAIN_MODAL_UID, GROUP_ID, 0, { postScripts: [{ scriptId: 227, args: [uid(C.FRAME), options.title] }] });
+    PANEL.open(player);
   }
+  sender.sendString(options.title ?? "", uid(C.TITLE));
   sender.sendString(options.intro ?? "", uid(C.INTRO));
   showResult(player, options.result, false);
   showStrip(player, options.strip);
@@ -262,9 +272,9 @@ function attach(pluginApi) {
   attached = true;
   api = pluginApi;
   core = pluginApi.core;
-  pluginApi.registerCustomInterface(definition());
+  PANEL.attach(pluginApi);
   pluginApi.onInterfaceActionButton([uid(C.AGAIN)], clickAgain);
-  pluginApi.onInterfaceActionButton([uid(C.CLOSE)], clickClose);
+  pluginApi.onInterfaceActionButton([uid(C.DONE)], clickClose);
   // Logging out mid-spin: pay before the logout's save (its tasks, the reveal among them, are cancelled).
   pluginApi.onPlayerLogout(({ player }) => {
     const entry = state.get(player);
@@ -272,4 +282,4 @@ function attach(pluginApi) {
   });
 }
 
-module.exports = { attach, roll, setAgainLabel, worthOf, short, hex, GROUP_ID, SPIN_TICKS, isRolling: (player) => state.get(player)?.rolling === true };
+module.exports = { attach, roll, PANEL, setAgainLabel, worthOf, short, hex, GROUP_ID, SPIN_TICKS, isRolling: (player) => state.get(player)?.rolling === true };

@@ -61,7 +61,7 @@ module.exports = {
     Channels.init(api);
     api.persistAttribute(Actions.GROUP_ATTRIBUTE, 0);
     api.persistAttribute(Actions.ROLE_ATTRIBUTE, "");
-    api.registerCustomInterface(Layout.buildInterface());
+    Layout.PANEL.attach(api);
     api.registerCommand("group", Commands.run, undefined, "Form or run a group (invite, accept, decline, promote, kick, leave, disband, info, chat)");
     // One startup hook: the chat-channels, then the leaving and leadership checks.
     api.onServerStartup((event) => {
