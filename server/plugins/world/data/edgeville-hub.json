@@ -128,6 +128,15 @@
       "exact": true
     },
     {
+      "name": "Guildmaster (Squad)",
+      "id": 814,
+      "x": 4388,
+      "y": 5022,
+      "role": "open:squad",
+      "idleWorld": true,
+      "exact": true
+    },
+    {
       "id": 2814,
       "name": "Skilling Token Store (AFK zone entrance)",
       "role": "store-skilling",

@@ -107,6 +107,14 @@
       "text": "Give seeds from your bank: his patches grow, harvest and replant by themselves for days."
     },
     {
+      "name": "Squad",
+      "icon": 1137,
+      "event": "squad:open",
+      "idleWorldOnly": true,
+      "statusEvent": "squad:hub-status",
+      "text": "Companions in your spare gear: they fight bosses with you, and later farm them alone."
+    },
+    {
       "name": "Weekly bounties",
       "icon": 50029,
       "event": "idleworld:bounties-open",
