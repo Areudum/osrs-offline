@@ -1542,11 +1542,11 @@ const MAX_ROLLS = 20_000;
  * kill counts, boss mastery, the collection log), listed in `credited`. Returns a stop reason when
  * the bank fills.
  */
-function rolledLoot(player, killed, kills, made, credited = []) {
+function rolledLoot(player, killed, kills, made, credited = [], { boons = true } = {}) {
   if (!(Object.values(killed).reduce((sum, n) => sum + n, 0) > 0)) return null;
   // Sacrifice boons (plugins/sacrifice) may add kills (Twin Kill) and set this run's drop rules.
   const run = { player, killed: { ...killed }, kills };
-  api.emitCustomEvent("idle:away-kills", run);
+  if (boons) api.emitCustomEvent("idle:away-kills", run);
   ({ killed, kills } = run);
   const total = Object.values(killed).reduce((sum, n) => sum + n, 0);
   const rolls = Math.min(kills, MAX_ROLLS);
@@ -1569,7 +1569,7 @@ function rolledLoot(player, killed, kills, made, credited = []) {
       }
     }
   });
-  const { full, banked } = bankLoot(player, loot, scale, made);
+  const { full, banked } = bankLoot(player, loot, scale, made, { boons });
   // Every kill counts, split over the NPCs in the same proportions as the rolls.
   const counted = {};
   let rest = kills;
@@ -1587,11 +1587,11 @@ function rolledLoot(player, killed, kills, made, credited = []) {
  * what the autopilot's ::loot list skips and reward items. Returns { full: a stop reason when the
  * bank had no room, banked: Map itemId -> amount }.
  */
-function bankLoot(player, rolled, scale, made) {
+function bankLoot(player, rolled, scale, made, { boons = true } = {}) {
   const skip = new Set((player.getAttribute("autopilot:skip") ?? []).map(Number));
   const loot = new Map([...rolled].filter(([id]) => !skip.has(Number(id)) && !isRewardItem(id)));
   // Sacrifice boons may change the loot before it's banked (auto-offer, Sweep, Hoard, Gilded Drops).
-  api.emitCustomEvent("idle:away-loot", { player, loot, scale });
+  if (boons) api.emitCustomEvent("idle:away-loot", { player, loot, scale });
   let full = null;
   const banked = new Map();
   for (const [id, amount] of loot) {
@@ -1604,6 +1604,23 @@ function bankLoot(player, rolled, scale, made) {
     banked.set(id, whole);
   }
   return { full, banked };
+}
+
+/**
+ * "idle:plain-loot" { player, killed, kills, loot, scale, made, credited, full }: kills made for the
+ * player by someone else (a companion's own trip, plugins/squad), rolled, banked and counted as away
+ * kills are, without the boons on the player's own runs. With `loot` (a Map rolled elsewhere) it only
+ * banks and logs that.
+ */
+function plainLoot(request) {
+  const { player, killed, kills, loot, scale = 1, made, credited = [] } = request;
+  if (!loot) {
+    request.full = rolledLoot(player, killed, kills, made, credited, { boons: false });
+    return;
+  }
+  const { full, banked } = bankLoot(player, loot, scale, made, { boons: false });
+  KillCredit.credit(player, {}, banked);
+  request.full = full;
 }
 
 /** A death while away: the items a death keeps stay, the rest of the gear and inventory go to Death's Office. */
@@ -1676,7 +1693,11 @@ function report(player, result) {
   // A chain of tasks ends with its own reason (chain done, a boss task next...).
   const finished = result.slayer?.completed && !(result.slayer.tasks?.length && result.stopped);
   lines.push("", finished ? "Done: your Slayer task is complete!" : result.stopped ? `Stopped early: ${result.stopped}` : "It kept going the whole time.");
-  player.sendMessage(`<col=8fd1ff>Welcome back! While you were away you kept ${result.activity} (${hours(result.elapsed)}).</col>`);
+  if (!result.activity) lines.splice(0, lines.length, `You were away ${hours(result.away)}.`);
+  if (result.squad) lines.push("", ...result.squad.lines);
+  player.sendMessage(result.activity
+    ? `<col=8fd1ff>Welcome back! While you were away you kept ${result.activity} (${hours(result.elapsed)}).</col>`
+    : "<col=8fd1ff>Welcome back! Your squad was busy while you were away.</col>");
   const data = Recap.toData(result);
   player.setAttribute(REPORT_ATTRIBUTE, { at: Date.now(), lines, data });
   Recap.show(player, data);
@@ -1810,9 +1831,25 @@ function loggedIn({ player }) {
     const farm = { player, harvest: null };
     api.emitCustomEvent("idle-world:farm-away", farm);
     if (farm.harvest) result.farm = farm.harvest;
+    // What the companions did (plugins/squad): beside the player on a boss run, and on trips of their own.
+    const squad = { player, squad: null };
+    api.emitCustomEvent("idle-world:squad-away", squad);
+    if (squad.squad) result.squad = squad.squad;
   }
   api.emitCustomEvent("idle:paid-out", { player, minutes: Math.floor(result.elapsed / MINUTE), result });
   waiting.set(player, result);
+  showSoon(player, 2);
+}
+
+/**
+ * "idle:squad-recap" { player, away, squad }: Welcome back for what only the companions did, when
+ * the player's own character had nothing going on (plugins/squad).
+ */
+function squadRecap({ player, away, squad }) {
+  if (!isTrackable(player) || waiting.has(player) || !squad) return;
+  waiting.set(player, {
+    away, elapsed: 0, effective: 0, activity: null, levels: [], made: new Map(), used: new Map(), stopped: null, extras: [], squad,
+  });
   showSoon(player, 2);
 }
 
@@ -1956,6 +1993,8 @@ module.exports = {
     });
     pluginApi.registerCommand("inbox", inbox, undefined, "Reopen your last idle payout report");
     pluginApi.onCustomEvent("idle:inbox", inbox);
+    pluginApi.onCustomEvent("idle:squad-recap", squadRecap);
+    pluginApi.onCustomEvent("idle:plain-loot", plainLoot);
     pluginApi.registerCommand("idleundo", undoLast, undefined, "Take back the XP of your last idle payout");
     pluginApi.onExperienceGained(experienceGained);
     SlayerAway.bind(pluginApi);

@@ -27,14 +27,15 @@ function maxHit(attacker, target, type) {
 /**
  * The chance `attacker` lands an attack on `defender`. The rolls are the preview's, which rolls no
  * procs and leaves out the ranged weapons' own scaling against the target: that is added here.
+ * `defence`: the share left of the defender's melee or ranged defence roll (a companion's Sunder).
  */
-function hitChance(attacker, defender, type) {
+function hitChance(attacker, defender, type, defence = 1) {
   const F = core.AccuracyFormulasDpsCalc;
   const rolls = F.specialRolls(attacker, defender, type, undefined, undefined, undefined, true);
   const attack = type === core.CombatType.RANGED && attacker.isPlayer?.()
     ? core.withHitVictim(attacker, defender, () => core.PluginManager.modifyRangedAttackRoll(attacker, defender, rolls.attack))
     : rolls.attack;
-  return F.hitChance(attack, rolls.defence);
+  return F.hitChance(attack, type === core.CombatType.MAGIC ? rolls.defence : Math.floor(rolls.defence * defence));
 }
 
 module.exports = { bind, maxHit, hitChance };

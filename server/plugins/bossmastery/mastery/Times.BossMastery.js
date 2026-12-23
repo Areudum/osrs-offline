@@ -98,9 +98,13 @@ function killed({ player, monster }) {
   const ms = Date.now() - fight.start;
   if (ms < TICK_MS) return;
   const previous = bestOf(player, monster);
-  const result = record(player, monster, ms);
+  // A kill with companions (plugins/squad) is no personal best.
+  const helped = { player, boss: monster, start: false, helping: false };
+  api.emitCustomEvent("squad:helping", helped);
+  const result = helped.helping ? { ms, best: previous ?? ms, record: false } : record(player, monster, ms);
   if (!NATIVE.has(plain(monster))) {
-    player.sendMessage(result.record
+    if (helped.helping) player.sendMessage(`Fight duration: <col=ff0000>${format(ms)}</col> (with your squad)`);
+    else player.sendMessage(result.record
       ? `Fight duration: <col=ff0000>${format(ms)}</col> (new personal best)`
       : `Fight duration: <col=ff0000>${format(ms)}</col>. Personal best: ${format(result.best)}`);
   }

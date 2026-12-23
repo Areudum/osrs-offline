@@ -16,6 +16,8 @@
  * The boss stands there with its real model and animations; its script never targets you.
  * Momentum (Momentum.IdleWorld.js) stored for the boss is used up tick by tick while it's alive, and
  * your hits deal 25% more meanwhile.
+ * The Squad's companions (plugins/squad) fight along: "idle-boss:sim-squad" { player, npc, squad }
+ * -> squad { defence, hits, lootTicks, spawned(now), tick(now, hp, max) -> damages, killed() }.
  */
 let api;
 let core;
@@ -29,7 +31,10 @@ const { hitChance } = FightMaths;
 const SlayerAway = () => require("./SlayerAway.IdleWorld");
 
 const RESPAWN_TICKS = 8;
+/** However fast the companions loot, the boss needs a moment to come back. */
+const MIN_RESPAWN_TICKS = 2;
 const DAMAGE_SPLAT = { mine: 16, others: 17 };
+const COMPANION_SPLAT = { mine: 17, others: 17 };
 const BLOCK_SPLAT = { mine: 12, others: 13 };
 const NPC_BOSS_PARAM = 1361;
 
@@ -52,7 +57,10 @@ function isBoss(npc) {
 }
 
 function start(player, npc) {
+  const request = { player, npc, squad: null };
+  api.emitCustomEvent("idle-boss:sim-squad", request);
   return {
+    squad: request.squad,
     boss: npc,
     bossId: npc.getId(),
     bossHp: npc.getMaxHitpoints?.() ?? npc.getDefinition().getHitpoints(),
@@ -160,25 +168,34 @@ function tick(player, fight, now) {
     fight.respawnAt = null;
     fight.bossHp = fight.bossMax;
     fight.nextBossHit = now + 2;
+    fight.squad?.spawned(now);
     npc.performAnimation(new core.Animation(-1));
   }
   autoPray(player, fight, bossType(npc, player));
   // Momentum: a tick of it used while the boss is up, your hits 25% harder meanwhile.
   const momentum = Momentum.liveTick(player, fight.bossName);
+  // The companions' attacks and moves (plugins/squad).
+  for (const damage of fight.squad?.tick(now, fight.bossHp, fight.bossMax) ?? []) {
+    const dealt = Math.min(damage, fight.bossHp);
+    fight.bossHp -= dealt;
+    npc.showHitsplat(dealt, dealt > 0 ? COMPANION_SPLAT : BLOCK_SPLAT, { current: fight.bossHp, max: fight.bossMax });
+    if (fight.bossHp <= 0) return kill(player, fight, now);
+  }
   // Your attack.
   if (now >= fight.nextPlayerHit) {
     const type = playerType(player);
     player.performAnimation(new core.Animation(player.getAttackAnim(npc)));
     // A powered staff's built-in spell is what the formulas read (GearSwitch.IdleWorld.js).
-    const { accurate, maxHit } = GearSwitch.withBuiltInSpell(player, () => ({ accurate: Math.random() < hitChance(player, npc, type), maxHit: FightMaths.maxHit(player, npc, type) }));
+    const { accurate, maxHit } = GearSwitch.withBuiltInSpell(player, () => ({ accurate: Math.random() < hitChance(player, npc, type, fight.squad?.defence), maxHit: FightMaths.maxHit(player, npc, type) }));
     // A multi-hit weapon's extra hits (the Scythe of Vitur on a large boss), on average.
-    const swing = SlayerAway().swingFactor(player, npc, maxHit, hitChance(player, npc, type));
+    const swing = SlayerAway().swingFactor(player, npc, maxHit, hitChance(player, npc, type, fight.squad?.defence));
     const rolled = accurate ? Math.floor(random(maxHit) * swing + Math.random()) : 0;
     // Your PvM talents and relics as in live combat: damage %, Headshot, Consistency, minimum hits, Executioner.
     const style = Talents().styleOf(type);
     const talented = style ? Talents().talentHit(player, style, npc, rolled, accurate, fight.bossHp, fight.bossMax) : rolled;
     const relicHit = Relics().relicHit(player, style, npc, talented, accurate, maxHit, fight.bossHp, fight.bossMax);
-    const hit = momentum > 1 && relicHit > 0 ? Math.floor(relicHit * momentum + Math.random()) : relicHit;
+    const boost = momentum * (fight.squad?.hits ?? 1);
+    const hit = boost > 1 && relicHit > 0 ? Math.floor(relicHit * boost + Math.random()) : relicHit;
     const dealt = Math.min(hit, fight.bossHp);
     fight.bossHp -= dealt;
     npc.showHitsplat(dealt, dealt > 0 ? DAMAGE_SPLAT : BLOCK_SPLAT, { current: fight.bossHp, max: fight.bossMax });
@@ -217,7 +234,7 @@ function kill(player, fight, now) {
   const definition = npc.getCurrentDefinition?.(player) ?? npc.getDefinition();
   npc.performAnimation(new core.Animation(definition.getDeathAnim?.() ?? -1));
   fight.kills += 1;
-  fight.respawnAt = now + RESPAWN_TICKS;
+  fight.respawnAt = now + Math.max(MIN_RESPAWN_TICKS, RESPAWN_TICKS - Math.floor(fight.squad?.lootTicks ?? 0));
   // A real kill for everything that counts one: its drops (onto the floor, for the autopilot),
   // boss tokens, kill count and boss mastery, the Slayer task and its XP, the collection log,
   // achievements, pets. The boss itself stays (it comes back at RESPAWN_TICKS).
@@ -228,6 +245,7 @@ function kill(player, fight, now) {
     npc, npcId: npc.getContentId?.(player) ?? fight.bossId,
     location: { x: location.getX(), y: location.getY(), z: location.getZ() }, remains: null,
   });
+  fight.squad?.killed();
   api.emitCustomEvent("idleworld:boss-kill", { player, npc, npcId: fight.bossId });
   player.sendMessage(`<col=2f8f2f>${definition.getName?.() ?? "Boss"} killed (${fight.kills} this run).</col>`);
   return null;

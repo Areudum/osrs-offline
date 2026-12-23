@@ -215,7 +215,9 @@ function completed({ player, raid, ms }) {
   const saved = records(player);
   const before = recordOf(player, raid);
   const tier = before.tier && tierRank(before.tier) >= tierRank(run.tier) ? before.tier : run.tier;
-  const best = before.ms && before.ms <= ms ? before.ms : ms;
+  // A run with companions (plugins/squad) counts, but not as a best time.
+  const helped = ask("squad:helping", { player, boss: raid, start: false, helping: false }).helping;
+  const best = helped || (before.ms && before.ms <= ms) ? before.ms : ms;
   saved[raid] = { tier, ms: best };
   player.setAttribute(RECORDS_ATTRIBUTE, saved);
   say(player, `${shown(raid)} run complete (${run.tier}) in ${clock(ms)}.${best === ms && before.ms ? " A new best time!" : ""}${tier !== before.tier ? ` Best tier: ${tier}.` : ""}`);

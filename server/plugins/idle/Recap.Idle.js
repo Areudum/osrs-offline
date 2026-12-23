@@ -39,7 +39,7 @@ function toData(result) {
     levels: result.levels, made: [...(result.made ?? [])], used: [...(result.used ?? [])],
     tokens: result.tokens ?? 0, killTokens: result.killTokens ?? {}, slayer: result.slayer ?? null,
     stopped: result.stopped ?? null, extras: result.extras ?? [], hoard: result.hoard ?? null, second: result.second ?? null,
-    farm: result.farm ?? null,
+    farm: result.farm ?? null, squad: result.squad ?? null,
   };
 }
 
@@ -60,8 +60,27 @@ function secondRows(data) {
   return rows;
 }
 
+/**
+ * The companions (plugins/squad): a trip of their own each (kills, the best drops, supplies used, why
+ * it ended), and what they dealt beside you. What a trip banked and used is on the Items tab.
+ */
+function squadRows(data) {
+  const rows = [];
+  for (const trip of data.squad?.trips ?? []) {
+    rows.push({ name: `${trip.name}: ${trip.boss}`, about: trip.about, have: 1, need: 1, done: true, barText: trip.level, rewards: trip.best });
+    if (trip.supplies) rows.push({ name: `${trip.name}'s supplies`, about: trip.supplies, have: 1, need: 1, done: true, barText: "From your bank" });
+    if (trip.stopped) rows.push({ name: `${trip.name} came home`, about: trip.stopped, have: 0, need: 1, done: false, barText: "Back in the hub" });
+  }
+  for (const helper of data.squad?.beside ?? []) {
+    rows.push({ name: `${helper.name} fought with you`, about: helper.about, have: 1, need: 1, done: true, barText: helper.level });
+  }
+  return rows;
+}
+
 function summaryRows(data) {
   const rows = [];
+  // Only the companions had something to do.
+  if (!data.activity && data.squad) return [{ name: `Away ${deps.hours(data.away)}`, about: "Your squad kept going without you.", have: 1, need: 1, done: true, barText: "Welcome back" }, ...squadRows(data)];
   // Sacrifice's Hoard: the recap opens on its coin flip for the run's most valuable drop.
   if (data.hoard) {
     rows.push(data.hoard.won
@@ -132,7 +151,7 @@ function summaryRows(data) {
       : { name: "Kept going", about: "It kept going the whole time you were away.", have: 1, need: 1, done: true, barText: "The whole time" });
   // The farm manager's harvests (plugins/farmmanager): apart from the run, so not on the other tabs.
   if (data.farm) rows.push({ name: `Farm: +${fmt(data.farm.xp)} Farming XP`, about: data.farm.what, have: 1, need: 1, done: true, barText: "Harvested for you", rewards: data.farm.icons });
-  rows.push(...secondRows(data));
+  rows.push(...secondRows(data), ...squadRows(data));
   return rows;
 }
 
@@ -173,6 +192,11 @@ function itemRows(data) {
   if (data.second) {
     add("Second Self banked", data.second.made ?? [], "banked");
     add("Second Self used", data.second.used ?? [], "used");
+  }
+  // The companions' own trips, apart from it too.
+  for (const trip of data.squad?.trips ?? []) {
+    add(`${trip.name} banked`, trip.made ?? [], "banked");
+    add(`${trip.name} used`, trip.used ?? [], "used");
   }
   if (!rows.length) rows.push({ name: "No items", about: "Nothing was banked or used.", have: 0, need: 1, done: false, barText: "-" });
   return rows;
@@ -265,4 +289,4 @@ function attach(api, dependencies) {
 }
 const core = () => deps.core;
 
-module.exports = { attach, show, toData, close, GROUP_ID, WINDOW, summaryRows, secondRows, skillRows, itemRows, holdWorldInput, holdAttacks, shielded, isShowing };
+module.exports = { attach, show, toData, close, GROUP_ID, WINDOW, summaryRows, secondRows, squadRows, skillRows, itemRows, holdWorldInput, holdAttacks, shielded, isShowing };
