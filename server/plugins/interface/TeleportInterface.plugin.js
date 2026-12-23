@@ -9,7 +9,7 @@ const Destinations = require("./teleportinterface/Destinations.TeleportInterface
 const Skilling = require("./teleportinterface/Skilling.TeleportInterface");
 const Monster = require("./teleportinterface/Monster.TeleportInterface");
 
-const { GROUP_ID, MAIN_MODAL_UID, COMPONENT, uid } = Layout;
+const { GROUP_ID, COMPONENT, uid } = Layout;
 const { TAB, TAB_ORDER, TAB_LABELS } = Destinations;
 const TAB_ATTRIBUTE = "teleports:tab";
 const SELECTED_ATTRIBUTE = "teleports:selected";
@@ -24,7 +24,7 @@ const OP = { SELECT: 1, TELEPORT: 2, FAVOURITE: 3 };
 const SEARCH_MAX_LENGTH = 40;
 const TAB_UIDS = TAB_ORDER.map((_, index) => uid(COMPONENT.TAB_START + index));
 const ROW_UIDS = Array.from({ length: Layout.ROW_SLOTS }, (_, slot) => uid(COMPONENT.ROW_LABEL_START + slot));
-const INTERFACE_DEFINITION = Layout.buildInterface(TAB_ORDER.map((tab) => TAB_LABELS[tab]));
+const WINDOW = Layout.createWindow(TAB_ORDER.map((tab) => TAB_LABELS[tab]));
 
 let core;
 let pluginApi;
@@ -66,12 +66,17 @@ function sendRows(player, active = undefined) {
   const sender = player.getPacketSender();
   const parts = splitRows(Destinations.catalog((entry) => panelText(player, entry, favouriteKeys)));
   Layout.DATA_PART_COMPONENTS.forEach((component, index) => sender.sendString(JSON.stringify(parts[index] ?? []), uid(component)));
-  const tabs = Destinations.layouts(favouriteKeys, recent(player));
-  const skill = player.getAttribute(SKILL_ATTRIBUTE);
-  if (skill) tabs[TAB_ORDER.indexOf(TAB.SKILLING)] = onlySection(tabs[TAB_ORDER.indexOf(TAB.SKILLING)], skill);
-  const layout = { tabs };
+  const layout = { tabs: tabsOf(player) };
   if (active !== undefined) layout.active = TAB_ORDER.indexOf(active);
   sender.sendString(JSON.stringify(layout), uid(COMPONENT.LAYOUT));
+}
+
+/** Each tab's rows in order; the Skilling tab has only the picked skill's. */
+function tabsOf(player) {
+  const tabs = Destinations.layouts(favourites(player), recent(player));
+  const skill = player.getAttribute(SKILL_ATTRIBUTE);
+  if (skill) tabs[TAB_ORDER.indexOf(TAB.SKILLING)] = onlySection(tabs[TAB_ORDER.indexOf(TAB.SKILLING)], skill);
+  return tabs;
 }
 
 /** One headed section of a tab's layout ({ header } then its ids): the picked skill's spots. */
@@ -116,38 +121,34 @@ function panelText(player, entry, favouriteKeys) {
   };
 }
 
-/** The panel before anything is selected; selecting is drawn by the client. */
-function showEmptyPanel(player) {
+/** The details as the window opens, before a row is tapped: the last place, else the tab's first. */
+function showFirst(player, tab, query) {
   const skill = player.getAttribute(SKILL_ATTRIBUTE);
+  const ids = tabsOf(player)[TAB_ORDER.indexOf(tab)].filter((item) => Number.isInteger(item));
+  const last = Destinations.byKey(recent(player)[0]);
+  const entry = (!query && !(tab === TAB.SKILLING && skill) && last) || Destinations.byId(ids[0]);
   const sender = player.getPacketSender();
-  for (const component of Layout.BUTTON_COMPONENTS) {
-    sender.sendInterfaceDisplayState(uid(component), true);
-  }
-  sender.clearItemOnInterface(uid(COMPONENT.PANEL_ICON));
-  Monster.hide(player);
-  sender.sendString(skill ? `${skill} teleports` : "Teleports", uid(COMPONENT.PANEL_TITLE))
-    .sendString("", uid(COMPONENT.PANEL_SUBTITLE))
-    .sendString("", uid(COMPONENT.PANEL_WILDERNESS))
-    .sendString("", uid(COMPONENT.PANEL_KILLS))
-    .sendString(skill
-      ? `Every ${skill} spot, by level. Select one to see where it goes. Tap the Skilling tab to pick another skill.`
-      : "Select a destination to see where it goes. Right-click one to teleport straight there or keep it as a favourite.",
-      uid(COMPONENT.PANEL_DESCRIPTION));
+  for (const component of Layout.BUTTON_COMPONENTS) sender.sendInterfaceDisplayState(uid(component), !entry);
+  const panel = entry ? panelText(player, entry, favourites(player)) : { title: "Nothing here yet", description: "Hold (right-click) a place to keep it here." };
+  for (const [name, component] of Object.entries({ title: COMPONENT.PANEL_TITLE, subtitle: COMPONENT.PANEL_SUBTITLE, info: COMPONENT.PANEL_WILDERNESS,
+    info2: COMPONENT.PANEL_KILLS, description: COMPONENT.PANEL_DESCRIPTION, favourite: COMPONENT.FAVOURITE_LABEL })) sender.sendString(panel[name] ?? "", uid(component));
+  const icon = entry && Destinations.iconId(entry);
+  if (icon > 0) sender.sendItemOnInterface(uid(COMPONENT.PANEL_ICON), icon, 0, 1);
+  else sender.clearItemOnInterface(uid(COMPONENT.PANEL_ICON));
+  if (entry) select(player, entry);
+  else Monster.hide(player);
 }
 
 function open(player, query = "", skill = null) {
   // The last skill picked stays, so the Skilling tab reopens on it.
   if (skill) player.setAttribute(SKILL_ATTRIBUTE, skill);
-  player.setInterfaceId(GROUP_ID);
-  player.getPacketSender().sendSubInterface(MAIN_MODAL_UID, GROUP_ID, 0, {
-    postScripts: [{ scriptId: 227, args: [uid(COMPONENT.FRAME), "Teleports"] }],
-  });
+  WINDOW.open(player);
   player.setAttribute(SELECTED_ATTRIBUTE, undefined);
   const tab = query ? TAB.ALL : selectedTab(player);
   player.setAttribute(TAB_ATTRIBUTE, tab);
   sendRows(player, tab);
   player.getPacketSender().sendString(query.slice(0, SEARCH_MAX_LENGTH), uid(COMPONENT.SEARCH_INPUT));
-  showEmptyPanel(player);
+  showFirst(player, tab, query);
 }
 
 function rememberTeleport(player, entry) {
@@ -444,7 +445,7 @@ module.exports = {
     Destinations.init(api);
     Skilling.init(api);
     Monster.init(api);
-    api.registerCustomInterface(INTERFACE_DEFINITION);
+    WINDOW.attach(api);
     api.persistAttribute(FAVOURITES_ATTRIBUTE, []);
     api.persistAttribute(RECENT_ATTRIBUTE, []);
     api.persistAttribute(SKIP_WILDERNESS_WARNING_ATTRIBUTE, false);

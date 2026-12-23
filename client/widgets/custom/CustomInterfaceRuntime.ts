@@ -35,7 +35,7 @@ export type CustomInterfaceDeclaration = {
      * `component,x,y,width,height` entries joined by `;`. Each listed component is placed at
      * x, y in its parent, at that size (absolute modes), whenever the text changes. An entry may go
      * on with a look: a rectangle with `,colour` (24-bit), a graphic with
-     * `,sprite,itemQuantityMode,transparency`, a text with `,colour,font,xAlignment,yAlignment,lineHeight`. An empty or missing value leaves it as it is.
+     * `,sprite,itemQuantityMode,transparency`, a text with `,colour,font,xAlignment,yAlignment,lineHeight`. An empty or missing value leaves it as it is, an empty place too.
      */
     geometryComponent?: number;
     /**
@@ -1372,7 +1372,8 @@ export class CustomInterfaceRuntime {
             if (![id, x, y, width, height].every(Number.isFinite)) continue;
             const widget = this.widget(id) as any;
             if (!widget) continue;
-            const place: Record<string, number> = {
+            // Without a place (`component,,,,,look`): a list row's part, which the list itself moves.
+            const place: Record<string, number> = fields[1] === "" ? {} : {
                 rawX: x, rawY: y, rawWidth: Math.max(0, width), rawHeight: Math.max(0, height),
                 xPositionMode: 0, yPositionMode: 0, widthMode: 0, heightMode: 0,
             };
@@ -2123,7 +2124,7 @@ export class CustomInterfaceRuntime {
     private styleSpanningHeader(header: boolean, view: any, background: any, text: any, resultRow: number, lines = false): void {
         const list = this.declaration!.list!;
         const span = list.headerSpan!;
-        const fields = ["rawX", "x", "rawWidth", "width", "rawHeight", "height", "xTextAlignment", "yTextAlignment", "textColor", "color", "fontId", "opacity", "filled"] as const;
+        const fields = ["rawX", "x", "widthMode", "rawWidth", "width", "rawHeight", "height", "xTextAlignment", "yTextAlignment", "textColor", "color", "fontId", "opacity", "filled"] as const;
         let saved = this.slotShapes.get(text);
         if (!saved) {
             saved = [text, background].map((widget) => Object.fromEntries(fields.map((field) => [field, widget[field]])));
@@ -2131,6 +2132,8 @@ export class CustomInterfaceRuntime {
         }
         Object.assign(text, saved[0]);
         Object.assign(background, saved[1]);
+        // As wide as the view less something: the shape saved before the view had its size has none.
+        for (const widget of [text, background]) if (widget.widthMode === 1) widget.width = Math.max(0, (view.width | 0) - (widget.rawWidth | 0));
         if (!header && !lines) return;
         const width = view.width | 0;
         const rowHeight = span.height ?? list.rowHeight;
@@ -2142,11 +2145,11 @@ export class CustomInterfaceRuntime {
         const filled = span.fillColor !== undefined && !lines;
         if (!lines) Object.assign(text, { rawY: top, y: top, rawHeight: band, height: band });
         if (!lines) Object.assign(text, {
-            rawX: 0, x: 0, rawWidth: width, width, xTextAlignment: 1, yTextAlignment: 1,
+            rawX: 0, x: 0, widthMode: 0, rawWidth: width, width, xTextAlignment: 1, yTextAlignment: 1,
             textColor: span.color ?? text.textColor, color: span.color ?? text.color, fontId: span.fontId ?? text.fontId,
         });
         Object.assign(background, {
-            rawX: -1, x: -1, rawWidth: width + 2, width: width + 2, rawY: top, y: top,
+            rawX: -1, x: -1, widthMode: 0, rawWidth: width + 2, width: width + 2, rawY: top, y: top,
             rawHeight: band, height: band, filled,
             color: filled ? span.fillColor : span.lineColor ?? 0x000000, opacity: 0, hidden: false, isHidden: false,
         });

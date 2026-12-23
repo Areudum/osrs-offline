@@ -212,8 +212,8 @@ test("one catalog and a layout per tab; the client switches tabs, the server rem
 test("rows carry their panel text; selecting arms the panel and right-click both teleport", () => {
   const p = player();
   run(p);
-  assert.equal(p.hidden.get(uid(COMPONENT.TELEPORT_BUTTON)), true, "nothing selected, no buttons");
-  assert.equal(p.texts.get(uid(COMPONENT.PANEL_TITLE)), "Teleports");
+  assert.equal(p.texts.get(uid(COMPONENT.PANEL_TITLE)), "Home: the hub", "the tab's first place is ready to go to");
+  assert.equal(p.hidden.get(uid(COMPONENT.TELEPORT_BUTTON)), false);
   // A boss shows its monster's numbers; the kill count and the destination's note follow.
   const zulrah = Destinations.monsterOf(Destinations.byKey("zulrah"));
   assert.deepEqual(rowFor(p, "zulrah").panel, {
