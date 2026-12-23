@@ -20,7 +20,7 @@
  *        show(view), redraw() }. `view` is the window's own state for the player (any object).
  *
  * Pens. A pen draws in its own box: x and y count from its corner, `pen.width` is its width.
- * Placed parts: text, item, sprite, npc, box, panel, well, bar, button, slot, badge, hit, shade, pager.
+ * Placed parts: text, item, sprite, npc, person, box, panel, well, bar, button, slot, badge, hit, shade, pager.
  * In flow, from `pen.y` down: card, line, heading, progress, grid, buttons, empty, space.
  * Text that doesn't fit is cut with "..."; `window.sceneOf(player, size)` lists what was cut or
  * dropped (a pool too small), which tests/idle-screens.test.cjs checks for every window.
@@ -92,16 +92,18 @@ const ALIGN = { left: 0, centre: 1, center: 1, right: 2, top: 0, middle: 1, bott
  * (bars, buttons, slots), models, the shade over a locked one, items, sprites (a padlock lies on
  * its item), the badges over those, words, and the click areas.
  */
-const KINDS = ["card", "well", "box", "model", "shade", "item", "sprite", "over", "text", "hit", "go"];
+const KINDS = ["card", "well", "box", "model", "person", "shade", "item", "sprite", "over", "text", "hit", "go"];
 const POOLS = {
-  view: { card: 60, well: 6, box: 120, model: 6, shade: 6, sprite: 24, item: 60, over: 24, text: 120, hit: 40, go: 30 },
-  fixed: { card: 12, well: 0, box: 40, model: 0, shade: 0, sprite: 4, item: 8, over: 0, text: 28, hit: 8, go: 12 },
+  view: { card: 60, well: 6, box: 120, model: 6, person: 0, shade: 6, sprite: 24, item: 60, over: 24, text: 120, hit: 40, go: 30 },
+  fixed: { card: 12, well: 0, box: 40, model: 0, person: 0, shade: 0, sprite: 4, item: 8, over: 0, text: 28, hit: 8, go: 12 },
 };
 const LOOKS = {
   card: { type: TYPE_RECTANGLE, filled: true, color: COLOR.card, opacity: 0 },
   well: { type: TYPE_RECTANGLE, filled: true, fillMode: 1, color: COLOR.wellTop, color2: COLOR.wellBottom, opacity: 0 },
   box: { type: TYPE_RECTANGLE, filled: true, color: COLOR.card, opacity: 0 },
   model: { type: TYPE_MODEL, modelId: -1, npcFullBody: true, rotationX: 160, rotationY: 256 },
+  // A window that shows people asks for some (`pools`).
+  person: { type: TYPE_MODEL, modelId: -1, rotationX: 100, rotationY: 0 },
   shade: { type: TYPE_RECTANGLE, filled: true, color: 0x000000, opacity: 150 },
   sprite: { type: TYPE_GRAPHIC },
   item: { type: TYPE_GRAPHIC, itemQuantityMode: 2 },
@@ -194,6 +196,20 @@ class Pen {
       this._take("shade", x, y, width, height);
       this.sprite(SPRITE.lock, x + width - 24, y + 1, 24, 24);
     }
+    return this;
+  }
+
+  /**
+   * A person, whole and standing, in a well unless `bare`: { look (an Appearance's look array), worn (item ids
+   * by worn slot), animation }.
+   */
+  person({ look, worn = [], animation = 808 }, x, y, width, height, { bare = false } = {}) {
+    if (!bare) this.well(x, y, width, height);
+    const [gender, head, chest, arms, hands, legs, feet, beard, hairColour, torsoColour, legColour, feetColour, skin] = look;
+    const equipment = Array.from({ length: 14 }, (_, slot) => worn[slot] ?? -1);
+    this._take("person", x, y, width, height, {
+      person: [gender, [hairColour, torsoColour, legColour, feetColour, skin].join("."), [head, beard, chest, arms, hands, legs, feet].join("."), equipment.join("."), animation].join("/"),
+    });
     return this;
   }
 
@@ -660,7 +676,7 @@ function createKitWindow(options) {
       if (part.words !== undefined) once(`t${component}`, part.words, () => sender.sendString(part.words, uid(component)));
       if (part.item !== undefined) once(`i${component}`, `${part.item}x${part.amount}`, () => sender.sendItemOnInterface(uid(component), part.item, 0, part.amount));
       if (part.npc !== undefined) once(`n${component}`, part.npc, () => sender.sendNpcHeadOnInterface(part.npc, uid(component)));
-      const look = part.kind === "text" ? `,${part.color},${part.font},${part.align},${part.valign},${part.line}` : part.color !== undefined ? `,${part.color}` : part.sprite !== undefined ? `,${part.sprite},,${part.faint ? FAINT : 0}` : part.item !== undefined ? `,,${part.amount > 1 && !part.plain ? 1 : 0},${part.faint ? FAINT : 0}` : "";
+      const look = part.kind === "text" ? `,${part.color},${part.font},${part.align},${part.valign},${part.line}` : part.color !== undefined ? `,${part.color}` : part.person !== undefined ? `,${part.person}` : part.sprite !== undefined ? `,${part.sprite},,${part.faint ? FAINT : 0}` : part.item !== undefined ? `,,${part.amount > 1 && !part.plain ? 1 : 0},${part.faint ? FAINT : 0}` : "";
       places.push(`${component},${part.place.join(",")}${look}`);
     }
     const geometry = places.join(";");

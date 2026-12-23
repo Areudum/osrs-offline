@@ -147,14 +147,14 @@
       "note": "Grows your seeds"
     },
     {
-      "name": "Squad",
+      "name": "Companion",
       "icon": 1137,
-      "event": "squad:open",
+      "event": "companion:open",
       "idleWorldOnly": true,
-      "statusEvent": "squad:hub-status",
-      "text": "Companions in your spare gear: they fight bosses with you, and later farm them alone.",
+      "statusEvent": "companion:hub-status",
+      "text": "A friend in your spare gear: fights bosses and Slayer tasks with you, and later alone.",
       "section": "Bosses and Slayer",
-      "note": "Friends who fight"
+      "note": "Fights beside you"
     },
     {
       "name": "Weekly bounties",

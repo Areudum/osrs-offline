@@ -490,6 +490,25 @@ type ParkedInterfaceState = {
     socketResult?: SocketSearchResult;
 };
 
+/**
+ * A person in a model widget, from a geometry entry's look: "gender/colours/kits/equipment/animation",
+ * lists joined with "." (kits and colours as PlayerAppearance orders them, item ids by worn slot, -1 for
+ * none). Drawn whole and fitted to the widget, in that animation rather than the local player's.
+ */
+export function parsePersonModel(look: string): Record<string, unknown> | undefined {
+    const [gender, colors, kits, equip, sequence] = look.split("/");
+    if (sequence === undefined) return undefined;
+    const list = (text: string, length: number) => {
+        const values = text.split(".").map(Number);
+        return Array.from({ length }, (_, index) => (Number.isInteger(values[index]) ? values[index] : -1));
+    };
+    return {
+        type: 6, modelType: 7, modelId: -1, isNpcChathead: false, isPlayerChathead: false, npcTypeId: undefined,
+        ownPose: true, fitModel: true, sequenceId: Number(sequence) | 0, animationId: Number(sequence) | 0,
+        playerAppearance: { gender: Number(gender) | 0, colors: list(colors, 5), kits: list(kits, 7), equip: list(equip, 14) },
+    };
+}
+
 export class CustomInterfaceRuntime {
     private readonly previewModels = new WeakMap<object, Record<string, unknown>>();
     private declaration?: CustomInterfaceDeclaration;
@@ -1377,12 +1396,18 @@ export class CustomInterfaceRuntime {
                 rawX: x, rawY: y, rawWidth: Math.max(0, width), rawHeight: Math.max(0, height),
                 xPositionMode: 0, yPositionMode: 0, widthMode: 0, heightMode: 0,
             };
-            const looks = widget.type === 4 ? ["textColor", "fontId", "xTextAlignment", "yTextAlignment", "lineHeight"]
+            // A model may be a person: who they are, what they wear and how they stand.
+            const person = widget.type === 6 && fields[5] ? parsePersonModel(fields[5]) : undefined;
+            const looks = widget.type === 6 ? [] : widget.type === 4 ? ["textColor", "fontId", "xTextAlignment", "yTextAlignment", "lineHeight"]
                 : widget.type === 5 ? ["spriteId", "itemQuantityMode", "transparency"] : ["color"];
             looks.forEach((name, index) => {
                 const value = fields[5 + index];
                 if (value && Number.isFinite(Number(value))) place[name] = Number(value);
             });
+            if (person && widget.personModel !== fields[5]) {
+                Object.assign(widget, person, { personModel: fields[5], modelFrame: 0, modelFrameCycle: 0 });
+                this.deps.widgetManager.invalidateWidgetRender(widget);
+            }
             // What already is as asked keeps its layout: most of a window stays put between updates.
             if (Object.entries(place).every(([name, value]) => widget[name] === value)) continue;
             Object.assign(widget, place);

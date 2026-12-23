@@ -53,6 +53,7 @@ const WINDOWS = {
   "Farm manager": command("farm"),
   "Weekly bounties": command("bounties"),
   "Quest Broker": command("questbroker"),
+  Companion: command("companion"),
   "Drop simulator": command(`simulate 1000 ${GRAARDOR}`),
   "Max hits": command("maxhits"),
   Bonuses: command("bonuses"),

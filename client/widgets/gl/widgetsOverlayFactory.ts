@@ -394,7 +394,9 @@ export function createWidgetsOverlay(host: WidgetsOverlayHost): WidgetsOverlay {
                                                     // match the client's behaviour.
                                                     return host.model2DRenderer.renderModelInstanceToCanvasExtents(
                                                         model,
-                                                        params,
+                                                        wAny.fitModel === true
+                                                            ? { ...fitPortraitParams(model, params), fitToWidget: { width: wAny.width, height: wAny.height, padding: 8 } }
+                                                            : params,
                                                     );
                                                 }
                                             }

@@ -16,3 +16,7 @@ test("the local-player model keeps a sequence a script gave it; other models are
     assert.equal(usesLocalPlayerPose({ contentType: 328 }, 808), false);
     assert.equal(usesLocalPlayerPose({ modelType: 1 }, undefined), false);
 });
+
+test("a person a server window shows stands in its own animation", () => {
+    assert.equal(usesLocalPlayerPose({ modelType: 7, ownPose: true }, 808), false);
+});

@@ -1,0 +1,28 @@
+{
+  "$comment": "The companion (custom, Idle World only: IDLE_WORLD=1): one friend who fights bosses with you (plugins/companion/Companion.plugin.js). `looks`: who it can be (gender 0/1, then the kits and colours of Appearance.ts, in its order); the first is who joins, the others are only companions of older saves. `joinTier`: joins once you've beaten a boss of this tier (or a harder one) yourself. `level`: `xpPerHour` is what an hour of bossing at a silver-medal pace gives, so 99 (13,034,431 XP) takes about 300 hours; a kill gives its share of that hour: the boss's silver time plus its respawn and bank-trip time, or without medal times `secondsPerHitpoint` for its hitpoints. `soloShare` of it on its own trips, `slayerShare` on Slayer tasks with you. `abilities`: the level each opens at. `solo`: the share of its gear power it reaches alone (`master` at 99), the medal a boss needs, and the hours a trip lasts at most. `slayer`: the share of its power it brings to your tasks. `loot`: seconds a kill it saves. `moves`: the signature moves by weapon style, [first strength, stronger]: sunder takes that share of the boss's Defence, pierce takes `share` of the hitpoints it has left (at most `max`) at the start and every `seconds`, hex adds that share to every hit. `soloMedal`: until you hold this medal, fights you fight yourself are fought alone while \"Fight alone\" is on. `raidsPerDay`: by level.",
+  "looks": [
+    { "key": "brannock", "name": "Brannock", "look": [0, 4, 21, 27, 33, 37, 42, 14, 3, 6, 9, 2, 1] },
+    { "key": "merewen", "name": "Merewen", "look": [1, 48, 57, 62, 67, 72, 79, -1, 5, 9, 4, 3, 0] },
+    { "key": "tazhir", "name": "Tazhir", "look": [0, 1, 18, 26, 34, 39, 43, 11, 0, 12, 2, 1, 5] }
+  ],
+  "joinTier": 2,
+  "raids": ["EM: Theatre of Blood", "Theatre of Blood", "HM: Theatre of Blood", "EM: Tombs of Amascut", "Tombs of Amascut", "XM: Tombs of Amascut", "Chambers of Xeric", "CM: Chambers of Xeric", "Fractured Archive, The"],
+  "level": { "xpPerHour": 43450, "secondsPerHitpoint": 0.35, "soloShare": 0.5, "slayerShare": 0.5 },
+  "abilities": {
+    "looter": 20, "slayer": 30, "move": 40, "bestSet": 50, "allMoves": 60, "superiors": 65, "solo": 70,
+    "clues": 75, "strongMoves": 80, "slayerSolo": 85, "raid": 90, "twoMoves": 95, "master": 99
+  },
+  "loot": { "seconds": 10 },
+  "slayer": { "share": 0.5 },
+  "solo": { "share": 0.8, "master": 1, "medal": "silver", "hours": 24 },
+  "superiorTimes": 2,
+  "clueTimes": 2,
+  "moves": {
+    "melee": { "kind": "sunder", "name": "Sunder", "defence": [0.1, 0.15] },
+    "ranged": { "kind": "pierce", "name": "Pierce", "share": 0.05, "max": 20, "seconds": [60, 40] },
+    "magic": { "kind": "hex", "name": "Hex", "hits": [0.06, 0.09] }
+  },
+  "soloMedal": "gold",
+  "raidsPerDay": { "90": 1, "99": 2 },
+  "announceMinutes": 30
+}

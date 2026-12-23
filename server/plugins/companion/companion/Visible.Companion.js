@@ -1,25 +1,25 @@
 /**
- * The companions in the world: in their gear by the Guildmaster while the player is in the hub, and
+ * The companion in the world: in its gear by the Guildmaster while the player is in the hub, and
  * beside the player in the autopilot's boss fights. Those are the fights with nobody else's rules in
- * them: a boss fought for real picks its targets among the players there, so the companions' hits
- * show on it but they don't stand in its room.
+ * them: a boss fought for real picks its targets among the players there, so the companion's hits
+ * show on it but it doesn't stand in its room.
  *
- * Each is a player bot (createBotPlayer, never saved) that nothing can attack, spawned when it can be
- * seen and gone as soon as it can't: at most three, none anywhere else. At 99 they wear a cape of
- * accomplishment for their style, over what they really wear.
+ * It is a player bot (createBotPlayer, never saved) that nothing can attack, spawned when it can be
+ * seen and gone as soon as it can't. In a fight it wears the set it fights in, else its strongest. At 99 it
+ * wears the skillcape of that style, over what it really wears.
  */
-const Roster = require("./Roster.Squad");
-const Gear = require("./Gear.Squad");
-const Fight = require("./Fight.Squad");
+const State = require("./State.Companion");
+const Gear = require("./Gear.Companion");
+const Fight = require("./Fight.Companion");
 const HUB = require("../../world/data/edgeville-hub.json");
 
-const BOT_ACTIVITY = "squad";
-const COPY_ATTRIBUTE = "squad:companion";
+const BOT_ACTIVITY = "companion";
+const COPY_ATTRIBUTE = "companion:bot";
 const CHECK_TICKS = 5;
 const NEAR_TILES = 40;
-/** Where they stand in the hub, beside the Guildmaster. */
-const GUILDMASTER = HUB.npcs.find((npc) => npc.role === "open:squad");
-const PLACES = [[-1, 1], [1, 1], [0, 2]];
+/** Where it stands in the hub, beside the Guildmaster (a lamp is on the next tile north). */
+const GUILDMASTER = HUB.npcs.find((npc) => npc.role === "open:companion");
+const PLACES = [[-1, 0]];
 /** Beside a fighting player, the first free tiles. */
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0]];
 /** Attack, Ranging and Magic capes (t). */
@@ -30,7 +30,7 @@ let core;
 const copies = new Map(); // player -> Map(companion key -> { bot, look, spot, animateAt })
 const cycle = () => core.World.getProcessCycle();
 
-/** Where the companions should be seen now: "hub", an autopilot fight, or null. */
+/** Where it should be seen now: "hub", an autopilot fight, or null. */
 function sceneOf(player) {
   const location = player.getLocation?.();
   if (!location || player.getPrivateArea?.()) return null;
@@ -38,15 +38,22 @@ function sceneOf(player) {
   if (fight?.names.length) return { fight, keys: fight.names };
   const hub = GUILDMASTER;
   if (!hub || location.getZ() !== 0 || Math.max(Math.abs(location.getX() - hub.x), Math.abs(location.getY() - hub.y)) > NEAR_TILES) return null;
-  return { fight: null, keys: Roster.membersOf(player).filter(({ trip }) => !trip).map(({ key }) => key) };
+  const companion = State.companionOf(player);
+  return { fight: null, keys: companion && !companion.trip ? [companion.key] : [] };
 }
 
-/** What a companion is seen in: [[slot, item id]], with the cape at 99. */
-function outfit(player, member) {
-  const worn = Object.entries(member.worn).map(([slot, { id }]) => [Number(slot), id]);
-  if (Roster.levelOf(member) < Roster.DATA.masterLevel) return worn;
-  const cape = CAPES[Gear.styleOf(player, member)];
-  return [...worn.filter(([slot]) => slot !== core.Equipment.CAPE_SLOT), [core.Equipment.CAPE_SLOT, cape]];
+/** The set it's seen in: the fight's, else the strongest that has a weapon, else the strongest. */
+function styleOf(companion, scene = null) {
+  const wanted = scene?.fight?.style();
+  if (wanted) return wanted;
+  const styles = Gear.armedStyles(companion);
+  return [...(styles.length ? styles : State.STYLES)].sort((a, b) => Gear.powerOf(companion, b) - Gear.powerOf(companion, a))[0];
+}
+/** What it is seen in: [[slot, item id]], with the cape at 99. */
+function outfit(companion, style = styleOf(companion)) {
+  const worn = Object.entries(companion.sets[style]).map(([slot, id]) => [Number(slot), id]);
+  if (!State.can(State.levelOf(companion), "master")) return worn;
+  return [...worn.filter(([slot]) => slot !== core.Equipment.CAPE_SLOT), [core.Equipment.CAPE_SLOT, CAPES[style]]];
 }
 
 function spotFor(player, scene, index) {
@@ -66,14 +73,14 @@ function spawn(player, member, look, spot) {
   try {
     bot = createBotPlayer(member.name, spot, { api, activity: BOT_ACTIVITY, loadPersistence: false, saveRandomizedAppearance: false });
   } catch (error) {
-    console.warn("[squad] companion", error?.message);
+    console.warn("[companion]", error?.message);
   }
   if (!bot) return null;
   bot.setPlayerBot?.(true);
   bot.setAttribute(ATTR_SKIP_PERSISTENCE, true);
   bot.setAttribute(COPY_ATTRIBUTE, true);
   bot.setUntargetable(true);
-  bot.getAppearance().setLookArray([...Roster.infoOf(member.key).look]);
+  bot.getAppearance().setLookArray([...State.lookOf(member)]);
   for (const [slot, id] of look) bot.getEquipment().setItem(slot, new core.Item(id, 1));
   try {
     core.BonusManager.update(bot);
@@ -82,7 +89,7 @@ function spawn(player, member, look, spot) {
     // a bot without a client: only its looks matter
   }
   bot.getUpdateFlag().flag(core.Flag.APPEARANCE);
-  try { api.emitPlayerLogin({ player: bot, username: member.name }); } catch (error) { console.warn("[squad] companion login", error?.message); }
+  try { api.emitPlayerLogin({ player: bot, username: member.name }); } catch (error) { console.warn("[companion] login", error?.message); }
   return { bot, spot, placed: false, animateAt: 0 };
 }
 
@@ -104,7 +111,7 @@ function remove(player) {
 const same = (a, b) => a && b && a.getX() === b.getX() && a.getY() === b.getY() && a.getZ() === b.getZ();
 const near = (a, b, tiles) => a.getZ() === b.getZ() && Math.max(Math.abs(a.getX() - b.getX()), Math.abs(a.getY() - b.getY())) <= tiles;
 
-/** Who should be seen, where and in what; what changed comes and goes. */
+/** Whether it should be seen, where and in what; what changed comes and goes. */
 function refresh(player) {
   const scene = sceneOf(player);
   const shown = copies.get(player);
@@ -113,11 +120,11 @@ function refresh(player) {
     return;
   }
   const now = shown ?? new Map();
-  const wanted = scene.keys.map((key) => Roster.memberOf(player, key)).filter(Boolean);
+  const wanted = scene.keys.map((key) => State.companionOf(player)).filter(Boolean);
   const place = scene.fight ? "fight" : "hub";
   for (const [key, copy] of now) {
     const member = wanted.find((one) => one.key === key);
-    const look = member ? JSON.stringify([member.name, outfit(player, member)]) : null;
+    const look = member ? JSON.stringify([member.name, outfit(member, styleOf(member, scene))]) : null;
     if (look === copy.look && copy.place === place && (!scene.fight || near(copy.spot, player.getLocation(), 3))) continue;
     dismiss(copy);
     now.delete(key);
@@ -127,7 +134,7 @@ function refresh(player) {
     const taken = [...now.values()].map((copy) => copy.spot);
     const spot = scene.fight ? [0, 1, 2, 3, 4].map((step) => spotFor(player, scene, step)).find((tile) => tile && !taken.some((other) => same(other, tile))) : spotFor(player, scene, index);
     if (!spot) return;
-    const look = outfit(player, member);
+    const look = outfit(member, styleOf(member, scene));
     const copy = spawn(player, member, look, spot);
     if (copy) now.set(member.key, { ...copy, place, look: JSON.stringify([member.name, look]) });
   });
@@ -137,7 +144,7 @@ function refresh(player) {
 
 /** Each tick of a player's. */
 function process(player) {
-  if (cycle() % CHECK_TICKS === 0 && (copies.has(player) || player.getAttribute(Roster.STATE_ATTRIBUTE)?.members?.length)) refresh(player);
+  if (cycle() % CHECK_TICKS === 0 && (copies.has(player) || State.hasOne(player))) refresh(player);
   const shown = copies.get(player);
   if (!shown) return;
   const fight = Fight.simulatedNow(player);
@@ -166,4 +173,4 @@ function attach(pluginApi) {
   pluginApi.onPlayerLogout(({ player }) => remove(player));
 }
 
-module.exports = { attach, process, refresh, remove, cycle, outfit, copies, COPY_ATTRIBUTE };
+module.exports = { attach, process, refresh, remove, cycle, styleOf, outfit, copies, COPY_ATTRIBUTE };

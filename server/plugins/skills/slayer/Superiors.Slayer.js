@@ -95,13 +95,15 @@ const ELITE_CHANCE = 150;
 /**
  * Whether and how often a task kill brings its superior: Bigger and Badder's bit and the data's
  * 1 in 200 (1 in 150 with the Elite Combat Achievement rewards), which plugins change on
- * "slayer:superior-spawn" { player, npc, unlocked, chance } (a league's tier passive unlocks it
- * and makes them 1 in 50); the toggle-off always holds.
+ * "slayer:superior-spawn" { player, npc, unlocked, chance, times } (a league's tier passive unlocks it
+ * and makes them 1 in 50; `times`: how many times as often on top of that, the Idle World's companion);
+ * the toggle-off always holds.
  */
 function spawnRule(player, npc) {
   const chance = Tasks.combatAchievementClaimed(player, "Elite") ? Math.min(DATA.chance, ELITE_CHANCE) : DATA.chance;
-  const rule = { player, npc, unlocked: Tasks.hasUnlockBit(player, DATA.unlockBit), chance };
+  const rule = { player, npc, unlocked: Tasks.hasUnlockBit(player, DATA.unlockBit), chance, times: 1 };
   api.emitCustomEvent("slayer:superior-spawn", rule);
+  if (rule.times > 1) rule.chance = Math.max(1, Math.round(rule.chance / rule.times));
   if (State.varbit(player, "slayer_toggleoff_superiormobs") === 1) rule.unlocked = false;
   return rule;
 }
@@ -248,4 +250,4 @@ function attach(pluginApi) {
   pluginApi.onNpcDeath(npcKilled);
 }
 
-module.exports = { init, attach, taskKill, npcKilled, superiorAgain, rollUniques, uniqueChance, isSuperior, resolve, superiorForTask, spawnForTask, normalIdOf, addUniques };
+module.exports = { init, attach, spawnRule, taskKill, npcKilled, superiorAgain, rollUniques, uniqueChance, isSuperior, resolve, superiorForTask, spawnForTask, normalIdOf, addUniques };

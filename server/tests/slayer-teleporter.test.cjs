@@ -78,6 +78,6 @@ test("the teleporter opens a window of places, the recommended one first, each w
   assert.equal(rows.length, places.length);
   assert.match(rows[0].name, /Recommended/);
   assert.ok(rows.every((row) => row.button === "Go"), "every place has a Go button");
-  assert.ok(rows.every((row) => /spawn/.test(row.about)), "every row says how many spawn there: " + rows.map((row) => row.about).join(" | "));
+  assert.ok(rows.every((row) => /spawn/.test(`${row.about} ${row.barText}`)), "every row says how many spawn there: " + rows.map((row) => `${row.about} ${row.barText}`).join(" | "));
   assert.ok(rows.some((row) => /HP \d+/.test(row.about)), "the monster's hitpoints are shown");
 });

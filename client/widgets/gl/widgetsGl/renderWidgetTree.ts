@@ -3445,7 +3445,8 @@ export function renderWidgetTreeGL(glr: GLRenderer, root: Widget, opts: GLRender
             const sequenceFrame =
                 liveMovementFrame !== undefined ? liveMovementFrame : (w.modelFrame ?? 0) | 0;
             const animatedKey =
-                (isAnimated || w.recycleModel === true) && !cacheKey && !isPlayerDesignPreview && !isPlayerModel &&
+                (isAnimated || w.recycleModel === true) && !cacheKey && !isPlayerDesignPreview &&
+                (!isPlayerModel || ((w as any).ownPose === true && !!appearanceKey)) &&
                 ((w as any).isPlayerChathead !== true ||
                     (!!appearanceKey && !appearanceKey.startsWith("npc:")))
                     ? `wa:${modelCacheId}:${sequenceId}:${sequenceFrame}:${rx}:${ry}:${rz}:${zoom}:${offX}:${offY}:o${

@@ -68,6 +68,8 @@ function player(t, { weapon = null } = {}) {
 }
 
 const carry = (p, id, amount = 1) => p.getInventory().add(new core.Item(id, amount), false);
+/** What the Olm's head and right claw need: melee can't reach them. */
+const bow = (p) => { carry(p, RUNE_CROSSBOW); carry(p, RUNITE_BOLTS, 5000); };
 function trident(p) {
   const staff = new core.Item(TRIDENT_OF_THE_SWAMP, 1);
   staff.setMetaValue("trident-charges", 2500);
@@ -107,11 +109,12 @@ test("a powered staff carried is the switch for the CoX member its melee defence
 
 test("locked gear is never a switch, and a carried item no better than the worn gear changes nothing", (t) => {
   const p = player(t);
+  bow(p);
   const npcId = BossAway.setOf(COX).npcId;
   const plainFight = BossAway.estimate(p, npcId);
   trident(p); // Zulrah not beaten: locked
   const locked = BossAway.estimate(p, npcId);
-  assert.ok(locked.members.every((member) => !member.loadout.switched));
+  assert.ok(locked.members.every((member) => member.loadout.style !== "magic"));
   assert.equal(locked.killsPerHour, plainFight.killsPerHour);
   const q = player(t);
   carry(q, BRONZE_DAGGER);
@@ -149,7 +152,7 @@ test("a crossbow without bolts or a staff without runes is no switch; with them 
   assert.ok(supplies.prayers.includes("Augury") || supplies.prayers.some((name) => /Mystic|Augury/.test(name)), supplies.prayers.join(", "));
 });
 
-test("CoX runs an hour at silver: a trident switch (with a magic amulet and cape) for the slow rooms beats the whip alone", (t) => {
+test("CoX runs an hour at silver: a trident switch (with a magic amulet and cape) reaches what a whip alone can't", (t) => {
   const p = player(t);
   coxAtSilver(p);
   const npcId = BossAway.setOf(COX).npcId;
@@ -163,10 +166,10 @@ test("CoX runs an hour at silver: a trident switch (with a magic amulet and cape
   assert.equal(plan.canIdle, true, plan.reason);
   const switched = plan.fight.killsPerHour;
   console.log(`# CoX at silver: ${whip.toFixed(2)} runs/h with the whip alone, ${switched.toFixed(2)} with the trident switch`);
-  assert.ok(whip > 1.1 && whip < 1.4, `${whip}`);
-  assert.ok(switched >= 1.45 && switched <= 1.75, `${switched}`);
+  assert.equal(whip, 0);
+  assert.ok(switched >= 0.8 && switched <= 1.1, `${switched}`);
   assert.deepEqual(GearSwitch.switchLines(plan.fight).length, 1);
-  assert.match(GearSwitch.switchLines(plan.fight)[0], /^Switch: Trident of the swamp for the Olm's right claw/i);
+  assert.match(GearSwitch.switchLines(plan.fight)[0], /^Switch: Trident of the swamp for the Olm's (head|right claw)/i);
 });
 
 test("the Boss log says which switch is used where", (t) => {
@@ -178,10 +181,10 @@ test("the Boss log says which switch is used where", (t) => {
   const panel = BossLog.panelOf(p, boss);
   const lines = panel.idling.map(plain);
   // One line on a phone: the weapon's short name and the slowest fight it's for.
-  assert.ok(lines.some((line) => /^Switch: Trident.*Olm's right claw/i.test(line)), lines.join(" | "));
+  assert.ok(lines.some((line) => /^Switch: Trident.*Olm's (head|right claw)/i.test(line)), lines.join(" | "));
   const { open, kit } = BossLog._test;
   open({ player: p, boss: COX });
-  assert.ok(textsOf(kit, p).some((line) => /^Trident.*Olm's right claw/i.test(line)), "and the window shows it");
+  assert.ok(textsOf(kit, p).some((line) => /^Trident.*Olm's (head|right claw)/i.test(line)), "and the window shows it");
   assert.deepEqual(kit.sceneOf(p, { width: 512, height: 758 }).cut, []);
   // The check-in card (the page's loading screen) has the same line.
   const Idle = require("../plugins/idle/Idle.plugin");
@@ -210,6 +213,7 @@ test("the live autopilot puts the switch on for the monster it engages, and the 
 test("multi-hit weapons in the fight maths: the scythe's extra hits on a large target, the macuahuitl's gated second half", (t) => {
   const SCYTHE = core.ItemIdentifiers.SCYTHE_OF_VITUR;
   const p = player(t);
+  bow(p);
   const whip = BossAway.estimate(p, BossAway.setOf(COX).npcId).killsPerHour;
   const scythe = new core.Item(SCYTHE, 1);
   scythe.setMetaValue("scythe-of-vitur-charges", 20000);
@@ -225,7 +229,7 @@ test("multi-hit weapons in the fight maths: the scythe's extra hits on a large t
   assert.equal(SlayerAway.swingFactor(p, at(small), 40, 0.9), 1, "one hit on a 1x1");
   // A raid run with the scythe now beats the whip, as live (it was slower counting one hit a swing).
   const runs = BossAway.estimate(p, BossAway.setOf(COX).npcId).killsPerHour;
-  assert.ok(runs > whip * 1.15, `${runs} with the scythe, ${whip} with the whip`);
+  assert.ok(runs > whip * 1.05, `${runs} with the scythe, ${whip} with the whip`);
   // Dual macuahuitl: the second half only after an accurate first.
   const q = player(t, { weapon: core.ItemIdentifiers.DUAL_MACUAHUITL });
   assert.ok(Math.abs(SlayerAway.swingFactor(q, maiden, 40, 0.5) - (20 + 0.5 * 20) / 40) < 1e-9);

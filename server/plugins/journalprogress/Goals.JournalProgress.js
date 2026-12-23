@@ -136,7 +136,7 @@ function talents(player) {
   if (!free.length) return null;
   return {
     title: `${free.reduce((sum, [, points]) => sum + points, 0)} talent points to spend`,
-    detail: free.map(([label, points]) => `${label.slice(0, 5)} ${points}`).join("  "),
+    detail: free.map(([label, points]) => `${label.slice(0, 4)} ${points}`).join(" "),
     action: () => api.emitCustomEvent("talents:open", { player }),
   };
 }
