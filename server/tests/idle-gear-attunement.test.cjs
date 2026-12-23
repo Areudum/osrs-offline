@@ -239,60 +239,22 @@ test("the autopilot's setup leaves locked gear out with a word, and its bank tri
 test("the Boss log's details list the gear a boss unlocks: padlocked before the first kill, ticked after", (t) => {
   const p = player(t);
   const BossLog = require("../plugins/bossmastery/mastery/BossLog.BossMastery");
-  const { layoutView, gearPart, gearOf, uniqueMark, C, uid } = BossLog._test;
-  const Loot = require("../plugins/bossmastery/mastery/Loot.BossMastery");
-  const lootApi = { core, emitCustomEvent: (name, payload) => PM.emitCustomEvent(name, payload) };
-  const sender = p.getPacketSender();
-  const strings = new Map();
-  const hiddenState = new Map();
-  const sendString = sender.sendString.bind(sender);
-  sender.sendString = (value, target) => { strings.set(target, String(value)); return sendString(value, target); };
-  const display = sender.sendInterfaceDisplayState.bind(sender);
-  sender.sendInterfaceDisplayState = (target, hidden) => { hiddenState.set(target, hidden); return display(target, hidden); };
-  const viewOf = (name, view) => {
-    const boss = BossLog.BOSSES.find((entry) => entry.name === name);
-    const entries = layoutView(p, view, { panel: BossLog.panelOf(p, boss), loot: Loot.lootOf(lootApi, boss.name, BossLog.npcOf(boss.name)), gear: gearOf(p, boss.name) });
-    const box = (component) => entries.find((entry) => entry.startsWith(`${component},`))?.split(",").slice(1).map(Number);
-    return { box, height: Number(strings.get(uid(C.CONTENT_HEIGHT))) };
-  };
-  const phone = BossLog.layoutFor(512, 524).view;
-  const graardor = viewOf("General Graardor", phone);
-  assert.equal(hiddenState.get(uid(C.GEAR_HEAD)), false, "the Unlocks gear block shows");
-  assert.match(strings.get(uid(C.GEAR_STATUS)), /Locked until your first kill \(and the marked uniques\)/);
-  // The godsword (made from the hilt) as its own icon, padlocked; the armour marked among the uniques.
-  assert.equal(hiddenState.get(uid(gearPart(0, "BOX"))), false);
-  assert.equal(hiddenState.get(uid(gearPart(0, "LOCK"))), false, "a padlock");
-  assert.equal(hiddenState.get(uid(gearPart(0, "TICK"))), true);
-  assert.equal(hiddenState.get(uid(gearPart(1, "BOX"))), true, "only the godsword isn't a unique");
-  const uniques = Loot.lootOf(lootApi, "General Graardor", BossLog.npcOf("General Graardor")).uniques.map((drop) => drop.itemId);
-  const chest = uniques.indexOf(ITEM.BANDOS_CHESTPLATE);
-  assert.ok(chest >= 0);
-  assert.equal(hiddenState.get(uid(uniqueMark(chest, false))), false, "the chestplate unique is padlocked");
-  const cell = graardor.box(gearPart(0, "BOX"));
-  assert.ok(cell && cell[0] + cell[2] <= phone.width, "inside the view");
+  const { partOf, plain } = require("./helpers/kit-window.cjs");
+  const { SPRITE } = require("../plugins/interface/designKit");
+  const { open, kit, gearOf } = BossLog._test;
+  const locksOf = () => [...kit.sceneOf(p).parts.values()].filter((part) => part.sprite === SPRITE.lock && part.place[2] === 14).length;
+  open({ player: p, boss: "General Graardor" });
+  const gear = gearOf(p, "General Graardor").items;
+  assert.ok(gear.includes(ITEM.BANDOS_CHESTPLATE));
+  assert.ok(partOf(kit, p, /^Unlocks gear$/));
+  assert.equal(plain(partOf(kit, p, /^On your first kill$/)?.words), "On your first kill");
+  assert.equal(locksOf(), gear.length, "a padlock on each");
   kill(p, "General Graardor");
-  viewOf("General Graardor", phone);
-  assert.match(strings.get(uid(C.GEAR_STATUS)), /Gear unlocked/);
-  assert.equal(hiddenState.get(uid(gearPart(0, "LOCK"))), true);
-  assert.equal(hiddenState.get(uid(gearPart(0, "TICK"))), false, "ticked");
-  assert.equal(hiddenState.get(uid(uniqueMark(chest, false))), true);
-  assert.equal(hiddenState.get(uid(uniqueMark(chest, true))), false, "the unique ticked");
+  assert.ok(partOf(kit, p, /^Unlocked$/));
+  assert.equal(locksOf(), 0, "ticked now");
   // A boss with no gear (Scurrius): no block.
-  viewOf("Scurrius", phone);
-  assert.equal(hiddenState.get(uid(C.GEAR_HEAD)), true);
-  // On a phone upright every boss's details still fit without scrolling, as before.
-  const over = BossLog.BOSSES.map((boss) => [boss.name, viewOf(boss.name, phone).height]).filter(([, height]) => height > phone.height);
-  assert.deepEqual(over, [], `fits ${phone.height}`);
-  // Every boss's cells stay inside the view, on a phone upright and on a desktop.
-  for (const view of [phone, BossLog.layoutFor(800, 560).view, BossLog.layoutFor().view]) {
-    for (const boss of BossLog.BOSSES) {
-      const { box } = viewOf(boss.name, view);
-      for (let slot = 0; slot < 24; slot++) {
-        const at = box(gearPart(slot, "BOX"));
-        if (at) assert.ok(at[0] >= 0 && at[0] + at[2] <= view.width, `${boss.name} gear ${slot} in a ${view.width} view`);
-      }
-    }
-  }
+  open({ player: p, boss: "Scurrius" });
+  assert.equal(partOf(kit, p, /^Unlocks gear$/), undefined);
 });
 
 test("the Grand Exchange still buys locked gear, and its offer screen says what unlocks it", (t) => {

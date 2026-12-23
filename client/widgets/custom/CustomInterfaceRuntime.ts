@@ -35,7 +35,7 @@ export type CustomInterfaceDeclaration = {
      * `component,x,y,width,height` entries joined by `;`. Each listed component is placed at
      * x, y in its parent, at that size (absolute modes), whenever the text changes. An entry may go
      * on with a look: a rectangle with `,colour` (24-bit), a graphic with
-     * `,sprite`, a text with `,colour,font,xAlignment,yAlignment,lineHeight`. An empty or missing value leaves it as it is.
+     * `,sprite,itemQuantityMode,transparency`, a text with `,colour,font,xAlignment,yAlignment,lineHeight`. An empty or missing value leaves it as it is.
      */
     geometryComponent?: number;
     /**
@@ -1377,7 +1377,7 @@ export class CustomInterfaceRuntime {
                 xPositionMode: 0, yPositionMode: 0, widthMode: 0, heightMode: 0,
             };
             const looks = widget.type === 4 ? ["textColor", "fontId", "xTextAlignment", "yTextAlignment", "lineHeight"]
-                : widget.type === 5 ? ["spriteId"] : ["color"];
+                : widget.type === 5 ? ["spriteId", "itemQuantityMode", "transparency"] : ["color"];
             looks.forEach((name, index) => {
                 const value = fields[5 + index];
                 if (value && Number.isFinite(Number(value))) place[name] = Number(value);

@@ -20,6 +20,7 @@ const PrayerHint = require("../plugins/idleworld/PrayerHint.IdleWorld");
 const BossAway = require("../plugins/idleworld/BossAway.IdleWorld");
 const Times = require("../plugins/bossmastery/mastery/Times.BossMastery");
 const BossLog = require("../plugins/bossmastery/mastery/BossLog.BossMastery");
+const { press, partOf } = require("./helpers/kit-window.cjs");
 
 const HOUR = 3_600_000;
 const VORKATH = 8061;
@@ -219,26 +220,22 @@ test("bests from before medals count once (retroactive); a trial kill on top of 
 test("a readied trial can be cancelled: the Boss log says what the next fight is, Teleport and Cancel drop it", (t) => {
   const p = vorkathSetup(t);
   const vorkath = BossLog.BOSSES.find((boss) => boss.name === "Vorkath");
-  const { open, click, C, uid } = BossLog._test;
-  const sender = p.getPacketSender();
-  const strings = new Map();
-  const sendString = sender.sendString.bind(sender);
-  sender.sendString = (value, target) => { strings.set(target, String(value)); return sendString(value, target); };
+  const { open, kit } = BossLog._test;
   open({ player: p, boss: "Vorkath" });
-  assert.equal(strings.get(uid(C.TRIAL_LABEL)), "Trial");
-  click({ player: p, buttonId: uid(C.TRIAL), opId: 1 });
+  assert.ok(partOf(kit, p, /^Trial$/));
+  press(kit, p, /^(Trial|Cancel trial)$/);
   assert.match(p.messages.at(-1), /next fight with it is a trial \(not timed for medals\)/);
   assert.match(plain(BossLog.panelOf(p, vorkath, false).status.join(" ")), /Trial: ready \(Normal\), next fight is a trial/);
-  assert.equal(strings.get(uid(C.TRIAL_LABEL)), "Cancel", "the Trial button cancels it now");
-  click({ player: p, buttonId: uid(C.TRIAL), opId: 1 });
+  assert.ok(partOf(kit, p, /^Cancel trial$/), "the Trial button cancels it now");
+  press(kit, p, /^(Trial|Cancel trial)$/);
   assert.match(plain(p.messages.at(-1)), /Vorkath trial cancelled: your next fight with it is a normal kill, timed for medals/);
   assert.equal(Trial._test.readied.has(p), false);
-  assert.equal(strings.get(uid(C.TRIAL_LABEL)), "Trial");
+  assert.ok(partOf(kit, p, /^Trial$/));
   // Hints off: a Hard trial readied; Teleport drops it, and the next attack is a normal fight.
   PM.emitCustomEvent("boss-trial:toggle-hints", { player: p });
-  click({ player: p, buttonId: uid(C.TRIAL), opId: 1 });
+  press(kit, p, /^(Trial|Cancel trial)$/);
   assert.match(plain(BossLog.panelOf(p, vorkath, false).status.join(" ")), /ready \((Hard|Master)\), next fight is a trial/);
-  click({ player: p, buttonId: uid(C.TELEPORT), opId: 1 });
+  press(kit, p, /^Teleport$/);
   assert.equal(Trial._test.readied.has(p), false, "Teleport cancels the readied trial");
   const attack = { player: p, npc: vorkathNpc(), claimed: false };
   PM.emitCustomEvent("boss-trial:attack", attack);

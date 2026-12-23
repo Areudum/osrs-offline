@@ -17,6 +17,8 @@ const Idle = require("../plugins/idle/Idle.plugin");
 const Medals = require("../plugins/idleworld/Medals.IdleWorld");
 const BossAway = require("../plugins/idleworld/BossAway.IdleWorld");
 const BossLog = require("../plugins/bossmastery/mastery/BossLog.BossMastery");
+const { press, partOf } = require("./helpers/kit-window.cjs");
+const { COLOR } = require("../plugins/interface/designKit");
 const Autopilot = require("../plugins/idleworld/Autopilot.IdleWorld");
 const Barrows = require("../plugins/minigames/Barrows.plugin");
 
@@ -246,22 +248,14 @@ test("the Boss log: unlocked Barrows shows sets an hour, supplies and an enabled
   assert.equal(locked.unlocked, false);
   assert.match(plain(locked.description), /kill all six brothers once/);
   // The window: the Idle button shows, not greyed out.
-  const { open, click, C, uid } = BossLog._test;
-  const sender = p.getPacketSender();
-  const shown = new Map();
-  const colours = new Map();
-  const sendState = sender.sendInterfaceDisplayState.bind(sender);
-  sender.sendInterfaceDisplayState = (target, hidden) => { shown.set(target, !hidden); return sendState(target, hidden); };
-  const sendColour = sender.sendInterfaceColour.bind(sender);
-  sender.sendInterfaceColour = (target, colour) => { colours.set(target, colour); return sendColour(target, colour); };
+  const { open, kit } = BossLog._test;
   open({ player: p, boss: "Barrows" });
-  assert.equal(shown.get(uid(C.IDLE)), true, "the Idle button shows");
-  assert.ok(colours.has(uid(C.IDLE)) && colours.get(uid(C.IDLE)) !== BossLog.COLOR.locked, "and isn't greyed out");
+  assert.equal(partOf(kit, p, /^Idle$/).color, COLOR.primaryText, "the Idle button shows, and isn't greyed out");
   // Clicked: the autopilot is sent to the set, the run is a Barrows boss run, the teleport goes.
   const fightBoss = spy(t, "autopilot:fight-boss");
   const startBoss = spy(t, "idle:start-boss");
   const teleports = spy(t, "teleports:to-boss");
-  click({ player: p, buttonId: uid(C.IDLE), opId: 1 });
+  press(kit, p, /^Idle$/);
   assert.equal(fightBoss.length, 1, p.messages.join("\n"));
   assert.equal(fightBoss[0].npcId, barrowsSet().npcId);
   assert.equal(fightBoss[0].started, true);

@@ -75,6 +75,9 @@ const SCROLLBAR_WIDTH = 16;
 const ITEM = { width: 36, height: 32 };
 const SPRITE = { lock: 3014, starFull: 2588, starEmpty: 2587, left: 6861, right: 6859 };
 
+/** How see-through a faint picture is (0 to 255). */
+const FAINT = 165;
+
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const rgb = (color) => (typeof color === "number" ? color : COLOR[color] ?? COLOR.text);
 /** `words` in a colour (a name of COLOR, or 24-bit), inside a longer text. */
@@ -86,10 +89,10 @@ const ALIGN = { left: 0, centre: 1, center: 1, right: 2, top: 0, middle: 1, bott
 
 /**
  * Widgets draw in component order, so the kinds are layered: cards, the well behind a model, boxes
- * (bars, buttons, slots), models, the shade over a locked one, sprites and items, the badges over
- * those, words, and the click areas.
+ * (bars, buttons, slots), models, the shade over a locked one, items, sprites (a padlock lies on
+ * its item), the badges over those, words, and the click areas.
  */
-const KINDS = ["card", "well", "box", "model", "shade", "sprite", "item", "over", "text", "hit", "go"];
+const KINDS = ["card", "well", "box", "model", "shade", "item", "sprite", "over", "text", "hit", "go"];
 const POOLS = {
   view: { card: 60, well: 6, box: 120, model: 6, shade: 6, sprite: 24, item: 60, over: 24, text: 120, hit: 40, go: 30 },
   fixed: { card: 12, well: 0, box: 40, model: 0, shade: 0, sprite: 4, item: 8, over: 0, text: 28, hit: 8, go: 12 },
@@ -99,7 +102,7 @@ const LOOKS = {
   well: { type: TYPE_RECTANGLE, filled: true, fillMode: 1, color: COLOR.wellTop, color2: COLOR.wellBottom, opacity: 0 },
   box: { type: TYPE_RECTANGLE, filled: true, color: COLOR.card, opacity: 0 },
   model: { type: TYPE_MODEL, modelId: -1, npcFullBody: true, rotationX: 160, rotationY: 256 },
-  shade: { type: TYPE_RECTANGLE, filled: true, color: 0x000000, opacity: 110 },
+  shade: { type: TYPE_RECTANGLE, filled: true, color: 0x000000, opacity: 150 },
   sprite: { type: TYPE_GRAPHIC },
   item: { type: TYPE_GRAPHIC, itemQuantityMode: 2 },
   over: { type: TYPE_RECTANGLE, filled: true, color: COLOR.card, opacity: 0 },
@@ -188,14 +191,14 @@ class Pen {
 
   shade(x, y, width, height) { this._take("shade", x, y, width, height); return this; }
 
-  sprite(spriteId, x, y, width, height) {
-    if (spriteId >= 0) this._take("sprite", x, y, width, height, { sprite: spriteId });
+  sprite(spriteId, x, y, width, height, { faint = false } = {}) {
+    if (spriteId >= 0) this._take("sprite", x, y, width, height, { sprite: spriteId, faint });
     return this;
   }
 
-  /** An item's picture, `size` 1 at 36 by 32; a count above 1 is written on it. */
-  item(itemId, x, y, { amount = 1, size = 1 } = {}) {
-    if (itemId > 0) this._take("item", x, y, ITEM.width * size, ITEM.height * size, { item: itemId, amount: Math.max(1, Math.floor(amount)) });
+  /** An item's picture, `size` 1 at 36 by 32; a count above 1 is written on it; `faint`: half see-through. */
+  item(itemId, x, y, { amount = 1, size = 1, faint = false } = {}) {
+    if (itemId > 0) this._take("item", x, y, ITEM.width * size, ITEM.height * size, { item: itemId, amount: Math.max(1, Math.floor(amount)), faint });
     return this;
   }
 
@@ -237,9 +240,9 @@ class Pen {
     return this;
   }
 
-  /** A button: `tone` normal, primary (the one thing to do here) or danger; without `fn` it is greyed out. An `item` stands before the words, a `sprite` (an arrow) in their place. */
-  button(words, x, y, width, height, fn, { tone = "normal", go = false, item = null, sprite = null, font = "bold", second = null } = {}) {
-    const [face, line, color] = fn ? looks[tone] : looks.disabled;
+  /** A button: `tone` normal, primary (the one thing to do here) or danger; without `fn` it is greyed out. An `item` stands before the words, a `sprite` (an arrow) in their place; `dim`: greyed out, but a click says why. */
+  button(words, x, y, width, height, fn, { tone = "normal", go = false, item = null, sprite = null, font = "bold", second = null, dim = false } = {}) {
+    const [face, line, color] = fn && !dim ? looks[tone] : looks.disabled;
     this.framed(x, y, width, height, face, line);
     if (sprite) this.sprite(sprite, x + Math.floor((width - 12) / 2), y + Math.floor((height - 12) / 2), 12, 12);
     else if (item) {
@@ -249,6 +252,12 @@ class Pen {
       this.text(words, start + 32, y, x + width - start - 34, height, { font, color });
     } else this.text(words, x + 3, y, width - 6, height, { font, color, align: "centre" });
     return this.hit(x, y, width, height, fn, { go, second });
+  }
+
+  /** `most` stars side by side, `have` of them lit. */
+  stars(have, most, x, y, size = 14) {
+    for (let index = 0; index < most; index++) this.sprite(index < have ? SPRITE.starFull : SPRITE.starEmpty, x + index * (size + 1), y, size, size, { faint: index >= have });
+    return this;
   }
 
   /** An item slot: { item, amount, sprite (an empty slot's picture), on, look, fn, go }. */
@@ -515,7 +524,7 @@ function createKitWindow(options) {
       if (part.words !== undefined) once(`t${component}`, part.words, () => sender.sendString(part.words, uid(component)));
       if (part.item !== undefined) once(`i${component}`, `${part.item}x${part.amount}`, () => sender.sendItemOnInterface(uid(component), part.item, 0, part.amount));
       if (part.npc !== undefined) once(`n${component}`, part.npc, () => sender.sendNpcHeadOnInterface(part.npc, uid(component)));
-      const look = part.kind === "text" ? `,${part.color},${part.font},${part.align},${part.valign},${part.line}` : part.color !== undefined ? `,${part.color}` : part.sprite !== undefined ? `,${part.sprite}` : "";
+      const look = part.kind === "text" ? `,${part.color},${part.font},${part.align},${part.valign},${part.line}` : part.color !== undefined ? `,${part.color}` : part.sprite !== undefined ? `,${part.sprite},,${part.faint ? FAINT : 0}` : part.item !== undefined ? `,,${part.amount > 1 ? 1 : 0},${part.faint ? FAINT : 0}` : "";
       places.push(`${component},${part.place.join(",")}${look}`);
     }
     const geometry = places.join(";");
