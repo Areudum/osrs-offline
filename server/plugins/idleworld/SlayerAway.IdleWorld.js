@@ -22,6 +22,7 @@
 const IdleWorld = require("./IdleWorld");
 const GearSwitch = require("./GearSwitch.IdleWorld");
 const FightMaths = require("./FightMaths.IdleWorld");
+const StyleLimits = require("./StyleLimits.IdleWorld");
 const { hitChance } = FightMaths;
 
 const TICKS_PER_HOUR = 6000;
@@ -97,6 +98,12 @@ function swingFactor(player, target, maxHit, chance) {
   return Number.isFinite(request.factor) && request.factor > 0 ? request.factor : 1;
 }
 
+/** The share of the worn weapon's hits that land on this monster (StyleLimits.IdleWorld.js). */
+function styleShare(player, npcId, name, type = playerType(player)) {
+  const weapon = player.getEquipment?.()?.getItems?.()?.[core.Equipment?.WEAPON_SLOT];
+  return StyleLimits.share(npcId, name, GearSwitch.styleOfType(type), weapon?.getDefinition?.()?.getName?.());
+}
+
 /** The fight in the gear worn now (estimate's fields, without `loadout`). */
 function fightWith(player, npcId, override = null) {
   const definition = core.NpcDefinition.forId(npcId);
@@ -107,6 +114,9 @@ function fightWith(player, npcId, override = null) {
   const npc = dummy(npcId, player);
   override?.prepare?.(npc);
   const type = playerType(player);
+  // A style that can't hurt it (melee at Kree'arra), or only a part (Ranged at the Kraken).
+  const lands = styleShare(player, npcId, name, type);
+  if (!(lands > 0)) return { killsPerHour: 0, name, hitpoints, cannot: StyleLimits.why(npcId, name) };
   const maxHit = FightMaths.maxHit(player, npc, type);
   const chance = hitChance(player, npc, type);
   // Your PvM talents (Combat.Talents.js): attack speed and flurries, damage, minimum hits, Executioner.
@@ -114,7 +124,7 @@ function fightWith(player, npcId, override = null) {
   // The Idle World's relics (Combat.Relics.js): speed, added damage, minimum hits, Executioner, Xeric's.
   const relics = CombatRelics().expectedEffects(player, type, npc);
   const speed = relics.ticksPerAttack(talents.ticksPerAttack(Math.max(1, Number(player.getBaseAttackSpeed?.()) || 4)));
-  const perHit = maxHit > 0 ? relics.scale(talents.hit(maxHit / 2, chance), speed) * swingFactor(player, npc, maxHit, chance) : 0;
+  const perHit = maxHit > 0 ? relics.scale(talents.hit(maxHit / 2, chance), speed) * swingFactor(player, npc, maxHit, chance) * lands : 0;
   if (!(perHit > 0)) return { killsPerHour: 0, name, hitpoints };
   // Overkill wastes part of the last hit: at least one hit a kill.
   const fightTicks = Math.max(1, relics.hitpointsToKill(talents.hitpointsToKill(hitpoints)) / perHit) * speed;
@@ -150,10 +160,13 @@ function fightWith(player, npcId, override = null) {
 /**
  * Why a fight can't be fought (killsPerHour 0), for the recap and the Boss log: "Your character
  * can't hurt Sarachnis with this gear.", or with the worn weapon's supplies used up (GearSwitch:
- * `loadout.cannot`) "... can't hurt Sarachnis: no ammo left to fire." `who`: "Your character" or "You".
+ * `loadout.cannot`) "... can't hurt Sarachnis: no ammo left to fire.", or with a style that can't hurt it
+ * (`cannot`, a whole line of StyleLimits') "... can't hurt Zulrah. Melee can't reach it. ..." `who`: "Your character" or "You".
  */
 function cantHurt(fight, who = "Your character") {
-  const what = { ammo: "no ammo left to fire", runes: "no runes left to cast with", charges: "no charges left" }[fight?.loadout?.cannot ?? fight?.cannot];
+  const cannot = fight?.loadout?.cannot ?? fight?.cannot;
+  const what = { ammo: "no ammo left to fire", runes: "no runes left to cast with", charges: "no charges left" }[cannot];
+  if (cannot && !what) return `${who} can't hurt ${fight?.name ?? "it"}. ${cannot}`;
   return what ? `${who} can't hurt ${fight?.name ?? "it"}: ${what}.` : `${who} can't hurt ${fight?.name ?? "it"} with this gear.`;
 }
 
@@ -217,7 +230,7 @@ function nextTask(player, masterId) {
 module.exports = {
   CONTRACT_ATTRIBUTE,
   bind(pluginApi) { api = pluginApi; core = pluginApi.core; FightMaths.bind(pluginApi); GearSwitch.bind(pluginApi); },
-  settings, chainSize, tripChain, awayModifiers, estimate, swingFactor, healOf, cantHurt, currentTask, monsterFor, nextTask,
+  settings, chainSize, tripChain, awayModifiers, estimate, swingFactor, styleShare, healOf, cantHurt, currentTask, monsterFor, nextTask,
 };
 
 // ---------------------------------------------------------------- contracts

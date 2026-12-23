@@ -29,6 +29,7 @@ const GearSwitch = require("./GearSwitch.IdleWorld");
 const FightMaths = require("./FightMaths.IdleWorld");
 const { hitChance } = FightMaths;
 const SlayerAway = () => require("./SlayerAway.IdleWorld");
+const StyleLimits = require("./StyleLimits.IdleWorld");
 
 const RESPAWN_TICKS = 8;
 /** However fast the companions loot, the boss needs a moment to come back. */
@@ -88,6 +89,7 @@ function bossMaxHit(npc, player) {
   return Math.max(0, npc.getCurrentMaxHit?.(type) ?? definition.getMaxHit?.() ?? 0);
 }
 
+const nameOf = (npc, player) => (npc.getCurrentDefinition?.(player) ?? npc.getDefinition()).getName?.() ?? "it";
 const random = (max) => Math.floor(Math.random() * (max + 1));
 
 function playerType(player) {
@@ -184,12 +186,14 @@ function tick(player, fight, now) {
   // Your attack.
   if (now >= fight.nextPlayerHit) {
     const type = playerType(player);
+    const lands = SlayerAway().styleShare(player, npc.getId(), nameOf(npc, player), type);
+    if (!(lands > 0)) return `you can't hurt ${nameOf(npc, player)}: ${StyleLimits.why(npc.getId(), nameOf(npc, player))}`;
     player.performAnimation(new core.Animation(player.getAttackAnim(npc)));
     // A powered staff's built-in spell is what the formulas read (GearSwitch.IdleWorld.js).
     const { accurate, maxHit } = GearSwitch.withBuiltInSpell(player, () => ({ accurate: Math.random() < hitChance(player, npc, type, fight.squad?.defence), maxHit: FightMaths.maxHit(player, npc, type) }));
     // A multi-hit weapon's extra hits (the Scythe of Vitur on a large boss), on average.
     const swing = SlayerAway().swingFactor(player, npc, maxHit, hitChance(player, npc, type, fight.squad?.defence));
-    const rolled = accurate ? Math.floor(random(maxHit) * swing + Math.random()) : 0;
+    const rolled = accurate ? Math.floor(random(maxHit) * swing * lands + Math.random()) : 0;
     // Your PvM talents and relics as in live combat: damage %, Headshot, Consistency, minimum hits, Executioner.
     const style = Talents().styleOf(type);
     const talented = style ? Talents().talentHit(player, style, npc, rolled, accurate, fight.bossHp, fight.bossMax) : rolled;

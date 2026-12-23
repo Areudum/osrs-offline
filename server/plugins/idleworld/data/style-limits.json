@@ -1,0 +1,16 @@
+{
+  "$comment": "Attack styles that can't hurt a monster, for the Idle World's fight maths (StyleLimits.IdleWorld.js), hand-written from each page of the OSRS Wiki and checked against the live fight's own rule. By the monster's name, or `ids` where one name is several monsters. `melee`, `ranged`, `magic`: the share of a hit that lands (0: none). `reach`: melee weapons that can hit all the same (a word of the weapon's name). `why`: what the player is told. A boss that's only out of reach for a part of its fight (Vardorvis's first seconds, the Archive's Xarth, Ocellus and flying Guardian) isn't here.",
+  "monsters": [
+    { "names": ["Kree'arra", "Wingman Skree", "Flockleader Geerin", "Flight Kilisa", "Aviansie"], "melee": 0, "reach": ["halberd", "salamander"], "why": "It flies too high for melee. Use a bow, magic or a halberd." },
+    { "names": ["Spiritual ranger", "Spiritual warrior", "Spiritual mage"], "ids": [3166, 3167, 3168], "melee": 0, "reach": ["halberd", "salamander"], "why": "It flies too high for melee. Use a bow, magic or a halberd." },
+    { "names": ["Zulrah"], "melee": 0, "reach": ["halberd"], "why": "Melee can't reach it. Use a bow, magic or a halberd." },
+    { "names": ["Kraken", "Cave kraken"], "melee": 0, "ranged": 0.142857, "why": "Melee can't reach it. Use magic." },
+    { "names": ["Dusk"], "ranged": 0, "magic": 0, "why": "Only melee hurts it." },
+    { "names": ["Dawn"], "melee": 0, "reach": ["halberd"], "why": "Melee can't reach it. Use a bow, magic or a halberd." },
+    { "names": ["The Leviathan"], "melee": 0, "why": "Melee can't reach it. Use a bow or magic." },
+    { "names": ["TzKal-Zuk"], "melee": 0, "why": "Melee can't reach it. Use a bow or magic." },
+    { "names": ["Tekton"], "ranged": 0, "magic": 0.2, "why": "Arrows don't hurt it. Use melee." },
+    { "names": ["Vespula"], "melee": 0, "reach": ["halberd"], "why": "It flies too high for melee. Use a bow, magic or a halberd." },
+    { "names": ["Great Olm"], "ids": [7551, 7553, 7554], "melee": 0, "why": "Melee can't reach its head and right claw. Bring a bow or magic as well." }
+  ]
+}

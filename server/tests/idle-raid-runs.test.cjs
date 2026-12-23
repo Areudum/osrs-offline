@@ -42,6 +42,11 @@ after(() => PM.emitServerShutdown({}));
 
 let next = 9300;
 /** A maxed melee character in good gear by the Chambers' entrance, with prayer potions and sharks banked. */
+/** A crossbow in the backpack: melee can't reach the Olm's head and right claw. */
+function bow(p) {
+  p.getInventory().add(new core.Item(9185, 1), false);
+  p.getInventory().add(new core.Item(9144, 5000), false);
+}
 function player(t) {
   const ch = { kind: "test", remoteAddress: "127.0.0.1", isOpen: () => true, send: () => true, close() {}, onData() {}, onError() {}, onClose() {} };
   const p = new Player(new PlayerSession(ch));
@@ -431,6 +436,7 @@ test("the chest rolls a run's unique at its chance: 1 in 1 always purple", (t) =
 
 test("idling CoX: one idle kill is a run, three average pool rooms and the Olm, plus a walk to each room, at the medal speed", (t) => {
   const p = player(t);
+  bow(p);
   const set = BossAway.setOf(COX);
   assert.ok(set, "CoX is a set boss in the Idle World");
   const raid = RaidRuns.DATA.raids[COX];
@@ -438,6 +444,8 @@ test("idling CoX: one idle kill is a run, three average pool rooms and the Olm, 
   const tekton = set.members.find((member) => member.npcId === 7540);
   assert.ok(Math.abs(tekton.weight - 3 / 7) < 1e-9, "a pool room is fought 3 runs in 7");
   assert.equal(BossLog.idleNpcOf(COX), set.npcId);
+  const whip = player(t);
+  assert.match(BossAway.plan(whip, set.npcId).reason, /can't hurt Great Olm.* Melee can't reach/, "a whip alone can't finish it");
   // Unlocked by a completion.
   p.setAttribute(Shared.ATTR.KILLS, 1);
   PM.emitCustomEvent("combat-achievements:kill", { player: p, monster: COX, count: 1 });
@@ -451,8 +459,7 @@ test("idling CoX: one idle kill is a run, three average pool rooms and the Olm, 
   // The fights are the raid's solo scaling: Tekton's 300 hitpoints at 126 combat, not his cache 10.
   const tektonFight = fight.members.find((member) => member.npcId === 7540);
   assert.ok(tektonFight.fightTicks / tekton.weight > 20, `Tekton lasts ${tektonFight.fightTicks / tekton.weight} ticks`);
-  // A maxed whip: about 1.25 runs an hour at silver's 100%, 0.75 with no medal (60%). The mage
-  // claw's +200 melee defence is the slowest part of a melee-only run.
+  // A maxed whip, with a crossbow for what melee can't reach.
   assert.deepEqual([fight.speed.medal, fight.speed.percent], [null, 60], "no medal: 60%");
   assert.ok(fight.killsPerHour > 0.6 && fight.killsPerHour < 1.2, `${fight.killsPerHour} runs an hour with no medal`);
   const silver = fight.killsPerHour / 0.6;
@@ -468,6 +475,7 @@ test("idling CoX: one idle kill is a run, three average pool rooms and the Olm, 
 
 test("an away CoX run: a chest each at the best tier's idle chance, counted as completions in the kill count and collection log", (t) => {
   const p = player(t);
+  bow(p);
   p.setAttribute(Shared.ATTR.KILLS, 1);
   PM.emitCustomEvent("combat-achievements:kill", { player: p, monster: COX, count: 1 });
   p.setAttribute(RaidRuns.RECORDS_ATTRIBUTE, { [COX]: { tier: "Hard", ms: 900_000 } });
@@ -496,6 +504,7 @@ test("an away CoX run: a chest each at the best tier's idle chance, counted as c
 
 test("the Boss log: CoX shows the best run, the idle purple chance, and Idle starts an away run by the entrance", (t) => {
   const p = player(t);
+  bow(p);
   p.setAttribute(Shared.ATTR.KILLS, 1);
   PM.emitCustomEvent("combat-achievements:kill", { player: p, monster: COX, count: 1 });
   p.setAttribute(RaidRuns.RECORDS_ATTRIBUTE, { [COX]: { tier: "Normal", ms: 15 * 60_000 } });

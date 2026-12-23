@@ -192,7 +192,7 @@ function estimate(player, npcId, options = {}) {
   const foe = Number.isInteger(fightNpc) && npcName(fightNpc) ? fightNpc : npcId;
   const { fight, fightTicks, damagePerKill, ownShare, squad, attackTicks } = memberFight(player, foe, null, mastery, team);
   const boss = mastery?.boss ?? fight.name;
-  if (!(fight.killsPerHour > 0)) return { killsPerHour: 0, name: fight.name, boss, mastery, cannot: fight.loadout?.cannot ?? null };
+  if (!(fight.killsPerHour > 0)) return { killsPerHour: 0, name: fight.name, boss, mastery, cannot: fight.loadout?.cannot ?? fight.cannot ?? null };
   const ticksPerKill = fightTicks + overheadTicks(player, settingsOf(boss), 0, team);
   const xpPerKill = Object.fromEntries(Object.entries(fight.xpPerKill).filter(([skill]) => skill !== "Slayer").map(([skill, xp]) => [skill, xp * ownShare]));
   const speed = team?.trip ? null : Medals.speedOf(player, boss);
@@ -250,7 +250,7 @@ function setEstimate(player, set, options = {}) {
   for (const member of members) {
     const one = memberFight(player, member.npcId, member.estimateFor?.(player) ?? null, mastery, team);
     const { fight, ownShare } = one;
-    if (!(fight.killsPerHour > 0)) return { killsPerHour: 0, name: fight.name, boss, mastery, cannot: fight.loadout?.cannot ?? null };
+    if (!(fight.killsPerHour > 0)) return { killsPerHour: 0, name: fight.name, boss, mastery, cannot: fight.loadout?.cannot ?? fight.cannot ?? null };
     // A member a set fights `weight` times on average (a raid run's room drawn from a pool) counts that share.
     const fightTicks = one.fightTicks * member.weight;
     fights.push({ name: member.name, npcId: member.npcId, protect: member.protect ?? bossStyle(member.npcId), unavoidableShare: member.unavoidableShare, fightTicks, damagePerKill: one.damagePerKill * member.weight, weight: member.weight, attackTicks: one.attackTicks, loadout: fight.loadout ?? null });
