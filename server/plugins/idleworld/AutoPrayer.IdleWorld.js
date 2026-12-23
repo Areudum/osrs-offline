@@ -141,6 +141,7 @@ function hubStatus(request) {
   request.text = on
     ? "On: your protection prayer switches before each boss attack. Tap to switch it off."
     : "Off. Tap to switch your protection prayer automatically before each boss attack.";
+  request.note = `Tap to switch it ${on ? "off" : "on"}`;
 }
 
 function attach(pluginApi) {

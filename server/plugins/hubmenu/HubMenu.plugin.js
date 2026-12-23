@@ -1,17 +1,12 @@
 /**
- * The hub menu (custom): one window with a panel per system (teleports, talents, achievements,
- * sacrifice, prestige, the forge, the task board, boss mastery, collection log, AFK zone, shops,
- * XP rate). One click on a panel opens that system. The Hub Guide opens it ("hub-menu:open"),
- * and so does ::menu. Panels: data/hub-menu.json.
+ * The hub menu (custom): one window (design kit) with a card per system, by section. One click on a
+ * card opens that system. The Hub Guide opens it ("hub-menu:open"), and so does ::menu. Cards:
+ * data/hub-menu.json.
  */
-const { createCardWindow } = require("../interface/cardWindow");
-const { panels: PANELS } = require("./data/hub-menu.json");
+const { createKitWindow } = require("../interface/designKit");
+const { sections: SECTIONS, panels: PANELS } = require("./data/hub-menu.json");
 
 const GROUP_ID = 30047;
-const WINDOW = createCardWindow(GROUP_ID, ["Hub"], ["Text menu", "Close"], null);
-const { COMPONENT, COLOR, uid } = WINDOW;
-const ROW_UIDS = [COMPONENT.CARD_HIT_START, COMPONENT.CARD_NAME_START, COMPONENT.CARD_BORDER_START]
-  .flatMap((start) => Array.from({ length: WINDOW.SLOTS }, (_, slot) => uid(start + slot)));
 const IdleWorld = require("../idleworld/IdleWorld");
 const HIDDEN = new Set(IdleWorld.setting("hiddenHubPanels", []));
 const ITEMS = PANELS.filter((panel) => !HIDDEN.has(panel.event) && (!panel.idleWorldOnly || IdleWorld.active())).map((panel, index) => ({
@@ -57,80 +52,77 @@ function statusLine(player) {
   return parts.join("  -  ") || "Pick a panel";
 }
 
-const isOpen = (player) => player.getInterfaceId?.() === GROUP_ID;
-
 /**
  * A panel with a `statusEvent` may change for the player: the event is asked { player, panel } and
- * may answer `name`, `text` and `event` (Sacrifice's "Ghost Raid ready").
+ * may answer `name`, `text`, `note`, `event` and `alert` (Sacrifice's "Ghost Raid ready").
  */
 function panelFor(player, panel) {
   if (!player || !panel.statusEvent) return panel;
-  const request = { player, panel, name: null, text: null, event: null };
+  const request = { player, panel, name: null, text: null, note: null, event: null, alert: false };
   api.emitCustomEvent(panel.statusEvent, request);
-  return { ...panel, name: request.name ?? panel.name, text: request.text ?? panel.text, event: request.event ?? panel.event };
+  return { ...panel, name: request.name ?? panel.name, text: request.text ?? panel.text, note: request.note ?? panel.note, event: request.event ?? panel.event, alert: request.alert === true };
 }
 
+/** The cards as the player sees them: { id, name, icon, section, note, alert, panel: { description } }. */
 function rows(player = null) {
   return ITEMS.map((item) => panelFor(player, item)).map((panel) => ({
-    id: panel.key, name: panel.name, icon: panel.icon, terms: panel.name.toLowerCase(),
-    panel: { title: panel.name, info: "", description: panel.text, favourite: "Text menu", rank: "", hit: "" },
-    colors: COLOR.open,
+    id: panel.key, name: panel.name, icon: panel.icon, section: panel.section, note: panel.note, alert: panel.alert === true,
+    panel: { title: panel.name, description: panel.text },
   }));
 }
 
-function open({ player }) {
-  player.setInterfaceId(GROUP_ID);
-  player.getPacketSender().sendSubInterface(WINDOW.MAIN_MODAL_UID, GROUP_ID, 0, {
-    postScripts: [{ scriptId: 227, args: [uid(COMPONENT.FRAME), "Edgeville hub"] }],
-  });
-  WINDOW.sendRows(player, rows(player));
-  player.getPacketSender()
-    .sendString(JSON.stringify({ tabs: [ITEMS.map((panel) => panel.key)], active: 0 }), uid(COMPONENT.LAYOUT))
-    .sendString(statusLine(player), uid(COMPONENT.POINTS))
-    .sendString("Welcome back", uid(COMPONENT.PANEL_TITLE))
-    .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString("Click a panel to open it. ::commands lists every command; ::menu opens this window anywhere.", uid(COMPONENT.PANEL_DESCRIPTION))
-    .sendString("Text menu", uid(COMPONENT.ADD_LABEL))
-    .sendString("Close", uid(COMPONENT.RESET_LABEL));
-  return true;
+const CARD_HEIGHT = 52;
+function drawCard(cell, player, row) {
+  cell.panel(0, 0, cell.width, cell.height, row.alert ? "on" : "card");
+  cell.item(row.icon, 6, 10);
+  cell.text(row.name, 48, 4, cell.width - 52, row.note ? 30 : 44, { font: "bold", color: "orange", lines: 2 });
+  cell.text(row.note, 48, 34, cell.width - 52, 14, { font: "small", color: row.alert ? "yellow" : "muted" });
+  cell.hit(0, 0, cell.width, cell.height, () => choose(player, row.id));
 }
 
-/** One click opens the panel's system (its window replaces this one). */
-function clickRow({ player, slot }) {
-  if (!isOpen(player)) return false;
-  const item = ITEMS.find((entry) => entry.key === slot);
-  if (!item) return true;
+const WINDOW = createKitWindow({
+  groupId: GROUP_ID,
+  title: "Edgeville hub",
+  desktop: { maxWidth: 700, maxHeight: 700 },
+  pools: { view: { card: 80, item: 40, text: 100, hit: 40, box: 0, well: 0, model: 0, shade: 0, sprite: 0, over: 0, go: 0 }, fixed: { item: 0, sprite: 0 } },
+  draw(pen, { player }) {
+    const cards = rows(player);
+    for (const section of SECTIONS) {
+      const list = cards.filter((row) => row.section === section);
+      if (!list.length) continue;
+      pen.heading(section, null, { gap: 2 });
+      pen.grid(list, { minWidth: 150, height: CARD_HEIGHT, gap: 5 }, (cell, row) => drawCard(cell, player, row));
+    }
+  },
+  footHeight: 32,
+  foot(pen, { player }) {
+    // The Hub Guide's old chat menu, for those who prefer it.
+    pen.button("Text menu", 0, 0, 100, 32, () => { WINDOW.close(player); api.emitCustomEvent("hub:guide-menu", { player }); });
+    pen.text(statusLine(player), 110, 0, pen.width - 110, 32, { color: "muted", align: "right", lines: 2 });
+  },
+});
+
+/** One click opens the card's system (its window replaces this one). */
+function choose(player, key) {
+  const item = ITEMS.find((entry) => entry.key === key);
+  if (!item) return;
   const panel = panelFor(player, item);
-  player.getPacketSender().closeInterface(GROUP_ID);
+  WINDOW.close(player);
   api.emitCustomEvent(panel.event, { ...(panel.args ?? {}), player });
-  return true;
 }
 
-function close({ player }) {
-  if (isOpen(player)) player.getPacketSender().closeInterface(GROUP_ID);
-  return true;
-}
-
-/** The Hub Guide's old chat menu, for those who prefer it. */
-function textMenu({ player }) {
-  if (!isOpen(player)) return false;
-  player.getPacketSender().closeInterface(GROUP_ID);
-  api.emitCustomEvent("hub:guide-menu", { player });
-  return true;
-}
+const open = ({ player }) => WINDOW.open(player);
 
 module.exports = {
   name: "HubMenu",
   description: "One window with a panel for every hub system (the Hub Guide, ::menu).",
   rows,
   statusLine,
+  WINDOW,
   register(pluginApi) {
     api = pluginApi;
-    pluginApi.registerCustomInterface(WINDOW.definition);
+    WINDOW.attach(pluginApi);
     pluginApi.registerCommand("menu", open, undefined, "Open the hub menu");
     pluginApi.onCustomEvent("hub-menu:open", open);
-    pluginApi.onInterfaceActionButton(ROW_UIDS, clickRow);
-    pluginApi.onInterfaceActionButton([uid(COMPONENT.ADD_BUTTON)], textMenu);
-    pluginApi.onInterfaceActionButton([uid(COMPONENT.RESET_BUTTON)], close);
   },
 };

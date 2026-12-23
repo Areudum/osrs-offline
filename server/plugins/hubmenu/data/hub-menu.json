@@ -1,42 +1,62 @@
 {
-  "$comment": "The hub menu (custom): the Hub Guide's window, one panel per system. Clicking a panel emits its `event` with { player } (each system opens its own window on it). `icon` is the item shown on the panel. `idleWorldOnly` panels show only in the Idle World (IDLE_WORLD=1); `idleWorldText` replaces `text` there. A `statusEvent` is asked { player, panel } as the window opens and may answer a new `name`, `text` and `event` for that player.",
+  "$comment": "The hub menu (custom): the Hub Guide's window, a card per system under its `section` (in the order of `sections`). Clicking a card emits its `event` with { player } (each system opens its own window on it). `icon` is the item shown, `note` the few words under the name, `text` a full sentence about it. `idleWorldOnly` panels show only in the Idle World (IDLE_WORLD=1); `idleWorldText` replaces `text` there. A `statusEvent` is asked { player, panel } as the window opens and may answer a new `name`, `text`, `note` and `event` for that player, with `alert: true` for a card that should stand out.",
+  "sections": [
+    "Go",
+    "Bosses and Slayer",
+    "Progress",
+    "Gear and items",
+    "While you're away",
+    "Settings"
+  ],
   "panels": [
     {
       "name": "Teleports",
       "icon": 8007,
       "event": "teleports:open",
-      "text": "Every teleport, by category."
+      "text": "Every teleport, by category.",
+      "section": "Go",
+      "note": "Every place, by kind"
     },
     {
       "name": "Slayer task",
       "icon": 11864,
       "event": "slayer-teleporter:open",
-      "text": "Teleport to your current Slayer task's monsters."
+      "text": "Teleport to your current Slayer task's monsters.",
+      "section": "Bosses and Slayer",
+      "note": "To your monsters"
     },
     {
       "name": "Skilling teleports",
       "icon": 1351,
       "event": "skilling-teleports:open",
-      "text": "Pick a skill, then its trees, rocks, fishing spots, altars or courses, by level."
+      "text": "Pick a skill, then its trees, rocks, fishing spots, altars or courses, by level.",
+      "section": "Go",
+      "note": "Pick a skill"
     },
     {
       "name": "Buy quests",
       "icon": 9813,
       "event": "quest-broker:open",
-      "text": "The Quest Broker: buy any quest you have the levels for, with its rewards and XP."
+      "text": "The Quest Broker: buy any quest you have the levels for, with its rewards and XP.",
+      "section": "Progress",
+      "note": "Rewards for coins"
     },
     {
       "name": "Talents",
       "icon": 50002,
       "event": "talents:open",
-      "text": "Spend talent points in the PvM, skilling and utility trees."
+      "text": "Spend talent points in the PvM, skilling and utility trees.",
+      "section": "Progress",
+      "note": "Spend talent points"
     },
     {
       "name": "Tasks",
       "icon": 13069,
       "event": "tasks:open",
       "idleWorldOnly": true,
-      "text": "Every task pays relic points once: skills, quests, bosses, combat, collection and more."
+      "text": "Every task pays relic points once: skills, quests, bosses, combat, collection and more.",
+      "section": "Progress",
+      "note": "Earn relic points"
     },
     {
       "name": "Relics",
@@ -44,26 +64,34 @@
       "event": "relics:open",
       "idleWorldOnly": true,
       "statusEvent": "relics:hub-status",
-      "text": "Spend relic points on relics: tiers open as you earn points."
+      "text": "Spend relic points on relics: tiers open as you earn points.",
+      "section": "Progress",
+      "note": "Spend relic points"
     },
     {
       "name": "Rested bounty",
       "icon": 24329,
       "event": "tasks:bounty-open",
       "idleWorldOnly": true,
-      "text": "A new boss bounty each day, up to 7. Cash them in for loot keys whenever you like."
+      "text": "A new boss bounty each day, up to 7. Cash them in for loot keys whenever you like.",
+      "section": "Bosses and Slayer",
+      "note": "One a day, up to 7"
     },
     {
       "name": "Progress",
       "icon": 13069,
       "event": "progress:open",
-      "text": "Achievements, feats and tasks, and the shop their progress points buy from."
+      "text": "Achievements, feats and tasks, and the shop their progress points buy from.",
+      "section": "Progress",
+      "note": "Achievements and tasks"
     },
     {
       "name": "Bonuses",
       "icon": 2572,
       "event": "bonuses:open",
       "text": "Every bonus you have, from every system, and its cap.",
+      "section": "Gear and items",
+      "note": "All added together",
       "idleWorldText": "Every bonus you have, from every system, added together."
     },
     {
@@ -71,40 +99,52 @@
       "icon": 22124,
       "event": "sacrifice:open",
       "statusEvent": "sacrifice:hub-status",
-      "text": "Offer gear and unique drops for favour, and spend it on boons."
+      "text": "Offer gear and unique drops for favour, and spend it on boons.",
+      "section": "Gear and items",
+      "note": "Items for boons"
     },
     {
       "name": "Prestige",
       "icon": 13280,
       "event": "prestige:open",
-      "text": "Reset a 99 for prestige ranks and rewards."
+      "text": "Reset a 99 for prestige ranks and rewards.",
+      "section": "Progress",
+      "note": "Reset a 99"
     },
     {
       "name": "The forge",
       "icon": 53004,
       "event": "forge:open",
-      "text": "Forge key OSRS gear through tiers I to V."
+      "text": "Forge key OSRS gear through tiers I to V.",
+      "section": "Gear and items",
+      "note": "Make gear stronger"
     },
     {
       "name": "Boss log",
       "icon": 21907,
       "event": "boss-log:open",
       "idleWorldOnly": true,
-      "text": "Bosses you can idle, their trials and stars, and kills and supplies an hour from your gear."
+      "text": "Bosses you can idle, their trials and stars, and kills and supplies an hour from your gear.",
+      "section": "Bosses and Slayer",
+      "note": "Trials and kills"
     },
     {
       "name": "Armoury",
       "icon": 12954,
       "event": "gear-unlocks:open",
       "idleWorldOnly": true,
-      "text": "Boss gear you have unlocked or not, minigame gear and skilling outfits, with teleports."
+      "text": "Boss gear you have unlocked or not, minigame gear and skilling outfits, with teleports.",
+      "section": "Gear and items",
+      "note": "Gear to unlock"
     },
     {
       "name": "Farm manager",
       "icon": 5295,
       "event": "farm-manager:open",
       "idleWorldOnly": true,
-      "text": "Give seeds from your bank: his patches grow, harvest and replant by themselves for days."
+      "text": "Give seeds from your bank: his patches grow, harvest and replant by themselves for days.",
+      "section": "While you're away",
+      "note": "Grows your seeds"
     },
     {
       "name": "Squad",
@@ -112,7 +152,9 @@
       "event": "squad:open",
       "idleWorldOnly": true,
       "statusEvent": "squad:hub-status",
-      "text": "Companions in your spare gear: they fight bosses with you, and later farm them alone."
+      "text": "Companions in your spare gear: they fight bosses with you, and later farm them alone.",
+      "section": "Bosses and Slayer",
+      "note": "Friends who fight"
     },
     {
       "name": "Weekly bounties",
@@ -120,7 +162,9 @@
       "event": "idleworld:bounties-open",
       "idleWorldOnly": true,
       "statusEvent": "idleworld:bounties-status",
-      "text": "Three bosses a week: five kills of each, made yourself, open a Bounty chest; all of them, the Grand chest."
+      "text": "Three bosses a week: five kills of each, made yourself, open a Bounty chest; all of them, the Grand chest.",
+      "section": "Bosses and Slayer",
+      "note": "Three bosses a week"
     },
     {
       "name": "Auto-prayer",
@@ -128,84 +172,110 @@
       "event": "idleworld:auto-prayer",
       "idleWorldOnly": true,
       "statusEvent": "idleworld:auto-prayer-status",
-      "text": "Switch your protection prayer automatically before each boss attack (off by default)."
+      "text": "Switch your protection prayer automatically before each boss attack (off by default).",
+      "section": "Settings",
+      "note": "Off"
     },
     {
       "name": "Boss mastery",
       "icon": 52002,
       "event": "boss-mastery:open",
-      "text": "Boss tiers, kill milestones, variants and teleports."
+      "text": "Boss tiers, kill milestones, variants and teleports.",
+      "section": "Bosses and Slayer",
+      "note": "Tiers and milestones"
     },
     {
       "name": "Pet perks",
       "icon": 21992,
       "event": "pet-perks:open",
-      "text": "Every pet you own gives a permanent bonus."
+      "text": "Every pet you own gives a permanent bonus.",
+      "section": "Progress",
+      "note": "A bonus per pet"
     },
     {
       "name": "Slayer contracts",
       "icon": 4155,
       "event": "slayer-away:contracts",
       "text": "More Slayer tasks done in a row while you're away, bought with Slayer points.",
-      "idleWorldOnly": true
+      "idleWorldOnly": true,
+      "section": "Bosses and Slayer",
+      "note": "More tasks in a row"
     },
     {
       "name": "Back up save",
       "icon": 405,
       "event": "idleworld:backup",
       "text": "Save a backup file of your progress, or restore one.",
-      "idleWorldOnly": true
+      "idleWorldOnly": true,
+      "section": "Settings",
+      "note": "Save or restore"
     },
     {
       "name": "Reclaim items",
       "icon": 526,
       "event": "idleworld:reclaim",
       "text": "Pay Death to get back what you lost when you died.",
-      "idleWorldOnly": true
+      "idleWorldOnly": true,
+      "section": "Gear and items",
+      "note": "Lost when you died"
     },
     {
       "name": "Save inventory setup",
       "icon": 385,
       "event": "idleworld:setup",
       "text": "Bank trips restock exactly what you carry now.",
-      "idleWorldOnly": true
+      "idleWorldOnly": true,
+      "section": "While you're away",
+      "note": "What to restock"
     },
     {
       "name": "Inbox",
       "icon": 50005,
       "event": "idle:inbox",
-      "text": "What your character earned while you were away."
+      "text": "What your character earned while you were away.",
+      "section": "While you're away",
+      "note": "Your last payout"
     },
     {
       "name": "Shops",
       "icon": 995,
       "event": "hub:shops",
       "text": "The hub's shops and token stores.",
+      "section": "Gear and items",
+      "note": "The hub's shops",
       "idleWorldText": "The hub's shops."
     },
     {
       "name": "AFK zone",
       "icon": 50005,
       "event": "afk-zone:teleport",
-      "text": "Go to the AFK zone south of the hub."
+      "text": "Go to the AFK zone south of the hub.",
+      "section": "Go",
+      "note": "South of the hub"
     },
     {
       "name": "Collection log",
       "icon": 22711,
       "event": "collection-log:open",
-      "text": "Everything you have collected."
+      "text": "Everything you have collected.",
+      "section": "Progress",
+      "note": "All you collected"
     },
     {
       "name": "XP rates",
       "icon": 50009,
       "event": "hub:xp-rate",
-      "text": "Skilling and combat XP rates."
+      "text": "Skilling and combat XP rates.",
+      "section": "Settings",
+      "note": "Skilling and combat"
     },
     {
       "name": "Collection log rewards",
       "icon": 22711,
       "event": "clog-rewards:open",
       "text": "Milestones for slots filled, and tokens for every completed page.",
+      "section": "Progress",
+      "note": "For slots filled",
       "idleWorldText": "Rewards for every milestone of slots filled."
     }
   ]

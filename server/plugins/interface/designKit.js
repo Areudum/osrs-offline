@@ -142,9 +142,17 @@ function createScene(pools, starts) {
   return scene;
 }
 
+/** A skill's symbol (25 by 25), as on the Stats tab. */
+const SKILL_SPRITES = {
+  Attack: 197, Strength: 198, Defence: 199, Ranged: 200, Prayer: 201, Magic: 202, Hitpoints: 203, Agility: 204, Herblore: 205,
+  Thieving: 206, Crafting: 207, Fletching: 208, Mining: 209, Smithing: 210, Fishing: 211, Cooking: 212, Firemaking: 213,
+  Woodcutting: 214, Runecraft: 215, Runecrafting: 215, Slayer: 216, Farming: 217, Hunter: 220, Construction: 221,
+};
+const skillSprite = (name) => SKILL_SPRITES[name] ?? 222;
+
 class Pen {
   constructor(scene, where, x, y, width, height = 0) {
-    Object.assign(this, { scene, where, left: x, top: y, width, height, y: 0 });
+    Object.assign(this, { scene, where, left: x, top: y, width, height, y: 0, trail: 0 });
   }
 
   _take(kind, x, y, width, height, more) {
@@ -196,9 +204,9 @@ class Pen {
     return this;
   }
 
-  /** An item's picture, `size` 1 at 36 by 32; a count above 1 is written on it; `faint`: half see-through. */
-  item(itemId, x, y, { amount = 1, size = 1, faint = false } = {}) {
-    if (itemId > 0) this._take("item", x, y, ITEM.width * size, ITEM.height * size, { item: itemId, amount: Math.max(1, Math.floor(amount)), faint });
+  /** An item's picture, `size` 1 at 36 by 32; a count above 1 is written on it unless `plain` (then it only picks the pile's picture); `faint`: half see-through. */
+  item(itemId, x, y, { amount = 1, size = 1, faint = false, plain = false } = {}) {
+    if (itemId > 0) this._take("item", x, y, ITEM.width * size, ITEM.height * size, { item: itemId, amount: Math.max(1, Math.floor(amount)), faint, plain });
     return this;
   }
 
@@ -282,7 +290,10 @@ class Pen {
 
   // ---- in flow: each takes its place under what came before (`y`)
 
-  space(height = SPACE.gap) { this.y += height; return this; }
+  space(height = SPACE.gap) { return this._down(0, height); }
+
+  /** Moves on past a part and the gap under it; the last gap isn't part of the window's height. */
+  _down(height, gap = 0) { this.y += height + gap; this.trail = gap; return this; }
 
   /**
    * A card across the pen: `draw(c)` with a pen inside its padding, as tall as what it drew (or
@@ -297,7 +308,7 @@ class Pen {
     const total = height ?? Math.max(inner.y, Number(tall) || 0) + pad * 2;
     this.panel(0, this.y, this.width, total, look);
     if (click !== null) this.scene.parts.get(click).place[3] = Math.round(total);
-    this.y += total + gap;
+    this._down(total, gap);
     return total;
   }
 
@@ -307,20 +318,19 @@ class Pen {
     const used = right ? textWidth(right, FONT[rightFont].id) + 10 : 0;
     const drawn = this.text(words, 0, this.y, this.width - used, lines > 1 ? face.line * lines : face.line, { font, color, align, lines, valign: "top" });
     if (right) this.text(right, this.width - used, this.y, used, face.line, { font: rightFont, color: rightColor, align: "right", valign: "top" });
-    this.y += Math.max(1, drawn) * face.line + gap;
-    return this;
+    return this._down(Math.max(1, drawn) * face.line, gap);
   }
 
   /** A section's title, with an optional word on the right. */
   heading(words, right = null, { gap = 4, rightColor = "muted" } = {}) {
+    if (this.y > 0) this.y += Math.max(0, 10 - this.trail);
     return this.line(words, { font: "bold", color: "orange", right, rightColor, gap });
   }
 
   /** A bar across the pen, in flow. */
   progress(part, { height = 14, gap = 4, ...look } = {}) {
     this.bar(0, this.y, this.width, height, part, look);
-    this.y += height + gap;
-    return this;
+    return this._down(height, gap);
   }
 
   /**
@@ -335,8 +345,20 @@ class Pen {
       const right = Math.round((index % count) * (wide + gap) + wide);
       draw(this.at(x, this.y + Math.floor(index / count) * (height + gap), right - x, height), entry, index);
     });
-    if (entries.length) this.y += Math.ceil(entries.length / count) * (height + gap);
-    return this;
+    return entries.length ? this._down(Math.ceil(entries.length / count) * (height + gap) - gap, gap) : this;
+  }
+
+  /**
+   * The page of `entries` that fits the pen's height, as a grid; `view.page` is kept in range and
+   * `view.pages` set, for the pager in the window's foot. `most`: cells the pools hold.
+   */
+  pages(entries, view, { height, gap = SPACE.gap, most = 60, ...look }, draw) {
+    const columns = look.columns ?? clamp(Math.floor((this.width + gap) / ((look.minWidth ?? 100) + gap)), 1, look.maxColumns ?? 12);
+    const rows = Math.max(1, Math.min(Math.floor((this.height - this.y + gap) / (height + gap)), Math.floor(most / columns)));
+    const size = rows * columns;
+    view.pages = Math.max(1, Math.ceil(entries.length / size));
+    view.page = clamp(Number(view.page) || 0, 0, view.pages - 1);
+    return this.grid(entries.slice(view.page * size, (view.page + 1) * size), { columns, height, gap }, draw);
   }
 
   /** Arrows and "2 / 5" at the pen's right end, for a list in pages; `turn(step)`. Returns the width used. */
@@ -567,7 +589,7 @@ function createKitWindow(options) {
     const body = (wide) => {
       const pen = new Pen(scene, "view", 0, 0, wide, ctx.room);
       const told = options.draw(pen, ctx);
-      return Math.ceil(Number(told) || Math.max(0, pen.y - SPACE.gap));
+      return Math.ceil(Number(told) || Math.max(0, pen.y - pen.trail));
     };
     let tall = body(ctx.width);
     const scrolls = tall > ctx.room;
@@ -632,7 +654,7 @@ function createKitWindow(options) {
       if (part.words !== undefined) once(`t${component}`, part.words, () => sender.sendString(part.words, uid(component)));
       if (part.item !== undefined) once(`i${component}`, `${part.item}x${part.amount}`, () => sender.sendItemOnInterface(uid(component), part.item, 0, part.amount));
       if (part.npc !== undefined) once(`n${component}`, part.npc, () => sender.sendNpcHeadOnInterface(part.npc, uid(component)));
-      const look = part.kind === "text" ? `,${part.color},${part.font},${part.align},${part.valign},${part.line}` : part.color !== undefined ? `,${part.color}` : part.sprite !== undefined ? `,${part.sprite},,${part.faint ? FAINT : 0}` : part.item !== undefined ? `,,${part.amount > 1 ? 1 : 0},${part.faint ? FAINT : 0}` : "";
+      const look = part.kind === "text" ? `,${part.color},${part.font},${part.align},${part.valign},${part.line}` : part.color !== undefined ? `,${part.color}` : part.sprite !== undefined ? `,${part.sprite},,${part.faint ? FAINT : 0}` : part.item !== undefined ? `,,${part.amount > 1 && !part.plain ? 1 : 0},${part.faint ? FAINT : 0}` : "";
       places.push(`${component},${part.place.join(",")}${look}`);
     }
     const geometry = places.join(";");
@@ -701,4 +723,4 @@ function createKitWindow(options) {
 /** Every kit window by its group (tests/idle-screens.test.cjs opens them all). */
 const windows = new Map();
 
-module.exports = { createKitWindow, windows, Pen, COLOR, FONT, SPACE, BUTTON, ITEM, SPRITE, SCROLLBAR, SCROLLBAR_WIDTH, TITLE, TABS, looks, tint, fmt, addFrame, createPanel, componentNames, FRAME_PARTS, panels, C, WIDTH, HEIGHT, MAIN_MODAL_UID, fit, wrap, textWidth };
+module.exports = { createKitWindow, windows, Pen, COLOR, FONT, SPACE, BUTTON, ITEM, SPRITE, SCROLLBAR, SCROLLBAR_WIDTH, TITLE, TABS, looks, tint, fmt, skillSprite, addFrame, createPanel, componentNames, FRAME_PARTS, panels, C, WIDTH, HEIGHT, MAIN_MODAL_UID, fit, wrap, textWidth };

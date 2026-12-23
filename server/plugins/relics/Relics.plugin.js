@@ -57,7 +57,10 @@ module.exports = {
     });
     api.onCustomEvent("relics:hub-status", (request) => {
       const left = Common.unspent(request.player);
-      if (left > 0) request.text = `${Common.fmt(left)} relic points to spend. Tiers open as you earn points.`;
+      if (left <= 0) return;
+      request.text = `${Common.fmt(left)} relic points to spend. Tiers open as you earn points.`;
+      request.note = `${Common.fmt(left)} to spend`;
+      request.alert = true;
     });
     api.onCustomEvent("relics:unlocked", legendUnlocked);
     api.onPlayerLogin(({ player }) => refundRetired(player));

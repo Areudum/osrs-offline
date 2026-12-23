@@ -120,17 +120,21 @@ function choose({ player }) {
   api.sendMultiChatboxPrompt(player, "Which raid did the ghosts clear?", ...options);
 }
 
-/** "sacrifice:hub-status" { player, name, text }: the hub menu says when a Ghost Raid is ready. */
+/** "sacrifice:hub-status" { player, name, text, note, alert }: the hub menu says when a Ghost Raid is ready. */
 function hubStatus(request) {
   const player = request?.player;
   if (!Favour.isReal(player)) return;
   if (waiting(player)) {
     request.name = "Ghost Raid chest";
     request.text = "Your Ghost Raid chest is still waiting. Open it.";
+    request.note = "Open its chest";
+    request.alert = true;
     request.event = "sacrifice:ghost-raid";
   } else if (Favour.has(player, "ghost-raid") && ready(player)) {
     request.name = "Ghost Raid ready";
     request.text = "A ghost team cleared a raid for you. Open its chest.";
+    request.note = "Open its chest";
+    request.alert = true;
     request.event = "sacrifice:ghost-raid";
   }
 }

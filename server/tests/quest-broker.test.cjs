@@ -51,7 +51,7 @@ test("a quest needs the quests before it, then its levels, then coins", (t) => {
   const troll = quest("Troll Stronghold");
   assert.match(Broker.lockReason(p, troll, new Map([["Death Plateau", { complete: false }]])), /Complete Death Plateau first/);
   assert.match(Broker.buy(p, troll), /Complete Death Plateau first/);
-  assert.equal(card(p, "Troll Stronghold").panel.rank, "250k");
+  assert.equal(card(p, "Troll Stronghold").rank, "250k");
 
   assert.match(Broker.buy(p, quest("Death Plateau")), /You bought Death Plateau/);
   assert.equal(complete(p, "Death Plateau"), true);
@@ -66,7 +66,7 @@ test("a quest needs the quests before it, then its levels, then coins", (t) => {
   assert.match(Broker.buy(p, troll), /You bought Troll Stronghold/);
   assert.equal(complete(p, "Troll Stronghold"), true);
   assert.equal(p.getInventory().getAmount(COINS), 725_000);
-  assert.equal(card(p, "Troll Stronghold").panel.rank, "Done");
+  assert.equal(card(p, "Troll Stronghold").rank, "Done");
 });
 
 test("without the coins nothing is bought", (t) => {
