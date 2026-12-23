@@ -186,23 +186,36 @@ function go(player, entry, tile) {
 }
 
 /** An NPC that starts the fight (the Whisperer's Odd Figure): walk up and use its option. */
-function useNpc(player, enter) {
+function useNpc(player, enter, used) {
   const npc = core.World.getNpcsNear(player.getLocation(), 20, player.getPrivateArea?.() ?? null)
     .find((candidate) => candidate.getId?.() === enter.npc) ?? null;
-  if (!npc) return;
+  if (!npc) return used();
   const actions = (npc.getCurrentDefinition?.() ?? npc.getDefinition?.())?.getActions?.() ?? [];
   const index = actions.findIndex((action) => (action ?? "").toLowerCase() === enter.option.toLowerCase());
-  if (index < 0) return;
+  if (index < 0) return used();
   const at = npc.getLocation();
   player.setMobileInteraction?.(npc);
-  player.getMovementQueue().walkToEntity(npc, () => pluginApi.emitNpcInteraction({
-    player, npc, npcId: npc.getId(), npcIndex: npc.getIndex(), clickType: index + 1, option: actions[index].toLowerCase(),
-    location: { x: at.getX(), y: at.getY(), z: at.getZ() }, handled: false,
-  }));
+  player.getMovementQueue().walkToEntity(npc, () => {
+    used();
+    pluginApi.emitNpcInteraction({
+      player, npc, npcId: npc.getId(), npcIndex: npc.getIndex(), clickType: index + 1, option: actions[index].toLowerCase(),
+      location: { x: at.getX(), y: at.getY(), z: at.getZ() }, handled: false,
+    });
+  });
 }
 
 const ARRIVAL_MIN_TICKS = 3;
 const ARRIVAL_WAIT_TICKS = 12;
+// How long walking up to the entrance may take, and how long the entrance takes to move the player.
+const ENTRANCE_WALK_TICKS = 30;
+const ENTRANCE_MOVE_TICKS = 4;
+
+const entering = new Map(); // player -> the arrival still on its way in
+
+/** "teleports:entering" { player } -> pending: is a teleport still bringing them through its entrance? */
+function isEntering(request) {
+  if (request?.player && entering.has(request.player)) request.pending = true;
+}
 
 /**
  * A boss behind a door, gate or crevice: once the teleport lands, its entrance is used as if the
@@ -212,49 +225,81 @@ const ARRIVAL_WAIT_TICKS = 12;
  */
 function enterOnArrival(player, enter, destination) {
   const { Task, TaskManager } = core;
+  const arrival = { used: false };
   let waited = 0;
+  let walking = -1; // ticks since it went for the entrance
+  let moving = 0; // ticks since the entrance was used
+  entering.set(player, arrival);
   TaskManager.submit(new (class extends Task {
     constructor() {
       // Not keyed to the player: the teleport itself cancels the player's tasks.
       super(1, null, false);
     }
+    stop() {
+      if (entering.get(player) === arrival) entering.delete(player);
+      super.stop();
+    }
     execute() {
-      if (!player.isRegistered?.() || ++waited > ARRIVAL_WAIT_TICKS) return this.stop();
+      if (!player.isRegistered?.()) return this.stop();
+      if (walking >= 0) {
+        if (arrival.used ? ++moving >= ENTRANCE_MOVE_TICKS : ++walking > ENTRANCE_WALK_TICKS) this.stop();
+        return;
+      }
+      if (++waited > ARRIVAL_WAIT_TICKS) return this.stop();
       // The teleport's cast takes a few ticks; it may land a step off the tile.
       if (waited < ARRIVAL_MIN_TICKS) return;
       const here = player.getLocation();
       if (here.getZ() !== destination.getZ() || Math.abs(here.getX() - destination.getX()) > 2 || Math.abs(here.getY() - destination.getY()) > 2) return;
       // The landing still holds the player for a tick or two; a walk asked then is dropped.
       if (player.getMovementQueue().getMobility?.()?.canMove?.() === false) return;
-      this.stop();
-      useEntrance(player, enter);
+      walking = 0;
+      useEntrance(player, enter, () => { arrival.used = true; });
     }
   })());
 }
 
-function useEntrance(player, enter) {
+/**
+ * Which slot has the entrance's option. Until a private room or a quick option is unlocked the same
+ * entrance reads plainer: "Open" for "Open (normal)", "Board" for "Quick-Board".
+ */
+function optionIndex(actions, option) {
+  const wanted = option.toLowerCase();
+  const names = actions.map((action) => (action ?? "").toLowerCase());
+  for (const name of [wanted, wanted.replace(/ \(normal\)$/, ""), wanted.replace(/^quick-/, "")]) {
+    const index = names.indexOf(name);
+    if (index >= 0) return index;
+  }
+  return -1;
+}
+
+/** `used` is called once the entrance is used, or when there's nothing to use. */
+function useEntrance(player, enter, used) {
   // A lair with no door to click (or a quest door): its plugin brings the player in.
   if (enter.event) {
+    used();
     pluginApi.emitCustomEvent(enter.event, { player });
     return;
   }
-  if (enter.npc) return useNpc(player, enter);
+  if (enter.npc) return useNpc(player, enter, used);
   const at = Destinations.location([enter.x, enter.y, enter.z ?? player.getLocation().getZ()]);
   const object = core.MapObjects.get(enter.id, at, player.getPrivateArea?.() ?? null) ?? core.MapObjects.get(enter.id, at);
-  if (!object) return;
+  if (!object) return used();
   // A multi-loc's options are its current form's (the Kings' ladder), as the player sees it.
   const definition = core.ObjectDefinition.forPlayer?.(object.getId(), player) ?? object.getDefinition?.();
   const actions = definition?.getInteractions?.() ?? [];
   // A loc that shows this player no options (Vardorvis's rocks) is used by its first slot.
-  const index = enter.clickType ? enter.clickType - 1 : actions.findIndex((action) => (action ?? "").toLowerCase() === enter.option.toLowerCase());
-  if (index < 0) return;
+  const index = enter.clickType ? enter.clickType - 1 : optionIndex(actions, enter.option);
+  if (index < 0) return used();
   const where = (location) => ({ x: location.getX(), y: location.getY(), z: location.getZ() });
   player.getMovementQueue().walkToObject(object, {
-    execute: () => pluginApi.emitObjectInteraction({
-      // The form this player sees: a multi-loc's handlers go by its name and options.
-      player, object, definition, objectId: object.getId(), clickType: index + 1, option: (actions[index] ?? enter.option ?? "").toLowerCase(),
-      location: where(object.getLocation()), sourceLocation: where(player.getLocation()), handled: false,
-    }),
+    execute: () => {
+      used();
+      pluginApi.emitObjectInteraction({
+        // The form this player sees: a multi-loc's handlers go by its name and options.
+        player, object, definition, objectId: object.getId(), clickType: index + 1, option: (actions[index] ?? enter.option ?? "").toLowerCase(),
+        location: where(object.getLocation()), sourceLocation: where(player.getLocation()), handled: false,
+      });
+    },
   });
 }
 
@@ -420,6 +465,7 @@ module.exports = {
       request.found = true;
       teleport(request.player, request.enter ? { ...entry, enter: request.enter } : entry);
     });
+    api.onCustomEvent("teleports:entering", isEntering);
     api.onCustomEvent(Skilling.LIVE_EVENT, Skilling.landing);
     api.onInterfaceActionButton(TAB_UIDS, clickTab);
     api.onInterfaceActionButton(ROW_UIDS, clickRow);
@@ -433,6 +479,6 @@ module.exports = {
   },
   _test: {
     GROUP_ID, COMPONENT, TAB, TAB_UIDS, ROW_UIDS, OP, FAVOURITES_ATTRIBUTE, RECENT_ATTRIBUTE,
-    SKIP_WILDERNESS_WARNING_ATTRIBUTE, SKILL_ATTRIBUTE, Destinations, uid, onlySection,
+    SKIP_WILDERNESS_WARNING_ATTRIBUTE, SKILL_ATTRIBUTE, Destinations, uid, onlySection, enterOnArrival, optionIndex,
   },
 };

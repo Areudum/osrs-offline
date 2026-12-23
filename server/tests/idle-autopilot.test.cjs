@@ -429,3 +429,49 @@ test("pickpocketing while away with no food stops at once; with food it eats it"
   assert.ok(inBank(p, 995) > 1000, "coins in the bank");
   assert.ok(fed.levels[0][3] > 10, "levelled");
 });
+
+test("Idle at a boss behind a door: the run starts once the teleport's own door click is done, and isn't stopped by it", (t) => {
+  const Teleports = require("../plugins/interface/TeleportInterface.plugin");
+  const { TaskManager } = require("../dist/game/task/TaskManager");
+  const entry = Teleports._test.Destinations.DESTINATIONS.find((destination) => destination.kc === "General Graardor");
+  const p = player(t);
+  const npc = boss();
+  const landing = Teleports._test.Destinations.location(entry.tile);
+  p.setLocation(landing);
+  p.setAttribute("boss-trial:unlocked", ["General Graardor"]);
+  // Graardor is seen from outside his door; the walk to it takes three ticks.
+  const near = core.World.getNpcsNear;
+  t.mock.method(core.World, "getNpcsNear", (at, ...rest) => (at.getDistance(landing) < 64 ? [npc] : near.call(core.World, at, ...rest)));
+  const door = { getId: () => entry.enter.id, getLocation: () => Teleports._test.Destinations.location([entry.enter.x, entry.enter.y, entry.enter.z]), getDefinition: () => core.ObjectDefinition.forId(entry.enter.id) };
+  const mapObject = core.MapObjects.get;
+  t.mock.method(core.MapObjects, "get", (id, ...rest) => (id === entry.enter.id ? door : mapObject.call(core.MapObjects, id, ...rest)));
+  let arrive = null;
+  t.mock.method(p.getMovementQueue(), "walkToObject", (_object, { execute }) => { arrive = { in: 3, execute }; });
+  const clicks = [];
+  const { runs, seeking, fightBoss, process: autopilotTick } = Autopilot._test;
+  const request = { player: p, npcId: GRAARDOR, started: false };
+  fightBoss(request);
+  assert.equal(request.started, true);
+  Teleports._test.enterOnArrival(p, entry.enter, landing);
+  let startedAt = null;
+  for (let i = 0; i < 40; i++) {
+    TaskManager.process();
+    if (arrive && --arrive.in === 0) { clicks.push(i); arrive.execute(); }
+    autopilotTick({ player: p });
+    if (startedAt === null && runs.has(p)) startedAt = i;
+    if (!clicks.length) assert.ok(!runs.has(p), "waits outside the door");
+  }
+  assert.equal(clicks.length, 1, "the door was used once");
+  assert.ok(startedAt > clicks[0], `started at ${startedAt}, after the door at ${clicks[0]}`);
+  assert.equal(seeking.has(p), false);
+  assert.equal(runs.get(p)?.kind, "boss", "still fighting him");
+});
+
+test("a boss entrance is used by the option a player sees before private rooms and quick options are unlocked", () => {
+  const { optionIndex } = require("../plugins/interface/TeleportInterface.plugin")._test;
+  assert.equal(optionIndex(["Open", null, "Peek"], "Open (normal)"), 0, "the God Wars doors");
+  assert.equal(optionIndex(["Open (private)", "Open (normal)", "Peek"], "Open (normal)"), 1, "unlocked: still the normal room");
+  assert.equal(optionIndex(["Pass", null, "Peek"], "Pass (normal)"), 0, "Nex");
+  assert.equal(optionIndex(["Board"], "Quick-Board"), 0, "Zulrah's boat");
+  assert.equal(optionIndex([null, "Unlock"], "Go-through"), -1, "a locked gate stays locked");
+});

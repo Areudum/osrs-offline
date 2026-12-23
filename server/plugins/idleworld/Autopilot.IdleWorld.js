@@ -461,6 +461,10 @@ function seek(player) {
     return;
   }
   if (player.isTeleportingReturn?.()) return;
+  // Seen past its door (Graardor): the teleport's own click on that door would end the run.
+  const arrival = { player, pending: false };
+  api.emitCustomEvent("teleports:entering", arrival);
+  if (arrival.pending) return;
   const here = player.getLocation();
   const found = core.World.getNpcsNear(here, RADIUS * 2, player.getPrivateArea?.() ?? null)
     .filter((npc) => live(npc) && (wanted.set ? wanted.set.npcIds.includes(npc.getId()) : npc.getId() === wanted.npcId || npcName(npc, player) === wanted.name))
