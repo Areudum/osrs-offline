@@ -1,0 +1,29 @@
+{
+  "$comment": "How much each piece of gear adds to the companion's power (plugins/companion/companion/Power.Companion.js, custom), hand-tuned. A set's power is the share of its gear's damage the companion deals: per slot, `weights` times how good the piece is (0 to `most`) for the set's style. Armour goes by its bonuses against `best`, the score of the best piece of that slot (strength + a quarter of the accuracy; Magic: three times the magic damage + a quarter of the accuracy), raised to `curve`; `body` is the small part any armour of the style adds for its defence. Weapons go by `weapons` (by name; a forged one a little above its own), or without an entry by their bonuses and speed: the `reference`'s own times (theirs / its) to the `weaponCurve`, at most `top`. A two-handed weapon counts for the shield as well, and one that needs no ammo (`ownAmmo`, by part of its name, and thrown ones) for the ammo. `pieces`: gear whose worth isn't in its bonuses.",
+  "most": 1.15,
+  "curve": 2,
+  "weights": { "weapon": 0.36, "shield": 0.08, "head": 0.08, "body": 0.13, "legs": 0.12, "neck": 0.07, "hands": 0.05, "feet": 0.03, "cape": 0.035, "ring": 0.035, "ammo": 0.04 },
+  "defence": { "share": 0.16, "head": 55, "body": 140, "legs": 90, "shield": 60, "hands": 12, "feet": 20 },
+  "best": {
+    "melee": { "head": 8.5, "body": 7.25, "legs": 4.75, "shield": 15.5, "neck": 14, "hands": 18, "feet": 7, "cape": 9, "ring": 12 },
+    "ranged": { "head": 5, "body": 14.75, "legs": 8.75, "shield": 14.5, "neck": 10, "hands": 6.5, "feet": 6, "cape": 7.5, "ring": 4.5, "ammo": 60 },
+    "magic": { "head": 11, "body": 17.75, "legs": 15.5, "shield": 21, "neck": 18, "hands": 20, "feet": 8, "cape": 9.75, "ring": 9.75 }
+  },
+  "ownAmmo": ["blowpipe", "crystal bow", "faerdhinen", "craw's bow", "webweaver"],
+  "top": 0.65,
+  "weaponCurve": 3,
+  "reference": { "melee": "Ghrazi rapier", "ranged": "Magic shortbow", "magic": "Kodai wand" },
+  "weapons": {
+    "Scythe of vitur": 0.81, "Soulreaper axe": 0.8, "Osmumten's fang": 0.5, "Ghrazi rapier": 0.79, "Blade of saeldor": 0.8, "Inquisitor's mace": 0.8,
+    "Noxious halberd": 0.68, "Dragon hunter lance": 0.5, "Dual macuahuitl": 0.62, "Zamorakian hasta": 0.44, "Abyssal tentacle": 0.47, "Abyssal whip": 0.42, "Saradomin sword": 0.42, "Armadyl godsword": 0.5, "Dragon scimitar": 0.3, "Dragon mace": 0.22,
+    "Twisted bow": 0.78, "Bow of Faerdhinen": 0.74, "Zaryte crossbow": 0.76, "Toxic blowpipe": 0.62, "Armadyl crossbow": 0.55, "Dragon hunter crossbow": 0.5, "Venator bow": 0.48,
+    "Crystal bow": 0.42, "Dragon crossbow": 0.42, "Heavy ballista": 0.42, "Light ballista": 0.36, "Karil's crossbow": 0.38, "Rune crossbow": 0.34, "Dark bow": 0.32, "Magic shortbow (i)": 0.3, "Magic shortbow": 0.27, "Dragon knife": 0.32, "Dragon dart": 0.32,
+    "Tumeken's shadow": 0.8, "Harmonised nightmare staff": 0.77, "Sanguinesti staff": 0.74, "Eye of ayak": 0.74, "Kodai wand": 0.7, "Volatile nightmare staff": 0.62, "Eldritch nightmare staff": 0.62, "Nightmare staff": 0.52,
+    "Trident of the swamp": 0.5, "Shadowflame quadrant": 0.5, "Warped sceptre": 0.36, "Trident of the seas": 0.44, "Toxic staff of the dead": 0.44, "Staff of the dead": 0.41, "Staff of light": 0.41, "Staff of balance": 0.41,
+    "Ancient sceptre": 0.4, "Ahrim's staff": 0.36, "Master wand": 0.36, "Ancient staff": 0.3, "Iban's staff": 0.32, "Slayer's staff (e)": 0.32, "Slayer's staff": 0.26, "Dawnbringer": 0.1
+  },
+  "pieces": {
+    "Slayer helmet (i)": 0.5, "Slayer helmet": 0.35, "Black mask": 0.3, "Void melee helm": 0.45, "Void ranger helm": 0.45, "Void mage helm": 0.45,
+    "Elite void top": 0.3, "Elite void robe": 0.3, "Void knight top": 0.22, "Void knight robe": 0.22, "Salve amulet": 0.3, "Salve amulet (e)": 0.35, "Salve amulet(i)": 0.35, "Salve amulet(ei)": 0.4
+  }
+}

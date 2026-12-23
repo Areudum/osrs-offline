@@ -2,7 +2,7 @@
 // plan's warning and the autopilot's simulated fight all refuse them.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const at = require("./helpers/idle-squad.cjs");
+const at = require("./helpers/idle-companion.cjs");
 let SlayerAway;
 let Limits;
 let BossFight;

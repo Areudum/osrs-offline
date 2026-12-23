@@ -3,7 +3,7 @@
 // nothing overlaps or is cut that shouldn't be, the clicks do what they say, no damage percentages.
 const assert = require("node:assert/strict");
 const { before, after, test } = require("node:test");
-const at = require("./helpers/idle-squad.cjs");
+const at = require("./helpers/idle-companion.cjs");
 const { width: textWidth } = require("../plugins/interface/textFit");
 
 const { player, beat, medal, companion, bank, banked, BOSS } = at;

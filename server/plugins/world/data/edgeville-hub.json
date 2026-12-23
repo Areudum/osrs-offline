@@ -128,11 +128,11 @@
       "exact": true
     },
     {
-      "name": "Guildmaster (Squad)",
+      "name": "Guildmaster (Companion)",
       "id": 814,
       "x": 4388,
       "y": 5022,
-      "role": "open:squad",
+      "role": "open:companion",
       "idleWorld": true,
       "exact": true
     },

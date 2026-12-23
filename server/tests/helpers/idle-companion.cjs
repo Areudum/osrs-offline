@@ -1,5 +1,5 @@
-// What the Squad's tests share (idle-squad*.test.cjs): the Idle World's plugins, a player with beaten
-// bosses, medals and a bank, and companions of any level.
+// What the companion's tests share (idle-companion*.test.cjs): the Idle World's plugins, a player with
+// beaten bosses, medals and a bank, and a companion of any level.
 process.env.IDLE_WORLD = "1";
 process.env.DISABLE_PLAYER_BOTS = "1";
 const path = require("node:path");
@@ -22,12 +22,12 @@ at.start = async () => {
   at.core = PM.getCoreApi();
   PM.emitServerStartup({});
   new NpcDefinitionLoader().load();
-  for (const unit of ["Roster", "Gear", "Fight", "Trips", "Raid", "Visible", "Window"]) at[unit] = require(`${PLUGINS}/squad/squad/${unit}.Squad`);
+  for (const unit of ["State", "Power", "Gear", "Fight", "Solo", "Raid", "Migration", "Visible", "Window"]) at[unit] = require(`${PLUGINS}/companion/companion/${unit}.Companion`);
   // Every quest counts as done, unless a test asks for the real answer.
-  const { ask } = at.Roster;
+  const { ask } = at.State;
   at.questsDone = true;
-  at.Roster.ask = (name, request) => (name === "quest:can-equip" && at.questsDone ? request : ask(name, request));
-  at.Plugin = require(`${PLUGINS}/squad/Squad.plugin`);
+  at.State.ask = (name, request) => (name === "quest:can-equip" && at.questsDone ? request : ask(name, request));
+  at.Plugin = require(`${PLUGINS}/companion/Companion.plugin`);
   at.BossAway = require(`${PLUGINS}/idleworld/BossAway.IdleWorld`);
   at.Medals = require(`${PLUGINS}/idleworld/Medals.IdleWorld`);
   at.GearLock = require(`${PLUGINS}/bossmastery/mastery/GearLock.BossMastery`);
@@ -41,7 +41,7 @@ at.player = (t, { level = 90, gear = at.MELEE } = {}) => {
   const { core } = at;
   const ch = { kind: "test", remoteAddress: "127.0.0.1", isOpen: () => true, send: () => true, close() {}, onData() {}, onError() {}, onClose() {} };
   const p = new Player(new PlayerSession(ch));
-  p.setIndex(next++); p.setUsername(`squad${next}`); p.setRegistered(true); p.setAttribute("bot-skip-persistence", true);
+  p.setIndex(next++); p.setUsername(`friend${next}`); p.setRegistered(true); p.setAttribute("bot-skip-persistence", true);
   p.setLocation(new core.Location(3233, 3295, 0));
   p.said = [];
   p.sendMessage = (line) => { p.said.push(String(line).replace(/<[^>]*>/g, "")); };
@@ -61,16 +61,26 @@ at.dress = (p, gear) => {
 at.beat = (p, ...bosses) => p.setAttribute("gear-locks:beaten", { ...(p.getAttribute("gear-locks:beaten") ?? {}), ...Object.fromEntries(bosses.map((boss) => [boss, 1])) });
 /** A medal, by its own time. */
 at.medal = (p, boss, medal) => p.setAttribute(at.Medals.BEST_ATTRIBUTE, { ...(p.getAttribute(at.Medals.BEST_ATTRIBUTE) ?? {}), [boss]: at.Medals.timesOf(boss)[medal] });
-/** A companion of a level, in this gear (as stored items: not taken from the bank). */
-at.companion = (p, key, level, gear = at.MELEE, { beside = true, pack = [] } = {}) => {
-  const worn = Object.fromEntries(Object.entries(gear).map(([slot, id]) => [at.core.Equipment[slot], { id, amount: 1, meta: null }]));
-  const member = { key, name: at.Roster.infoOf(key).name, xp: at.Roster.xpFor(level), worn, pack: pack.map((id) => ({ id, amount: 1, meta: null })), beside, debt: {}, trip: null, news: null };
-  at.Roster.stateOf(p).members.push(member);
-  return member;
+/** The companion at a level, in this gear: { SLOT_NAME: id } for its weapon's set, or { melee: {...}, ranged: {...} } (not taken from the bank). */
+at.companion = (p, level, gear = at.MELEE, name = "Brannock") => {
+  const { State, Gear } = at;
+  const one = { ...State.fresh("brannock", name), xp: State.xpFor(level) };
+  const sets = State.STYLES.some((style) => gear[style]) ? gear : { [gear.WEAPON_SLOT ? Gear.weaponStyle(gear.WEAPON_SLOT) : "melee"]: gear };
+  for (const [style, wear] of Object.entries(sets)) {
+    for (const [slot, id] of Object.entries(wear)) {
+      one.sets[style][at.core.Equipment[slot]] = id;
+      one.items[id] ??= { id, amount: 1, meta: null };
+    }
+  }
+  State.stateOf(p).companion = one;
+  return one;
 };
 at.bank = (p, id, amount = 1) => p.getBank(0).add(new at.core.Item(id, amount), true);
 at.banked = (p, id) => at.Gear.amountIn(p, id);
-/** How many of an item the player and the companions have, everywhere. */
-at.everywhere = (p, id) => at.banked(p, id) + p.getInventory().getAmount(id) + p.getEquipment().getAmount(id)
-  + at.Roster.membersOf(p).flatMap((member) => at.Gear.allOf(member)).filter((stored) => stored.id === id).reduce((sum, stored) => sum + stored.amount, 0);
+/** How many of an item there are, everywhere: the player's, the companion's, and what waits for bank room. */
+at.everywhere = (p, id) => {
+  const state = at.State.stateOf(p);
+  const kept = [state.companion, ...state.leaving].filter(Boolean).flatMap((one) => Object.values(one.items)).concat(state.owed);
+  return at.banked(p, id) + p.getInventory().getAmount(id) + p.getEquipment().getAmount(id) + kept.filter((stored) => stored.id === id).reduce((sum, stored) => sum + stored.amount, 0);
+};
 module.exports = at;

@@ -107,12 +107,12 @@
       "text": "Give seeds from your bank: his patches grow, harvest and replant by themselves for days."
     },
     {
-      "name": "Squad",
+      "name": "Companion",
       "icon": 1137,
-      "event": "squad:open",
+      "event": "companion:open",
       "idleWorldOnly": true,
-      "statusEvent": "squad:hub-status",
-      "text": "Companions in your spare gear: they fight bosses with you, and later farm them alone."
+      "statusEvent": "companion:hub-status",
+      "text": "A friend in your spare gear: fights bosses and Slayer tasks with you, and later alone."
     },
     {
       "name": "Weekly bounties",

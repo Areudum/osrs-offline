@@ -38,13 +38,13 @@
  * "idle-boss:restock" { player, pool: { key, label, itemId, perUnit }, missing, bought } may buy more
  * into the bank (Auto-Restock); bank trips take `bankTripFactor` of their time (Packrat, Tireless).
  *
- * A team (the Squad's companions, plugins/squad): "idle-boss:squad" { player, npcId, boss, without }
+ * A team (the companion, plugins/companion): "idle-boss:companion" { player, npcId, boss, without }
  * -> team asks who fights beside you; `estimate`'s `team` option gives one (null: nobody).
- * A team is { fight(own, npcId, override, damage, hitpoints) -> how a fight of theirs goes (Fight.Squad.js),
+ * A team is { fight(own, npcId, override, damage, hitpoints) -> how a fight of theirs goes (Fight.Companion.js),
  * lootTicks (saved after a kill), trip (a companion farming alone: no medal speed, no relics) }.
- * `fight.squad` then holds who dealt what; away, "idle-boss:squad-paid" { player, boss, fight, kills,
- * used, reserved } pays the companions, and one whose own ammo or runes run out leaves the rest of
- * the run to you ("idle-boss:squad-covers" -> covers, key).
+ * `fight.companion` then holds who dealt what; away, "idle-boss:companion-paid" { player, boss, fight, kills,
+ * used, reserved } pays the companion, and once its own ammo or runes run out the rest of the run is
+ * yours ("idle-boss:companion-covers" -> covers, key).
  */
 const DATA = require("./data/boss-supplies.json");
 const IdleWorld = require("./IdleWorld");
@@ -71,7 +71,7 @@ function bind(pluginApi) {
   core = pluginApi.core;
 }
 
-/** While set, only the bank gives supplies (a companion's own trip: your backpack and worn gear are yours). */
+/** While set, only the bank gives supplies (the companion's own trip: your backpack and worn gear are yours). */
 let bankOnly = false;
 function fromBank(fn) {
   const before = bankOnly;
@@ -190,27 +190,27 @@ function estimate(player, npcId, options = {}) {
   // instance, a third of the public lair's hitpoints): `fightNpc` in data/boss-supplies.json.
   const fightNpc = Number(settingsOf(mastery?.boss ?? npcName(npcId)).fightNpc);
   const foe = Number.isInteger(fightNpc) && npcName(fightNpc) ? fightNpc : npcId;
-  const { fight, fightTicks, damagePerKill, ownShare, squad, attackTicks } = memberFight(player, foe, null, mastery, team);
+  const { fight, fightTicks, damagePerKill, ownShare, companion, attackTicks } = memberFight(player, foe, null, mastery, team);
   const boss = mastery?.boss ?? fight.name;
   if (!(fight.killsPerHour > 0)) return { killsPerHour: 0, name: fight.name, boss, mastery, cannot: fight.loadout?.cannot ?? fight.cannot ?? null };
   const ticksPerKill = fightTicks + overheadTicks(player, settingsOf(boss), 0, team);
   const xpPerKill = Object.fromEntries(Object.entries(fight.xpPerKill).filter(([skill]) => skill !== "Slayer").map(([skill, xp]) => [skill, xp * ownShare]));
   const speed = team?.trip ? null : Medals.speedOf(player, boss);
   const killsPerHour = (TICKS_PER_HOUR / ticksPerKill) * (speed?.factor ?? 1);
-  return { npcId, name: fight.name, boss, mastery, killsPerHour, fightTicks, ticksPerKill, damagePerKill, xpPerKill, speed, attackTicks, loadout: fight.loadout ?? null, squad };
+  return { npcId, name: fight.name, boss, mastery, killsPerHour, fightTicks, ticksPerKill, damagePerKill, xpPerKill, speed, attackTicks, loadout: fight.loadout ?? null, companion };
 }
 
-/** Who fights beside the player there: `options.team` when given (null: nobody), else the Squad's answer. */
+/** Who fights beside the player there: `options.team` when given (null: nobody), else the companion plugin's answer. */
 function teamOf(player, npcId, boss, options) {
   if (options.team !== undefined) return options.team;
   const request = { player, npcId, boss, without: options.without ?? null, team: null };
-  api?.emitCustomEvent("idle-boss:squad", request);
+  api?.emitCustomEvent("idle-boss:companion", request);
   return request.team;
 }
 
 /**
  * One monster fought by you and your team: SlayerAway's `fight`, and with your mastery damage and the
- * variant picked `fightTicks`, `damagePerKill` (taken), `ownShare` (of the damage) and `squad`.
+ * variant picked `fightTicks`, `damagePerKill` (taken), `ownShare` (of the damage) and `companion`.
  */
 function memberFight(player, npcId, override, mastery, team) {
   // Mastery damage and the variant picked change how long the boss lasts and how hard it hits.
@@ -223,7 +223,7 @@ function memberFight(player, npcId, override, mastery, team) {
   const baseFight = TICKS_PER_HOUR / fight.killsPerHour - SlayerAway.settings().killOverheadTicks;
   const fightTicks = joint?.ticks ?? Math.max(1, baseFight / damage);
   return {
-    fight, fightTicks, ownShare: joint?.ownShare ?? 1, squad: joint?.squad ?? null, attackTicks: joint?.attackTicks ?? fight.attackTicks,
+    fight, fightTicks, ownShare: joint?.ownShare ?? 1, companion: joint?.companion ?? null, attackTicks: joint?.attackTicks ?? fight.attackTicks,
     damagePerKill: (fight.damagePerHour / fight.killsPerHour) * (fightTicks / baseFight) * taken,
   };
 }
@@ -246,7 +246,7 @@ function setEstimate(player, set, options = {}) {
   const settings = settingsOf(boss);
   const fights = [];
   const xpPerKill = {};
-  let squad = null;
+  let companion = null;
   for (const member of members) {
     const one = memberFight(player, member.npcId, member.estimateFor?.(player) ?? null, mastery, team);
     const { fight, ownShare } = one;
@@ -255,7 +255,7 @@ function setEstimate(player, set, options = {}) {
     const fightTicks = one.fightTicks * member.weight;
     fights.push({ name: member.name, npcId: member.npcId, protect: member.protect ?? bossStyle(member.npcId), unavoidableShare: member.unavoidableShare, fightTicks, damagePerKill: one.damagePerKill * member.weight, weight: member.weight, attackTicks: one.attackTicks, loadout: fight.loadout ?? null });
     for (const [skill, xp] of Object.entries(fight.xpPerKill)) if (skill !== "Slayer") xpPerKill[skill] = (xpPerKill[skill] ?? 0) + xp * member.weight * ownShare;
-    if (one.squad) squad = one.squad.add(squad, member.weight);
+    if (one.companion) companion = one.companion.add(companion, member.weight);
   }
   const fightTicks = fights.reduce((sum, fight) => sum + fight.fightTicks, 0);
   // `set.walks`: the walks a set makes, where it isn't one to each member (a raid run's rooms).
@@ -265,7 +265,7 @@ function setEstimate(player, set, options = {}) {
   const damagePerKill = fights.reduce((sum, fight) => sum + fight.damagePerKill, 0);
   const speed = team?.trip ? null : Medals.speedOf(player, boss);
   const killsPerHour = (TICKS_PER_HOUR / ticksPerKill) * (speed?.factor ?? 1);
-  return { npcId: set.npcId, name: boss, boss, mastery, killsPerHour, fightTicks, ticksPerKill, damagePerKill, xpPerKill, speed, members: fights, set: true, squad };
+  return { npcId: set.npcId, name: boss, boss, mastery, killsPerHour, fightTicks, ticksPerKill, damagePerKill, xpPerKill, speed, members: fights, set: true, companion };
 }
 
 /** A potion family's doses held, by item: [{ id, dose, amount }], from data/boss-supplies.json. */
@@ -574,13 +574,14 @@ function payOut(player, task, away, limit, killStop, deps) {
   if (!(first.killsPerHour > 0)) return empty(SlayerAway.cantHurt(first));
   const needs = suppliesPerKill(player, npcId, first);
   if (needs.missing.length) return empty(`${first.boss} can't be idled without ${needs.missing.map(needName).join(" and ")}: your character didn't start.`);
-  // The run in one stretch, or, once a companion beside you is out of ammo or runes, a second without them.
+  // The run in one stretch, or, once the companion beside you is out of ammo or runes, a second without them.
   const used = new Map();
   const xp = new Map();
-  const without = new Set(); // companions out of supplies
+  const without = new Set(); // the companion, once out of supplies
   let fight = first;
   let supplies = needs;
   let kills = 0;
+  let together = 0; // of them, those a companion joined
   let elapsed = 0;
   let momentumUsed = 0;
   let short = null;
@@ -597,17 +598,18 @@ function payOut(player, task, away, limit, killStop, deps) {
       const covers = Math.floor(pool.have(counts) / pool.perKill + 1e-9);
       if (covers < now) { now = covers; short = pool; }
     }
-    // The companions' own ammo and runes, after what you need yourself: the first to run out leaves.
+    // The companion's own ammo and runes, after what you need yourself: out of them, it leaves.
     const team = { player, boss: fight.boss, fight, kills: now, used, reserved: reservedOf(list, now), covers: now, key: null };
-    if (fight.squad) api.emitCustomEvent("idle-boss:squad-covers", team);
+    if (fight.companion) api.emitCustomEvent("idle-boss:companion-covers", team);
     if (team.key && team.covers < now) { now = team.covers; short = null; }
     if (now > 0) {
       for (const pool of list) pool.take(pool.perKill * now, used);
-      if (fight.squad) api.emitCustomEvent("idle-boss:squad-paid", { player, boss: fight.boss, fight, kills: now, used });
+      if (fight.companion) api.emitCustomEvent("idle-boss:companion-paid", { player, boss: fight.boss, fight, kills: now, used });
       const took = Math.min(away - elapsed, Momentum.timeFor(now, msPerKill, momentum));
       momentumUsed += Momentum.consume(player, fight.boss, Math.min(momentum, took));
       elapsed += took;
       kills += now;
+      if (fight.companion) together += now;
       for (const [skill, perKill] of Object.entries(fight.xpPerKill)) xp.set(skill, (xp.get(skill) ?? 0) + perKill * now * SlayerAway.settings().xpShare);
     }
     if (!team.key || team.covers > now || short) break;
@@ -624,7 +626,10 @@ function payOut(player, task, away, limit, killStop, deps) {
   const made = new Map();
   const credited = [];
   if (kills > 0) {
+    // "idle-boss:companion-loot" { player, share }: the share of the kills a companion joined, while their loot is rolled.
+    if (together > 0) api.emitCustomEvent("idle-boss:companion-loot", { player, share: together / kills });
     const why = fight.set ? setLoot(player, fight, kills, made, credited, deps) : deps.rolledLoot(player, { [npcId]: kills }, kills, made, credited);
+    if (together > 0) api.emitCustomEvent("idle-boss:companion-loot", { player, share: 0 });
     if (why && !stopped) stopped = why;
   }
   // Kill tokens go by the monsters killed: a set's members each count.
@@ -659,7 +664,7 @@ function restock(player, list, supplies, kills) {
   return bought ? held(player) : counts;
 }
 
-/** The items a run of `kills` uses itself, by id: what the companions beside you may not take. */
+/** The items a run of `kills` uses itself, by id: what the companion beside you may not take. */
 function reservedOf(list, kills) {
   const reserved = new Map();
   for (const pool of list) if (Number(pool.entry?.id) > 0) reserved.set(Number(pool.entry.id), Math.ceil(pool.perKill * kills));

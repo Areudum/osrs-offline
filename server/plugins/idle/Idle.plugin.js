@@ -694,7 +694,8 @@ function pacedFight(player, task) {
   if (!IdleWorld.active() || !task || task.boss || !(Number(task.kills) > 0) || !(task.span > 0)) return task;
   const npcId = mostKilled(task);
   if (npcId === null) return task;
-  const most = SlayerAway.estimate(player, npcId).killsPerHour;
+  const alone = SlayerAway.estimate(player, npcId);
+  const most = (Number(task.taskKills) > 0 ? partnered(player, npcId, alone) : alone).killsPerHour;
   const measured = (task.kills * 60 * MINUTE) / task.span;
   if (!(most > 0) || measured <= most) return task;
   const factor = most / measured;
@@ -840,7 +841,7 @@ function fightPlan(player, task) {
   if (task.taskKills > 0) {
     const npcId = Number(Object.entries(task.killed ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0]);
     if (!Number.isInteger(npcId)) return null;
-    const base = SlayerAway.estimate(player, npcId);
+    const base = partnered(player, npcId, SlayerAway.estimate(player, npcId));
     if (!(base.killsPerHour > 0)) return null;
     // The cannon where you left (CannonAway.IdleWorld.js): its balls an hour and its line.
     const cannon = CannonAway.checkin(player, npcId, base);
@@ -1175,7 +1176,8 @@ function refit(player, run) {
   }
   const out = run.state.outOf;
   if (!out) return false;
-  const estimated = SlayerAway.estimate(player, run.npcId);
+  const plain = SlayerAway.estimate(player, run.npcId);
+  const estimated = run.partner ? run.partner(plain) : plain; // the companion stays (partnered)
   // The cannon goes on firing beside the new switch (CannonAway: `withCannon`), while it has balls.
   const fight = run.withCannon ? run.withCannon(estimated) : estimated;
   if (!(fight.killsPerHour > 0) || !fight.loadout?.switched || fight.loadout.key === run.fight.loadout?.key) return false;
@@ -1326,6 +1328,19 @@ function gatherPayOut(player, task, away, limit) {
 }
 
 /**
+ * A Slayer task's fight with the companion helping (plugins/companion), where one does:
+ * "idle-world:slayer-partner" { player, npcId, fight } -> fight, faster and with `fight.partner` { alone: the
+ * fight without }. Paid per stretch of kills: "...-covers" { fight, kills } -> covers, the kills its own ammo and
+ * runes last, then "...-paid" { npcId, fight, kills, used }.
+ */
+function partnered(player, npcId, fight) {
+  if (!IdleWorld.active()) return fight;
+  const request = { player, npcId, fight };
+  api.emitCustomEvent("idle-world:slayer-partner", request);
+  return request.fight;
+}
+
+/**
  * An Idle World Slayer run while away (SlayerAway.IdleWorld.js): each task as fast as your gear
  * and stats kill its monster, food from the bank, then the next task from the same master, up to
  * the trip's chain. Null when the run's task is gone (it falls back to the measured run).
@@ -1365,18 +1380,28 @@ function slayerPayOut(player, task, away, limit, killStop) {
   // Fights `kills` kills of `monster` in `timeLeft`: [{ fight, kills, ms }], one per loadout used
   // (out of ammo, runes or charges, on with another switch the inventory holds: refit; out of
   // cannonballs, on without the cannon).
-  const eat = (fight, monster, kills, timeLeft) => {
-    const run = { npcId: monster, fight, model: FightSupplies.model(player, monster, fight), state: supplies, withCannon: (next) => withCannon(monster, next) };
+  const eat = (fight, monster, kills, timeLeft, onTask = true) => {
+    const run = { npcId: monster, fight, model: FightSupplies.model(player, monster, fight), state: supplies, withCannon: (next) => withCannon(monster, next), partner: onTask ? (next) => partnered(player, monster, next) : null };
     const parts = [];
     let left = kills;
     for (;;) {
       const msPerKill = (60 * MINUTE) / run.fight.killsPerHour;
-      const covered = FightSupplies.consume(player, run.model, left, supplies, used);
+      const help = run.fight.partner ? { player, npcId: monster, fight: run.fight, kills: left, covers: left, used } : null;
+      if (help) api.emitCustomEvent("idle-world:slayer-partner-covers", help);
+      const together = help ? Math.min(left, help.covers) : left;
+      const covered = together > 0 ? FightSupplies.consume(player, run.model, together, supplies, used) : 0;
+      if (help && covered > 0) api.emitCustomEvent("idle-world:slayer-partner-paid", { ...help, kills: covered });
       parts.push({ fight: run.fight, kills: covered, ms: covered * msPerKill });
       if (run.fight.cannon) cannonXp += run.fight.cannon.xpPerKill * covered * S.xpShare;
       left -= covered;
       timeLeft -= covered * msPerKill;
-      if (left <= 0 || !refit(player, run)) break;
+      if (left <= 0) break;
+      if (help && together < left + covered && covered >= together) {
+        // The companion is out of ammo or runes: on without it.
+        run.partner = null;
+        run.fight = withCannon(monster, SlayerAway.estimate(player, monster));
+        run.model = FightSupplies.model(player, monster, run.fight);
+      } else if (!refit(player, run)) break;
       left = Math.min(left, Math.floor(timeLeft / ((60 * MINUTE) / run.fight.killsPerHour) + 1e-9));
       if (left <= 0) break;
     }
@@ -1388,7 +1413,7 @@ function slayerPayOut(player, task, away, limit, killStop) {
   const onTask = {}; // npc id -> kills on task
   const spots = {}; // npcId -> where its task sent the character (the first task's: where it already is)
   while (elapsed < limit && !stopped) {
-    const fight = withCannon(npcId, SlayerAway.estimate(player, npcId));
+    const fight = withCannon(npcId, partnered(player, npcId, SlayerAway.estimate(player, npcId)));
     const name = current.name;
     if (!(fight.killsPerHour > 0)) { stopped = SlayerAway.cantHurt(fight); break; }
     const msPerKill = (60 * MINUTE) / fight.killsPerHour;
@@ -1448,7 +1473,7 @@ function slayerPayOut(player, task, away, limit, killStop) {
       if (killStop !== null) kills = Math.min(kills, killStop - totalKills);
       const reason = stopped;
       stopped = null;
-      const parts = eat(fight, lastFought, kills, limit - elapsed);
+      const parts = eat(fight, lastFought, kills, limit - elapsed, false);
       kills = sum(parts, "kills");
       if (kills > 0) {
         for (const part of parts) {
@@ -1615,7 +1640,7 @@ function bankLoot(player, rolled, scale, made, { boons = true } = {}) {
 
 /**
  * "idle:plain-loot" { player, killed, kills, loot, scale, made, credited, full }: kills made for the
- * player by someone else (a companion's own trip, plugins/squad), rolled, banked and counted as away
+ * player by someone else (the companion's own trip, plugins/companion), rolled, banked and counted as away
  * kills are, without the boons on the player's own runs. With `loot` (a Map rolled elsewhere) it only
  * banks and logs that.
  */
@@ -1701,10 +1726,10 @@ function report(player, result) {
   const finished = result.slayer?.completed && !(result.slayer.tasks?.length && result.stopped);
   lines.push("", finished ? "Done: your Slayer task is complete!" : result.stopped ? `Stopped early: ${result.stopped}` : "It kept going the whole time.");
   if (!result.activity) lines.splice(0, lines.length, `You were away ${hours(result.away)}.`);
-  if (result.squad) lines.push("", ...result.squad.lines);
+  if (result.companion) lines.push("", ...result.companion.lines);
   player.sendMessage(result.activity
     ? `<col=8fd1ff>Welcome back! While you were away you kept ${result.activity} (${hours(result.elapsed)}).</col>`
-    : "<col=8fd1ff>Welcome back! Your squad was busy while you were away.</col>");
+    : "<col=8fd1ff>Welcome back! Your companion was busy while you were away.</col>");
   const data = Recap.toData(result);
   player.setAttribute(REPORT_ATTRIBUTE, { at: Date.now(), lines, data });
   Recap.show(player, data);
@@ -1838,10 +1863,10 @@ function loggedIn({ player }) {
     const farm = { player, harvest: null };
     api.emitCustomEvent("idle-world:farm-away", farm);
     if (farm.harvest) result.farm = farm.harvest;
-    // What the companions did (plugins/squad): beside the player on a boss run, and on trips of their own.
-    const squad = { player, squad: null };
-    api.emitCustomEvent("idle-world:squad-away", squad);
-    if (squad.squad) result.squad = squad.squad;
+    // What the companion did (plugins/companion): beside the player, and on its own trips.
+    const companion = { player, companion: null };
+    api.emitCustomEvent("idle-world:companion-away", companion);
+    if (companion.companion) result.companion = companion.companion;
   }
   api.emitCustomEvent("idle:paid-out", { player, minutes: Math.floor(result.elapsed / MINUTE), result });
   waiting.set(player, result);
@@ -1849,13 +1874,13 @@ function loggedIn({ player }) {
 }
 
 /**
- * "idle:squad-recap" { player, away, squad }: Welcome back for what only the companions did, when
- * the player's own character had nothing going on (plugins/squad).
+ * "idle:companion-recap" { player, away, companion }: Welcome back for what only the companion did, when
+ * the player's own character had nothing going on (plugins/companion).
  */
-function squadRecap({ player, away, squad }) {
-  if (!isTrackable(player) || waiting.has(player) || !squad) return;
+function companionRecap({ player, away, companion }) {
+  if (!isTrackable(player) || waiting.has(player) || !companion) return;
   waiting.set(player, {
-    away, elapsed: 0, effective: 0, activity: null, levels: [], made: new Map(), used: new Map(), stopped: null, extras: [], squad,
+    away, elapsed: 0, effective: 0, activity: null, levels: [], made: new Map(), used: new Map(), stopped: null, extras: [], companion,
   });
   showSoon(player, 2);
 }
@@ -2000,7 +2025,7 @@ module.exports = {
     });
     pluginApi.registerCommand("inbox", inbox, undefined, "Reopen your last idle payout report");
     pluginApi.onCustomEvent("idle:inbox", inbox);
-    pluginApi.onCustomEvent("idle:squad-recap", squadRecap);
+    pluginApi.onCustomEvent("idle:companion-recap", companionRecap);
     pluginApi.onCustomEvent("idle:plain-loot", plainLoot);
     pluginApi.registerCommand("idleundo", undoLast, undefined, "Take back the XP of your last idle payout");
     pluginApi.onExperienceGained(experienceGained);

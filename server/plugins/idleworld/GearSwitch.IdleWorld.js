@@ -31,7 +31,7 @@ const MAX_WEAPONS = 6;
 const MAX_OPTIONS = 14;
 /** How long a player's switch list is kept while nothing they hold changes. */
 const CACHE_MS = 5_000;
-/** How many setups' switches are kept: your own and each companion's (plugins/squad). */
+/** How many setups' switches are kept: your own and the companion's (plugins/companion). */
 const CACHED = 5;
 /** Bonus indices in an item definition's bonuses (BonusManager.update's order). */
 const B = { STAB: 0, SLASH: 1, CRUSH: 2, MAGIC: 3, RANGE: 4, STRENGTH: 10, RANGED_STRENGTH: 11, MAGIC_DAMAGE: 12 };
@@ -98,7 +98,7 @@ function carried(player) {
 // ---------------------------------------------------------------- trying gear on
 
 /**
- * Runs `fn` with the loadout worn (`loadout.slots`: [[slot, item]]; `fightType`; `autocast`), then
+ * Runs `fn` with the loadout worn (`loadout.slots`: [[slot, item]]; `fightType`; `autocast`; `spellbook`), then
  * puts everything back. Nothing is sent: the slots, weapon interface, attack style, spells and
  * bonuses are set directly and restored, and chat lines (a refused ammo check) are swallowed.
  */
@@ -109,6 +109,7 @@ function wearing(player, loadout, fn) {
   const saved = {
     items: items.slice(), weapon: player.getWeapon(), fightType: player.getFightType(),
     autocast: combat.getAutocastSpell(), cast: combat.getCastSpell(), ammo: combat.getAmmunition(), ranged: combat.getRangedWeapon(),
+    book: loadout?.spellbook ? player.getSpellbook() : null,
   };
   const ownMessage = Object.prototype.hasOwnProperty.call(player, "sendMessage") ? player.sendMessage : undefined;
   player.sendMessage = () => {};
@@ -126,6 +127,7 @@ function wearing(player, loadout, fn) {
       if (loadout?.fightType) player.setFightType(loadout.fightType);
       if (loadout?.autocast !== undefined) combat.setAutocastSpell(loadout.autocast);
     }
+    if (saved.book) player.setSpellbook(loadout.spellbook);
     combat.setCastSpell(null);
     core.BonusManager.update(player);
     // A powered staff casts its own spell (the maths read the selected one).
@@ -142,6 +144,7 @@ function wearing(player, loadout, fn) {
     combat.setCastSpell(saved.cast);
     combat.setAmmunition(saved.ammo);
     combat.setRangedWeapon(saved.ranged);
+    if (saved.book) player.setSpellbook(saved.book);
     if (ownMessage === undefined) delete player.sendMessage; else player.sendMessage = ownMessage;
     core.BonusManager.update(player);
   }
@@ -183,9 +186,9 @@ function meleeTypes(player) {
   return [...byBonus.values()];
 }
 
-/** The strongest combat spell a staff can autocast now, with the runes held; null when none. */
-function bestSpell(player) {
-  let best = null;
+/** The combat spells a staff can autocast now from the spellbook in use, with the runes held: [{ spell, hit }]. */
+function spellsNow(player) {
+  const list = [];
   const magic = player.getSkillManager().getCurrentLevel(core.Skill.MAGIC);
   for (let index = 1; index <= 60; index++) {
     const spell = core.Autocasting.autocastSpell(index);
@@ -193,9 +196,46 @@ function bestSpell(player) {
     if (spell.getSpellbook?.() !== player.getSpellbook?.() || magic < spell.levelRequired()) continue;
     if (!core.Autocasting.canAutocast(player, spell) || !castable(player, spell)) continue;
     const hit = Number(spell.maximumHit()) || 0;
-    if (hit > 0 && (!best || hit > best.hit)) best = { spell, hit };
+    if (hit > 0) list.push({ spell, hit });
   }
+  return list;
+}
+
+/** The strongest of them; null when none. */
+function bestSpell(player) {
+  let best = null;
+  for (const entry of spellsNow(player)) if (!best || entry.hit > best.hit) best = entry;
   return best?.spell ?? null;
+}
+
+/** An element's spells differ in what they're good against: the strongest of each few are tried. */
+const SPELLS_TRIED = 4;
+
+/**
+ * Every way to attack in the gear worn now: [{ fightType?, autocast?, spellbook? }], to try inside
+ * `wearing`. A staff that needs a spell gets the strongest ones of each spellbook open to the player
+ * (`books`; else the one in use), as far as the inventory's runes go; [] when it has none to cast.
+ */
+function attacks(player, { books = false } = {}) {
+  const method = core.CombatFactory.getMethod(player);
+  if (method?.poweredStaff) return [{}];
+  if (player.getEquipment().hasStaffEquipped()) {
+    const Books = core.MagicSpellbook;
+    const own = player.getSpellbook();
+    const open = books ? [Books.NORMAL, Books.ANCIENT, Books.ARCEUUS].filter((book) => book && core.SpellbookLocks.spellbookLockedRefusal(player, book) === null) : [own];
+    const list = [];
+    for (const spellbook of open) {
+      player.setSpellbook(spellbook);
+      try {
+        for (const { spell } of spellsNow(player).sort((a, b) => b.hit - a.hit).slice(0, SPELLS_TRIED)) list.push({ autocast: spell, spellbook });
+      } finally {
+        player.setSpellbook(own);
+      }
+    }
+    return list;
+  }
+  const types = styleOfType(method?.type?.()) === "melee" ? meleeTypes(player) : fightTypesOf(player).filter((type) => type.isRapid()).slice(0, 1);
+  return types.length ? types.map((fightType) => ({ fightType })) : [{}];
 }
 
 /** Whether the inventory (or the rune pouch) holds a cast's runes, and the spell's worn items are on. */
@@ -454,4 +494,4 @@ function equipFromInventory(player, id) {
   return idOf(player.getEquipment().getItems()[slotOf(id)]) === id;
 }
 
-module.exports = { bind, best, worn, wearing, wearable, score, slotOf, styleOfType, usage, withBuiltInSpell, switchEntries, entryText, switchTexts, switchLines, apply, restore, MIN_GAIN, _test: { switches, wearing, cache } };
+module.exports = { bind, best, worn, wearing, attacks, wearable, score, slotOf, styleOfType, usage, withBuiltInSpell, switchEntries, entryText, switchTexts, switchLines, apply, restore, MIN_GAIN, _test: { switches, wearing, cache } };
