@@ -287,7 +287,8 @@ function specialPerformed({ player }) {
 function precisionHit(bounds) {
   const player = bounds.attacker;
   const boost = T.value(player, "precision");
-  if (boost <= 0 || !bounds.target?.isNpc?.()) return;
+  // The away maths' stand-in for a monster (never registered) is no cast at it: a streak stays as it is.
+  if (boost <= 0 || !bounds.target?.isNpc?.() || bounds.target.isRegistered?.() !== true) return;
   const weakness = bounds.target.getAsNpc?.()?.getCurrentDefinition?.()?.getElementalWeakness?.();
   const element = ELEMENTS[weakness?.type ?? 0];
   const spellName = String(bounds.spell?.spellId?.() ?? bounds.spell?.name?.() ?? "").toLowerCase();

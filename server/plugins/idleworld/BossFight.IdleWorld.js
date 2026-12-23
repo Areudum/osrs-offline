@@ -24,6 +24,8 @@ const Talents = () => require("../talents/talents/Combat.Talents");
 const Relics = () => require("../relics/relics/Combat.Relics");
 const Momentum = require("./Momentum.IdleWorld");
 const GearSwitch = require("./GearSwitch.IdleWorld");
+const FightMaths = require("./FightMaths.IdleWorld");
+const { hitChance } = FightMaths;
 const SlayerAway = () => require("./SlayerAway.IdleWorld");
 
 const RESPAWN_TICKS = 8;
@@ -34,6 +36,7 @@ const NPC_BOSS_PARAM = 1361;
 function bind(pluginApi) {
   api = pluginApi;
   core = pluginApi.core;
+  FightMaths.bind(pluginApi);
 }
 
 /** Bosses: the cache's boss param, or a boss with a mastery tier. */
@@ -85,16 +88,6 @@ function playerType(player) {
   } catch {
     return core.CombatType.MELEE;
   }
-}
-
-function hitChance(attacker, defender, type) {
-  const F = core.AccuracyFormulasDpsCalc;
-  const rolls = F.specialRolls(attacker, defender, type, undefined, undefined, undefined, true);
-  return F.hitChance(rolls.attack, rolls.defence);
-}
-
-function playerMaxHit(player, type) {
-  return Math.max(0, Math.floor(core.DamageFormulas.sourceMaxHit(player, type) ?? 0));
 }
 
 function payXp(player, type, damage) {
@@ -177,7 +170,7 @@ function tick(player, fight, now) {
     const type = playerType(player);
     player.performAnimation(new core.Animation(player.getAttackAnim(npc)));
     // A powered staff's built-in spell is what the formulas read (GearSwitch.IdleWorld.js).
-    const { accurate, maxHit } = GearSwitch.withBuiltInSpell(player, () => ({ accurate: Math.random() < hitChance(player, npc, type), maxHit: playerMaxHit(player, type) }));
+    const { accurate, maxHit } = GearSwitch.withBuiltInSpell(player, () => ({ accurate: Math.random() < hitChance(player, npc, type), maxHit: FightMaths.maxHit(player, npc, type) }));
     // A multi-hit weapon's extra hits (the Scythe of Vitur on a large boss), on average.
     const swing = SlayerAway().swingFactor(player, npc, maxHit, hitChance(player, npc, type));
     const rolled = accurate ? Math.floor(random(maxHit) * swing + Math.random()) : 0;
@@ -240,4 +233,4 @@ function kill(player, fight, now) {
   return null;
 }
 
-module.exports = { bind, isBoss, start, tick, kill, stopPraying, _test: { hitChance, playerMaxHit } };
+module.exports = { bind, isBoss, start, tick, kill, stopPraying, _test: { hitChance } };

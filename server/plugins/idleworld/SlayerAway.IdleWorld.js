@@ -21,6 +21,8 @@
  */
 const IdleWorld = require("./IdleWorld");
 const GearSwitch = require("./GearSwitch.IdleWorld");
+const FightMaths = require("./FightMaths.IdleWorld");
+const { hitChance } = FightMaths;
 
 const TICKS_PER_HOUR = 6000;
 /** Hitpoints regenerate 1 every 100 ticks (60 an hour) without boosts. */
@@ -70,12 +72,6 @@ function playerType(player) {
   }
 }
 
-function hitChance(attacker, defender, type) {
-  const F = core.AccuracyFormulasDpsCalc;
-  const rolls = F.specialRolls(attacker, defender, type, undefined, undefined, undefined, true);
-  return F.hitChance(rolls.attack, rolls.defence);
-}
-
 /** A stand-in for the monster, never registered: the formulas read its stats and bonuses. */
 function dummy(npcId, player) {
   return new core.NPC(npcId, player.getLocation().clone());
@@ -111,7 +107,7 @@ function fightWith(player, npcId, override = null) {
   const npc = dummy(npcId, player);
   override?.prepare?.(npc);
   const type = playerType(player);
-  const maxHit = Math.max(0, Math.floor(core.DamageFormulas.sourceMaxHit(player, type) ?? 0));
+  const maxHit = FightMaths.maxHit(player, npc, type);
   const chance = hitChance(player, npc, type);
   // Your PvM talents (Combat.Talents.js): attack speed and flurries, damage, minimum hits, Executioner.
   const talents = CombatTalents().expectedEffects(player, type, npc);
@@ -220,7 +216,7 @@ function nextTask(player, masterId) {
 
 module.exports = {
   CONTRACT_ATTRIBUTE,
-  bind(pluginApi) { api = pluginApi; core = pluginApi.core; GearSwitch.bind(pluginApi); },
+  bind(pluginApi) { api = pluginApi; core = pluginApi.core; FightMaths.bind(pluginApi); GearSwitch.bind(pluginApi); },
   settings, chainSize, tripChain, awayModifiers, estimate, swingFactor, healOf, cantHurt, currentTask, monsterFor, nextTask,
 };
 
