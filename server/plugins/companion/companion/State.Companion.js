@@ -38,12 +38,13 @@ const fresh = (key, name) => ({ key, name, xp: 0, items: {}, sets: { melee: {}, 
 
 function stateOf(player) {
   let state = player.getAttribute(STATE_ATTRIBUTE);
-  if (!state || typeof state !== "object") {
-    const old = player.getAttribute(OLD_ATTRIBUTE);
-    state = old && typeof old === "object" ? require("./Migration.Companion").convert(old) : {};
+  const old = player.getAttribute(OLD_ATTRIBUTE);
+  if (!state || typeof state !== "object" || old) {
+    const moved = old && typeof old === "object" ? require("./Migration.Companion").convert(old, state) : state ?? {};
     // Both in the same step, so both in the same save: the old squad's gear is in one place only.
-    player.setAttribute(STATE_ATTRIBUTE, state);
+    player.setAttribute(STATE_ATTRIBUTE, moved);
     if (old) player.setAttribute(OLD_ATTRIBUTE, null);
+    state = moved;
   }
   state.companion ??= null;
   state.leaving ??= [];

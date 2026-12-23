@@ -376,3 +376,19 @@ test("odd saves: no weapon, empty slots, an empty squad", (t) => {
   beat(none, BOSS);
   assert.ok(State.join(none), "a pick not used yet: the companion joins");
 });
+
+test("a squad in a save that already knows the companion (an older version ran in between) is not lost", (t) => {
+  const old = squad([member("brannock", "Bob", 60, at.MELEE), member("tazhir", "Tazhir", 41, { WEAPON_SLOT: 4675 }, [FURY])]);
+  const empty = player(t, { gear: {} });
+  beat(empty, BOSS);
+  assert.equal(State.companionOf(empty), null);
+  login(empty, old);
+  assert.equal(State.companionOf(empty).name, "Bob");
+  const has = player(t, { gear: {} });
+  beat(has, BOSS);
+  at.companion(has, 80, { WEAPON_SLOT: 4587 });
+  login(has, old);
+  assert.equal(State.levelOf(State.companionOf(has)), 80);
+  assert.ok(Gear.usedBy(State.companionOf(has), 4587).length);
+  for (const p of [empty, has]) for (const id of [WHIP, 4675, FURY]) assert.equal(everywhere(p, id), heldBy(old, id), Gear.itemName(id));
+});

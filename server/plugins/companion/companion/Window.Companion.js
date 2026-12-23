@@ -23,8 +23,6 @@ const STAND = 808;
 const PAGE = { bosses: 6, items: 5 };
 /** The equipment tab's places for the slots, by column and row. */
 const GRID = { Head: [1, 0], Cape: [0, 1], Neck: [1, 1], Ammo: [2, 1], Weapon: [0, 2], Body: [1, 2], Shield: [2, 2], Legs: [1, 3], Gloves: [0, 4], Boots: [1, 4], Ring: [2, 4] };
-/** The empty slots' pictures, as the equipment tab has them. */
-const EMPTY = { Head: 156, Cape: 157, Neck: 158, Weapon: 159, Ring: 160, Body: 161, Shield: 162, Legs: 163, Gloves: 164, Boots: 165, Ammo: 166 };
 
 let api;
 let core;
@@ -70,7 +68,7 @@ function setCards(pen, ctx, companion, picked, choose) {
     cell.sprite(ICON[style], start, 7, 20, 20);
     cell.text(STYLE_NAME[style], start + 24, 7, words + 4, 20, { font: "bold" });
     const weapon = companion.sets[style][Gear.weaponSlot()];
-    if (weapon) cell.item(weapon, Math.round((cell.width - 45) / 2), 32, { size: 1.25 });
+    if (weapon) cell.item(weapon, Math.round((cell.width - 54) / 2), 28, { size: 1.5 });
     else cell.text("No weapon", 4, 32, cell.width - 8, 40, { align: "centre", color: "muted" });
     const power = Gear.powerOf(companion, style);
     cell.bar(8, 78, cell.width - 16, 10, power, { tone: "gold" });
@@ -211,8 +209,10 @@ function gear(pen, ctx) {
   pen.panel(0, pen.y, pen.width, tall);
   for (const { slot, name } of Gear.SLOTS()) {
     const [column, row] = GRID[name];
-    pen.slot(10 + column * (cell.width + cell.gap), pen.y + 10 + row * (cell.height + cell.gap), cell.width, cell.height, {
-      item: set[slot] ?? null, sprite: EMPTY[name], on: view.slot === slot, fn: () => Object.assign(view, { slot, note: null, page: 0 }),
+    const [x, y] = [10 + column * (cell.width + cell.gap), pen.y + 10 + row * (cell.height + cell.gap)];
+    if (!set[slot]) pen.text(name, x + 1, y, cell.width - 2, cell.height, { font: "small", align: "centre", color: "muted" });
+    pen.slot(x, y, cell.width, cell.height, {
+      item: set[slot] ?? null, on: view.slot === slot, fn: () => Object.assign(view, { slot, note: null, page: 0 }),
     });
   }
   pen.person(personOf(companion, style), side + 22, pen.y + 10, pen.width - side - 32, tall - 20);
@@ -356,9 +356,10 @@ function bosses(pen, ctx) {
       c.y += 20;
     }
     c.y += 3;
-    const { joint } = ratesOf(player, companion, entry);
+    const { joint, alone } = ratesOf(player, companion, entry);
     const hint = helps && [`Better ${helps} gear helps`, `Try ${helps} gear`].find((words) => textWidth(words, FONT.body.id) < c.width - 150);
-    c.line(`${tint("yellow", joint.toFixed(joint < 10 ? 1 : 0))} an hour together`, { right: hint || null, rightColor: "yellow", gap: 1 });
+    if (joint <= 0) c.line(alone <= 0 ? "Your own gear can't hit it" : "Not together yet", { color: "muted", gap: 1 });
+    else c.line(`${tint("yellow", joint.toFixed(joint < 10 ? 1 : 0))} an hour together`, { right: hint || null, rightColor: "yellow", gap: 1 });
     const status = !able ? ["Their gear can't hit this boss", "red"] : closed ? [closed, "muted"] : !free ? [`Alone from level ${solo}`, "muted"] : picked ? ["They go here alone", "yellow"] : ["Can go alone", "lime"];
     c.line(status[0], { color: status[1] });
     if (!closed && free) cell.hit(0, 0, cell.width, 144, () => Solo.setTarget(player, picked ? null : boss));

@@ -42,15 +42,21 @@ function member(old) {
   return { one, owed };
 }
 
-function convert(old) {
+/** `known`: a companion's state the save has already (an older version ran in between): nothing in it is lost. */
+function convert(old, known = null) {
   const members = (old.members ?? []).filter((entry) => entry?.key).map(member);
   members.sort((a, b) => b.one.xp - a.one.xp);
   const [stays, ...leaves] = members;
+  if (known?.companion) {
+    const everyone = members.map(({ one }) => one);
+    return { ...known, leaving: [...(known.leaving ?? []), ...everyone], owed: [...(known.owed ?? []), ...members.flatMap(({ owed }) => owed)], moved: known.moved || members.length > 0 };
+  }
   return {
+    ...known,
     companion: stays?.one ?? null,
     leaving: leaves.map(({ one }) => one),
-    owed: members.flatMap(({ owed }) => owed),
-    farewell: [],
+    owed: [...(known?.owed ?? []), ...members.flatMap(({ owed }) => owed)],
+    farewell: known?.farewell ?? [],
     alone: old.alone !== false,
     target: typeof old.target === "string" ? old.target : null,
     raid: old.raid?.day ? { day: String(old.raid.day), count: Number(old.raid.count) || 0 } : { day: "", count: 0 },
