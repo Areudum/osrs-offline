@@ -15,6 +15,7 @@ const { PlayerSession } = require("../dist/net/PlayerSession");
 const Idle = require("../plugins/idle/Idle.plugin");
 const BossAway = require("../plugins/idleworld/BossAway.IdleWorld");
 const BossLog = require("../plugins/bossmastery/mastery/BossLog.BossMastery");
+const { press } = require("./helpers/kit-window.cjs");
 const GearLock = require("../plugins/bossmastery/mastery/GearLock.BossMastery");
 const Medals = require("../plugins/idleworld/Medals.IdleWorld");
 
@@ -138,7 +139,7 @@ test("beating Jad on his own: the Fire cape, the completion's Tokkul, his kill c
 test("the Boss log: TzTok-Jad's Teleport and Idle start a Jad-only run, and his idling numbers show", (t) => {
   const p = ranger(t);
   p.setAttribute("combat-achievements:kills", { "TzTok-Jad": 1 });
-  const { open, click, stateOf, C, uid } = BossLog._test;
+  const { open, kit, viewOf } = BossLog._test;
   const boss = BossLog.BOSSES.find((entry) => entry.name === "TzTok-Jad");
   assert.ok(boss, "TzTok-Jad is in the Boss log");
   assert.equal(BossLog.idleNpcOf("TzTok-Jad"), JAD);
@@ -150,13 +151,13 @@ test("the Boss log: TzTok-Jad's Teleport and Idle start a Jad-only run, and his 
   const teleported = spy(t, "teleports:to-boss");
   const sought = spy(t, "autopilot:fight-boss");
   open({ player: p, boss: "TzTok-Jad" });
-  assert.equal(stateOf(p).selected, boss.key);
-  click({ player: p, buttonId: uid(C.TELEPORT), opId: 1 });
+  assert.equal(viewOf(p).selected, boss.key);
+  press(kit, p, /^Teleport$/);
   assert.equal(teleported.length, 1);
   assert.equal(teleported[0].found, true);
   assert.deepEqual(teleported[0].enter, { event: "fight-caves:jad-run" });
   open({ player: p, boss: "TzTok-Jad" });
-  click({ player: p, buttonId: uid(C.IDLE), opId: 1 });
+  press(kit, p, /^Idle$/);
   assert.equal(sought.length, 1, "the autopilot is sent to Jad");
   assert.equal(sought[0].npcId, JAD);
   assert.equal(teleported.length, 2);

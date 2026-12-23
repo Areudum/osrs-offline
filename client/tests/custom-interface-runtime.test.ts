@@ -779,6 +779,12 @@ async function main(): Promise<void> {
     invalidated.length = 0;
     local.tick();
     assert.equal(invalidated.length, 0, "the same geometry is not applied twice");
+    localWidgets.get(id(1)).type = 4;
+    localWidgets.get(id(2)).type = 3;
+    localWidgets.get(id(3)).text = `1,10,20,30,40,16750623,496,1,,14;2,5,6,7,8`;
+    local.tick();
+    assert.deepEqual([placed.textColor, placed.fontId, placed.xTextAlignment, placed.yTextAlignment, placed.lineHeight], [16750623, 496, 1, undefined, 14], "an entry may carry a text's look");
+    assert.deepEqual(invalidated, [id(1)], "a part that is already as asked keeps its layout");
     local.onInterfaceClosed(group);
 }
 

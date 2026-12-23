@@ -1,12 +1,13 @@
 /**
  * Text that fits its widget: the client draws a text component's string past its width, so long
  * lines ran into the boxes beside them. Widths are the client's own glyph advances (printable
- * ASCII 32-126) for the two fonts the custom windows use, read from the cache fonts: 494 (p11)
- * and 495 (p12). `fit` cuts a line to a width with "..." and keeps <col> tags balanced.
+ * ASCII 32-126) for the fonts the custom windows use, read from the cache fonts: 494 (p11), 495 (p12)
+ * and 496 (b12). `fit` cuts a line to a width with "..." and keeps <col> tags balanced.
  */
 const ADVANCES = {
   494: [3,3,5,9,7,11,7,4,3,3,7,7,4,5,3,4,7,4,7,6,5,6,7,6,7,7,3,4,6,6,6,6,10,7,7,7,7,5,5,7,7,3,6,6,5,8,7,7,7,7,7,7,5,7,7,9,7,5,7,4,4,4,7,7,4,6,6,5,6,6,5,6,6,3,5,5,3,7,6,6,6,6,5,6,4,6,7,7,7,6,6,3,3,3,8],
   495: [3,3,5,13,8,11,11,4,4,4,9,7,4,6,3,6,8,6,8,7,7,7,8,7,8,8,3,4,6,8,6,8,13,8,7,7,7,6,6,8,7,3,7,7,6,9,8,8,7,8,7,7,5,8,7,9,7,7,7,5,6,5,8,9,4,7,7,6,7,7,6,7,7,3,6,6,3,9,7,7,7,7,5,7,5,7,7,7,7,7,7,5,3,5,11],
+  496: [4,4,7,14,9,12,12,4,5,5,10,8,4,8,4,7,9,7,9,8,8,8,9,7,9,9,4,5,7,9,7,9,14,9,8,8,8,7,7,9,8,4,8,8,7,10,9,9,8,9,8,8,6,9,8,10,8,8,8,6,7,6,9,10,5,8,8,7,8,8,7,8,8,4,7,7,4,10,8,8,8,8,6,8,6,8,8,9,8,8,8,6,4,6,12],
 };
 
 const charWidth = (code, font) => (ADVANCES[font] ?? ADVANCES[494])[code - 32] ?? 7;

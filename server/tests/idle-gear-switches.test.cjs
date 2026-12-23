@@ -20,6 +20,7 @@ const BossAway = require("../plugins/idleworld/BossAway.IdleWorld");
 const Medals = require("../plugins/idleworld/Medals.IdleWorld");
 const RaidRuns = require("../plugins/idleworld/RaidRuns.IdleWorld");
 const BossLog = require("../plugins/bossmastery/mastery/BossLog.BossMastery");
+const { textsOf } = require("./helpers/kit-window.cjs");
 const GearLock = require("../plugins/bossmastery/mastery/GearLock.BossMastery");
 const Raid = require("../plugins/minigames/cox/RaidState.ChambersOfXeric");
 const Shared = require("../plugins/minigames/cox/Shared.ChambersOfXeric");
@@ -171,7 +172,7 @@ test("CoX runs an hour at silver: a trident switch (with a magic amulet and cape
   assert.match(GearSwitch.switchLines(plan.fight)[0], /^Switch: Trident of the swamp for the Olm's (head|right claw)/i);
 });
 
-test("the Boss log says which switch is used where, and the details still fit a phone upright", (t) => {
+test("the Boss log says which switch is used where", (t) => {
   const p = player(t);
   coxAtSilver(p);
   GearLock.beat(p, "Zulrah");
@@ -181,15 +182,10 @@ test("the Boss log says which switch is used where, and the details still fit a 
   const lines = panel.idling.map(plain);
   // One line on a phone: the weapon's short name and the slowest fight it's for.
   assert.ok(lines.some((line) => /^Switch: Trident.*Olm's (head|right claw)/i.test(line)), lines.join(" | "));
-  const { layoutView, gearOf, C, uid } = BossLog._test;
-  const Loot = require("../plugins/bossmastery/mastery/Loot.BossMastery");
-  const strings = new Map();
-  const sender = p.getPacketSender();
-  const sendString = sender.sendString.bind(sender);
-  sender.sendString = (value, target) => { strings.set(target, String(value)); return sendString(value, target); };
-  const phone = BossLog.layoutFor(512, 524).view;
-  layoutView(p, phone, { panel, loot: Loot.lootOf({ core, emitCustomEvent: (name, payload) => PM.emitCustomEvent(name, payload) }, COX, BossLog.npcOf(COX)), gear: gearOf(p, COX) });
-  assert.ok(Number(strings.get(uid(C.CONTENT_HEIGHT))) <= phone.height, `${strings.get(uid(C.CONTENT_HEIGHT))} > ${phone.height}`);
+  const { open, kit } = BossLog._test;
+  open({ player: p, boss: COX });
+  assert.ok(textsOf(kit, p).some((line) => /^Trident.*Olm's (head|right claw)/i.test(line)), "and the window shows it");
+  assert.deepEqual(kit.sceneOf(p, { width: 512, height: 758 }).cut, []);
   // The check-in card (the page's loading screen) has the same line.
   const Idle = require("../plugins/idle/Idle.plugin");
   const set = BossAway.setOf(COX);

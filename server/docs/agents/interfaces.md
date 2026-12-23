@@ -4,6 +4,12 @@ An interface that does not exist in the cache is defined entirely by the server.
 registers one definition - the widget group plus the behaviour the client drives it with -
 and it becomes an addressable resource:
 
+**Start from the design kit** (`plugins/interface/designKit.js`): every custom window shares its
+frame, tabs, cards, bars, buttons and colours. `createKitWindow({ groupId, title, tabs, draw, foot })`
+draws a window from one function, keeps it the right size on a phone and a desktop, and sends only
+what changed. The rest of this page is for windows that need the client's own list runtime (search,
+thousands of rows); they take the same look from the kit's `addFrame`, `COLOR` and `SCROLLBAR`.
+
     api.registerCustomInterface({ groupId, widgets, search, list, status, hint })
     -> GET /api/interfaces/<groupId>
 
