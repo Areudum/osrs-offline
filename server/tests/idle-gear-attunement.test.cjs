@@ -5,6 +5,7 @@ process.env.IDLE_WORLD = "1";
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { before, after, test } = require("node:test");
+const { partOf, plain, press } = require("./helpers/kit-window.cjs");
 require("../dist/Server").Server.installProductionPathResolver();
 const { CachePipeline } = require("../dist/game/cache/CachePipeline");
 const { PluginManager: PM } = require("../dist/plugins/PluginManager");
@@ -239,7 +240,6 @@ test("the autopilot's setup leaves locked gear out with a word, and its bank tri
 test("the Boss log's details list the gear a boss unlocks: padlocked before the first kill, ticked after", (t) => {
   const p = player(t);
   const BossLog = require("../plugins/bossmastery/mastery/BossLog.BossMastery");
-  const { partOf, plain } = require("./helpers/kit-window.cjs");
   const { SPRITE } = require("../plugins/interface/designKit");
   const { open, kit, gearOf } = BossLog._test;
   const locksOf = () => [...kit.sceneOf(p).parts.values()].filter((part) => part.sprite === SPRITE.lock && part.place[2] === 14).length;
@@ -266,56 +266,37 @@ test("the Grand Exchange still buys locked gear, and its offer screen says what 
   assert.doesNotMatch(examine(p, ITEM.RUNE_SCIMITAR), /Locked/);
 });
 
-test("the Armoury lists every boss's gear, locked or unlocked, with Teleport and Items", (t) => {
+test("the Armoury lists every boss's gear, locked or unlocked, with Teleport and its items", (t) => {
   const p = player(t);
   const Window = require("../plugins/gearunlocks/unlocks/Window.GearUnlocks");
-  const { width } = require("../plugins/interface/textFit");
+  const { WINDOW } = Window;
   const bosses = Window.bossRows(p);
   assert.equal(bosses.length, GearLocks.bossesWithGear().length);
   assert.ok(bosses.length >= 40, `${bosses.length} bosses with gear`);
-  assert.match(Window.header(p), new RegExp(`^Unlocked 0 / ${bosses.length} bosses' gear$`));
-  const graardor = bosses.find((row) => row.name === "General Graardor");
-  assert.ok(graardor.locked && !graardor.owned);
-  assert.match(graardor.status, /Locked until your first kill/);
-  assert.match(graardor.about, /Bandos/);
-  assert.deepEqual(graardor.buttons.map((button) => button?.label ?? null), ["Teleport", "Items"]);
-  for (const row of bosses) {
-    assert.ok(width(row.about) <= Window.TEXT_WIDTH, `${row.name}: "${row.about}"`);
-    assert.ok(width(row.name, 495) <= Window.TEXT_WIDTH, row.name);
-  }
+  assert.ok(!bosses.find((row) => row.name === "General Graardor").beaten);
   // Each Dagannoth King has his own row.
   assert.ok(["Dagannoth Rex", "Dagannoth Prime", "Dagannoth Supreme"].every((name) => bosses.some((row) => row.name === name)));
-  // Items: that boss's gear a row each, padlocked; the godsword among them.
-  const items = Window.itemRows(p, "General Graardor");
-  const godsword = items.find((row) => row.itemId === ITEM.BANDOS_GODSWORD);
-  assert.ok(godsword?.locked);
-  assert.match(godsword.about, /Locked until you defeat General Graardor once/);
-  assert.deepEqual(godsword.buttons.map((button) => button?.label ?? null), ["Teleport", null]);
+  // That boss's gear, padlocked; the godsword among it.
+  assert.ok(Window.itemRows(p, "General Graardor").find((row) => row.itemId === ITEM.BANDOS_GODSWORD)?.locked);
+  Window.open({ player: p, tab: 0 });
+  assert.ok(partOf(WINDOW, p, new RegExp(`^0 of ${bosses.length} bosses' gear unlocked$`)));
+  while (!partOf(WINDOW, p, /^General Graardor$/)) WINDOW.show(p, { ...WINDOW.stateOf(p).view, page: (WINDOW.stateOf(p).view.page ?? 0) + 1 });
+  const { page } = WINDOW.stateOf(p).view;
+  press(WINDOW, p, /^General Graardor$/);
+  assert.ok(partOf(WINDOW, p, /^Beat General Graardor once to wear its gear\.$/));
+  // Back keeps your place in the list.
+  press(WINDOW, p, /^Back$/);
+  assert.equal(WINDOW.stateOf(p).view.page, page);
   // Teleport is the Boss log's (no teleport window in the test, so it reports none found).
   const asked = spy(t, "boss-log:teleport");
-  graardor.buttons[0].act(p);
+  press(WINDOW, p, /^General Graardor$/);
+  press(WINDOW, p, /^Teleport$/);
   assert.equal(asked[0]?.boss, "General Graardor");
-  // After the kill: unlocked, ticked, counted at the top.
   kill(p, "General Graardor");
-  const after = Window.bossRows(p).find((row) => row.name === "General Graardor");
-  assert.ok(after.owned && !after.locked);
-  assert.match(after.status, /Unlocked/);
-  assert.match(Window.header(p), /^Unlocked 1 \//);
+  assert.ok(Window.bossRows(p).find((row) => row.name === "General Graardor").beaten);
   assert.ok(Window.itemRows(p, "General Graardor").every((row) => !row.locked));
-  // Items and Back keep your place in the list.
-  const st = Window._test.stateOf(p);
-  st.tab = 0; st.page = 2;
-  p.setInterfaceId(Window.GROUP_ID);
-  Window._test.showBoss(p, "Vorkath");
-  assert.equal(st.boss, "Vorkath");
-  assert.equal(st.page, 0);
-  Window._test.clickBack({ player: p });
-  assert.equal(st.boss, null);
-  // The old content stays, as its own tabs; the header fits right of them.
   assert.deepEqual(Window.TABS, ["Boss gear", "Minigame gear", "Outfits"]);
-  for (const label of Window.TABS) assert.ok(width(label, 495) <= Window.TAB_WIDTH - 8, label);
-  assert.ok(width(`Unlocked ${bosses.length} / ${bosses.length} bosses' gear`, 495) <= Window.HEADER_WIDTH);
-  assert.ok(Window.combatRows(p).length > 0 && Window.skillingRows(p).length > 0);
+  assert.ok(Window.combatRows(p).length > 0 && Window.outfitRows(p).length > 0);
   const hub = require("../plugins/hubmenu/data/hub-menu.json").panels.find((panel) => panel.event === "gear-unlocks:open");
   assert.equal(hub.name, "Armoury");
 });

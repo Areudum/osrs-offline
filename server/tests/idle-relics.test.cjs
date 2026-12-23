@@ -19,6 +19,7 @@ const Away = require("../plugins/relics/relics/Away.Relics");
 const Talents = require("../plugins/relics/relics/Talents.Relics");
 const SecondSelf = require("../plugins/relics/relics/SecondSelf.Relics");
 const Interface = require("../plugins/relics/relics/Interface.Relics");
+const { press } = require("./helpers/kit-window.cjs");
 const GatherAway = require("../plugins/idleworld/GatherAway.IdleWorld");
 const SlayerAway = require("../plugins/idleworld/SlayerAway.IdleWorld");
 const Caps = require("../plugins/bonuses/Caps.Bonuses");
@@ -305,11 +306,9 @@ test("a relic of a shut tier is refused whatever the saved numbers say", (t) => 
   // The window's Unlock goes through the same check, even with the tier shown set to a shut one.
   p.setAttribute(Common.TIER_ATTRIBUTE, 3);
   Interface.open({ player: p });
-  const view = Interface.views.get(p);
-  assert.ok(view, "the window is open");
-  view.tier = 3;
-  view.relic = "Contract Killer";
-  Interface.clickUnlock({ player: p });
+  assert.ok(Interface.WINDOW.isOpen(p), "the window is open");
+  press(Interface.WINDOW, p, /^Contract Killer$/);
+  press(Interface.WINDOW, p, /^Unlock Contract Killer/);
   assert.equal(Common.owned(p).has("Contract Killer"), false);
   assert.match(p.messages.at(-1), /Tier 3 opens/);
   earn(p, 1500);

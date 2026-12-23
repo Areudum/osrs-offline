@@ -16,6 +16,7 @@ const Ledger = require("../plugins/tasks/tasks/Ledger.Tasks");
 const Bounty = require("../plugins/tasks/tasks/Bounty.Tasks");
 const Refund = require("../plugins/tasks/tasks/Refund.Tasks");
 const Interface = require("../plugins/tasks/tasks/Interface.Tasks");
+const { partOf, press, textsOf } = require("./helpers/kit-window.cjs");
 const RATES = require("../plugins/tasks/data/collection-rates.json");
 const DATA = require("../plugins/tasks/data/tasks.json");
 
@@ -65,35 +66,27 @@ test("the list: counts and points per tab (plan: Skills ~13,000, Quests ~12,000,
   for (const task of byGroup.combat) assert.ok(task.points >= 5 && task.points <= 30);
   assert.ok(!byGroup.general.some((task) => /talent|prestige/i.test(task.name)), "no dead talent or prestige tasks");
   assert.ok(!byGroup.general.some((task) => task.id.startsWith("ach-bosses")), "no boss kill-count achievements");
-  // The list's rows and enums for the client.
-  const rows = Interface.dbRows(tasks);
-  assert.equal(rows.length, tasks.length);
-  const enums = Interface.enumRows(tasks);
-  assert.deepEqual(enums.find((row) => row.enumId === 2671).entries.slice(0, 5), [[1, 10], [2, 30], [3, 80], [4, 200], [5, 400]]);
 });
 
-test("the list's Leagues words are ours while it is open: title, rewards and the relic line", (t) => {
+test("the window: filters, search and points", (t) => {
   const p = player(t);
-  const rows = Interface.textRows(p);
-  const to = (scriptId, from) => rows.find((row) => row.scriptId === scriptId && row.from === from)?.to;
-  assert.equal(to(3204, "League Tasks <col=ffffff>"), "Tasks <col=ffffff>");
-  assert.equal(to(9428, "League Tasks <col=ffffff>"), "Tasks <col=ffffff>");
-  assert.equal(to(9429, " League Points"), " relic points");
-  const bar = "You have enough points to unlock your next Relic!";
-  assert.equal(to(3182, bar), "Complete tasks to earn relic points.", "nothing to spend");
   p.setAttribute("tasks:points-earned", 1234);
-  assert.equal(Interface.relicMessage(p), "You have 1,234 relic points to spend.");
-  p.setAttribute("relics:spent", 1233);
-  assert.equal(Interface.relicMessage(p), "You have 1 relic point to spend.");
-  // What the window sends on open, and clears on close.
-  const sent = [];
-  const sender = p.getPacketSender();
-  const original = sender.sendContentData.bind(sender);
-  sender.sendContentData = (source, datasets) => { sent.push(...datasets.filter((set) => set.key === "scriptStringOverrides")); return original(source, datasets); };
   Interface.open({ player: p });
-  assert.ok(sent.at(-1).rows.some((row) => row.to === "Tasks <col=ffffff>"), "sent on open");
-  Interface.close({ player: p });
-  assert.deepEqual(sent.at(-1).rows, [], "cleared on close");
+  const { WINDOW } = Interface;
+  assert.ok(WINDOW.isOpen(p));
+  assert.ok(textsOf(WINDOW, p).some((line) => /^Spend 1,\d\d\d relic points$/.test(line)));
+  press(WINDOW, p, /^Quests$/);
+  press(WINDOW, p, /^To do$/);
+  const { list, done, total } = Interface.listFor(p);
+  assert.ok(list.length > 0 && list.length <= total);
+  assert.ok(list.every((task) => task.group === "quests" && !done.has(task.id)));
+  assert.ok(partOf(WINDOW, p, new RegExp(`^${list[0].name}`)), "the first one is on the page");
+  press(WINDOW, p, /^Master$/);
+  assert.ok(Interface.listFor(p).list.every((task) => task.tier === 5), "the tier narrows it");
+  press(WINDOW, p, /^All$/); // the type tab comes first
+  assert.deepEqual(Interface.listFor(p, "zzzz").list, []);
+  p.setAttribute("tasks:filters", {});
+  assert.ok(Interface.listFor(p, "attack 99").list.some((task) => /99 Attack/i.test(task.name)), "words in any order");
 });
 
 test("generated collection rates: the committed file pays every slot by the bands", () => {

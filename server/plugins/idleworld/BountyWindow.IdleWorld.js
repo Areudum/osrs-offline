@@ -476,6 +476,8 @@ function hubStatus(request) {
   const view = Bounties.refresh(request.player);
   const done = view.bosses.filter((entry) => entry.kills >= Bounties.DATA.kills).length;
   request.text = `${done}/${view.bosses.length} done this week, ends in ${Bounties.timeLeft(view.weekEnd - Date.now())}.${waiting ? ` ${waiting} chest${waiting === 1 ? "" : "s"} waiting at the hub!` : ""}`;
+  request.note = waiting ? `${waiting} chest${waiting === 1 ? "" : "s"} to open` : `${done} of ${view.bosses.length} done`;
+  request.alert = waiting > 0;
 }
 
 /** Redraws an open window when a bounty moves. */

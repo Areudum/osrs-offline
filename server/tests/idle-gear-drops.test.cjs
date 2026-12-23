@@ -255,9 +255,8 @@ test("golden tools become dragon tools at the first login", (t) => {
   assert.equal(total(p, 50018), 1, "once");
 });
 
-test("the window lists every item with its source and buttons, text fitting its width", (t) => {
+test("the window lists every item with its source and buttons", (t) => {
   const Window = require("../plugins/gearunlocks/unlocks/Window.GearUnlocks");
-  const { width } = require("../plugins/interface/textFit");
   const p = player(t);
   p.getBank(0).add(new core.Item(id("Rune defender"), 1), true);
   Common.refreshOwned(p);
@@ -265,17 +264,12 @@ test("the window lists every item with its source and buttons, text fitting its 
   assert.equal(combat.length, 18);
   assert.ok(!combat.some((row) => /Fire cape|Infernal cape/.test(row.name)), "the capes come from Jad and Zuk now");
   const dragon = combat.find((row) => row.name === "Dragon defender");
-  assert.ok(!/once you own/.test(dragon.status), "unlocked by the owned rune defender");
-  assert.deepEqual(dragon.buttons.map((button) => button?.label ?? null), ["Teleport", "Idle"]);
-  assert.match(combat.find((row) => row.name === "Elite void top").status, /once you own a Void knight top/);
-  const skilling = Window.skillingRows(p);
-  assert.equal(skilling.length, 43);
-  assert.match(skilling[0].about, /Mining: about one piece every 2-3 hours/);
-  // Untrimmed, the longest lines still fit (fit() would cut them otherwise).
-  for (const row of [...combat, ...skilling]) {
-    assert.ok(width(row.about) <= Window.TEXT_WIDTH, `${row.name}: "${row.about}" ${width(row.about)} > ${Window.TEXT_WIDTH}`);
-    assert.ok(width(row.name, 495) <= Window.TEXT_WIDTH, row.name);
-  }
+  assert.equal(dragon.needs, null, "unlocked by the owned rune defender");
+  assert.ok(dragon.teleport && dragon.source.spot, "Teleport and Idle");
+  assert.equal(combat.find((row) => row.name === "Elite void top").needs, "Void knight top");
+  const outfits = Window.outfitRows(p);
+  assert.equal(outfits.reduce((sum, row) => sum + row.pieces.length, 0), 43);
+  assert.equal(outfits[0].skill, "Mining");
   // The hub menu lists it next to the Boss log.
   const panels = require("../plugins/hubmenu/data/hub-menu.json").panels.map((panel) => panel.event);
   assert.equal(panels.indexOf("gear-unlocks:open"), panels.indexOf("boss-log:open") + 1);

@@ -26,7 +26,7 @@
  * dropped (a pool too small), which tests/idle-screens.test.cjs checks for every window.
  *
  * A window that needs the client's own list runtime (search, thousands of rows) keeps its own
- * definition and takes the look from `addFrame`, `COLOR`, `looks` and `SCROLLBAR`.
+ * definition: `createPanel` gives it the same frame, parts and sizing.
  */
 const { FLAG_OP1, FLAG_OP2, TYPE_GRAPHIC, TYPE_MODEL, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("./widgetGroup");
 const { fit, wrap, width: textWidth } = require("./textFit");
@@ -144,9 +144,17 @@ function createScene(pools, starts) {
   return scene;
 }
 
+/** A skill's symbol (25 by 25), as on the Stats tab. */
+const SKILL_SPRITES = {
+  Attack: 197, Strength: 198, Defence: 199, Ranged: 200, Prayer: 201, Magic: 202, Hitpoints: 203, Agility: 204, Herblore: 205,
+  Thieving: 206, Crafting: 207, Fletching: 208, Mining: 209, Smithing: 210, Fishing: 211, Cooking: 212, Firemaking: 213,
+  Woodcutting: 214, Runecraft: 215, Runecrafting: 215, Slayer: 216, Farming: 217, Hunter: 220, Construction: 221,
+};
+const skillSprite = (name) => SKILL_SPRITES[name] ?? 222;
+
 class Pen {
   constructor(scene, where, x, y, width, height = 0) {
-    Object.assign(this, { scene, where, left: x, top: y, width, height, y: 0 });
+    Object.assign(this, { scene, where, left: x, top: y, width, height, y: 0, trail: 0 });
   }
 
   _take(kind, x, y, width, height, more) {
@@ -212,9 +220,9 @@ class Pen {
     return this;
   }
 
-  /** An item's picture, `size` 1 at 36 by 32; a count above 1 is written on it; `faint`: half see-through. */
-  item(itemId, x, y, { amount = 1, size = 1, faint = false } = {}) {
-    if (itemId > 0) this._take("item", x, y, ITEM.width * size, ITEM.height * size, { item: itemId, amount: Math.max(1, Math.floor(amount)), faint });
+  /** An item's picture, `size` 1 at 36 by 32; a count above 1 is written on it unless `plain` (then it only picks the pile's picture); `faint`: half see-through. */
+  item(itemId, x, y, { amount = 1, size = 1, faint = false, plain = false } = {}) {
+    if (itemId > 0) this._take("item", x, y, ITEM.width * size, ITEM.height * size, { item: itemId, amount: Math.max(1, Math.floor(amount)), faint, plain });
     return this;
   }
 
@@ -298,7 +306,10 @@ class Pen {
 
   // ---- in flow: each takes its place under what came before (`y`)
 
-  space(height = SPACE.gap) { this.y += height; return this; }
+  space(height = SPACE.gap) { return this._down(0, height); }
+
+  /** Moves on past a part and the gap under it; the last gap isn't part of the window's height. */
+  _down(height, gap = 0) { this.y += height + gap; this.trail = gap; return this; }
 
   /**
    * A card across the pen: `draw(c)` with a pen inside its padding, as tall as what it drew (or
@@ -310,10 +321,10 @@ class Pen {
     const click = fn ? this._take(go ? "go" : "hit", 0, this.y, this.width, 0) : null;
     if (click !== null) this.scene.clicks.set(click, { fn, second });
     const tall = draw ? draw(inner) : 0;
-    const total = height ?? Math.max(inner.y, Number(tall) || 0) + pad * 2;
+    const total = height ?? Math.max(inner.y - inner.trail, Number(tall) || 0) + pad * 2;
     this.panel(0, this.y, this.width, total, look);
     if (click !== null) this.scene.parts.get(click).place[3] = Math.round(total);
-    this.y += total + gap;
+    this._down(total, gap);
     return total;
   }
 
@@ -323,20 +334,19 @@ class Pen {
     const used = right ? textWidth(right, FONT[rightFont].id) + 10 : 0;
     const drawn = this.text(words, 0, this.y, this.width - used, lines > 1 ? face.line * lines : face.line, { font, color, align, lines, valign: "top" });
     if (right) this.text(right, this.width - used, this.y, used, face.line, { font: rightFont, color: rightColor, align: "right", valign: "top" });
-    this.y += Math.max(1, drawn) * face.line + gap;
-    return this;
+    return this._down(Math.max(1, drawn) * face.line, gap);
   }
 
   /** A section's title, with an optional word on the right. */
   heading(words, right = null, { gap = 4, rightColor = "muted" } = {}) {
+    if (this.y > 0) this.y += Math.max(0, 10 - this.trail);
     return this.line(words, { font: "bold", color: "orange", right, rightColor, gap });
   }
 
   /** A bar across the pen, in flow. */
   progress(part, { height = 14, gap = 4, ...look } = {}) {
     this.bar(0, this.y, this.width, height, part, look);
-    this.y += height + gap;
-    return this;
+    return this._down(height, gap);
   }
 
   /**
@@ -351,8 +361,20 @@ class Pen {
       const right = Math.round((index % count) * (wide + gap) + wide);
       draw(this.at(x, this.y + Math.floor(index / count) * (height + gap), right - x, height), entry, index);
     });
-    if (entries.length) this.y += Math.ceil(entries.length / count) * (height + gap);
-    return this;
+    return entries.length ? this._down(Math.ceil(entries.length / count) * (height + gap) - gap, gap) : this;
+  }
+
+  /**
+   * The page of `entries` that fits the pen's height, as a grid; `view.page` is kept in range and
+   * `view.pages` set, for the pager in the window's foot. `most`: cells the pools hold.
+   */
+  pages(entries, view, { height, gap = SPACE.gap, most = 60, ...look }, draw) {
+    const columns = look.columns ?? clamp(Math.floor((this.width + gap) / ((look.minWidth ?? 100) + gap)), 1, look.maxColumns ?? 12);
+    const rows = Math.max(1, Math.min(Math.floor((this.height - this.y + gap) / (height + gap)), Math.floor(most / columns)));
+    const size = rows * columns;
+    view.pages = Math.max(1, Math.ceil(entries.length / size));
+    view.page = clamp(Number(view.page) || 0, 0, view.pages - 1);
+    return this.grid(entries.slice(view.page * size, (view.page + 1) * size), { columns, height, gap }, draw);
   }
 
   /** Arrows and "2 / 5" at the pen's right end, for a list in pages; `turn(step)`. Returns the width used. */
@@ -376,6 +398,11 @@ class Pen {
   }
 }
 
+// ---------------------------------------------------------------- a window
+
+/** player -> the last size the client gave a kit window, so the next one opens at about that. */
+const lastSize = new WeakMap();
+
 // ---------------------------------------------------------------- the frame, for windows with their own definition
 
 const box = (x, y, width, height, color, more = {}) => ({ type: TYPE_RECTANGLE, rawX: x, rawY: y, rawWidth: width, rawHeight: height, width, height, filled: true, color, opacity: 0, ...more });
@@ -398,10 +425,113 @@ function addFrame(add, root, ids, title = "") {
   add(ids.closeLabel, root, { type: TYPE_TEXT, ...corner(0, 24), text: "x", fontId: FONT.bold.id, textColor: COLOR.text, textShadowed: true, xTextAlignment: 1, yTextAlignment: 1 });
 }
 
-// ---------------------------------------------------------------- a window
+/** Names for a group's components, in the order they are drawn: `{ ROOT: 0, FRAME: 1, ... }`; "ROW*18" takes 18. */
+function componentNames(...names) {
+  let next = 0;
+  return Object.fromEntries(names.flatMap((name) => name.trim().split(/\s+/)).map((name) => {
+    const [key, count] = name.split("*");
+    const first = next;
+    next += Number(count ?? 1);
+    return [key, first];
+  }));
+}
 
-/** player -> the last size the client gave a kit window, so the next one opens at about that. */
-const lastSize = new WeakMap();
+/** Every panel by its group (tests/idle-screens.test.cjs lays them all out). */
+const panels = new Map();
+const FRAME_PARTS = "ROOT GEOMETRY OUTLINE BORDER FACE TITLE CLOSE_EDGE CLOSE CLOSE_LABEL";
+
+/**
+ * A window with a definition of its own, in the kit's look and at the size the client gives it.
+ * `components`: names from componentNames(FRAME_PARTS, ...). `build(parts)` adds the widgets once:
+ * parts.text / box / item / sprite / layer / model (component, parent, overrides) and parts.button
+ * ([edge, face, label], parent, words, overrides); returns the rest of the definition (list, search,
+ * tabs). `place(put, size, player)` says where everything goes at a size: put(component, x, y, width,
+ * height, ...look), put.framed([edge, face], ...), put.button([edge, face, label], ...),
+ * put.look(component, ...look).
+ */
+function createPanel({ groupId, title, components: C2, desktop = DESKTOP, cover = true, build, place }) {
+  const uid = (component) => (groupId << 16) | component;
+  const sizes = new WeakMap();
+  const isOpen = (player) => player.getInterfaceId?.() === groupId;
+  const sizeOf = (player) => {
+    const known = sizes.get(player);
+    if (known) return known;
+    const last = lastSize.get(player) ?? { width: WIDTH, height: HEIGHT };
+    return last.width <= WIDTH ? last : { width: Math.min(last.width, desktop.maxWidth), height: Math.min(last.height, desktop.maxHeight) };
+  };
+
+  function definition() {
+    const { widgets, add } = createWidgetGroup(groupId);
+    const root = add(C2.ROOT, -1, { rawWidth: 0, rawHeight: 0, widthMode: 1, heightMode: 1, width: WIDTH, height: HEIGHT, xPositionMode: 1, yPositionMode: 1 });
+    add(C2.GEOMETRY, root, { type: TYPE_TEXT, hidden: true, isHidden: true });
+    addFrame(add, root, { outline: C2.OUTLINE, border: C2.BORDER, face: C2.FACE, title: C2.TITLE, closeEdge: C2.CLOSE_EDGE, close: C2.CLOSE, closeLabel: C2.CLOSE_LABEL }, title);
+    const nowhere = { rawX: 0, rawY: 0, rawWidth: 0, rawHeight: 0, width: 0, height: 0 };
+    const part = (look) => (component, parent = root, more = {}) => add(component, parent, { ...nowhere, ...look, ...more });
+    const parts = {
+      root, add,
+      text: part({ ...LOOKS.text, yTextAlignment: 1 }), box: part(LOOKS.box), well: part(LOOKS.well), item: part({ type: TYPE_GRAPHIC, itemQuantityMode: 0 }),
+      sprite: part({ type: TYPE_GRAPHIC }), model: part(LOOKS.model), layer: part({}), hidden: part({ type: TYPE_TEXT, hidden: true, isHidden: true }),
+      framed([edge, face], parent = root, look = "card", more = {}) {
+        parts.box(edge, parent, { color: looks[look][1], ...more });
+        parts.box(face, parent, { color: looks[look][0], ...more });
+      },
+      button([edge, face, label], parent = root, words = "", { tone = "normal", font = "bold", actions = [words], ...more } = {}) {
+        const [back, line, color] = looks[tone];
+        parts.box(edge, parent, { color: line, ...more });
+        parts.box(face, parent, { color: back, actions, flags: actions.reduce((bits, _, index) => bits | (FLAG_OP1 << index), 0), ...more });
+        parts.text(label, parent, { text: words, fontId: FONT[font].id, textColor: color, xTextAlignment: 1, ...more });
+      },
+    };
+    const rest = build(parts) ?? {};
+    return {
+      groupId, widgets, portraitFill: true, portraitCover: cover, desktopFill: desktop,
+      reportSize: true, geometryComponent: C2.GEOMETRY, scrollbarStyle: SCROLLBAR, ...rest,
+    };
+  }
+
+  /** Where every part goes at a size: Map(component -> [x, y, width, height, ...look]). */
+  function placesOf(player = null, size = sizeOf(player)) {
+    const width = Math.max(MIN_WIDTH, Math.round(size.width));
+    const height = Math.max(HEIGHT, Math.round(size.height));
+    const places = new Map();
+    const put = (component, x, y, w, h, ...look) => places.set(component, [x, y, Math.max(0, w), Math.max(0, h)].map(Math.round).concat(look));
+    // Only a look, for a list row's part: the list moves those itself.
+    put.look = (component, ...look) => places.set(component, ["", "", "", "", ...look]);
+    put.framed = ([edge, face], x, y, w, h) => { put(edge, x, y, w, h); put(face, x + 1, y + 1, w - 2, h - 2); };
+    put.button = ([edge, face, label], x, y, w, h) => { put.framed([edge, face], x, y, w, h); put(label, x + 2, y, w - 4, h); };
+    place(put, { width, height, wide: width >= 600, x: SPACE.margin, y: TABS.y, inner: width - SPACE.margin * 2, bottom: height - SPACE.margin }, player);
+    return places;
+  }
+
+  function layOut(player) {
+    const text = [...placesOf(player)].map(([component, at]) => `${component},${at.join(",")}`).join(";");
+    player.getPacketSender().sendString(text, uid(C2.GEOMETRY));
+  }
+
+  const window = {
+    groupId, uid, definition, placesOf, layOut, isOpen, sizeOf,
+    open(player) {
+      player.setInterfaceId(groupId);
+      player.getPacketSender().sendSubInterface(MAIN_MODAL_UID, groupId, 0);
+      layOut(player);
+    },
+    close: (player) => { if (isOpen(player)) player.getPacketSender().closeInterface(groupId); },
+    resized({ player, groupId: group, width, height }) {
+      if (group !== groupId || !player) return;
+      const size = { width: clamp(Math.round(Number(width) || WIDTH), MIN_WIDTH, 2000), height: clamp(Math.round(Number(height) || HEIGHT), HEIGHT, 2000) };
+      sizes.set(player, size);
+      lastSize.set(player, size);
+      if (isOpen(player)) layOut(player);
+    },
+    attach(api) {
+      api.registerCustomInterface(definition());
+      api.onCustomEvent("custom-interface:size", window.resized);
+      api.onInterfaceActionButton([uid(C2.CLOSE)], ({ player }) => { window.close(player); return true; });
+    },
+  };
+  panels.set(groupId, window);
+  return window;
+}
 
 function createKitWindow(options) {
   const { groupId } = options;
@@ -475,7 +605,7 @@ function createKitWindow(options) {
     const body = (wide) => {
       const pen = new Pen(scene, "view", 0, 0, wide, ctx.room);
       const told = options.draw(pen, ctx);
-      return Math.ceil(Number(told) || Math.max(0, pen.y - SPACE.gap));
+      return Math.ceil(Number(told) || Math.max(0, pen.y - pen.trail));
     };
     let tall = body(ctx.width);
     const scrolls = tall > ctx.room;
@@ -540,7 +670,7 @@ function createKitWindow(options) {
       if (part.words !== undefined) once(`t${component}`, part.words, () => sender.sendString(part.words, uid(component)));
       if (part.item !== undefined) once(`i${component}`, `${part.item}x${part.amount}`, () => sender.sendItemOnInterface(uid(component), part.item, 0, part.amount));
       if (part.npc !== undefined) once(`n${component}`, part.npc, () => sender.sendNpcHeadOnInterface(part.npc, uid(component)));
-      const look = part.kind === "text" ? `,${part.color},${part.font},${part.align},${part.valign},${part.line}` : part.color !== undefined ? `,${part.color}` : part.person !== undefined ? `,${part.person}` : part.sprite !== undefined ? `,${part.sprite},,${part.faint ? FAINT : 0}` : part.item !== undefined ? `,,${part.amount > 1 ? 1 : 0},${part.faint ? FAINT : 0}` : "";
+      const look = part.kind === "text" ? `,${part.color},${part.font},${part.align},${part.valign},${part.line}` : part.color !== undefined ? `,${part.color}` : part.person !== undefined ? `,${part.person}` : part.sprite !== undefined ? `,${part.sprite},,${part.faint ? FAINT : 0}` : part.item !== undefined ? `,,${part.amount > 1 && !part.plain ? 1 : 0},${part.faint ? FAINT : 0}` : "";
       places.push(`${component},${part.place.join(",")}${look}`);
     }
     const geometry = places.join(";");
@@ -609,4 +739,4 @@ function createKitWindow(options) {
 /** Every kit window by its group (tests/idle-screens.test.cjs opens them all). */
 const windows = new Map();
 
-module.exports = { createKitWindow, windows, Pen, COLOR, FONT, SPACE, BUTTON, ITEM, SPRITE, SCROLLBAR, SCROLLBAR_WIDTH, TITLE, TABS, looks, tint, fmt, addFrame, C, WIDTH, HEIGHT, MAIN_MODAL_UID, fit, wrap, textWidth };
+module.exports = { createKitWindow, windows, Pen, COLOR, FONT, SPACE, BUTTON, ITEM, SPRITE, SCROLLBAR, SCROLLBAR_WIDTH, TITLE, TABS, looks, tint, fmt, skillSprite, addFrame, createPanel, componentNames, FRAME_PARTS, panels, C, WIDTH, HEIGHT, MAIN_MODAL_UID, fit, wrap, textWidth };
