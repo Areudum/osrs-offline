@@ -191,7 +191,8 @@ const shown = new WeakMap(); // player -> { places, taskName, count }
 
 function aboutLine(place) {
   const { info } = place;
-  const parts = [place.place, `${place.count} spawn${place.count === 1 ? "" : "s"}`];
+  const parts = [place.place];
+  if (info.wilderness > 0 || place.recommended) parts.push(`${place.count} spawn${place.count === 1 ? "" : "s"}`); // the bar says it otherwise
   if (info.hitpoints) parts.push(`HP ${info.hitpoints}${info.maxHit ? `, max hit ${info.maxHit}` : ""}`);
   if (info.multi) parts.push("multi-combat");
   if (info.aggressive) parts.push("aggro");
@@ -203,11 +204,11 @@ function rows(player) {
   if (!view) return [];
   const most = Math.max(1, ...view.places.map((place) => place.count));
   return view.places.map((place) => ({
-    name: `${place.recommended ? "<col=5fd391>Recommended:</col> " : ""}${place.name}${place.level ? ` (level ${place.level})` : ""}`,
+    name: `${place.info.wilderness > 0 ? "<col=ff6a5a>Wilderness:</col> " : place.recommended ? "<col=5fd391>Recommended:</col> " : ""}${place.name}${place.level ? ` (level ${place.level})` : ""}`,
     about: aboutLine(place),
     have: place.count, need: most, done: place.recommended === true,
     // The bar is 200 px wide: the reasons are cut to fit it.
-    barText: place.info.wilderness > 0 ? `<col=ff5f5f>Wilderness level ${place.info.wilderness}</col>` : place.recommended ? fit(place.reasons.join(", "), 196) : `${place.count} of ${most} spawns`,
+    barText: place.info.wilderness > 0 ? `Wilderness level ${place.info.wilderness}` : place.recommended ? fit(place.reasons.join(", "), 196) : `${place.count} of ${most} spawns`,
     rewards: [],
     button: "Go",
   }));

@@ -7,7 +7,12 @@ and it becomes an addressable resource:
 **Start from the design kit** (`plugins/interface/designKit.js`): every custom window shares its
 frame, tabs, cards, bars, buttons and colours. `createKitWindow({ groupId, title, tabs, draw, foot })`
 draws a window from one function, keeps it the right size on a phone and a desktop, and sends only
-what changed. The rest of this page is for windows that need the client's own list runtime (search,
+what changed. `pen.pages` and `pen.pager` split a long list into pages; `skillSprite(name)` is a
+skill's symbol. A window that needs the client's list, search or reel uses
+`createPanel({ groupId, title, components, build, place, tall })` for the same frame and sizes
+(Commands, Grouping, Teleports, `rollWindow.js`); `tall` ends it under short content.
+A new window goes in `tests/idle-screens.test.cjs`, which opens them all at phone and desktop
+sizes and fails on cut words, overlaps and parts outside the window. The rest of this page is for windows that need the client's own list runtime (search,
 thousands of rows); they take the same look from the kit's `addFrame`, `COLOR` and `SCROLLBAR`.
 
     api.registerCustomInterface({ groupId, widgets, search, list, status, hint })

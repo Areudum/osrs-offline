@@ -20,7 +20,7 @@ const { COLOR, FONT, FRAME_PARTS, componentNames, createPanel, fmt, tint: words 
 const GROUP_ID = 30058;
 const SPIN_MS = 5200;
 const SPIN_TICKS = Math.ceil(SPIN_MS / 600);
-const REEL = { width: 480, height: 84, cell: 64, slots: 9 };
+const REEL = { width: 410, height: 84, cell: 64, slots: 9 };
 const RESULT = { slots: 5, cell: 80, box: 58 };
 const STRIP = { slots: 8, height: 60 };
 // Widgets draw in component order.
@@ -98,7 +98,7 @@ function build(parts) {
 
 const TALL = 440;
 function place(put, { width, height, x, y, inner, bottom }, player) {
-  const items = state.get(player)?.shown ?? [];
+  const items = (state.get(player)?.shown ?? []).slice(0, RESULT.slots);
   const short = height < TALL; // a phone on its side
   const reel = { x: Math.round((width - REEL.width) / 2), y: y + (short ? 12 : 26) };
   put(C.INTRO, x, short ? y - 6 : y, inner, 16);
@@ -118,10 +118,10 @@ function place(put, { width, height, x, y, inner, bottom }, player) {
   put.framed([C.RESULT_EDGE, C.RESULT_BACK], x, result.y, inner, result.height);
   put(C.HEADLINE, x + 6, result.y + 6, inner - 12, 18);
   const left = x + (inner - items.length * RESULT.cell) / 2;
-  for (let slot = 0; slot < RESULT.slots; slot++) {
+  for (let slot = 0; slot < items.length; slot++) { // the others are hidden
     const at = left + slot * RESULT.cell + (RESULT.cell - RESULT.box) / 2;
     const top = result.y + 28;
-    const color = items[slot] ? worthOf(items[slot].value).color : COLOR.slot;
+    const color = worthOf(items[slot].value).color;
     put(C.RESULT_GLOW_START + slot, at, top, RESULT.box, 52, slot === 0 ? color : tint(color, 0.6));
     put(C.RESULT_INNER_START + slot, at + 2, top + 2, RESULT.box - 4, 48);
     put(C.RESULT_ICON_START + slot, at + (RESULT.box - 36) / 2, top + 10, 36, 32);

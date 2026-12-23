@@ -12,6 +12,7 @@ const Diaries = require("../achievements/diaries/Data.AchievementDiaries");
 const Progress = require("../achievements/diaries/Progress.AchievementDiaries");
 const Goals = require("./Goals.JournalProgress");
 const IdleWorld = require("../idleworld/IdleWorld");
+const { COLOR: LOOK } = require("../interface/designKit");
 
 const DIARY_GROUP_ID = 259;
 const GROUP_ID = 30052;
@@ -94,25 +95,25 @@ function layout() {
 function definition() {
   const { widgets, add } = createWidgetGroup(GROUP_ID);
   const root = add(C.ROOT, -1, { widthMode: 1, heightMode: 1, width: 190, height: 261 });
-  add(C.TITLE, root, { type: TYPE_TEXT, rawX: 4, rawY: 2, rawWidth: 8, widthMode: 1, rawHeight: 20, height: 20, fontId: 496, textColor: 0xff981f, textShadowed: true, xTextAlignment: 1, yTextAlignment: 1, text: "Progress" });
+  add(C.TITLE, root, { type: TYPE_TEXT, rawX: 4, rawY: 2, rawWidth: 8, widthMode: 1, rawHeight: 20, height: 20, fontId: 496, textColor: LOOK.orange, textShadowed: true, xTextAlignment: 1, yTextAlignment: 1, text: "Progress" });
   const { tops, heads, caps, height } = layout();
   const view = add(C.VIEW, root, { rawX: 6, rawY: 24, rawWidth: 26, rawHeight: 28, widthMode: 1, heightMode: 1, width: 164, height: 233 });
   add(C.SCROLL, root, { rawX: 2, rawY: 24, xPositionMode: 2, rawWidth: 16, width: 16, rawHeight: 28, heightMode: 1, height: 233, noClickThrough: true });
   heads.forEach(([text, y], index) => add(C.HEAD_START + index, view, {
-    type: TYPE_TEXT, rawX: 0, rawY: y, rawWidth: WIDTH, rawHeight: 16, width: WIDTH, height: 16, fontId: 495, textColor: 0xff981f, textShadowed: true, yTextAlignment: 1, text,
+    type: TYPE_TEXT, rawX: 0, rawY: y, rawWidth: WIDTH, rawHeight: 16, width: WIDTH, height: 16, fontId: 495, textColor: LOOK.orange, textShadowed: true, yTextAlignment: 1, text,
   }));
   for (let goal = 0; goal < GOALS; goal++) {
     const y = 17 + goal * GOAL_ROW;
-    add(C.GOAL_TITLE_START + goal, view, { type: TYPE_TEXT, rawX: 0, rawY: y, rawWidth: WIDTH, rawHeight: 13, width: WIDTH, height: 13, fontId: 494, textColor: 0xffd27f, textShadowed: true, yTextAlignment: 1 });
-    add(C.GOAL_DETAIL_START + goal, view, { type: TYPE_TEXT, rawX: 6, rawY: y + 12, rawWidth: WIDTH - 6, rawHeight: 12, width: WIDTH - 6, height: 12, fontId: 494, textColor: 0xc8c0b0, textShadowed: true, yTextAlignment: 1 });
+    add(C.GOAL_TITLE_START + goal, view, { type: TYPE_TEXT, rawX: 0, rawY: y, rawWidth: WIDTH, rawHeight: 13, width: WIDTH, height: 13, fontId: 494, textColor: LOOK.tabOnText, textShadowed: true, yTextAlignment: 1 });
+    add(C.GOAL_DETAIL_START + goal, view, { type: TYPE_TEXT, rawX: 6, rawY: y + 12, rawWidth: WIDTH - 6, rawHeight: 12, width: WIDTH - 6, height: 12, fontId: 494, textColor: LOOK.muted, textShadowed: true, yTextAlignment: 1 });
     add(C.GOAL_HIT_START + goal, view, { type: TYPE_TEXT, rawX: 0, rawY: y, rawWidth: WIDTH, rawHeight: GOAL_ROW - 1, width: WIDTH, height: GOAL_ROW - 1, actions: ["Open"], flags: FLAG_OP1 });
   }
   tops.forEach((y, bar) => {
-    add(C.LABEL_START + bar, view, { type: TYPE_TEXT, rawX: 0, rawY: y, rawWidth: WIDTH, rawHeight: 14, width: WIDTH, height: 14, fontId: 494, textColor: 0xffd27f, textShadowed: true, yTextAlignment: 1 });
+    add(C.LABEL_START + bar, view, { type: TYPE_TEXT, rawX: 0, rawY: y, rawWidth: WIDTH, rawHeight: 14, width: WIDTH, height: 14, fontId: 494, textColor: LOOK.tabOnText, textShadowed: true, yTextAlignment: 1 });
     for (let square = 0; square < caps[bar]; square++) {
       const x = (square % PER_LINE) * (SQUARE + 1);
       const top = y + 15 + Math.floor(square / PER_LINE) * (SQUARE + 2);
-      add(C.SQUARE_START + bar * MAX_SQUARES + square, view, { type: TYPE_RECTANGLE, rawX: x, rawY: top, rawWidth: SQUARE, rawHeight: SQUARE + 1, width: SQUARE, height: SQUARE + 1, filled: true, color: 0x8a2a24 });
+      add(C.SQUARE_START + bar * MAX_SQUARES + square, view, { type: TYPE_RECTANGLE, rawX: x, rawY: top, rawWidth: SQUARE, rawHeight: SQUARE + 1, width: SQUARE, height: SQUARE + 1, filled: true, color: LOOK.redBar });
     }
     const rowHeight = 15 + Math.ceil(caps[bar] / PER_LINE) * (SQUARE + 2);
     add(C.HIT_START + bar, view, { type: TYPE_TEXT, rawX: 0, rawY: y, rawWidth: WIDTH, rawHeight: rowHeight, width: WIDTH, height: rowHeight, actions: ["Open"], flags: FLAG_OP1 });
@@ -204,7 +205,7 @@ function render(player) {
     for (let square = 0; square < CAPS[index]; square++) {
       const component = uid(C.SQUARE_START + index * MAX_SQUARES + square);
       sender.sendInterfaceDisplayState(component, square >= count);
-      if (square < count) sender.sendInterfaceColour(component, rgb15(square < done ? 0x3c9a3c : square < done + started ? 0xd8c020 : 0x8a2a24));
+      if (square < count) sender.sendInterfaceColour(component, rgb15(square < done ? 0x3c9a3c : square < done + started ? 0xd8c020 : LOOK.redBar));
     }
   });
   panel.nextRefresh = Date.now() + 3000;

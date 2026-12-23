@@ -66,7 +66,7 @@ function panelFor(player, panel) {
 /** The cards as the player sees them: { id, name, icon, section, note, alert, panel: { description } }. */
 function rows(player = null) {
   return ITEMS.map((item) => panelFor(player, item)).map((panel) => ({
-    id: panel.key, name: panel.name, icon: panel.icon, section: panel.section, note: panel.note, alert: panel.alert === true,
+    id: panel.key, name: panel.name, icon: panel.icon, section: SECTIONS.includes(panel.section) ? panel.section : SECTIONS[0], note: panel.note, alert: panel.alert === true,
     panel: { title: panel.name, description: panel.text },
   }));
 }

@@ -54,7 +54,7 @@ function row(name, entries, cap, icon, note = "") {
       name,
       about: `${sources}${note ? `  -  ${note}` : ""}`,
       have: Math.max(0, raw), need: Math.max(100, raw), done: false,
-      barText: `+${round(raw)}% (all added together)`,
+      barText: `+${round(raw)}%`,
       rewards: [[icon, 1]],
     };
   }
@@ -94,7 +94,7 @@ function doubleRow(player) {
     const more = ask("bonuses:double-drop", { player, entries: [] }).entries.filter((entry) => entry.percent > 0);
     entries.push(...more.map((entry) => ({ name: entry.name, multiplier: 1 + entry.percent / 100 })));
     const r = row("Double drop", entries, 0, ICONS.double, "the chance a kill's whole drop comes twice");
-    r.barText = `${round(entries.reduce((sum, entry) => sum + pct(entry.multiplier), 0))}% (all added together)`;
+    r.barText = `${round(entries.reduce((sum, entry) => sum + pct(entry.multiplier), 0))}%`;
     return r;
   }
   const r = row("Double drop", entries, Caps.CAPS.doubleDrop, ICONS.double, "the chance a kill's whole drop comes twice");
@@ -122,7 +122,7 @@ function reductionRow(player) {
   const r = row("Damage taken", entries, 0, ICONS.reduction);
   const total = round(entries.reduce((sum, entry) => sum + pct(entry.multiplier), 0));
   r.about = `${sourcesLine(entries, "-") || "Nothing yet"}`;
-  r.barText = `${total > 0 ? "-" : ""}${total}% damage taken (all added together)`;
+  r.barText = `${total > 0 ? "-" : ""}${total}% damage taken`;
   return r;
 }
 

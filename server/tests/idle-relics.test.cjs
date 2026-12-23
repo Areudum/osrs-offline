@@ -196,7 +196,7 @@ test("additive totals in the Bonuses window, each with its source", (t) => {
   own(p, "Lucky Find", "Konar's Blessing", "Giant Slayer", "Xeric's Resilience", "Quartermaster", "Arcane Conduit", "Sharp Eye");
   const drops = Bonuses._test.dropRow(p);
   assert.match(drops.about, /Lucky Find \+10%/);
-  assert.match(drops.barText, /\+10% \(all added together\)/);
+  assert.match(drops.barText, /^\+10%$/);
   const damage = Bonuses._test.damageRow(p);
   assert.match(damage.about, /Konar's Blessing \+5%/);
   const reduction = Bonuses._test.reductionRow(p);

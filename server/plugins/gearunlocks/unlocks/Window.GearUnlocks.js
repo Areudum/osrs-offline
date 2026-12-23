@@ -78,8 +78,8 @@ function drawBoss(cell, ctx, row) {
   cell.panel(0, 0, cell.width, cell.height, row.beaten ? "done" : "card");
   cell.hit(0, 0, cell.width, cell.height, () => ctx.show({ ...ctx.view, boss: row.boss, from: ctx.view.page, page: 0 }), { go: true });
   const icons = cell.width - 84 - ICONS * 37;
-  cell.text(row.name, 10, 6, icons - 16, 26, { font: "bold", color: "orange", lines: 2 });
-  cell.text(row.beaten ? "Unlocked" : "Beat it once", 10, 34, icons - 16, 14, { font: "small", color: row.beaten ? "lime" : "muted" });
+  cell.text(row.name, 10, 3, icons - 16, 30, { font: "bold", color: "orange", lines: 2 });
+  cell.text(row.beaten ? "Unlocked" : "Beat it once", 10, 35, icons - 16, 14, { font: "small", color: row.beaten ? "lime" : "muted" });
   const shown = row.items.length > ICONS ? row.items.slice(0, ICONS - 1) : row.items;
   shown.forEach((itemId, index) => cell.item(itemId, icons + index * 37, 10, { faint: !row.beaten }));
   if (shown.length < row.items.length) cell.text(`+${row.items.length - shown.length}`, icons + (ICONS - 1) * 37, 10, 36, 32, { align: "centre", color: "muted" });

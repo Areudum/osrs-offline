@@ -1,4 +1,5 @@
 const { FLAG_OP1, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("../widgetGroup");
+const { COLOR } = require("../designKit");
 
 // Reconnects must not reuse the old header's alignment or visibility defaults.
 const GROUP_ID = 30015;
@@ -72,11 +73,11 @@ function buildInterface() {
     };
     add(component, root, {
       ...bounds, type: TYPE_RECTANGLE,
-      filled: true, color: 0x483e33, mouseOverColor: 0x332b23, actions: ["Open"], flags: FLAG_OP1,
+      filled: true, color: COLOR.button, mouseOverColor: COLOR.on, actions: ["Open"], flags: FLAG_OP1,
     });
     add(component + 6, root, {
       ...bounds, type: TYPE_RECTANGLE,
-      filled: false, color: 0x8d7957,
+      filled: false, color: COLOR.buttonLine,
     });
     add(component + 10, root, {
       ...textStyle, ...bounds, text: label,
@@ -85,12 +86,12 @@ function buildInterface() {
   }
   add(COMPONENT.XP, root, {
     type: TYPE_RECTANGLE, rawX: 4, rawY: 54, rawWidth: 8, widthMode: 1, rawHeight: 22, height: 22,
-    filled: true, color: 0x483e33, mouseOverColor: 0x332b23, actions: ["Toggle"], flags: FLAG_OP1,
+    filled: true, color: COLOR.button, mouseOverColor: COLOR.on, actions: ["Toggle"], flags: FLAG_OP1,
     hidden: true, isHidden: true,
   });
   add(COMPONENT.XP + 6, root, {
     type: TYPE_RECTANGLE, rawX: 4, rawY: 54, rawWidth: 8, widthMode: 1, rawHeight: 22, height: 22,
-    filled: false, color: 0x8d7957,
+    filled: false, color: COLOR.buttonLine,
     hidden: true, isHidden: true,
   });
   add(COMPONENT.XP + 10, root, {

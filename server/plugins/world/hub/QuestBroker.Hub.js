@@ -135,8 +135,8 @@ function drawCard(cell, ctx, row) {
   cell.panel(0, 0, cell.width, cell.height, LOOKS[row.state]);
   drawIcon(cell, row.quest, 7, 9, row.state === "locked");
   const affordable = coinsOf(ctx.player) >= row.quest.price;
-  cell.text(row.name, 50, 4, cell.width - 106, 42, { font: "bold", color: row.state === "locked" ? "muted" : "orange", lines: 3 });
-  cell.text(row.rank, cell.width - 56, 4, 48, 42, { align: "right", color: row.state === "done" ? "lime" : row.state === "locked" ? "muted" : affordable ? "lime" : "red" });
+  cell.text(row.name, 50, 2, cell.width - 106, cell.height - 4, { font: "bold", color: row.state === "locked" ? "muted" : "orange", lines: 3 });
+  cell.text(row.rank, cell.width - 56, 2, 48, cell.height - 4, { align: "right", color: row.state === "done" ? "lime" : row.state === "locked" ? "muted" : affordable ? "lime" : "red" });
   const show = () => ctx.show({ ...ctx.view, quest: row.id, said: null });
   cell.hit(0, 0, cell.width, cell.height, show, { go: true, second: () => { show(); buyQuest(ctx.player, row.quest); } });
 }

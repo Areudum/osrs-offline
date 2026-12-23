@@ -17,7 +17,7 @@
  * using that layer.
  */
 const { TYPE_GRAPHIC, TYPE_RECTANGLE, TYPE_TEXT, createWidgetGroup } = require("../interface/widgetGroup");
-const { fit } = require("../interface/textFit");
+const { COLOR, fit } = require("../interface/designKit");
 
 const GROUP_ID = 30077;
 const HOST_UID = (161 << 16) | 8; // toplevel_osrs_stretch:overlay_hud (601:14 on the phone gameframe)
@@ -33,7 +33,7 @@ const C = { ROOT: 0, BACK: 1, TEXT: 2, ICON_START: 3, STATUS_BACK: 6, STATUS_TEX
 const LINE = { y: 100, width: 132, height: 20, icon: 16 };
 /** The status line: the same place, wider (it fits an upright phone's game view). */
 const STATUS = { width: 250, pad: 6 };
-const STATUS_COLOUR = 0xffd27a;
+const STATUS_COLOUR = COLOR.tabOnText;
 const uid = (component) => (GROUP_ID << 16) | component;
 
 let api;
@@ -49,9 +49,9 @@ function definition() {
   const root = add(C.ROOT, -1, { widthMode: 1, heightMode: 1, rawWidth: 0, rawHeight: 0, width: 512, height: 334 });
   // Centred across (x mode 1), a fixed distance from the top.
   const top = (dx, dy, width, height) => ({ rawX: dx, rawY: LINE.y + dy, rawWidth: width, rawHeight: height, width, height, xPositionMode: 1 });
-  add(C.BACK, root, { type: TYPE_RECTANGLE, filled: true, color: 0x000000, opacity: 150, ...top(0, 0, LINE.width, LINE.height) });
+  add(C.BACK, root, { type: TYPE_RECTANGLE, filled: true, color: COLOR.face, opacity: 45, ...top(0, 0, LINE.width, LINE.height) });
   add(C.TEXT, root, {
-    type: TYPE_TEXT, text: "", fontId: 494, textColor: 0xffd27a, textShadowed: true, xTextAlignment: 1, yTextAlignment: 1,
+    type: TYPE_TEXT, text: "", fontId: 494, textColor: STATUS_COLOUR, textShadowed: true, xTextAlignment: 1, yTextAlignment: 1,
     ...top(LINE.icon / 2 + 2, 0, LINE.width - LINE.icon - 10, LINE.height),
   });
   STYLES.forEach((style, index) => {
@@ -60,7 +60,7 @@ function definition() {
       ...top(-(LINE.width / 2) + LINE.icon / 2 + 4, (LINE.height - LINE.icon) / 2, LINE.icon, LINE.icon),
     });
   });
-  add(C.STATUS_BACK, root, { type: TYPE_RECTANGLE, filled: true, color: 0x000000, opacity: 150, hidden: true, isHidden: true, ...top(0, 0, STATUS.width, LINE.height) });
+  add(C.STATUS_BACK, root, { type: TYPE_RECTANGLE, filled: true, color: COLOR.face, opacity: 45, hidden: true, isHidden: true, ...top(0, 0, STATUS.width, LINE.height) });
   add(C.STATUS_TEXT, root, {
     type: TYPE_TEXT, text: "", fontId: 494, textColor: STATUS_COLOUR, textShadowed: true, xTextAlignment: 1, yTextAlignment: 1,
     hidden: true, isHidden: true, ...top(0, 0, STATUS.width - STATUS.pad * 2, LINE.height),
