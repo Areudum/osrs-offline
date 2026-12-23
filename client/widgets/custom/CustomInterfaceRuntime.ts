@@ -33,9 +33,16 @@ export type CustomInterfaceDeclaration = {
     /**
      * Hidden text component holding the server's layout for the current size:
      * `component,x,y,width,height` entries joined by `;`. Each listed component is placed at
-     * x, y in its parent, at that size (absolute modes), whenever the text changes.
+     * x, y in its parent, at that size (absolute modes), whenever the text changes. An entry may go
+     * on with a look: a rectangle with `,colour` (24-bit), a graphic with
+     * `,sprite`, a text with `,colour,font,xAlignment,yAlignment,lineHeight`. An empty or missing value leaves it as it is.
      */
     geometryComponent?: number;
+    /**
+     * A flat scrollbar for the `scroll` regions and the list: the cache's scripts still move it, but
+     * its track and thumb are plain rectangles in these colours and its arrows are gone.
+     */
+    scrollbarStyle?: { track: number; thumb: number };
     /**
      * On the resizable desktop frame the main modal grows for this window, over the chat, up to
      * this size (game/widgets/DesktopModalLayout.ts).
@@ -1360,16 +1367,42 @@ export class CustomInterfaceRuntime {
         if (text === this.appliedGeometry) return;
         this.appliedGeometry = text;
         for (const entry of text.split(";")) {
-            const [id, x, y, width, height] = entry.split(",").map(Number);
+            const fields = entry.split(",");
+            const [id, x, y, width, height] = fields.map(Number);
             if (![id, x, y, width, height].every(Number.isFinite)) continue;
-            const widget = this.widget(id);
+            const widget = this.widget(id) as any;
             if (!widget) continue;
-            Object.assign(widget, {
+            const place: Record<string, number> = {
                 rawX: x, rawY: y, rawWidth: Math.max(0, width), rawHeight: Math.max(0, height),
                 xPositionMode: 0, yPositionMode: 0, widthMode: 0, heightMode: 0,
+            };
+            const looks = widget.type === 4 ? ["textColor", "fontId", "xTextAlignment", "yTextAlignment", "lineHeight"]
+                : widget.type === 5 ? ["spriteId"] : ["color"];
+            looks.forEach((name, index) => {
+                const value = fields[5 + index];
+                if (value && Number.isFinite(Number(value))) place[name] = Number(value);
             });
+            // What already is as asked keeps its layout: most of a window stays put between updates.
+            if (Object.entries(place).every(([name, value]) => widget[name] === value)) continue;
+            Object.assign(widget, place);
             this.deps.widgetManager.invalidateWidget(widget, "custom-interface-geometry");
         }
+    }
+
+    /** Draws a scrollbar's track and thumb as rectangles, without its arrows (`scrollbarStyle`). */
+    private flattenScrollbar(scrollbar: any): void {
+        const style = this.declaration?.scrollbarStyle;
+        // scrollbar_vertical's children: track, thumb, the thumb's two ends, two arrows.
+        const [track, thumb, ...rest] = Array.isArray(scrollbar.children) ? scrollbar.children : [];
+        if (!style || !track || !thumb) return;
+        const flat = (widget: any, color: number, inset: number) => {
+            Object.assign(widget, { type: 3, filled: true, fillMode: 0, color, textColor: undefined, opacity: 0, transparency: 0,
+                rawX: inset, rawWidth: Math.max(2, (scrollbar.width | 0) - inset * 2), xPositionMode: 0, widthMode: 0 });
+            this.deps.widgetManager.invalidateWidget(widget, "custom-interface-scrollbar-flat");
+        };
+        flat(track, style.track, 4);
+        flat(thumb, style.thumb, 4);
+        for (const part of rest) if (part) part.transparency = 255;
     }
 
     /** Sends the root's laid-out size to the server when it changes (reportSize). */
@@ -2239,6 +2272,7 @@ export class CustomInterfaceRuntime {
             [scrollbar.uid | 0, view.uid | 0, view.scrollY | 0],
             "run_script",
         );
+        this.flattenScrollbar(scrollbar);
         this.deps.widgetManager.invalidateWidget(scrollbar, "custom-interface-scrollbar-resize");
     }
 }
