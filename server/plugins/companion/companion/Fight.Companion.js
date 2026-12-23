@@ -628,6 +628,7 @@ function simulated(request) {
     /** When the fight last went on (Visible.Companion.js shows it meanwhile). */
     seenAt: core.World.getProcessCycle(),
     npc,
+    boss,
     speed: () => plan?.parts[0]?.attackTicks ?? 0,
     style: () => plan?.parts[0]?.style ?? null,
     spawned() {
@@ -661,11 +662,18 @@ function simulatedNow(player) {
 }
 /** Whether it is fighting beside the player this moment. */
 const fighting = (player) => active.has(player) || !!simulatedNow(player)?.names.length;
+/** The boss it fights beside the player this moment, or null. */
+function fightingAt(player) {
+  const fight = active.get(player);
+  if (fight) return bossOf(player, fight.target);
+  const side = simulatedNow(player);
+  return side?.names.length ? side.boss : null;
+}
 
 const forget = (player) => { active.delete(player); fightsOf.delete(player); awayNews.delete(player); shown.delete(player); huntedAway.delete(player); lootTogether.delete(player); };
 
 module.exports = {
   bind, moveOf, movesFor, sundered, lasting, together, setsFor, teamBeside, teamAlone, answerTeam, slayerPartner, slayerFight, slayerCovers, slayerPaid, slayerXp, covers, spend, paid, takeAwayNews,
   aloneFor, decide, helping, bossOf, hitQueued, process, defenceRoll, hitDamage, killAdded, runCompleted, roomEntered, taskKill, superiorChance, awaySuperiors, lootShare, clueChance,
-  simulated, simulatedNow, fighting, active, decisions, forget,
+  simulated, simulatedNow, fighting, fightingAt, active, decisions, forget,
 };

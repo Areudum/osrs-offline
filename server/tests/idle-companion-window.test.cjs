@@ -1,200 +1,195 @@
-// Run after `yarn build`: node --test tests/idle-squad-window.test.cjs
-// The Squad's window (plugins/squad/squad/Window.Squad.js) on a phone and a desktop: every view fits,
-// nothing overlaps or is cut that shouldn't be, the clicks do what they say, no damage percentages.
+// Run after `yarn build`: node --test tests/idle-companion-window.test.cjs
+// The companion's window (plugins/companion/companion/Window.Companion.js) on a phone and a desktop: every view
+// fits, no words are cut or over each other, and the clicks do what they say.
 const assert = require("node:assert/strict");
 const { before, after, test } = require("node:test");
 const at = require("./helpers/idle-companion.cjs");
-const { width: textWidth } = require("../plugins/interface/textFit");
+const { textsOf, press, plain } = require("./helpers/kit-window.cjs");
 
 const { player, beat, medal, companion, bank, banked, BOSS } = at;
-const KEYS = ["brannock", "merewen", "tazhir"];
-const SIZES = [{ width: 440, height: 334 }, { width: 440, height: 780 }, { width: 512, height: 334 }, { width: 720, height: 600 }];
+const SIZES = [{ width: 440, height: 334 }, { width: 440, height: 780 }, { width: 512, height: 334 }, { width: 512, height: 900 }, { width: 640, height: 700 }];
+const KODAI = { WEAPON_SLOT: 21006, HEAD_SLOT: 21018, BODY_SLOT: 21021, LEG_SLOT: 21024 };
+const BOW = { WEAPON_SLOT: 11235, AMMUNITION_SLOT: 11212, BODY_SLOT: 2503 };
+const BOSSES = [BOSS, "Vorkath", "Zulrah", "Kree'arra", "Cerberus", "Commander Zilyana", "Barrows", "Obor", "Theatre of Blood", "Tombs of Amascut", "Alchemical Hydra", "Phantom Muspah", "Dagannoth Kings"];
 let core;
-let Roster;
+let State;
 let W;
 before(async () => {
   await at.start();
-  ({ core, Roster } = at);
-  W = at.Window._test;
+  ({ core, State } = at);
+  W = at.Window._test.kit;
 });
 after(at.stop);
 
-/** A player whose window is open, its packets counted. */
 function opened(t, setup) {
   const p = player(t);
   setup?.(p);
-  const sent = { places: 0, texts: new Map(), hidden: new Map() };
-  const sender = p.getPacketSender();
-  sender.sendString = (words, id) => { sent.texts.set(id & 0xffff, words); return sender; };
-  sender.sendInterfaceDisplayState = (id, hidden) => { sent.hidden.set(id & 0xffff, hidden); return sender; };
-  sender.sendInterfaceColour = () => sender;
-  sender.sendItemOnInterface = () => sender;
-  sender.sendSubInterface = () => sender;
   at.Window.open({ player: p });
-  p.sent = sent;
+  assert.ok(W.isOpen(p));
   return p;
 }
-const kindOf = (component) => {
-  for (const [where, kinds] of Object.entries(W.starts)) for (const [kind, start] of Object.entries(kinds)) if (component >= start && component < start + W.POOLS[where][kind]) return { where, kind };
-  return null;
-};
-/** The click area under a caption or a line with these words. */
-function find(p, words) {
-  const out = W.sceneOf(p);
-  const said = [...out.texts].filter(([id]) => out.shown.has(id) && kindOf(id)).map(([id, line]) => [id, String(line).replace(/<[^>]*>/g, "")]);
-  const [component] = said.find(([, line]) => line === words) ?? said.find(([, line]) => line.includes(words)) ?? [];
-  assert.ok(component, `"${words}" is there: ${[...out.texts.values()].join(" | ")}`);
-  const [x, y] = out.places.get(component);
-  const { where } = kindOf(component);
-  const hit = [...out.hits.keys()].find((id) => { const [hx, hy, hw, hh] = out.places.get(id); return kindOf(id).where === where && x >= hx - 1 && y >= hy - 1 && x < hx + hw && y < hy + hh; });
-  return hit ?? null;
-}
-const click = (p, words) => { const hit = find(p, words); assert.ok(hit, `"${words}" can be tapped`); W.click({ player: p, buttonId: W.uid(hit) }); };
-const go = (p, view) => { W.show(p, view); at.Window.refresh(p); };
-const words = (p) => [...W.sceneOf(p).texts].filter(([id]) => kindOf(id)).map(([, said]) => String(said).replace(/<br>/g, " ").replace(/<[^>]*>/g, "")).join("\n");
+const words = (p) => textsOf(W, p).join("\n");
 
-/** Everything in its parent, no two texts, icons or click areas over each other, and room in the pools. */
-function tidy(p, view, size) {
-  const name = `${view} at ${size.width}x${size.height}`;
-  const out = W.sceneOf(p, size);
-  const [, , viewWidth, viewHeight] = out.places.get(W.C.VIEW);
-  const content = Number(out.texts.get(W.C.CONTENT_HEIGHT)) || viewHeight;
-  const used = {};
-  const solid = { fixed: [], view: [] };
-  const hits = { fixed: [], view: [] };
-  for (const component of out.shown) {
-    const kind = kindOf(component);
-    if (!kind) continue;
-    used[`${kind.where} ${kind.kind}`] = (used[`${kind.where} ${kind.kind}`] ?? 0) + 1;
-    const [x, y, width, height] = out.places.get(component);
-    const [right, bottom] = kind.where === "view" ? [viewWidth, content] : [size.width, size.height];
-    assert.ok(x >= 0 && y >= 0 && x + width <= right && y + height <= bottom + 1, `${name}: ${component} ${kind.kind} ${[x, y, width, height]} in ${right}x${bottom}`);
-    if (["small", "right", "bold", "centre", "caption"].includes(kind.kind)) {
-      const said = String(out.texts.get(component) ?? "");
-      if (!said.replace(/<[^>]*>/g, "").trim()) continue;
-      const lines = said.split("<br>");
-      const font = ["bold", "caption"].includes(kind.kind) ? 495 : 494;
-      for (const line of lines) assert.ok(textWidth(line, font) <= width + 1, `${name}: "${line}" fits`);
-      assert.ok(lines.length * 14 <= height + 6, `${name}: ${lines.length} lines in ${height}: ${said}`);
-      if (/\.\.\.$/.test(said.replace(/<[^>]*>/g, ""))) used.cut = [...(used.cut ?? []), said];
-      solid[kind.where].push([component, x, y, width, height, said]);
-    } else if (kind.kind === "icon") solid[kind.where].push([component, x, y, width, height, "icon"]);
-    else if (["hit", "go"].includes(kind.kind)) hits[kind.where].push([component, x, y, width, height, "click"]);
+/** Everything inside the window, nothing cut or dropped, no words over other words or pictures. */
+function tidy(p, name, size) {
+  const scene = W.sceneOf(p, size);
+  const where = `${name} at ${size.width}x${size.height}`;
+  assert.deepEqual([scene.cut, [...scene.dropped]], [[], []], where);
+  const view = scene.parts.get(6).place;
+  const solid = [];
+  for (const [id, part] of scene.parts) {
+    const [x, y, width] = part.place;
+    // A line that may wrap keeps room for it; what's drawn has to fit.
+    const height = part.words && part.valign === 0 ? part.lines * part.line : part.place[3];
+    if (part.where === "view") assert.ok(x >= 0 && x + width <= view[2] + 1 && y >= 0 && y + height <= Math.max(view[3], scene.contentHeight) + 1, `${where}: ${part.kind} ${part.words ?? id} at ${part.place} in ${view}`);
+    if (part.words) {
+      const left = part.align === 2 ? x + width - part.drawn : part.align === 1 ? x + (width - part.drawn) / 2 : x;
+      const tall = part.lines * part.line;
+      const top = part.valign === 0 ? y : y + (height - tall) / 2;
+      solid.push([part.where, left, top + 2, part.drawn, tall - 4, plain(part.words)]);
+    } else if (part.item !== undefined || part.sprite !== undefined) solid.push([part.where, x + 3, y + 3, width - 6, height - 6, `${part.kind} ${part.item ?? part.sprite}`]);
   }
-  for (const list of [solid.fixed, solid.view, hits.fixed, hits.view]) {
-    for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) {
-      const [, ax, ay, aw, ah, aWords] = list[a];
-      const [, bx, by, bw, bh, bWords] = list[b];
-      assert.ok(ax + aw <= bx || bx + bw <= ax || ay + ah <= by || by + bh <= ay, `${name}: "${aWords}" ${list[a].slice(1, 5)} over "${bWords}" ${list[b].slice(1, 5)}`);
+  for (let a = 0; a < solid.length; a++) {
+    for (let b = a + 1; b < solid.length; b++) {
+      const [wa, ax, ay, aw, ah, an] = solid[a];
+      const [wb, bx, by, bw, bh, bn] = solid[b];
+      assert.ok(wa !== wb || ax + aw <= bx || bx + bw <= ax || ay + ah <= by || by + bh <= ay, `${where}: "${an}" over "${bn}"`);
     }
   }
-  for (const [pool, count] of Object.entries(used)) {
-    if (pool === "cut") continue;
-    const [where, kind] = pool.split(" ");
-    assert.ok(count < W.POOLS[where][kind], `${name}: the ${pool} pool is used up`);
-  }
-  assert.ok(!/%/.test([...out.texts].filter(([id]) => kindOf(id)).map(([, said]) => said).join(" ").replace(/Sunder[^.]*\d+%[^.]*\.|Sunder: 10% less Defence|Pierce, 5% of|Hex, 7% harder|Hex 15%|Sunder 20%/g, "")), `${name}: no percentages`);
-  return used.cut ?? [];
 }
 
-const full = (p) => {
-  beat(p, BOSS, "Nex", "Theatre of Blood", "Vorkath", "Zulrah");
-  medal(p, BOSS, "silver");
-  medal(p, "Vorkath", "gold");
-  bank(p, 2434, 2000);
-  bank(p, 385, 5000);
-  for (const id of [4151, 12954, 10828, 6585, 10551, 4087, 1277, 1171, 4587, 1127, 1079, 11235, 2503, 2497]) bank(p, id);
-  KEYS.forEach((key, index) => companion(p, key, [99, 90, 90][index], at.MELEE, { beside: index < 2, pack: [1277, 4587] }));
-};
+function full(p) {
+  beat(p, ...BOSSES);
+  for (const boss of [BOSS, "Zulrah", "Kree'arra", "Theatre of Blood", "Vorkath"]) medal(p, boss, "silver");
+  for (const id of [4151, 4587, 12954, 6585, 1127, 1163, 7462, 22981, 11840, 2434, 385, 11785, 12002]) bank(p, id, id === 385 || id === 2434 ? 1000 : 1);
+  bank(p, 11212, 1000);
+  for (const rune of ["AIR", "BLOOD", "SOUL", "FIRE", "WATER", "DEATH", "CHAOS", "WRATH"]) bank(p, core.ItemIdentifiers[`${rune}_RUNE`], 1e6);
+}
 
-test("every view fits every size, at the start and at the end", (t) => {
-  const cases = {
-    "nobody yet": [() => {}, { name: "home" }],
-    "one waiting": [(p) => beat(p, BOSS), { name: "home" }],
-    "who joins": [(p) => beat(p, BOSS), { name: "recruit" }],
-    "one, without gear": [(p) => { beat(p, BOSS); companion(p, KEYS[0], 1, {}); }, { name: "home" }],
-    "its gear": [(p) => { beat(p, BOSS); companion(p, KEYS[0], 1, {}); }, { name: "gear", key: KEYS[0] }],
-    "all three": [full, { name: "home" }],
-    "one on a trip": [(p) => { full(p); assert.equal(at.Trips.send(p, Roster.membersOf(p)[2], BOSS), null); }, { name: "home" }],
-    "gear on a trip": [(p) => { full(p); at.Trips.send(p, Roster.membersOf(p)[2], BOSS); }, { name: "gear", key: KEYS[2] }],
-    gear: [full, { name: "gear", key: KEYS[0] }],
-    levels: [full, { name: "levels" }],
-    bosses: [full, { name: "boss" }],
-    trip: [full, { name: "trip", key: KEYS[0] }],
-    raid: [full, { name: "raid" }],
-    slot: [full, { name: "slot", key: KEYS[0], slot: 3, title: "Weapon" }],
-    pack: [full, { name: "slot", key: KEYS[0], slot: null, title: "Backpack" }],
+test("every view fits a phone upright and sideways and a desktop", (t) => {
+  const p = opened(t, (one) => { full(one); companion(one, 72, { melee: at.MELEE, ranged: BOW, magic: KODAI }, "Merewen Long"); });
+  const state = State.stateOf(p);
+  state.companion.last = { boss: "Commander Zilyana", kills: 1041, why: "Out of prayer potions.", best: [[995, 1_500_000], [385, 12], [2434, 3]] };
+  const E = core.Equipment;
+  const views = { home: { tab: "home" }, bosses: { tab: "bosses" }, "bosses 2": { tab: "bosses", page: 1 }, "bosses 3": { tab: "bosses", page: 2 }, abilities: { tab: "abilities" }, raid: { tab: "home", page: "raid" } };
+  for (const style of State.STYLES) for (const slot of [E.WEAPON_SLOT, E.HANDS_SLOT, E.HEAD_SLOT, E.AMMUNITION_SLOT, E.RING_SLOT]) views[`gear ${style} ${slot}`] = { tab: "gear", style, slot };
+  views["gear note"] = { tab: "gear", style: "melee", slot: E.WEAPON_SLOT, note: "There's no Neitiznot faceguard in your bank.", sure: true };
+  const check = (name) => {
+    for (const [view, shown] of Object.entries(views)) {
+      W.show(p, { ...shown });
+      for (const size of SIZES) tidy(p, `${name} ${view}`, size);
+    }
   };
-  const cut = new Set();
-  for (const [name, [setup, view]] of Object.entries(cases)) {
-    const p = opened(t, setup);
-    for (const size of SIZES) {
-      W.show(p, { ...view });
-      for (const line of tidy(p, name, size)) cut.add(`${name} at ${size.width}: ${line}`);
-    }
-  }
-  assert.deepEqual([...cut], [], "nothing is cut short");
+  check("72");
+  state.companion.xp = State.xpFor(99);
+  state.owed.push({ id: 4151, amount: 1, meta: null }, { id: 6585, amount: 1, meta: null });
+  state.companion.trip = { job: "boss", boss: "Commander Zilyana", npcId: 2205, kills: 12, made: { 995: 100_000 }, msPerKill: 1e6, startedAt: Date.now(), settledAt: Date.now(), progress: 0, level: 99 };
+  check("99, away, a full bank");
+  state.companion.trip = null;
+  state.companion.sets = { melee: {}, ranged: {}, magic: {} };
+  state.companion.items = {};
+  state.companion.xp = 0;
+  state.companion.last = null;
+  check("just joined");
 });
 
-test("joining, gear and the switch, tap by tap", (t) => {
-  const p = opened(t, (one) => { beat(one, BOSS); bank(one, 4151); bank(one, 12954); });
-  assert.match(words(p), /Someone wants to join you/);
-  click(p, "Choose");
-  click(p, "Tazhir");
-  click(p, "Welcome");
-  const [member] = Roster.membersOf(p);
-  assert.equal(member.name, "Tazhir");
-  assert.match(words(p), /Tazhir, level 1/);
-  click(p, "Best from bank");
-  assert.equal(member.worn[core.Equipment.WEAPON_SLOT].id, 4151);
-  assert.match(words(p), /You two: [\d.]+ an hour \(alone [\d.]+\)/);
-  assert.match(words(p), /Level 20: Looter/);
-  click(p, "All to bank");
+test("before one joins it says how to get one", (t) => {
+  const p = opened(t);
+  for (const size of SIZES) tidy(p, "nobody yet", size);
+  assert.match(words(p), /Beat a tier II boss yourself/);
+  assert.match(words(p), /General Graardor/);
+  beat(p, BOSS);
+  State.join(p);
+  at.Window.refresh(p);
+  assert.match(words(p), /^Brannock$/m);
+  assert.match(words(p), /Needs a weapon/);
+});
+
+test("Home: the job switch, Fight alone, and the ways on", (t) => {
+  const p = opened(t, (one) => { full(one); companion(one, 85); });
+  const state = State.stateOf(p);
+  assert.match(words(p), /Level 85/);
+  assert.match(words(p), /Next at 90: Daily raid together/);
+  assert.match(words(p), /Together at/);
+  press(W, p, /^Slayer task$/);
+  assert.equal(state.job, "slayer");
+  press(W, p, /^Go bossing$/);
+  assert.equal(state.job, "boss");
+  press(W, p, /^Go bossing$/);
+  assert.equal(state.job, null);
+  assert.match(words(p), /They stay home/);
+  press(W, p, /^Fight alone: on$/);
+  assert.equal(state.alone, false);
+  assert.match(words(p), /can't earn a medal/);
+  press(W, p, /^Ranged$/);
+  assert.match(words(p), /Ranged power/);
+  let prompt = null;
+  p.getPacketSender().sendEnterInputPrompt = (line) => { prompt = line; };
+  W.show(p, { tab: "home" });
+  press(W, p, /^Change name$/);
+  assert.match(prompt, /new name for Brannock/);
+  p.getEnteredSyntaxAction().execute("Tazhir");
+  assert.match(words(p), /^Tazhir$/m);
+});
+
+test("Gear: tap a slot, tap an item; Best from bank; everything back", (t) => {
+  const p = opened(t, (one) => { full(one); companion(one, 50, {}); });
+  W.show(p, { tab: "gear", style: "melee" });
+  assert.match(words(p), /Weapon: in your bank/);
+  const [first] = textsOf(W, p).filter((line) => /whip|scimitar/i.test(line));
+  assert.equal(first, "Abyssal whip", "the best first");
+  assert.match(words(p), /\+15%/);
+  press(W, p, /^Dragon scimitar$/);
+  const one = State.companionOf(p);
+  assert.equal(one.sets.melee[core.Equipment.WEAPON_SLOT], 4587);
+  assert.equal(banked(p, 4587), 0);
+  press(W, p, /^Abyssal whip$/);
+  assert.equal(one.sets.melee[core.Equipment.WEAPON_SLOT], 4151);
+  press(W, p, /^Take off$/);
   assert.equal(banked(p, 4151), 1);
-  click(p, "Copy my gear");
-  assert.match(words(p), /Missing:/);
-  assert.ok(p.said.some((line) => /Not in your bank for Tazhir: .*fury/.test(line)));
-  click(p, "Back");
-  assert.match(words(p), /Fights beside you/);
-  click(p, "Rest");
-  assert.equal(member.beside, false);
-  click(p, "On");
-  assert.equal(Roster.stateOf(p).alone, false);
-  click(p, "Off");
-  assert.equal(Roster.stateOf(p).alone, true);
+  press(W, p, /^Best from bank$/);
+  assert.equal(one.sets.melee[core.Equipment.WEAPON_SLOT], 4151);
+  W.show(p, { tab: "gear", style: "melee", slot: core.Equipment.HANDS_SLOT });
+  assert.match(words(p), /Adds \d%/);
+  press(W, p, /^All to bank$/);
+  assert.ok(one.items[4151], "asks first");
+  press(W, p, /^Sure/);
+  assert.deepEqual(one.items, {});
+  for (const id of [4151, 4587, 7462]) assert.equal(banked(p, id), 1);
 });
 
-test("a trip is sent and called home; closed bosses say why", (t) => {
-  const p = opened(t, full);
-  go(p, { name: "trip", key: KEYS[2] });
-  assert.match(words(p), /Needs a silver medal\./);
-  assert.match(words(p), /Beat it yourself first\./);
-  assert.equal(find(p, "Zulrah"), null, "no tapping a closed one");
-  click(p, BOSS);
-  assert.match(words(p), /General Graardor: [\d.]+ an hour\. Your bank has enough for 24 hours\./);
-  click(p, "Send");
-  const member = Roster.memberOf(p, KEYS[2]);
-  assert.equal(member.trip.boss, BOSS);
-  assert.match(words(p), /At General Graardor: 0 kills, back in 24h 0m/);
-  click(p, "Recall");
-  assert.equal(member.trip, null);
+test("Bosses: the best set, what can't hit, and where it goes alone", (t) => {
+  const p = opened(t, (one) => { full(one); companion(one, 72, { melee: at.MELEE, ranged: BOW }); });
+  const page = (boss) => {
+    for (let index = 0; index < 5; index++) {
+      W.show(p, { tab: "bosses", page: index });
+      const lines = textsOf(W, p);
+      const start = lines.indexOf(boss);
+      if (start >= 0) return lines.slice(start, start + 7).join("\n");
+    }
+    return assert.fail(boss);
+  };
+  assert.match(page("Kree'arra"), /No hit\nBest\nNo set\n[\d.]+ an hour together/);
+  assert.match(page(BOSS), /Best\n/);
+  assert.match(page(BOSS), /Can go alone/);
+  assert.match(page("Cerberus"), /Win a silver medal to send them alone/);
+  page(BOSS);
+  press(W, p, new RegExp(`^${BOSS}$`));
+  assert.equal(State.stateOf(p).target, BOSS);
+  assert.match(page(BOSS), /They go here alone/);
+  press(W, p, new RegExp(`^${BOSS}$`));
+  assert.equal(State.stateOf(p).target, null);
+  State.companionOf(p).xp = 0;
+  assert.match(page(BOSS), /Alone from level 70/);
 });
 
-test("a name is asked for and changed", (t) => {
-  const p = opened(t, full);
-  go(p, { name: "gear", key: KEYS[0] });
-  let asked = null;
-  p.getPacketSender().sendEnterInputPrompt = (line) => { asked = line; };
-  click(p, "Rename");
-  assert.match(asked, /new name for Brannock/);
-  p.getEnteredSyntaxAction().execute("Bob");
-  assert.equal(Roster.memberOf(p, KEYS[0]).name, "Bob");
-});
-
-test("the raid is paid from the window", (t) => {
-  const p = opened(t, full);
-  go(p, { name: "raid" });
-  click(p, "Theatre of Blood");
-  click(p, "Raid");
-  assert.equal(Roster.stateOf(p).raid.count, 1);
+test("the daily raid is a tap away from 90", (t) => {
+  const p = opened(t, (one) => { full(one); companion(one, 90); });
+  press(W, p, /^Daily raid$/);
+  assert.match(words(p), /Theatre of Blood/);
+  press(W, p, /^Raid$/);
+  assert.match(words(p), /The chest/);
+  for (const size of SIZES) tidy(p, "a chest", size);
+  press(W, p, /^Back$/);
+  assert.match(words(p), /Done today/);
 });

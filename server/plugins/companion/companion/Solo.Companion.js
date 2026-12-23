@@ -395,5 +395,5 @@ function lineOf({ name, news }) {
 
 module.exports = {
   bind, npcOf, bosses, closed, open, plan, target, taskOf, jobs, jobOf, setJob, setTarget, send, trained, fought, consider, staysFor, hurt, besideAway, settle, settleLast, nextDue, endsAt, callHome, advance,
-  takeNews, recapOf, lineOf, levelText, fmt, HOUR, LONGEST,
+  takeNews, recapOf, bestOf, lineOf, levelText, fmt, HOUR, LONGEST,
 };
