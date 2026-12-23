@@ -1,24 +1,18 @@
 /**
- * The Relics window (Layout.Relics.js): ::relics and the hub menu open it. The server draws it:
- * a tier clicked in the list shows its relics, a relic clicked shows its details, and Unlock buys
- * the relic shown. Owned relics glow gold; relics of a shut tier are shaded.
+ * The Relics window (design kit): ::relics and the hub menu open it. What you have to spend and the
+ * way to the next tier on top, then the twelve tiers, then the picked tier's relics with their league
+ * icons and what they do. A relic tapped is the one the button below unlocks. Owned relics glow gold;
+ * relics of a shut tier are faded.
  */
 const Common = require("./Common.Relics");
-const Layout = require("./Layout.Relics");
-const { fit, fitLines, width } = require("../../interface/textFit");
-const { MODAL_HEIGHT_ATTRIBUTE } = require("../../interface/progressWindow");
+const { createKitWindow } = require("../../interface/designKit");
 const { celebrate } = require("../../interface/celebrate");
 
-const { C, COLOR, uid } = Layout;
-const INDEX = new Map(Common.RELICS.map((relic, index) => [relic.name, index]));
-/** if_setcolour takes 15-bit RGB. */
-const rgb15 = (rgb) => (((rgb >> 19) & 31) << 10) | (((rgb >> 11) & 31) << 5) | ((rgb >> 3) & 31);
-
-/** Per open window: the tier shown, the relic selected (name or null) and what is drawn. */
-const views = new WeakMap();
-/** Lines of description the details panel holds: 4 in the normal window, more as a phone makes it taller. */
-const detailLines = (player) => 4 + Math.max(0, Math.floor(((Number(player.getAttribute?.(MODAL_HEIGHT_ATTRIBUTE)) || Layout.HEIGHT) - Layout.HEIGHT) / 16));
-const isOpen = (player) => player.getInterfaceId?.() === Layout.GROUP_ID && views.has(player);
+const GROUP_ID = 30091;
+/** From the league's own relic window: a tier open or shut, and the gold behind an owned relic. */
+const SPRITE = { tierOpen: 5335, tierShut: 5362, glow: 6301 };
+const ROW = { height: 92, icon: 64 };
+const secondSelf = () => require("./SecondSelf.Relics");
 
 function savedTier(player) {
   const tier = Math.floor(Number(player.getAttribute(Common.TIER_ATTRIBUTE)) || 0);
@@ -29,220 +23,128 @@ function savedTier(player) {
   return open.reverse().find((t) => Common.tierRow(t).relics.some((relic) => !owned.has(relic.name))) ?? open[0] ?? 1;
 }
 
+/** The top of the window: { header, right, sub, part (of the way to the next tier) }. */
 function headerLines(player) {
   const earned = Common.earned(player);
-  const owned = Common.owned(player).size;
+  const owned = `${Common.owned(player).size} / ${Common.RELICS.length} owned`;
   const next = Common.nextTier(player);
-  let sub;
-  if (!next) sub = "Every tier is open.";
-  else if (earned < next.row.opens) sub = `Tier ${next.tier} opens at ${Common.fmt(next.row.opens)} (${Common.fmt(next.row.opens - earned)} more).`;
-  else sub = next.why;
-  const credit = Common.talentCredit(player);
-  const owned_ = `Owned ${owned} / ${Common.RELICS.length}`;
-  const right = Common.legend(player) ? `${Common.DATA.legendTitle}  -  ${owned_}` : owned_;
-  const rightWidth = Math.min(200, width(right, 495) + 4);
-  const spend = `To spend: ${Common.fmt(Common.unspent(player))}`;
-  const full = `${spend}   Earned: ${Common.fmt(earned)}`;
-  const room = Layout.HEADER_WIDTH - rightWidth - 8;
+  const from = next ? Common.tierRow(next.tier - 1)?.opens ?? 0 : 0;
   return {
-    header: width(full, 495) <= room ? full : fit(spend, room, 495),
-    right: fit(right, 200, 495),
-    sub: fitLines(credit > 0 ? `${sub}  Includes ${Common.fmt(credit)} from your old talents.` : sub, Layout.HEADER_WIDTH, 1),
+    header: `${Common.fmt(Common.unspent(player))} points to spend`,
+    right: Common.legend(player) ? `${Common.DATA.legendTitle}, ${owned}` : owned,
+    sub: !next ? "Every tier is open" : earned < next.row.opens ? `Tier ${next.tier} at ${Common.fmt(next.row.opens)} earned: ${Common.fmt(next.row.opens - earned)} more` : next.why,
+    part: next && earned < next.row.opens ? (earned - from) / Math.max(1, next.row.opens - from) : 1,
   };
 }
 
-function drawHeader(player) {
-  const lines = headerLines(player);
-  player.getPacketSender()
-    .sendString(lines.header, uid(C.HEADER))
-    .sendString(lines.right, uid(C.HEADER_RIGHT))
-    .sendString(lines.sub, uid(C.SUBHEADER));
+function drawHeader(pen, player) {
+  const { header, right, sub, part } = headerLines(player);
+  const credit = Common.talentCredit(player);
+  pen.card({ pad: 9 }, (c) => {
+    c.line(header, { font: "bold", color: "yellow", right, gap: 6 });
+    c.progress(part, { words: sub, tone: "gold", height: 18, gap: 0 });
+    if (credit > 0) c.space(5).line(`${Common.fmt(credit)} of them came from your old talents.`, { font: "small", color: "muted" });
+  });
 }
 
-function drawTiers(player, view) {
-  const sender = player.getPacketSender();
+function drawTiers(pen, ctx) {
+  const { player, view, wide } = ctx;
   const points = Common.earned(player);
   const owned = Common.owned(player);
-  for (const row of Common.TIERS) {
-    const index = row.tier - 1;
+  pen.grid(Common.TIERS, { columns: wide ? 12 : 6, height: 40, gap: 4 }, (cell, row) => {
     const open = Common.tierOpen(player, row.tier, points);
     const have = row.relics.filter((relic) => owned.has(relic.name)).length;
-    const selected = row.tier === view.tier;
-    sender.sendInterfaceColour(uid(C.TIER_BG_START + index), rgb15(selected ? COLOR.rowSelected : open ? COLOR.rowOpen : COLOR.row));
-    sender.sendInterfaceDisplayState(uid(C.TIER_OPEN_START + index), !open);
-    sender.sendInterfaceDisplayState(uid(C.TIER_SHUT_START + index), open);
-    const colour = selected ? "ffd27a" : open ? "ff981f" : "9a8f7c";
-    sender.sendString(`<col=${colour}>${row.tier}  ${row.name}</col>`, uid(C.TIER_TEXT_START + index));
-    sender.sendString(have === row.relics.length ? `<col=46c846>${have}/${have}</col>` : `${have}/${row.relics.length}`, uid(C.TIER_COUNT_START + index));
-  }
+    cell.panel(0, 0, cell.width, cell.height, row.tier === view.tier ? "on" : have === row.relics.length ? "done" : open ? "card" : "off");
+    const left = Math.floor((cell.width - 42) / 2);
+    cell.sprite(open ? SPRITE.tierOpen : SPRITE.tierShut, left, 5, 18, 18);
+    cell.text(String(row.tier), left + 22, 5, 20, 18, { font: "bold", color: row.tier === view.tier ? "yellow" : open ? "orange" : "muted" });
+    cell.text(`${have}/${row.relics.length}`, 0, 24, cell.width, 13, { font: "small", align: "centre", color: have === row.relics.length ? "lime" : "muted" });
+    cell.hit(0, 0, cell.width, cell.height, () => {
+      player.setAttribute(Common.TIER_ATTRIBUTE, row.tier);
+      ctx.show({ tier: row.tier, relic: null });
+    }, { go: true });
+  });
 }
 
-function setShown(sender, index, shown) {
-  for (const start of [C.RELIC_ICON_START, C.RELIC_NAME_START, C.RELIC_HIT_START]) sender.sendInterfaceDisplayState(uid(start + index), !shown);
+function drawRelic(pen, ctx, relic) {
+  const { player, view } = ctx;
+  const mine = Common.owned(player).has(relic.name);
+  const open = Common.tierOpen(player, relic.tier);
+  const picked = view.relic === relic.name;
+  pen.card({ height: ROW.height, pad: 8, look: picked ? "on" : mine ? "done" : open ? "card" : "off", fn: () => { view.relic = relic.name; } }, (c) => {
+    const y = Math.floor((c.height - ROW.icon) / 2);
+    if (mine) c.sprite(SPRITE.glow, -3, y - 5, ROW.icon + 10, ROW.icon + 10);
+    c.sprite(relic.sprite, 2, y, ROW.icon, ROW.icon, { faint: !open && !mine });
+    const words = c.at(ROW.icon + 16, 2);
+    const status = mine ? "Owned" : `${Common.fmt(relic.price)} points`;
+    words.line(relic.name, { font: "bold", color: open || mine ? "orange" : "muted", right: status, rightColor: mine ? "lime" : open && Common.unspent(player) >= relic.price ? "yellow" : "muted", gap: 5 });
+    const said = mine && relic.name === secondSelf().NAME ? `${relic.text}. ${secondSelf().statusText(player)}` : `${relic.text}.`;
+    words.line(said, { color: open || mine ? "text" : "muted", lines: 3 });
+  });
 }
 
-function drawRelics(player, view) {
-  const sender = player.getPacketSender();
-  const row = Common.tierRow(view.tier);
-  const open = Common.tierOpen(player, view.tier);
-  const owned = Common.owned(player);
-  if (view.drawnTier !== undefined && view.drawnTier !== view.tier) {
-    for (const relic of Common.tierRow(view.drawnTier).relics) {
-      const index = INDEX.get(relic.name);
-      setShown(sender, index, false);
-      sender.sendInterfaceDisplayState(uid(C.RELIC_GLOW_START + index), true);
-      sender.sendInterfaceDisplayState(uid(C.RELIC_SHADE_START + index), true);
-    }
-  }
-  view.drawnTier = view.tier;
-  for (const relic of row.relics) {
-    const index = INDEX.get(relic.name);
-    const mine = owned.has(relic.name);
-    setShown(sender, index, true);
-    // A shut tier shows each relic's faded icon instead of the bright one.
-    sender.sendInterfaceDisplayState(uid(C.RELIC_ICON_START + index), !open);
-    sender.sendInterfaceDisplayState(uid(C.RELIC_GLOW_START + index), !mine);
-    sender.sendInterfaceDisplayState(uid(C.RELIC_SHADE_START + index), open);
-    const colour = mine ? "ffd27a" : open ? "ff981f" : "9a8f7c";
-    sender.sendString(`<col=${colour}>${fitLines(relic.name, Layout.SLOT_WIDTH - Layout.NAME.inset * 2 - 2, 2)}</col>`, uid(C.RELIC_NAME_START + index));
-  }
-  for (let slot = 0; slot < Layout.SLOTS; slot++) {
-    const relic = row.relics[slot];
-    const selected = relic && relic.name === view.relic;
-    if (selected) sender.sendInterfacePosition(uid(C.SLOT_SELECT_START + slot), Layout.slotX(slot, row.relics.length) + 1, Layout.SELECT.y);
-    sender.sendInterfaceDisplayState(uid(C.SLOT_SELECT_START + slot), !selected);
-  }
-  sender.sendString(`Tier ${row.tier}  -  ${row.name}`, uid(C.TIER_TITLE));
-  const why = Common.tierRefusal(player, row.tier);
-  sender.sendString(why ?? `Open  -  ${Common.fmt(row.price)} points a relic`, uid(C.TIER_STATE));
-}
-
-/** The details panel: the selected relic, or the tier's summary. */
-function drawDetails(player, view) {
-  const sender = player.getPacketSender();
-  const relic = view.relic ? Common.BY_NAME.get(view.relic) : null;
-  const unlock = (caption, enabled) => {
-    sender.sendString(caption, uid(C.UNLOCK_LABEL));
-    sender.sendInterfaceColour(uid(C.UNLOCK_BUTTON), rgb15(enabled ? COLOR.button : COLOR.buttonOff));
-  };
-  const SecondSelf = require("./SecondSelf.Relics");
-  const choose = relic?.name === SecondSelf.NAME && Common.owned(player).has(relic.name);
-  for (const part of [C.CHOOSE_BORDER, C.CHOOSE_BUTTON, C.CHOOSE_LABEL]) sender.sendInterfaceDisplayState(uid(part), !choose);
-  if (!relic) {
+const WINDOW = createKitWindow({
+  groupId: GROUP_ID,
+  title: "Relics",
+  desktop: { maxWidth: 640, maxHeight: 640 },
+  pools: { view: { card: 40, box: 8, sprite: 24, text: 50, hit: 8, go: 12, item: 0, well: 0, model: 0, shade: 0, over: 0 }, fixed: { item: 0, sprite: 0 } },
+  onOpen(player, view) {
+    view.tier = savedTier(player);
+    view.relic = null;
+  },
+  draw(pen, ctx) {
+    const { player, view } = ctx;
+    drawHeader(pen, player);
+    drawTiers(pen, ctx);
     const row = Common.tierRow(view.tier);
-    sender.sendString(row.name, uid(C.DETAIL_NAME))
-      .sendString(`${Common.fmt(row.price)} points`, uid(C.DETAIL_PRICE))
-      .sendString(Common.tierRefusal(player, row.tier) ? "Locked" : "Open: buy any relic here", uid(C.DETAIL_STATUS))
-      .sendString(fitLines("Tap a relic to see what it does. Buy relics one at a time, in any order; you can own every relic in a tier.", Layout.SLOT_WIDTH * 4 - 12, detailLines(player), 495), uid(C.DETAIL_TEXT));
-    unlock("Unlock", false);
+    const shut = Common.tierRefusal(player, row.tier);
+    pen.heading(`Tier ${row.tier}: ${row.name}`, shut ? null : `${Common.fmt(row.price)} points each`);
+    if (shut) pen.line(shut, { color: "red", lines: 2, gap: 5 });
+    for (const relic of Common.RELICS.filter(({ tier }) => tier === row.tier)) drawRelic(pen, ctx, relic);
+  },
+  footHeight: 38,
+  foot(pen, { player, view }) {
+    const { relic } = view;
+    if (!relic) {
+      pen.button("Tap a relic to unlock it", 0, 0, pen.width, 38, null);
+      return;
+    }
+    const mine = Common.owned(player).has(relic);
+    if (mine && relic === secondSelf().NAME) pen.button("Choose activity", 0, 0, pen.width, 38, () => secondSelf().choose(player), { tone: "primary" });
+    else if (mine) pen.button("Owned", 0, 0, pen.width, 38, null);
+    else pen.button(`Unlock ${relic} for ${Common.fmt(Common.BY_NAME.get(relic).price)} points`, 0, 0, pen.width, 38, () => unlock(player, relic), { tone: "primary", dim: Boolean(Common.buyRefusal(player, relic)) });
+  },
+});
+
+/** Buys the relic, or says why not. */
+function unlock(player, name) {
+  const why = Common.buy(player, name);
+  if (why) {
+    player.sendMessage(why);
     return;
   }
-  const mine = Common.owned(player).has(relic.name);
-  const why = mine ? null : Common.buyRefusal(player, relic.name);
-  let status;
-  if (mine) status = relic.name === SecondSelf.NAME ? `<col=46c846>Owned.</col> ${SecondSelf.statusText(player)}` : "<col=46c846>Owned: it glows gold.</col>";
-  else if (why) status = `<col=ff7f7f>${why}</col>`;
-  else status = `You can unlock it: ${Common.fmt(Common.unspent(player))} points to spend.`;
-  const tag = relic.legendary ? "Legendary  -  " : relic.new ? "New  -  " : "";
-  sender.sendString(relic.name, uid(C.DETAIL_NAME))
-    .sendString(`${Common.fmt(relic.price)} points`, uid(C.DETAIL_PRICE))
-    .sendString(fitLines(status, Layout.SLOT_WIDTH * 4 - 12, 1), uid(C.DETAIL_STATUS))
-    .sendString(fitLines(`${tag}${relic.text}.`, Layout.SLOT_WIDTH * 4 - 12, detailLines(player), 495), uid(C.DETAIL_TEXT));
-  unlock(mine ? "Owned" : "Unlock", !mine && !why);
-}
-
-function draw(player) {
-  const view = views.get(player);
-  if (!view) return;
-  drawHeader(player);
-  drawTiers(player, view);
-  drawRelics(player, view);
-  drawDetails(player, view);
+  player.sendMessage(`<col=a35400>Relic unlocked: ${name}. ${Common.BY_NAME.get(name).text}.</col>`);
+  celebrate(Common.api, player, { title: "Relic unlocked!", text: name });
 }
 
 function open({ player }) {
-  if (!Common.isRealPlayer(player)) return true;
-  player.setInterfaceId(Layout.GROUP_ID);
-  player.getPacketSender().sendSubInterface(Layout.MAIN_MODAL_UID, Layout.GROUP_ID, 0, {
-    postScripts: [{ scriptId: 227, args: [uid(C.FRAME), "Relics"] }],
-  });
-  views.set(player, { tier: savedTier(player), relic: null, drawnTier: undefined });
-  draw(player);
+  if (Common.isRealPlayer(player)) WINDOW.open(player);
   return true;
-}
-
-function clickTier({ player, buttonId }) {
-  if (!isOpen(player)) return false;
-  const tier = (buttonId & 0xffff) - C.TIER_HIT_START + 1;
-  const view = views.get(player);
-  if (!Common.tierRow(tier)) return true;
-  view.tier = tier;
-  view.relic = null;
-  player.setAttribute(Common.TIER_ATTRIBUTE, tier);
-  draw(player);
-  return true;
-}
-
-function clickRelic({ player, buttonId }) {
-  if (!isOpen(player)) return false;
-  const relic = Common.RELICS[(buttonId & 0xffff) - C.RELIC_HIT_START];
-  const view = views.get(player);
-  if (!relic || relic.tier !== view.tier) return true;
-  view.relic = relic.name;
-  draw(player);
-  return true;
-}
-
-/** "Unlock": buys the relic shown. */
-function clickUnlock({ player }) {
-  if (!isOpen(player)) return false;
-  const view = views.get(player);
-  if (!view.relic) {
-    player.sendMessage("Tap a relic first.");
-    return true;
-  }
-  const name = view.relic;
-  const why = Common.buy(player, name);
-  if (why) {
-    if (!Common.owned(player).has(name)) player.sendMessage(why);
-    draw(player);
-    return true;
-  }
-  const relic = Common.BY_NAME.get(name);
-  player.sendMessage(`<col=a35400>Relic unlocked: ${name}. ${relic.text}.</col>`);
-  celebrate(Common.api, player, { title: "Relic unlocked!", text: name });
-  draw(player);
-  return true;
-}
-
-function clickChoose({ player }) {
-  if (!isOpen(player)) return false;
-  require("./SecondSelf.Relics").choose(player);
-  return true;
-}
-
-function logout({ player }) {
-  views.delete(player);
 }
 
 /** After a purchase elsewhere (a test, a refund) the open window redraws. */
 function changed({ player }) {
-  if (player && isOpen(player)) draw(player);
+  if (player) WINDOW.redraw(player);
 }
 
 function attach(api) {
-  api.registerCustomInterface(Layout.build());
+  WINDOW.attach(api);
   api.persistAttribute(Common.TIER_ATTRIBUTE, 0);
   api.registerCommand("relics", open, undefined, "Open your relics");
   api.onCustomEvent("relics:open", open);
-  api.onInterfaceActionButton(Common.TIERS.map((row) => uid(C.TIER_HIT_START + row.tier - 1)), clickTier);
-  api.onInterfaceActionButton(Common.RELICS.map((_, index) => uid(C.RELIC_HIT_START + index)), clickRelic);
-  api.onInterfaceActionButton([uid(C.UNLOCK_BUTTON)], clickUnlock);
-  api.onInterfaceActionButton([uid(C.CHOOSE_BUTTON)], clickChoose);
   api.onCustomEvent("relics:unlocked", changed);
   api.onCustomEvent("tasks:points-changed", changed);
   api.onCustomEvent("relics:redraw", changed);
-  api.onPlayerLogout(logout);
 }
 
-module.exports = { attach, open, draw, headerLines, clickTier, clickRelic, clickUnlock, views };
+module.exports = { attach, open, WINDOW, headerLines };

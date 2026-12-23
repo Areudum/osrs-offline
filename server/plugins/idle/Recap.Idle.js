@@ -1,13 +1,12 @@
 /**
- * The idle recap ("Welcome back"): what your character did while you were away, in the progress
- * window style the other custom windows share (plugins/interface/progressWindow.js), not a plain
- * scroll.
+ * The idle recap ("Welcome back"): what your character did while you were away, on the design
+ * kit (plugins/interface/designKit.js).
  *
  * Tabs:
- * - Summary: time away and what it was worth, the Slayer task(s) with their kills and Slayer XP,
- *   tokens (icons), achievements and collection log slots, and whether it kept going the whole time.
- * - Skills: a row per skill with its cape, the XP gained, and a bar to the next level.
- * - Items: what was banked and what was used, as item icons with amounts.
+ * - Summary: time away, its XP and what it was worth, and whether it kept going; then a row for each
+ *   thing that happened (Slayer, tokens, the farm, companions), the best items and the skills.
+ * - Skills: a card per skill, the XP gained, and a bar to the next level.
+ * - Items: what was banked and what was used, as pictures with amounts.
  *
  * While it is open (and 10 seconds after, a minute at most), monsters can't attack you: being hit closes windows, and
  * logging in next to a monster used to close it at once (holdAttacks).
@@ -16,7 +15,9 @@
  * with Close or its X: the payout is worked out as you log in, taps made meanwhile wait, and they
  * used to walk the player the moment the recap opened, which closed it straight away.
  */
-const { createProgressWindow } = require("../interface/progressWindow");
+const { createKitWindow, skillSprite } = require("../interface/designKit");
+const { drawRow } = require("../interface/progressWindow");
+const { valueOf } = require("../economy/Values");
 
 const GROUP_ID = 30074;
 const TOKEN_ICONS = { pvm: 50015, boss: 50014, skilling: 50016 };
@@ -202,23 +203,127 @@ function itemRows(data) {
   return rows;
 }
 
-const WINDOW = createProgressWindow(GROUP_ID, {
-  title: (player) => (reports.get(player)?.inbox ? "Inbox: last idle payout" : "Welcome back"),
-  tabs: ["Summary", "Skills", "Items"],
-  footer: "Close",
-  rows: (player, tab) => {
-    const data = reports.get(player)?.data;
-    if (!data) return [];
-    return tab === 0 ? summaryRows(data) : tab === 1 ? skillRows(player, data) : itemRows(data);
+// ---------------------------------------------------------------- the window
+
+const TABS = ["Summary", "Skills", "Items"];
+/** Rows the top of the summary already tells. */
+const TOLD = /^(Away |XP per hour$|Kept going$|Stopped early$)/;
+const dataOf = (player) => reports.get(player)?.data ?? null;
+const short = (value) => (value >= 1e6 ? `${(value / 1e6).toFixed(value >= 1e7 ? 0 : 1)}M` : value >= 1e4 ? `${Math.floor(value / 1e3)}k` : fmt(value));
+
+/** Time away, how much of it paid, and the run's numbers. */
+function drawTop(pen, data) {
+  const xp = (data.levels ?? []).reduce((sum, [, amount]) => sum + (Number(amount) || 0), 0);
+  const worth = data.effective || data.elapsed || 0;
+  const whole = !data.stopped;
+  pen.card({ look: "on", pad: 12 }, (c) => {
+    c.line(`Away ${deps.hours(data.away)}`, { font: "bold", color: "yellow", gap: 4 });
+    c.line(data.activity ? `Kept ${data.activity}` : "Someone kept going without you", { lines: 2, gap: 6 });
+    if (data.activity) {
+      c.progress(whole ? 1 : data.elapsed / Math.max(1, data.away), { height: 18, gap: 6, tone: whole ? "green" : "gold", words: whole ? "The whole time" : `Stopped after ${deps.hours(data.elapsed)}` });
+      if (data.stopped) c.line(data.stopped, { color: "yellow", lines: 3, gap: 6 });
+      const numbers = [["XP", short(xp)], ["XP an hour", short(data.elapsed > 0 ? xp / (data.elapsed / 3_600_000) : 0)], ["Worth", deps.hours(worth)]];
+      c.grid(numbers, { columns: 3, height: 40 }, (cell, [label, value]) => {
+        cell.box(0, 0, cell.width, cell.height, "face");
+        cell.text(value, 2, 4, cell.width - 4, 18, { font: "bold", align: "centre" });
+        cell.text(label, 2, 22, cell.width - 4, 14, { font: "small", align: "centre", color: "muted" });
+      });
+    }
+  });
+}
+
+/** Every item it made and used, by whose it was: [{ label, id, amount, used }], dearest first. */
+function itemsOf(data) {
+  const items = [];
+  const add = (label, list, used = false) => items.push(...[...(list ?? [])].sort((a, b) => valueOf(b[0], b[1]) - valueOf(a[0], a[1])).map(([id, amount]) => ({ label, id, amount, used })));
+  add("Banked", data.made);
+  add("Used", data.used, true);
+  add("Second Self banked", data.second?.made);
+  add("Second Self used", data.second?.used, true);
+  for (const trip of tripsOf(data)) {
+    add(`${trip.name} banked`, trip.made);
+    add(`${trip.name} used`, trip.used, true);
+  }
+  return items;
+}
+const tripsOf = (data) => (data.companion ?? data.squad)?.trips ?? [];
+
+function drawSummary(pen, player, data, ctx) {
+  drawTop(pen, data);
+  for (const row of summaryRows(data).filter(({ name }) => !TOLD.test(name))) drawRow(pen, row);
+  const best = itemsOf(data).filter((entry) => !entry.used).sort((a, b) => valueOf(b.id, b.amount) - valueOf(a.id, a.amount));
+  if (best.length) {
+    pen.heading("Best items", best.length > 9 ? `${best.length} kinds` : null);
+    const columns = Math.floor((pen.width + 4) / 50);
+    pen.grid(best.slice(0, columns), { columns, height: 42, gap: 4 }, (cell, entry) => cell.slot(0, 0, cell.width, cell.height, { item: entry.id, amount: entry.amount, fn: () => ctx.show({ tab: 2 }), go: true }));
+  }
+  if (data.levels?.length) {
+    pen.heading("Skills");
+    pen.grid(data.levels.slice(0, 12), { minWidth: 150, height: 34, gap: 4 }, (cell, [name, amount, before, after]) => {
+      cell.panel(0, 0, cell.width, cell.height, after > before ? "done" : "card");
+      cell.sprite(skillSprite(name), 6, 5, 25, 25);
+      cell.text(`+${short(amount)} XP`, 38, 0, cell.width - 44, cell.height);
+      if (after > before) cell.text(`Level ${after}`, 38, 0, cell.width - 46, cell.height, { color: "lime", align: "right" });
+    });
+  }
+}
+
+function drawSkills(pen, player, data) {
+  const rows = skillRows(player, data);
+  if (!rows.length) pen.empty("No XP this time.");
+  pen.grid(rows, { minWidth: 220, height: 62, gap: 5 }, (cell, row, index) => {
+    const [name, , before, after] = data.levels[index];
+    cell.panel(0, 0, cell.width, cell.height, after > before ? "done" : "card");
+    cell.sprite(skillSprite(name), 10, 9, 25, 25);
+    cell.text(name, 44, 6, cell.width - 52, 16, { font: "bold", color: "orange" });
+    cell.text(after > before ? `${before} to ${after}` : `Level ${after}`, 44, 6, cell.width - 52, 16, { align: "right", color: after > before ? "lime" : "muted" });
+    cell.text(row.about, 44, 23, cell.width - 52, 15);
+    cell.bar(8, 42, cell.width - 16, 14, row.have / row.need, { words: row.barText });
+  });
+}
+
+const ITEM_CELL = { minWidth: 145, height: 44, gap: 4 };
+function drawItems(pen, data, view, room) {
+  const items = itemsOf(data);
+  if (!items.length) pen.empty("Nothing was banked or used.");
+  const columns = Math.max(1, Math.floor((pen.width + 4) / (ITEM_CELL.minWidth + 4)));
+  // Room is kept for a few headings.
+  const size = Math.max(3, Math.min(15, Math.floor((room - 80) / 48))) * columns;
+  view.pages = Math.max(1, Math.ceil(items.length / size));
+  view.page = Math.min(view.page ?? 0, view.pages - 1);
+  const shown = items.slice(view.page * size, (view.page + 1) * size);
+  for (const label of new Set(shown.map((entry) => entry.label))) {
+    const list = shown.filter((entry) => entry.label === label);
+    pen.heading(label);
+    pen.grid(list, { columns, height: ITEM_CELL.height, gap: 4 }, (cell, entry) => {
+      cell.panel(0, 0, cell.width, cell.height, entry.used ? "off" : "card");
+      cell.item(entry.id, 3, 6, { amount: entry.amount, plain: true });
+      cell.text(deps.itemName(entry.id), 42, 3, cell.width - 46, 25, { font: "small", lines: 2, cut: true });
+      cell.text(`${entry.used ? "-" : "+"}${short(entry.amount)}`, 42, 29, cell.width - 46, 13, { font: "small", color: entry.used ? "red" : "lime" });
+    });
+  }
+}
+
+const WINDOW = createKitWindow({
+  groupId: GROUP_ID,
+  title: (player) => (reports.get(player)?.inbox ? "Your last payout" : "Welcome back"),
+  desktop: { maxWidth: 600, maxHeight: 640 },
+  pools: { view: { card: 100, box: 80, sprite: 24, item: 60, text: 150, hit: 0, go: 14, well: 0, model: 0, shade: 0, over: 0 }, fixed: { item: 0, sprite: 2 } },
+  tabs: () => TABS.map((label, key) => ({ key, label })),
+  draw(pen, ctx) {
+    const { player, view, room } = ctx;
+    const data = dataOf(player);
+    if (!data) pen.empty("Nothing yet.");
+    else if (view.tab === 1) drawSkills(pen, player, data);
+    else if (view.tab === 2) drawItems(pen, data, view, room);
+    else drawSummary(pen, player, data, ctx);
   },
-  summary: (player, tab) => {
-    const data = reports.get(player)?.data;
-    if (!data) return "";
-    if (tab === 1) return `${(data.levels ?? []).length} skills trained while away.`;
-    if (tab === 2) return "Items from your bank and what it made.";
-    return "Close this to play.";
+  footHeight: 38,
+  foot(pen, { player, view }) {
+    const used = view.tab === 2 ? pen.pager(view.page ?? 0, view.pages ?? 1, (page) => { view.page = page; }) : 0;
+    const wide = pen.width - (used ? used + 8 : 0);
+    pen.button(reports.get(player)?.inbox ? "Close" : "Play", 0, 0, wide, 38, () => close(player), { tone: "primary" });
   },
-  onFooter: (player) => close(player),
 });
 
 function close(player) {
@@ -229,7 +334,7 @@ function close(player) {
 /** Opens the recap for a payout result (or saved data, for ::inbox). */
 function show(player, data, { inbox = false } = {}) {
   reports.set(player, { data, inbox });
-  WINDOW.open(player, 0);
+  WINDOW.open(player);
   if (!inbox) {
     // Hoard's coin flip (plugins/sacrifice): a gold flash as the recap opens on it.
     const gold = data.hoard ? core().CacheDefinitions.getSpotanimId?.("premier_club_emote_spotanim_gold") : null;

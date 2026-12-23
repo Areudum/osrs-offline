@@ -305,7 +305,7 @@ class Pen {
     const click = fn ? this._take(go ? "go" : "hit", 0, this.y, this.width, 0) : null;
     if (click !== null) this.scene.clicks.set(click, { fn, second });
     const tall = draw ? draw(inner) : 0;
-    const total = height ?? Math.max(inner.y, Number(tall) || 0) + pad * 2;
+    const total = height ?? Math.max(inner.y - inner.trail, Number(tall) || 0) + pad * 2;
     this.panel(0, this.y, this.width, total, look);
     if (click !== null) this.scene.parts.get(click).place[3] = Math.round(total);
     this._down(total, gap);
