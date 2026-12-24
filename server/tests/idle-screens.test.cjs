@@ -44,6 +44,7 @@ const WINDOWS = {
   "Hub menu": command("menu"),
   "Skilling teleports": event("skilling-teleports:open"),
   "Boss log": command("bosslog"),
+  "Boss mastery": command("bosses"),
   Relics: command("relics"),
   Tasks: command("tasks"),
   "Rested bounty": command("bounty"),

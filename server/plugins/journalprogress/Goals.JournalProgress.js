@@ -4,6 +4,8 @@
  * nothing to say (no boss killed yet, nothing to forge) is left out. A system that throws is
  * skipped rather than breaking the panel.
  */
+const IdleWorld = require("../idleworld/IdleWorld");
+
 /** 950, 12.5k, 2M: the panel is narrow. */
 function fmt(value) {
   const n = Math.floor(value);
@@ -131,6 +133,7 @@ function forge(player) {
 
 /** Unspent talent points. */
 function talents(player) {
+  if (IdleWorld.active()) return null; // relics took their place there
   const Common = require("../talents/talents/Common.Talents");
   const free = Common.DATA.trees.map((tree) => [tree.label, Common.available(player, tree.key)]).filter(([, points]) => points > 0);
   if (!free.length) return null;

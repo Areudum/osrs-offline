@@ -1,73 +1,48 @@
 /**
- * The boss mastery window (::bosses): the shared card window with a tab per boss tier and a card
- * per boss, coloured by progress (green every milestone, brown started, red no kills yet). The
- * details bar shows the kill count, the next milestone, the bonuses so far and the boss's variant;
- * Teleport goes to the selected boss and Variant cycles its unlocked variants (Normal, Hard, Elite).
+ * The boss mastery window (::bosses), on the design kit: a tab per boss tier and a card per boss with
+ * its milestones as a bar. A boss's page shows its kills, the next milestone, the bonuses so far and
+ * the variant you fight; Teleport goes there and Variant cycles the unlocked ones (Normal, Hard, Elite).
  */
-const { createCardWindow } = require("../../interface/cardWindow");
+const { createKitWindow, tint } = require("../../interface/designKit");
 const Times = require("./Times.BossMastery");
-const { fitLines } = require("../../interface/textFit");
 const Data = require("./Data.BossMastery");
 const Kills = require("./Kills.BossMastery");
 
 const GROUP_ID = 30045;
-const TABS = Data.TIERS.map((tier) => `Tier ${tier.numeral}`);
-const WINDOW = createCardWindow(GROUP_ID, TABS, ["Teleport", "Variant"], null);
-const { COMPONENT, COLOR, uid } = WINDOW;
 const TAB_ATTRIBUTE = "boss-mastery:tab";
-const TAB_UIDS = TABS.map((_, index) => uid(COMPONENT.TAB_START + index));
-const ROW_UIDS = [COMPONENT.CARD_HIT_START, COMPONENT.CARD_NAME_START, COMPONENT.CARD_BORDER_START]
-  .flatMap((start) => Array.from({ length: WINDOW.SLOTS }, (_, slot) => uid(start + slot)));
 
 const BOSSES = Data.TIERS.flatMap((tier) => tier.bosses.map((name) => ({ name, tier })))
   .map((boss, index) => ({ ...boss, key: index + 1 }));
 const byKey = (key) => BOSSES.find((boss) => boss.key === key);
-const selected = new WeakMap(); // player -> boss key
 let api;
 
-/** "Hard: 1.5x HP, 1.25x hits, 1.5x tokens, 2x cores, +15% drops" (the boss's HP as your damage makes it). */
-function variantLine(player, boss, kills) {
-  const variant = Kills.variantOf(player, boss.name);
+const fmt = (value) => value.toLocaleString("en-US");
+const plural = (count, word) => `${fmt(count)} ${word}${count === 1 ? "" : "s"}`;
+
+/** What the variant you fight changes, in short parts (the boss's HP as your damage makes it). */
+function variantParts(variant) {
+  if (variant.unlockKills === 0) return ["The boss as it is"];
+  const lasts = Math.round((1 / variant.damageDealt) * 10) / 10;
+  return [`${lasts}x HP`, `${variant.damageTaken}x hits`, `${variant.tokens}x tokens`, `${variant.coreChance}x cores`, `+${variant.dropRate}% drops`];
+}
+
+/** The next variant and what unlocks it, or null with all of them. */
+function nextVariant(player, boss) {
   const unlocked = Kills.unlockedFor(player, boss.name);
   const next = Data.VARIANTS.find((entry) => !unlocked.includes(entry));
-  const unlock = !next ? " (every variant unlocked)"
-    : next.prestigeSet ? ` (${next.name}: ${fmt(Data.unlockKillsOf(next, boss.name))} kills and Combat prestige set ${next.prestigeSet})`
-    : ` (${next.name} at ${fmt(Data.unlockKillsOf(next, boss.name))} kills)`;
-  if (variant.unlockKills === 0) return `<col=b8ab94>Variant:</col> Normal${unlock}`;
-  const lasts = Math.round((1 / variant.damageDealt) * 10) / 10;
-  return `<col=b8ab94>Variant:</col> <col=ff7a5c>${variant.name}</col>: ${lasts}x HP, ${variant.damageTaken}x hits, ${variant.tokens}x tokens, ${variant.coreChance}x cores, +${variant.dropRate}% drops`;
+  if (!next) return null;
+  return `${next.name} at ${fmt(Data.unlockKillsOf(next, boss.name))} kills${next.prestigeSet ? ` and Combat prestige set ${next.prestigeSet}` : ""}`;
 }
-const isOpen = (player) => player.getInterfaceId?.() === GROUP_ID;
-const fmt = (value) => value.toLocaleString("en-US");
 
-function panelOf(player, boss) {
+/** A boss's progress: { kills, reached, milestones, next, damage, dropRate, after }. */
+function progressOf(player, boss) {
   const kills = Kills.killsOf(player, boss.name);
-  const count = Data.reached(kills, boss.name);
-  const next = Data.nextMilestone(kills, boss.name);
-  const now = Data.bonuses(count);
-  const after = Data.bonuses(count + 1);
-  const veteran = Data.veteranMark(kills, boss.name);
-  const description = [
-    count > 0 ? `<col=b8ab94>Bonuses:</col> +${now.damage}% damage, +${now.dropRate + veteran}% drop rate against it${veteran ? ` (Veteran's Mark +${veteran}%)` : ""}` : "<col=b8ab94>Bonuses:</col> none yet",
-    next === null ? "Every milestone reached."
-      : `<col=b8ab94>Next:</col> ${fmt(next)} kills (${fmt(next - kills)} to go) for +${after.damage}% damage, +${after.dropRate}% drop rate`,
-    variantLine(player, boss, kills),
-  ].join("<br>");
-  const best = Times.bestOf(player, boss.name);
+  const reached = Data.reached(kills, boss.name);
+  const now = Data.bonuses(reached);
   return {
-    title: boss.name,
-    info: `${fmt(kills)} kill${kills === 1 ? "" : "s"}${best ? `  -  best ${Times.format(best)}` : ""}`,
-    description,
-    favourite: "Teleport",
-    rank: `${count}/${Data.milestonesOf(boss.name).length}`,
-    hit: "",
+    kills, reached, milestones: Data.milestonesOf(boss.name).length, next: Data.nextMilestone(kills, boss.name),
+    damage: reached > 0 ? now.damage : 0, dropRate: (reached > 0 ? now.dropRate : 0) + Data.veteranMark(kills, boss.name), after: Data.bonuses(reached + 1),
   };
-}
-
-function colorsOf(player, boss) {
-  const kills = Kills.killsOf(player, boss.name);
-  if (Data.reached(kills, boss.name) >= Data.milestonesOf(boss.name).length) return COLOR.maxed;
-  return kills > 0 ? COLOR.open : COLOR.locked;
 }
 
 /** A boss's card icon: its pet (plugins/petperks), or its tier's boss core when it has none. */
@@ -81,18 +56,11 @@ function iconOf(boss) {
   return icons.get(boss.key);
 }
 
-function rows(player) {
-  return BOSSES.map((boss) => ({
-    id: boss.key, name: boss.name, icon: iconOf(boss),
-    terms: `tier ${boss.tier.numeral}`, panel: panelOf(player, boss), colors: colorsOf(player, boss),
-  }));
-}
-
-const tabLayout = (tier) => BOSSES.filter((boss) => boss.tier === tier).map((boss) => boss.key);
+const rows = (player) => BOSSES.map((boss) => ({ id: boss.key, name: boss.name, icon: iconOf(boss), ...progressOf(player, boss) }));
 
 function selectedTab(player) {
   const tab = Number(player.getAttribute(TAB_ATTRIBUTE));
-  return Number.isInteger(tab) && tab >= 0 && tab < TABS.length ? tab : 0;
+  return Number.isInteger(tab) && tab >= 0 && tab < Data.TIERS.length ? tab : 0;
 }
 
 /** Milestones reached across every tiered boss, and the bosses mastered (all milestones). */
@@ -107,95 +75,88 @@ function totals(player) {
   return { milestones, mastered };
 }
 
-function titleLine(player) {
-  const { milestones, mastered } = totals(player);
+// ---------------------------------------------------------------- the window
+
+function drawCard(cell, ctx, boss) {
+  const { kills, reached, milestones } = progressOf(ctx.player, boss);
+  cell.panel(0, 0, cell.width, cell.height, reached >= milestones ? "done" : "card");
+  cell.item(iconOf(boss), 6, 7);
+  cell.text(boss.name, 46, 4, cell.width - 50, 32, { font: "bold", color: kills > 0 ? "orange" : "muted", lines: 2 });
+  cell.bar(6, 42, cell.width - 12, 14, reached / Math.max(1, milestones), { words: `${reached} / ${milestones}` });
+  cell.hit(0, 0, cell.width, cell.height, () => ctx.show({ ...ctx.view, boss: boss.key }), { go: true });
+}
+
+function drawCards(pen, ctx) {
+  const { milestones, mastered } = totals(ctx.player);
   const total = BOSSES.reduce((sum, boss) => sum + Data.milestonesOf(boss.name).length, 0);
-  return `Boss mastery  -  Milestones: ${milestones} / ${total}  -  Mastered: ${mastered} / ${BOSSES.length}`;
-}
-
-function send(player, activeTab = undefined) {
-  WINDOW.sendRows(player, rows(player));
-  const layout = { tabs: Data.TIERS.map(tabLayout) };
-  if (activeTab !== undefined) layout.active = activeTab;
-  player.getPacketSender().sendString(JSON.stringify(layout), uid(COMPONENT.LAYOUT));
-  player.getPacketSender().sendString(titleLine(player), uid(COMPONENT.POINTS));
-}
-
-function introText() {
-  const milestones = Data.milestonesOf();
+  pen.progress(milestones / Math.max(1, total), { height: 20, gap: 6, words: `${milestones} of ${total} milestones, ${mastered} of ${BOSSES.length} bosses mastered` });
   const { damage, dropRate } = Data.bonuses(1);
-  const [hard, elite] = Data.VARIANTS.slice(1, 3).map((variant) => fmt(Data.unlockKillsOf(variant)));
-  return `Milestones at ${milestones.map(fmt).join("/")} kills${Data.milestonesOf("Chambers of Xeric") !== milestones ? ` (${Data.milestonesOf("Chambers of Xeric").map(fmt).join("/")} for raids and slow bosses)` : ""}: +${damage}% damage, +${dropRate}% drops each, against that boss. Pick a boss to teleport there or change its variant (Hard at ${hard} kills, Elite at ${elite}).`;
+  pen.line(`Each milestone: +${damage}% damage and +${dropRate}% drops against that boss.`, { color: "muted", lines: 2, gap: 6 });
+  pen.grid(BOSSES.filter((boss) => boss.tier === Data.TIERS[ctx.view.tab]), { minWidth: 150, height: 62, gap: 5 }, (cell, boss) => drawCard(cell, ctx, boss));
 }
 
-function showIntro(player) {
-  player.getPacketSender()
-    .sendString("Boss mastery", uid(COMPONENT.PANEL_TITLE))
-    .sendString("", uid(COMPONENT.PANEL_RANK))
-    .sendString(fitLines(introText(), 358, 3), uid(COMPONENT.PANEL_DESCRIPTION))
-    .sendString("Teleport", uid(COMPONENT.ADD_LABEL))
-    .sendString("Variant", uid(COMPONENT.RESET_LABEL));
-}
-
-function open(player) {
-  player.setInterfaceId(GROUP_ID);
-  player.getPacketSender().sendSubInterface(WINDOW.MAIN_MODAL_UID, GROUP_ID, 0, {
-    postScripts: [{ scriptId: 227, args: [uid(COMPONENT.FRAME), "Boss mastery"] }],
+function drawBoss(pen, { player }, boss) {
+  const { kills, reached, milestones, next, damage, dropRate, after } = progressOf(player, boss);
+  const best = Times.bestOf(player, boss.name);
+  pen.card({}, (c) => {
+    c.item(iconOf(boss), 0, c.y);
+    c.text(plural(kills, "kill"), 46, c.y, c.width - 46, 18, { font: "bold", color: "orange" });
+    c.text(best ? `Best time ${Times.format(best)}` : `Tier ${boss.tier.numeral}`, 46, c.y + 18, c.width - 46, 16, { color: "muted" });
+    c.y += 42;
+    c.progress(next === null ? 1 : kills / next, { height: 18, gap: 4, words: next === null ? "Every milestone reached" : `${fmt(kills)} / ${fmt(next)} kills` });
+    c.line(next === null ? `${reached} of ${milestones} milestones` : `Next: +${after.damage}% damage, +${after.dropRate}% drops`, { color: "muted" });
   });
-  selected.delete(player);
-  send(player, selectedTab(player));
-  showIntro(player);
+  pen.card({}, (c) => {
+    c.heading("Your bonuses", `${reached} / ${milestones}`);
+    c.line(reached > 0 || dropRate > 0 ? `+${damage}% damage, +${dropRate}% drops` : "None yet", { color: reached > 0 ? "lime" : "muted" });
+  });
+  pen.card({}, (c) => {
+    const variant = Kills.variantOf(player, boss.name);
+    c.heading("Variant", tint(variant.unlockKills === 0 ? "text" : "red", variant.name));
+    c.line(variantParts(variant).join(", "), { lines: 2, gap: 2 });
+    const more = nextVariant(player, boss);
+    c.line(more ? `Unlocks ${more}` : "Every variant unlocked", { color: "muted", lines: 2 });
+  });
 }
 
-function showPanel(player, boss) {
-  const panel = panelOf(player, boss);
-  player.getPacketSender()
-    .sendString(panel.title, uid(COMPONENT.PANEL_TITLE))
-    .sendString(panel.info, uid(COMPONENT.PANEL_RANK))
-    .sendString(fitLines(panel.description, 358, 3), uid(COMPONENT.PANEL_DESCRIPTION));
-}
+const WINDOW = createKitWindow({
+  groupId: GROUP_ID,
+  title: (player, { view }) => byKey(view.boss)?.name ?? "Boss mastery",
+  desktop: { maxWidth: 640, maxHeight: 640 },
+  pools: { view: { card: 70, box: 120, item: 40, text: 90, hit: 0, go: 40, well: 0, model: 0, shade: 0, sprite: 0, over: 0 }, fixed: { item: 0, sprite: 0 } },
+  tabs: (player, { view }) => (view.boss ? null : Data.TIERS.map((tier, key) => ({ key, label: `Tier ${tier.numeral}` }))),
+  onTab(player, tab, { show }) {
+    player.setAttribute(TAB_ATTRIBUTE, tab);
+    show({ tab });
+  },
+  back: (player, { view, show }) => (view.boss ? () => show({ ...view, boss: null }) : null),
+  draw(pen, ctx) {
+    const boss = byKey(ctx.view.boss);
+    if (boss) drawBoss(pen, ctx, boss);
+    else drawCards(pen, ctx);
+  },
+  footHeight: (player, { view }) => (view.boss ? 36 : 0),
+  foot(pen, { player, view }) {
+    const boss = byKey(view.boss);
+    if (!boss) return;
+    pen.buttons([
+      { words: "Variant", fn: () => clickVariant(player, boss) },
+      { words: "Teleport", tone: "primary", fn: () => clickTeleport(player, boss) },
+    ]);
+  },
+});
+const open = (player) => WINDOW.open(player, { tab: selectedTab(player) });
 
-function clickRow({ player, slot }) {
-  if (!isOpen(player)) return false;
-  const boss = byKey(slot);
-  if (!boss) return true;
-  selected.set(player, boss.key);
-  showPanel(player, boss);
-  return true;
-}
-
-function clickTab({ player, buttonId }) {
-  if (!isOpen(player)) return false;
-  const tab = TAB_UIDS.indexOf(buttonId);
-  if (tab >= 0) player.setAttribute(TAB_ATTRIBUTE, tab);
-  return true;
-}
-
-function clickTeleport({ player }) {
-  if (!isOpen(player)) return false;
-  const boss = byKey(selected.get(player));
-  if (!boss) {
-    player.sendMessage("Pick a boss first.");
-    return true;
-  }
+function clickTeleport(player, boss) {
   const request = { player, boss: Data.teleportName(boss.name), found: false };
   api.emitCustomEvent("teleports:to-boss", request);
   if (!request.found) player.sendMessage(`There's no teleport to ${boss.name} yet.`);
-  return true;
 }
 
-function clickVariant({ player }) {
-  if (!isOpen(player)) return false;
-  const boss = byKey(selected.get(player));
-  if (!boss) {
-    player.sendMessage("Pick a boss first.");
-    return true;
-  }
+function clickVariant(player, boss) {
   const variant = Kills.cycleVariant(player, boss.name);
   if (Kills.unlockedFor(player, boss.name).length === 1) player.sendMessage(`${boss.name}: Hard unlocks at ${fmt(Data.unlockKillsOf(Data.VARIANTS[1], boss.name))} kills.`);
   else player.sendMessage(`${boss.name}: you'll now fight the ${variant.name} variant.`);
-  showPanel(player, boss);
-  return true;
 }
 
 function openCommand({ player }) {
@@ -205,7 +166,7 @@ function openCommand({ player }) {
 
 function attach(pluginApi) {
   api = pluginApi;
-  pluginApi.registerCustomInterface(WINDOW.definition);
+  WINDOW.attach(pluginApi);
   pluginApi.persistAttribute(TAB_ATTRIBUTE, 0);
   pluginApi.registerCommand("bosses", openCommand, undefined, "Open boss mastery");
   pluginApi.onCustomEvent("boss-mastery:open", openCommand);
@@ -213,10 +174,6 @@ function attach(pluginApi) {
     request.milestones = totals(request.player).milestones;
     request.total = BOSSES.reduce((sum, boss) => sum + Data.milestonesOf(boss.name).length, 0);
   });
-  pluginApi.onInterfaceActionButton(TAB_UIDS, clickTab);
-  pluginApi.onInterfaceActionButton(ROW_UIDS, clickRow);
-  pluginApi.onInterfaceActionButton([uid(COMPONENT.ADD_BUTTON)], clickTeleport);
-  pluginApi.onInterfaceActionButton([uid(COMPONENT.RESET_BUTTON)], clickVariant);
 }
 
 module.exports = { attach, rows, GROUP_ID, BOSSES };
