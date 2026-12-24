@@ -14,7 +14,7 @@
  * shows before Open chest rolls it at the chest. Chests open in the roll window's reveal
  * (interface/rollWindow.js).
  */
-const { createKitWindow, fmt } = require("../interface/designKit");
+const { FONT, createKitWindow, fmt, textWidth } = require("../interface/designKit");
 const Bounties = require("./Bounties.IdleWorld");
 const BountyChest = require("./BountyChest.IdleWorld");
 
@@ -56,7 +56,10 @@ function drawCards(pen, { player, view }, week, chests) {
     cell.panel(0, 0, cell.width, cell.height, on ? "on" : done ? "done" : "card");
     cell.npc(BossLog().modelOf(boss), 5, 5, cell.width - 10, 96);
     if (chest) cell.badge("Chest ready", cell.width - 8, 8, { align: "right" });
-    cell.text(shortName(boss), 5, 104, cell.width - 10, 18, { font: "bold", color: "orange", align: "centre" });
+    const name = shortName(boss);
+    // The largest letters a long name fits in, on a narrow card.
+    const font = ["bold", "body"].find((face) => textWidth(name, FONT[face].id) <= cell.width - 6) ?? "small";
+    cell.text(name, 3, 104, cell.width - 6, 18, { font, color: "orange", align: "centre" });
     cell.bar(8, 126, cell.width - 16, 16, kills / NEED, { words: done && !chest ? "Done" : `${Math.min(kills, NEED)} / ${NEED} kills` });
     cell.hit(0, 0, cell.width, cell.height, () => pickCard(view, boss, chests));
   });
