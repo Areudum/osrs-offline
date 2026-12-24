@@ -662,46 +662,67 @@
     ? new URL(window.__IDLE_DAT2__, location.href).href
     : `https://rsps.app/play/caches/${window.__IDLE_CACHE_NAME__ || "osrs-242_2026-11-03"}/main_file_cache.dat2`;
 
+  // ---- The look of every box over the game --------------------------------------------------
+  /**
+   * The same colours as the game's own windows (server/plugins/interface/designKit.js): a dark
+   * window with a thin light edge, orange titles, green for the one main button. `box` is the
+   * window's selector; its headings, words, buttons and fields follow.
+   */
+  const FONT = '"RuneScape Small",Verdana,system-ui,sans-serif';
+  const lookOf = (box) => `
+      ${box}{background:#2b2620;border:3px solid #0d0b08;outline:1px solid #5b5141;box-shadow:0 10px 30px rgba(0,0,0,.6);color:#e8dfc8;
+        width:100%;max-width:360px;max-height:100%;overflow:auto;padding:14px;box-sizing:border-box;font:13px/1.45 ${FONT}}
+      ${box} h2{margin:0 0 10px;color:#ff981f;font-size:16px;line-height:1.25;text-align:center;text-shadow:1px 1px #000}
+      ${box} p{margin:8px 0;color:#e8dfc8}
+      ${box} p:empty{display:none}
+      ${box} .muted{color:#b0a68e;font-size:12px}
+      ${box} button{display:block;width:100%;min-height:44px;margin:8px 0 0;padding:8px 12px;background:#4b4029;border:1px solid #927a45;border-radius:0;
+        color:#ffd98a;font:700 13px/1.3 ${FONT};text-shadow:1px 1px #000;cursor:pointer;-webkit-tap-highlight-color:transparent}
+      ${box} button:hover{background:#584a2b}
+      ${box} button:active{background:#332a19}
+      ${box} button.primary{background:#2f5b28;border-color:#5ea04f;color:#dfffd6}
+      ${box} button.primary:hover{background:#39702f}
+      ${box} button:disabled{background:#29241c;border-color:#4a4235;color:#a79c84}
+      ${box} button:focus-visible,${box} input:focus-visible,${box} summary:focus-visible{outline:2px solid #ffcf6b;outline-offset:1px}
+      ${box} .msg{color:#58d158}
+      ${box} .msg.bad{color:#ff6a5a}`;
+
   // ---- Loading bar ----------------------------------------------------------------------
   const overlay = document.createElement("div");
   overlay.id = "idle-boot";
   overlay.innerHTML = `
     <style>
-      #idle-boot{position:fixed;inset:0;z-index:2147483647;background:#000;display:flex;flex-direction:column;
-        align-items:center;justify-content:center;font:12px/1.3 "RuneScape Small","Verdana",sans-serif;color:#fff;
-        padding:16px;padding-top:env(safe-area-inset-top);transition:opacity .4s}
-      #idle-boot .bar{width:min(304px,86vw);height:34px;border:1px solid #8c1111;padding:2px;box-sizing:border-box;position:relative;margin-top:10px}
-      #idle-boot .fill{height:100%;width:0;background:#8c1111;transition:width .2s}
-      #idle-boot .text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-shadow:1px 1px #000}
-      #idle-boot .title{color:#ff981f;font-size:15px;text-shadow:1px 1px #000}
-      #idle-boot .tail{margin-top:14px;width:min(420px,92vw);max-height:30vh;overflow:hidden;color:#9f9f9f;font:10px/1.35 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;opacity:.75}
-      #idle-boot .note{display:none;margin-top:6px;max-width:min(340px,90vw);text-align:center;color:#c8c0a8;font-size:12px}
-      #idle-boot .err{color:#ff4040;margin-top:12px;max-width:92vw;text-align:center;display:none}
-      #idle-boot button{margin-top:12px;background:#3e3529;color:#ff981f;border:1px solid #000;padding:6px 14px;font:inherit;display:none}
-      #idle-boot .checkin{display:none;width:min(340px,90vw);max-height:62vh;overflow:auto;margin:0 0 14px;background:#3e3529;border:2px solid #000;box-shadow:inset 0 0 0 1px #5a5245;padding:12px 14px;box-sizing:border-box;font:13px/1.4 "RuneScape Small",Verdana,sans-serif}
-      #idle-boot .checkin.on{display:block}
-      #idle-boot .checkin h2{margin:0;color:#ff981f;font-size:17px;text-align:center;text-shadow:1px 1px #000}
-      #idle-boot .checkin .away{margin:2px 0 10px;text-align:center;color:#c8c0a8;font-size:12px}
-      #idle-boot .checkin .row{display:flex;align-items:baseline;gap:8px;padding:4px 0;border-top:1px solid rgba(0,0,0,.35)}
-      #idle-boot .checkin .row .name{flex:1;color:#fff}
-      #idle-boot .checkin .row .gain{color:#7fff7f;font-variant-numeric:tabular-nums}
-      #idle-boot .checkin .row .level{color:#ff981f;min-width:56px;text-align:right;font-variant-numeric:tabular-nums}
-      #idle-boot .checkin .row .used{color:#ff9a8a;font-variant-numeric:tabular-nums}
-      #idle-boot .checkin .rate{margin:0 0 8px;text-align:center;color:#fff;font-size:13px}
-      #idle-boot .checkin .rate b{color:#7fff7f;font-weight:400}
-      #idle-boot .checkin .state{margin-top:10px;padding:6px 8px;border-radius:3px;background:rgba(0,0,0,.25);font-size:12px;text-align:center}
-      #idle-boot .checkin .state.going{color:#7fff7f}
-      #idle-boot .checkin .state.stopped{color:#ffd166}
-      #idle-boot .checkin .note{margin-top:6px;color:#9f9a8a;font-size:11px;text-align:center}
-      #idle-boot .sync{display:none;width:min(340px,90vw);margin:0 0 14px;background:#3e3529;border:2px solid #000;box-shadow:inset 0 0 0 1px #5a5245;padding:12px 14px;box-sizing:border-box;font:13px/1.4 "RuneScape Small",Verdana,sans-serif;text-align:center}
-      #idle-boot .sync.on{display:block}
-      #idle-boot .sync h2{margin:0 0 6px;color:#ff981f;font-size:16px}
-      #idle-boot .sync p{margin:4px 0;color:#c8c0a8;font-size:12px}
-      #idle-boot .sync button{display:block;width:100%;margin-top:8px;background:#5a5245;color:#ff981f;border:1px solid #000;padding:9px;font:inherit;border-radius:3px}
-      #idle-boot .sync button.primary{background:#2f6b2f;color:#fff}
+      #idle-boot{position:fixed;inset:0;z-index:2147483647;background:radial-gradient(circle at 50% 38%,#26313a 0,#14150f 60%,#0b0a08 100%);
+        display:flex;flex-direction:column;align-items:center;justify-content:center;font:13px/1.4 ${FONT};color:#e8dfc8;
+        padding:calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px);box-sizing:border-box;transition:opacity .4s}
+      #idle-boot .title{color:#ff981f;font-size:22px;font-weight:700;line-height:1.3;text-shadow:1px 1px #000}
+      #idle-boot .bar{flex:none;width:min(340px,100%);height:34px;border:1px solid #5b5141;background:#0f0d0a;padding:2px;box-sizing:border-box;position:relative;margin-top:12px}
+      #idle-boot .fill{height:100%;width:0;background:#3f8f35;transition:width .2s}
+      #idle-boot .text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;text-shadow:1px 1px #000}
+      #idle-boot .tail{margin-top:14px;width:min(420px,100%);max-height:16vh;overflow:hidden;color:#a79c84;font:10px/1.35 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;opacity:.6}
+      #idle-boot > .note{display:none;margin-top:8px;max-width:340px;text-align:center;color:#ffe45c}
+      #idle-boot > .err{color:#ff6a5a;margin-top:12px;max-width:100%;text-align:center;display:none}
+      #idle-boot > button{display:none;min-width:160px;min-height:44px;margin-top:12px;background:#2f5b28;color:#dfffd6;border:1px solid #5ea04f;border-radius:0;padding:8px 14px;font:700 13px/1.3 ${FONT}}
+${lookOf("#idle-boot .card")}
+      #idle-boot .card{display:none;max-height:62vh;margin:0 0 18px}
+      #idle-boot .card.on{display:block}
+      #idle-boot .checkin h2{margin-bottom:2px}
+      #idle-boot .checkin .away{margin:0 0 10px;text-align:center;color:#b0a68e}
+      #idle-boot .checkin .rate{margin:0 0 8px;text-align:center}
+      #idle-boot .checkin .rate b{color:#ffe45c}
+      #idle-boot .checkin .row{display:flex;align-items:center;gap:8px;min-height:32px;margin-top:4px;padding:4px 10px;box-sizing:border-box;background:#1e1a15;border:1px solid #4a4235}
+      #idle-boot .checkin .row .name{flex:1;overflow-wrap:break-word}
+      #idle-boot .checkin .row .gain{color:#58d158;text-align:right;font-variant-numeric:tabular-nums}
+      #idle-boot .checkin .row .level{color:#a79c84;min-width:56px;text-align:right;font-variant-numeric:tabular-nums}
+      #idle-boot .checkin .row .level:empty{display:none}
+      #idle-boot .checkin .row .used{color:#ff6a5a;font-variant-numeric:tabular-nums}
+      #idle-boot .checkin .state{margin-top:10px;padding:8px 10px;border:1px solid #4a4235;background:#1e1a15;text-align:center}
+      #idle-boot .checkin .state.going{background:#1f2a1a;border-color:#3f6d35;color:#58d158}
+      #idle-boot .checkin .state.stopped{background:#332a19;border-color:#c4902c;color:#ffe45c}
+      #idle-boot .sync{text-align:center}
     </style>
-    <div class="checkin"></div>
-    <div class="sync"></div>
+    <div class="card checkin"></div>
+    <div class="card sync"></div>
     <div class="title">${window.__IDLE_NEUTRAL__ ? "Loading" : "Idle World"}</div>
     <div class="note"></div>
     <div class="bar"><div class="fill"></div><div class="text">Loading - 0%</div></div>
@@ -713,7 +734,7 @@
   const label = overlay.querySelector(".text");
   const tail = overlay.querySelector(".tail");
   const err = overlay.querySelector(".err");
-  const retry = overlay.querySelector("button");
+  const retry = overlay.querySelector("#idle-boot > button");
   retry.onclick = () => location.reload();
   const lines = [];
   const setProgress = (p, stage) => {
@@ -840,7 +861,7 @@
   // Safe mode also draws less of the world for this run (client PerformancePolicy.ts).
   window.__IDLE_SAFE_MODE__ = Crash.safeMode;
   if (Crash.crashed) {
-    const note = overlay.querySelector(".note");
+    const note = overlay.querySelector("#idle-boot > .note");
     note.textContent = Crash.safeMode
       ? "The game kept closing here, so you'll start at the hub. Your progress is saved."
       : "The game closed unexpectedly. Picking up where you left off.";
@@ -933,7 +954,7 @@
         const done = checkin.killsPerHour * hoursRan >= slayer.left;
         const then = more > 0 ? `then up to ${more} more task${more === 1 ? "" : "s"}, then off task` : "then off task";
         rows.push(`<div class="row slayer"><span class="name">Slayer</span><span class="gain">${escape(slayer.task)}: ${done ? "done" : `${number(slayer.left)} left`}</span><span class="level"></span></div>`);
-        if (done) rows.push(`<div class="row"><span class="name">Next</span><span class="gain">${escape(then[0].toUpperCase() + then.slice(1))}</span><span class="level">details in game</span></div>`);
+        if (done) rows.push(`<div class="row"><span class="name">Next</span><span class="gain">${escape(then[0].toUpperCase() + then.slice(1))}</span><span class="level"></span></div>`);
       }
       const xpPerHour = Object.values(checkin.xpPerHour ?? {}).reduce((sum, value) => sum + (Number(value) || 0), 0);
       const rate = xpPerHour >= 1 ? `<div class="rate">This activity gave <b>${number(xpPerHour)} XP</b> per hour</div>` : "";
@@ -947,7 +968,7 @@
         state = `<div class="state going">Still going${Number.isFinite(left) ? ` · about ${duration(left)} left` : ""}</div>`;
       }
       const card = overlay.querySelector(".checkin");
-      card.innerHTML = `<h2>Welcome back</h2><div class="away">Away ${duration(away)} · ${escape(checkin.activity ?? "training")}</div>${rate}${rows.join("") || '<div class="row"><span class="name">Nothing gained yet</span></div>'}${state}<div class="note">Entering the world…</div>`;
+      card.innerHTML = `<h2>Welcome back</h2><div class="away">Away ${duration(away)} · ${escape(checkin.activity ?? "training")}</div>${rate}${rows.join("") || '<div class="row"><span class="name">Nothing gained yet</span></div>'}${state}`;
       card.classList.add("on");
       return true;
     }
@@ -1397,20 +1418,19 @@
     const style = document.createElement("style");
     style.textContent = `
       #idle-badge{position:fixed;left:50%;top:calc(env(safe-area-inset-top, 0px) + 6px);transform:translate(-50%,-6px);z-index:9000;
-        display:flex;align-items:center;gap:7px;max-width:min(92vw,360px);padding:5px 11px 5px 8px;border-radius:999px;
-        background:rgba(18,24,18,.82);border:1px solid rgba(120,200,120,.55);color:#e6f5e6;
-        font:600 12px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+        display:flex;align-items:center;gap:7px;max-width:min(92vw,360px);padding:5px 11px 5px 9px;
+        background:rgba(31,42,26,.92);border:1px solid #3f6d35;outline:2px solid rgba(13,11,8,.85);color:#dfffd6;
+        font:700 12px/1.25 ${FONT};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
         pointer-events:none;opacity:0;transition:opacity .35s,transform .35s;box-shadow:0 2px 8px rgba(0,0,0,.35)}
       #idle-badge.on{opacity:1;transform:translate(-50%,0)}
-      #idle-badge .dot{flex:none;width:8px;height:8px;border-radius:50%;background:#5fd35f;box-shadow:0 0 0 0 rgba(95,211,95,.7);animation:idle-pulse 2.4s infinite}
-      #idle-badge .what{font-weight:400;color:#bfe0bf;overflow:hidden;text-overflow:ellipsis}
+      #idle-badge .dot{flex:none;width:8px;height:8px;border-radius:50%;background:#58d158;box-shadow:0 0 0 0 rgba(95,211,95,.7);animation:idle-pulse 2.4s infinite}
+      #idle-badge .what{font-weight:400;color:#e8dfc8;overflow:hidden;text-overflow:ellipsis}
       #idle-badge .lines{display:flex;flex-direction:column;min-width:0}
       #idle-badge .main{display:flex;gap:4px;min-width:0}
-      #idle-badge .second{display:none;font-weight:400;font-size:11px;color:#d6c8ff;overflow:hidden;text-overflow:ellipsis}
-      #idle-badge.two{border-radius:14px}
+      #idle-badge .second{display:none;font-weight:400;font-size:11px;color:#b0a68e;overflow:hidden;text-overflow:ellipsis}
       #idle-badge.two .second{display:block}
-      #idle-badge.note{border-color:rgba(220,170,90,.6)}
-      #idle-badge.note .dot{background:#d9a441;animation:none}
+      #idle-badge.note{background:rgba(51,42,25,.94);border-color:#c4902c;color:#ffe45c}
+      #idle-badge.note .dot{background:#c4902c;animation:none}
       @keyframes idle-pulse{0%{box-shadow:0 0 0 0 rgba(95,211,95,.6)}70%{box-shadow:0 0 0 7px rgba(95,211,95,0)}100%{box-shadow:0 0 0 0 rgba(95,211,95,0)}}
       @media (max-width: 520px){#idle-badge{top:calc(env(safe-area-inset-top, 0px) + 2px);font-size:11px;padding:4px 10px 4px 7px}}
       @media (prefers-reduced-motion: reduce){#idle-badge,#idle-badge .dot{transition:none;animation:none}}`;
@@ -1498,20 +1518,14 @@
     box.id = "idle-backup";
     box.innerHTML = `
       <style>
-        #idle-backup{position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px}
-        #idle-backup .panel{background:#3e3529;border:2px solid #000;box-shadow:inset 0 0 0 1px #5a5245;color:#ff981f;max-width:360px;width:100%;padding:14px;font:13px/1.4 "RuneScape Small",Verdana,sans-serif}
-        #idle-backup h2{margin:0 0 6px;font-size:16px;text-align:center}
-        #idle-backup p{margin:6px 0;color:#fff}
-        #idle-backup .muted{color:#c8c0a8;font-size:12px}
-        #idle-backup button{display:block;width:100%;margin-top:8px;background:#5a5245;color:#ff981f;border:1px solid #000;padding:10px;font:inherit;border-radius:3px}
-        #idle-backup button.primary{background:#2f6b2f;color:#fff}
-        #idle-backup .msg{color:#7fff7f;min-height:1em}
-        #idle-backup .msg.bad{color:#ff6060}
+        #idle-backup{position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;box-sizing:border-box;padding:calc(env(safe-area-inset-top, 0px) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px)}
+${lookOf("#idle-backup .panel")}
+        #idle-backup .status{margin:0 0 8px;padding:8px 10px;background:#1e1a15;border:1px solid #4a4235;text-align:center}
       </style>
       <div class="panel">
         <h2>Back up save</h2>
         <p class="status"></p>
-        <p class="muted">Your progress is stored in this browser on this phone. A backup file keeps it safe if Safari clears its data: save it to Files or iCloud Drive.</p>
+        <p class="muted">Your save lives in this browser. A backup file keeps it safe if the browser clears its data. Put it in Files or iCloud Drive.</p>
         <button type="button" class="primary save">Save backup file</button>
         <button type="button" class="restore">Restore from a backup file</button>
         <button type="button" class="sync">Save sync (iPhone and browser)</button>
@@ -1716,28 +1730,22 @@
     const pillStyle = document.createElement("style");
     pillStyle.textContent = `
       #idle-sync-pill{position:fixed;left:calc(env(safe-area-inset-left, 0px) + 6px);top:calc(env(safe-area-inset-top, 0px) + 6px);z-index:9001;display:none;
-        padding:4px 9px;border-radius:999px;background:rgba(40,28,10,.85);border:1px solid rgba(230,170,70,.7);color:#ffd28a;
-        font:600 11px/1.2 system-ui,-apple-system,sans-serif;cursor:pointer}
+        padding:6px 10px;background:rgba(51,42,25,.94);border:1px solid #c4902c;border-radius:0;color:#ffe45c;
+        font:700 11px/1.25 ${FONT};cursor:pointer}
       #idle-sync-pill.on{display:block}
       #idle-sync-stop{position:fixed;inset:0;z-index:2147483645;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:16px}
       #idle-sync-stop.on{display:flex}
-      #idle-sync-stop .panel,#idle-sync .panel{background:#3e3529;border:2px solid #000;box-shadow:inset 0 0 0 1px #5a5245;color:#ff981f;max-width:360px;width:100%;padding:14px;font:13px/1.4 "RuneScape Small",Verdana,sans-serif;text-align:center;box-sizing:border-box}
-      #idle-sync-stop h2,#idle-sync h2{margin:0 0 6px;font-size:16px}
-      #idle-sync-stop p,#idle-sync p{margin:6px 0;color:#fff}
-      #idle-sync-stop .muted,#idle-sync .muted{color:#c8c0a8;font-size:12px}
-      #idle-sync-stop button,#idle-sync button{display:block;width:100%;margin-top:8px;background:#5a5245;color:#ff981f;border:1px solid #000;padding:10px;font:inherit;border-radius:3px}
-      #idle-sync-stop button.primary,#idle-sync button.primary{background:#2f6b2f;color:#fff}
-      #idle-sync{position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px}
+${lookOf("#idle-sync-stop .panel")}${lookOf("#idle-sync .panel")}
+      #idle-sync-stop .panel{text-align:center}
+      #idle-sync{position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;box-sizing:border-box;padding:calc(env(safe-area-inset-top, 0px) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px)}
       #idle-sync.on{display:flex}
-      #idle-sync .panel{text-align:left}
-      #idle-sync h2{text-align:center}
-      #idle-sync label{display:block;margin-top:8px;color:#ff981f;font-size:12px}
-      #idle-sync input{display:block;width:100%;box-sizing:border-box;margin-top:3px;padding:8px;background:#2a241c;color:#fff;border:1px solid #000;border-radius:3px;font:13px ui-monospace,monospace}
-      #idle-sync .line{color:#fff}
-      #idle-sync .line.bad{color:#ffb060}
-      #idle-sync .warn{color:#ffd166;font-size:12px}
-      #idle-sync .msg{min-height:1em;color:#7fff7f}
-      #idle-sync .msg.bad{color:#ff6060}`;
+      #idle-sync label{display:block;margin-top:10px;color:#ffd98a}
+      #idle-sync input{display:block;width:100%;min-height:40px;box-sizing:border-box;margin-top:4px;padding:8px 10px;background:#0f0d0a;color:#fff;border:1px solid #5b5141;border-radius:0;font:16px ui-monospace,monospace}
+      #idle-sync .line{margin:0 0 8px;padding:8px 10px;background:#1f2a1a;border:1px solid #3f6d35;color:#dfffd6;text-align:center}
+      #idle-sync .line.bad{background:#332a19;border-color:#c4902c;color:#ffe45c}
+      #idle-sync .warn{color:#ffe45c;font-size:12px}
+      #idle-sync details{margin:10px 0 2px}
+      #idle-sync summary{color:#ffd98a;cursor:pointer;padding:6px 0}`;
     document.head.appendChild(pillStyle);
 
     const stop = document.createElement("div");
@@ -1750,12 +1758,13 @@
     box.innerHTML = `
       <div class="panel">
         <h2>Save sync</h2>
-        <p class="muted">The same character on your iPhone and in the browser, through your own private GitHub repo. One device plays at a time; opening the game on one hands over from the other. It plays offline as always and syncs when it can.</p>
         <p class="line"></p>
+        <p class="muted">One character on your iPhone and in the browser, kept in your own private GitHub repo. One device plays at a time.</p>
         <p class="warn"></p>
         <label>Repo (owner/name)<input class="repo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
         <label>Access key<input class="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_..."></label>
-        <p class="muted">A fine-grained key for that repo only, with Contents: Read and write (GitHub: Settings, Developer settings, Personal access tokens). It is kept on this device only: not in your save, not in backups.</p>
+        <details><summary>How do I get a key?</summary><p class="muted">On GitHub: Settings, Developer settings, Personal access tokens. Make a fine-grained key for that repo only, with Contents: Read and write.</p></details>
+        <p class="muted">The key stays on this device: not in your save, not in backups.</p>
         <button type="button" class="primary test">Save and test</button>
         <button type="button" class="now">Sync now</button>
         <button type="button" class="choose">Choose which save to keep (restarts)</button>
