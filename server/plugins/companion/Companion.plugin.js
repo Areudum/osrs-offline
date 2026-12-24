@@ -9,6 +9,7 @@
  * - companion/Fight.Companion.js: how it fights, away, in the autopilot's fights and beside you for real.
  * - companion/Solo.Companion.js: what it does alone. companion/Raid.Companion.js: the daily raid.
  * - companion/Visible.Companion.js: the companion in the world. companion/Window.Companion.js: the window.
+ * - companion/Comments.Companion.js: what it says now and then (words only).
  * - companion/Migration.Companion.js: saves from the three-member Squad this replaced.
  * - data/companion.json, data/gear-power.json: every number.
  *
@@ -25,6 +26,7 @@ const Raid = require("./companion/Raid.Companion");
 const Migration = require("./companion/Migration.Companion");
 const Visible = require("./companion/Visible.Companion");
 const Window = require("./companion/Window.Companion");
+const Comments = require("./companion/Comments.Companion");
 
 const CHECK_TICKS = 10;
 /** Away longer than this, trips are told in the recap window rather than in chat. */
@@ -36,6 +38,9 @@ const { announceMinutes } = State.DATA;
 let api;
 const said = new WeakMap(); // player -> when trips were last told in chat (or they arrived)
 const arrived = new WeakMap(); // player -> ticks since login, until its trip is settled
+
+/** Passed on to its comments once the login's away run is paid: that one is the recap's to tell. */
+const heard = (say) => (event) => { if (event?.player && !arrived.has(event.player)) say(event); };
 
 /** Logging in: Idle.plugin.js pays your own run first and asks for the companion's part of the recap. */
 function loggedIn({ player }) {
@@ -55,6 +60,7 @@ function recap(player) {
   const beside = Fight.takeAwayNews(player);
   if (!trips.length && !beside) return null;
   return {
+    comment: Comments.recapLine(player, trips, beside),
     trips: trips.map(Solo.recapOf),
     beside: beside ? [{ name: beside.name, about: `${beside.name} dealt ${Solo.fmt(beside.damage)} damage`, level: Solo.levelText(beside.from, beside.to) }] : [],
     lines: [...(beside ? [`${beside.name} dealt ${Solo.fmt(beside.damage)} damage.${beside.to > beside.from ? ` Now level ${beside.to}.` : ""}`] : []), ...trips.map(Solo.lineOf)],
@@ -120,6 +126,7 @@ function process(event) {
     Solo.consider(player, now);
     tell(player, now);
   }
+  Comments.greet(player, now);
   state.seenAt = now;
   Window.refresh(player);
 }
@@ -156,7 +163,7 @@ module.exports = {
   register(pluginApi) {
     if (!IdleWorld.active()) return;
     api = pluginApi;
-    for (const unit of [State, Gear, Fight, Solo, Raid]) unit.bind(api);
+    for (const unit of [State, Gear, Fight, Solo, Raid, Comments]) unit.bind(api);
     api.persistAttribute(State.STATE_ATTRIBUTE, null);
     api.persistAttribute(State.OLD_ATTRIBUTE, null);
     Visible.attach(api);
@@ -165,6 +172,10 @@ module.exports = {
     api.onPlayerProcess(process);
     api.onPlayerLogout(loggedOut);
     api.onExperienceGained(Solo.trained);
+    api.onPlayerLevelUp(heard(Comments.levelled));
+    api.onPlayerDeath(heard(Comments.died));
+    api.onCustomEvent("collection-log:new-item", heard(Comments.newItem));
+    api.onCustomEvent("boss:personal-best", heard(Comments.personalBest));
     api.onCustomEvent("idle-boss:companion", Fight.answerTeam);
     api.onCustomEvent("idle-boss:companion-covers", Fight.covers);
     api.onCustomEvent("idle-boss:companion-paid", Fight.paid);

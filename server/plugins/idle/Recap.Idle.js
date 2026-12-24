@@ -75,6 +75,8 @@ function companionRows(data) {
   for (const helper of data.companion?.beside ?? []) {
     rows.push({ name: `${helper.name} fought with you`, about: helper.about, have: 1, need: 1, done: true, barText: helper.level });
   }
+  const comment = data.companion?.comment;
+  if (comment) rows.push({ name: `${comment.name} says`, about: comment.words, have: 1, need: 1, done: true, barText: "" });
   return rows;
 }
 

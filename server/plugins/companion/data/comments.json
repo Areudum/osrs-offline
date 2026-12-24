@@ -1,0 +1,22 @@
+{
+  "$comment": "What the companion says (plugins/companion/companion/Comments.Companion.js). {item}, {kills}, {boss}, {level}, {skill} are filled in. Each line fits one chat line and one overhead line. `quiet`: seconds between two comments while you play; `together`: the same for new collection log items, `greeting`: minutes between two greetings in the hub, `dryKills`: kills on a trip without a log item before it grumbles.",
+  "quiet": 180,
+  "together": 10,
+  "greeting": 20,
+  "dryKills": 40,
+  "lines": {
+    "newItem": ["{item}! I knew you had it in you.", "Is that {item}? Don't you dare sell it.", "{item}! Drinks are on you.", "First {item}. I'll pretend I'm not jealous."],
+    "level": ["Level {level} {skill}. About time.", "{level} {skill}! Look at you.", "{skill} {level}? I remember you at level 1."],
+    "maxed": ["99 {skill}! Wear the cape. I'll look away.", "99 {skill}. I've got nothing funny. Well done."],
+    "best": ["New best at {boss}! Who chased you?", "{boss} in record time. I barely sat down.", "That was fast. {boss} is still confused."],
+    "death": ["I saw nothing.", "That was a bold plan.", "Next time, eat the shark.", "I'll tell people you were lagging."],
+    "greeting": ["Any bosses today?", "Did you bring me better gear?", "I polished your old sword.", "The Guildmaster keeps staring at me.", "Ready when you are.", "Nice hat. Can I have it?"],
+    "unarmed": ["I'd help more with a weapon.", "Fists again, is it?"],
+    "tripLog": ["Look what I found: {item}!", "{item}. You're welcome.", "I nearly kept the {item}. Nearly."],
+    "tripDry": ["{kills} kills and nothing for the log.", "{kills} kills. I don't want to talk about it.", "{boss} owes me something after {kills} kills."],
+    "tripSupplies": ["We need more supplies. I ate most of them.", "The bank ran dry. Not my fault. Mostly."],
+    "tripLevel": ["Level {level}! Did you miss me?", "I'm level {level} now. Speak up when you address me."],
+    "trip": ["{kills} at {boss}. An honest day's work.", "All quiet at {boss}. Now it is, anyway.", "{boss} says hello. Well, said."],
+    "beside": ["Good fight. My arms hurt.", "We make a decent team.", "I did the heavy lifting. As usual."]
+  }
+}
