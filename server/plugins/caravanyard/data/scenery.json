@@ -1,0 +1,2932 @@
+{
+ "pieces": {
+  "plaza": {
+   "id": 64000,
+   "model": 1700000,
+   "file": "caravanyard/plaza.dat",
+   "faces": 648,
+   "type": 22,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700000
+     ]
+    ],
+    "types": [
+     22
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "fountain": {
+   "id": 64001,
+   "model": 1700001,
+   "file": "caravanyard/fountain.dat",
+   "faces": 1158,
+   "type": 10,
+   "fields": {
+    "name": "Fountain of three roads",
+    "models": [
+     [
+      1700001
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 2,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "strings": {
+   "id": 64002,
+   "model": 1700002,
+   "file": "caravanyard/strings.dat",
+   "faces": 1746,
+   "type": 4,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700002
+     ]
+    ],
+    "types": [
+     4
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "sphere": {
+   "id": 64003,
+   "model": 1700003,
+   "file": "caravanyard/sphere.dat",
+   "faces": 376,
+   "type": 4,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700003
+     ]
+    ],
+    "types": [
+     4
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0,
+    "seqId": 64000,
+    "seqRandomStart": true
+   }
+  },
+  "poleTide": {
+   "id": 64004,
+   "model": 1700004,
+   "file": "caravanyard/poleTide.dat",
+   "faces": 632,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700004
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "poleSun": {
+   "id": 64005,
+   "model": 1700005,
+   "file": "caravanyard/poleSun.dat",
+   "faces": 640,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700005
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "poleMoon": {
+   "id": 64006,
+   "model": 1700006,
+   "file": "caravanyard/poleMoon.dat",
+   "faces": 640,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700006
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "signpost": {
+   "id": 64007,
+   "model": 1700007,
+   "file": "caravanyard/signpost.dat",
+   "faces": 368,
+   "type": 10,
+   "fields": {
+    "name": "Signpost",
+    "models": [
+     [
+      1700007
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Read",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "bay1": {
+   "id": 64008,
+   "model": 1700008,
+   "file": "caravanyard/bay1.dat",
+   "faces": 186,
+   "type": 22,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700008
+     ]
+    ],
+    "types": [
+     22
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "bay2": {
+   "id": 64009,
+   "model": 1700009,
+   "file": "caravanyard/bay2.dat",
+   "faces": 198,
+   "type": 22,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700009
+     ]
+    ],
+    "types": [
+     22
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "bay3": {
+   "id": 64010,
+   "model": 1700010,
+   "file": "caravanyard/bay3.dat",
+   "faces": 200,
+   "type": 22,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700010
+     ]
+    ],
+    "types": [
+     22
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "emptyBay": {
+   "id": 64011,
+   "model": 1700011,
+   "file": "caravanyard/emptyBay.dat",
+   "faces": 270,
+   "type": 10,
+   "fields": {
+    "name": "Caravan bay",
+    "models": [
+     [
+      1700011
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 5,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Inspect",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "bayPost1": {
+   "id": 64012,
+   "model": 1700012,
+   "file": "caravanyard/bayPost1.dat",
+   "faces": 254,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700012
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "bayPost2": {
+   "id": 64013,
+   "model": 1700013,
+   "file": "caravanyard/bayPost2.dat",
+   "faces": 258,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700013
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "bayPost3": {
+   "id": 64014,
+   "model": 1700014,
+   "file": "caravanyard/bayPost3.dat",
+   "faces": 262,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700014
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "gatehouse": {
+   "id": 64015,
+   "model": 1700015,
+   "file": "caravanyard/gatehouse.dat",
+   "faces": 3376,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700015
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "wall": {
+   "id": 64016,
+   "model": 1700016,
+   "file": "caravanyard/wall.dat",
+   "faces": 462,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700016
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 4,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "wallMoon": {
+   "id": 64017,
+   "model": 1700017,
+   "file": "caravanyard/wallMoon.dat",
+   "faces": 376,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700017
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 4,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "wallTide": {
+   "id": 64018,
+   "model": 1700018,
+   "file": "caravanyard/wallTide.dat",
+   "faces": 380,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700018
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 4,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "wallSun": {
+   "id": 64019,
+   "model": 1700019,
+   "file": "caravanyard/wallSun.dat",
+   "faces": 378,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700019
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 4,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "turret": {
+   "id": 64020,
+   "model": 1700020,
+   "file": "caravanyard/turret.dat",
+   "faces": 192,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700020
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 2,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "lowWall": {
+   "id": 64021,
+   "model": 1700021,
+   "file": "caravanyard/lowWall.dat",
+   "faces": 176,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700021
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 4,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "loadingDock": {
+   "id": 64022,
+   "model": 1700022,
+   "file": "caravanyard/loadingDock.dat",
+   "faces": 1933,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700022
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 5,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "crane": {
+   "id": 64023,
+   "model": 1700023,
+   "file": "caravanyard/crane.dat",
+   "faces": 440,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700023
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "craneLoad": {
+   "id": 64024,
+   "model": 1700024,
+   "file": "caravanyard/craneLoad.dat",
+   "faces": 351,
+   "type": 4,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700024
+     ]
+    ],
+    "types": [
+     4
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0,
+    "seqId": 64001,
+    "seqRandomStart": true
+   }
+  },
+  "goods": {
+   "id": 64025,
+   "model": 1700025,
+   "file": "caravanyard/goods.dat",
+   "faces": 316,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700025
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "flagTide": {
+   "id": 64026,
+   "model": 1700026,
+   "file": "caravanyard/flagTide.dat",
+   "faces": 12,
+   "type": 4,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700026
+     ]
+    ],
+    "types": [
+     4
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0,
+    "seqId": 64002,
+    "seqRandomStart": true
+   }
+  },
+  "flagSun": {
+   "id": 64027,
+   "model": 1700027,
+   "file": "caravanyard/flagSun.dat",
+   "faces": 12,
+   "type": 4,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700027
+     ]
+    ],
+    "types": [
+     4
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0,
+    "seqId": 64003,
+    "seqRandomStart": true
+   }
+  },
+  "flagMoon": {
+   "id": 64028,
+   "model": 1700028,
+   "file": "caravanyard/flagMoon.dat",
+   "faces": 12,
+   "type": 4,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700028
+     ]
+    ],
+    "types": [
+     4
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0,
+    "seqId": 64004,
+    "seqRandomStart": true
+   }
+  },
+  "jetty": {
+   "id": 64029,
+   "model": 1700029,
+   "file": "caravanyard/jetty.dat",
+   "faces": 2536,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700029
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 8,
+    "sizeY": 3,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "boat": {
+   "id": 64030,
+   "model": 1700030,
+   "file": "caravanyard/boat.dat",
+   "faces": 977,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700030
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 5,
+    "sizeY": 2,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0,
+    "seqId": 64005,
+    "seqRandomStart": true
+   }
+  },
+  "lighthouse": {
+   "id": 64031,
+   "model": 1700031,
+   "file": "caravanyard/lighthouse.dat",
+   "faces": 1048,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700031
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 4,
+    "sizeY": 4,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "beam": {
+   "id": 64032,
+   "model": 1700032,
+   "file": "caravanyard/beam.dat",
+   "faces": 88,
+   "type": 4,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700032
+     ]
+    ],
+    "types": [
+     4
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0,
+    "seqId": 64006,
+    "seqRandomStart": true
+   }
+  },
+  "shoreA": {
+   "id": 64033,
+   "model": 1700033,
+   "file": "caravanyard/shoreA.dat",
+   "faces": 878,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700033
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "shoreB": {
+   "id": 64034,
+   "model": 1700034,
+   "file": "caravanyard/shoreB.dat",
+   "faces": 878,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700034
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "netRack": {
+   "id": 64035,
+   "model": 1700035,
+   "file": "caravanyard/netRack.dat",
+   "faces": 697,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700035
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "boneArch": {
+   "id": 64036,
+   "model": 1700036,
+   "file": "caravanyard/boneArch.dat",
+   "faces": 1186,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700036
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "gull": {
+   "id": 64037,
+   "model": 1700037,
+   "file": "caravanyard/gull.dat",
+   "faces": 104,
+   "type": 4,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700037
+     ]
+    ],
+    "types": [
+     4
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "tideStall": {
+   "id": 64038,
+   "model": 1700038,
+   "file": "caravanyard/tideStall.dat",
+   "faces": 1304,
+   "type": 10,
+   "fields": {
+    "name": "Tidewarden stall",
+    "models": [
+     [
+      1700038
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Trade",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "forge": {
+   "id": 64039,
+   "model": 1700039,
+   "file": "caravanyard/forge.dat",
+   "faces": 1572,
+   "type": 10,
+   "fields": {
+    "name": "Great forge",
+    "models": [
+     [
+      1700039
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 5,
+    "sizeY": 3,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Trade",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "forgeFire": {
+   "id": 64040,
+   "model": 1700040,
+   "file": "caravanyard/forgeFire.dat",
+   "faces": 300,
+   "type": 4,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700040
+     ]
+    ],
+    "types": [
+     4
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0,
+    "seqId": 64007,
+    "seqRandomStart": true
+   }
+  },
+  "brazier": {
+   "id": 64041,
+   "model": 1700041,
+   "file": "caravanyard/brazier.dat",
+   "faces": 264,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700041
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "fire": {
+   "id": 64042,
+   "model": 1700042,
+   "file": "caravanyard/fire.dat",
+   "faces": 300,
+   "type": 4,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700042
+     ]
+    ],
+    "types": [
+     4
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0,
+    "seqId": 64008,
+    "seqRandomStart": true
+   }
+  },
+  "carpet": {
+   "id": 64043,
+   "model": 1700043,
+   "file": "caravanyard/carpet.dat",
+   "faces": 60,
+   "type": 22,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700043
+     ]
+    ],
+    "types": [
+     22
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "carpetBlue": {
+   "id": 64044,
+   "model": 1700044,
+   "file": "caravanyard/carpetBlue.dat",
+   "faces": 60,
+   "type": 22,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700044
+     ]
+    ],
+    "types": [
+     22
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "tent": {
+   "id": 64045,
+   "model": 1700045,
+   "file": "caravanyard/tent.dat",
+   "faces": 1177,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700045
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 3,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "palm": {
+   "id": 64046,
+   "model": 1700046,
+   "file": "caravanyard/palm.dat",
+   "faces": 524,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700046
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "palmSmall": {
+   "id": 64047,
+   "model": 1700047,
+   "file": "caravanyard/palmSmall.dat",
+   "faces": 524,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700047
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "spices": {
+   "id": 64048,
+   "model": 1700048,
+   "file": "caravanyard/spices.dat",
+   "faces": 516,
+   "type": 10,
+   "fields": {
+    "name": "Spice table",
+    "models": [
+     [
+      1700048
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Trade",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "dune": {
+   "id": 64049,
+   "model": 1700049,
+   "file": "caravanyard/dune.dat",
+   "faces": 242,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700049
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "sunGate": {
+   "id": 64050,
+   "model": 1700050,
+   "file": "caravanyard/sunGate.dat",
+   "faces": 656,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700050
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "sunStall": {
+   "id": 64051,
+   "model": 1700051,
+   "file": "caravanyard/sunStall.dat",
+   "faces": 1702,
+   "type": 10,
+   "fields": {
+    "name": "Desert forge stall",
+    "models": [
+     [
+      1700051
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Trade",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "dais": {
+   "id": 64052,
+   "model": 1700052,
+   "file": "caravanyard/dais.dat",
+   "faces": 493,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700052
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 4,
+    "sizeY": 4,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "moonRing": {
+   "id": 64053,
+   "model": 1700053,
+   "file": "caravanyard/moonRing.dat",
+   "faces": 856,
+   "type": 4,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700053
+     ]
+    ],
+    "types": [
+     4
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0,
+    "seqId": 64009,
+    "seqRandomStart": true
+   }
+  },
+  "satellites": {
+   "id": 64054,
+   "model": 1700054,
+   "file": "caravanyard/satellites.dat",
+   "faces": 100,
+   "type": 4,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700054
+     ]
+    ],
+    "types": [
+     4
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0,
+    "seqId": 64010,
+    "seqRandomStart": true
+   }
+  },
+  "crystalBig": {
+   "id": 64055,
+   "model": 1700055,
+   "file": "caravanyard/crystalBig.dat",
+   "faces": 540,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700055
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 2,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "crystalA": {
+   "id": 64056,
+   "model": 1700056,
+   "file": "caravanyard/crystalA.dat",
+   "faces": 280,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700056
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "crystalB": {
+   "id": 64057,
+   "model": 1700057,
+   "file": "caravanyard/crystalB.dat",
+   "faces": 280,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700057
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "iceGate": {
+   "id": 64058,
+   "model": 1700058,
+   "file": "caravanyard/iceGate.dat",
+   "faces": 984,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700058
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "frostLamp": {
+   "id": 64059,
+   "model": 1700059,
+   "file": "caravanyard/frostLamp.dat",
+   "faces": 200,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700059
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "fir": {
+   "id": 64060,
+   "model": 1700060,
+   "file": "caravanyard/fir.dat",
+   "faces": 152,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700060
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "drift": {
+   "id": 64061,
+   "model": 1700061,
+   "file": "caravanyard/drift.dat",
+   "faces": 192,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700061
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "observatory": {
+   "id": 64062,
+   "model": 1700062,
+   "file": "caravanyard/observatory.dat",
+   "faces": 605,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700062
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 3,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "moonStall": {
+   "id": 64063,
+   "model": 1700063,
+   "file": "caravanyard/moonStall.dat",
+   "faces": 988,
+   "type": 10,
+   "fields": {
+    "name": "Moon mages' stall",
+    "models": [
+     [
+      1700063
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Trade",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "plinthTide": {
+   "id": 64064,
+   "model": 1700064,
+   "file": "caravanyard/plinthTide.dat",
+   "faces": 154,
+   "type": 22,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700064
+     ]
+    ],
+    "types": [
+     22
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "plinthSun": {
+   "id": 64065,
+   "model": 1700065,
+   "file": "caravanyard/plinthSun.dat",
+   "faces": 154,
+   "type": 22,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700065
+     ]
+    ],
+    "types": [
+     22
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "plinthMoon": {
+   "id": 64066,
+   "model": 1700066,
+   "file": "caravanyard/plinthMoon.dat",
+   "faces": 154,
+   "type": 22,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700066
+     ]
+    ],
+    "types": [
+     22
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "covered": {
+   "id": 64067,
+   "model": 1700067,
+   "file": "caravanyard/covered.dat",
+   "faces": 236,
+   "type": 10,
+   "fields": {
+    "name": "Covered plinth",
+    "models": [
+     [
+      1700067
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 2,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Inspect",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "engine": {
+   "id": 64068,
+   "model": 1700068,
+   "file": "caravanyard/engine.dat",
+   "faces": 642,
+   "type": 10,
+   "fields": {
+    "name": "Machine court engine",
+    "models": [
+     [
+      1700068
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 3,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Check",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "gear": {
+   "id": 64069,
+   "model": 1700069,
+   "file": "caravanyard/gear.dat",
+   "faces": 194,
+   "type": 4,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700069
+     ]
+    ],
+    "types": [
+     4
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0,
+    "seqId": 64011,
+    "seqRandomStart": true
+   }
+  },
+  "gearSmall": {
+   "id": 64070,
+   "model": 1700070,
+   "file": "caravanyard/gearSmall.dat",
+   "faces": 194,
+   "type": 4,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700070
+     ]
+    ],
+    "types": [
+     4
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0,
+    "seqId": 64012,
+    "seqRandomStart": true
+   }
+  },
+  "pipes": {
+   "id": 64071,
+   "model": 1700071,
+   "file": "caravanyard/pipes.dat",
+   "faces": 86,
+   "type": 22,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700071
+     ]
+    ],
+    "types": [
+     22
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "smoke": {
+   "id": 64072,
+   "model": 1700072,
+   "file": "caravanyard/smoke.dat",
+   "faces": 96,
+   "type": 4,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700072
+     ]
+    ],
+    "types": [
+     4
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0,
+    "seqId": 64013,
+    "seqRandomStart": true
+   }
+  },
+  "steam": {
+   "id": 64073,
+   "model": 1700073,
+   "file": "caravanyard/steam.dat",
+   "faces": 96,
+   "type": 4,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700073
+     ]
+    ],
+    "types": [
+     4
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0,
+    "seqId": 64014,
+    "seqRandomStart": true
+   }
+  },
+  "fenceTide": {
+   "id": 64074,
+   "model": 1700074,
+   "file": "caravanyard/fenceTide.dat",
+   "faces": 94,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700074
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "fenceSun": {
+   "id": 64075,
+   "model": 1700075,
+   "file": "caravanyard/fenceSun.dat",
+   "faces": 94,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700075
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "fenceMoon": {
+   "id": 64076,
+   "model": 1700076,
+   "file": "caravanyard/fenceMoon.dat",
+   "faces": 94,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700076
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "troughTide": {
+   "id": 64077,
+   "model": 1700077,
+   "file": "caravanyard/troughTide.dat",
+   "faces": 38,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700077
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "troughSun": {
+   "id": 64078,
+   "model": 1700078,
+   "file": "caravanyard/troughSun.dat",
+   "faces": 66,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700078
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "troughMoon": {
+   "id": 64079,
+   "model": 1700079,
+   "file": "caravanyard/troughMoon.dat",
+   "faces": 38,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700079
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "pondTide": {
+   "id": 64080,
+   "model": 1700080,
+   "file": "caravanyard/pondTide.dat",
+   "faces": 606,
+   "type": 22,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700080
+     ]
+    ],
+    "types": [
+     22
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "pondMoon": {
+   "id": 64081,
+   "model": 1700081,
+   "file": "caravanyard/pondMoon.dat",
+   "faces": 606,
+   "type": 22,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700081
+     ]
+    ],
+    "types": [
+     22
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "hideout": {
+   "id": 64082,
+   "model": 1700082,
+   "file": "caravanyard/hideout.dat",
+   "faces": 1422,
+   "type": 10,
+   "fields": {
+    "name": "Covered goods",
+    "models": [
+     [
+      1700082
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 2,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Trade",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "hushLamp": {
+   "id": 64083,
+   "model": 1700083,
+   "file": "caravanyard/hushLamp.dat",
+   "faces": 419,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700083
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "curtain": {
+   "id": 64084,
+   "model": 1700084,
+   "file": "caravanyard/curtain.dat",
+   "faces": 266,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700084
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "smugglerWagon": {
+   "id": 64085,
+   "model": 1700085,
+   "file": "caravanyard/smugglerWagon.dat",
+   "faces": 2812,
+   "type": 10,
+   "fields": {
+    "name": "Smuggler's wagon",
+    "models": [
+     [
+      1700085
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Trade",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "newsBoard": {
+   "id": 64086,
+   "model": 1700086,
+   "file": "caravanyard/newsBoard.dat",
+   "faces": 632,
+   "type": 10,
+   "fields": {
+    "name": "News of the roads",
+    "models": [
+     [
+      1700086
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Read",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "ripples": {
+   "id": 64087,
+   "model": 1700087,
+   "file": "caravanyard/ripples.dat",
+   "faces": 56,
+   "type": 4,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700087
+     ]
+    ],
+    "types": [
+     4
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0,
+    "seqId": 64015,
+    "seqRandomStart": true
+   }
+  },
+  "pavingA": {
+   "id": 64088,
+   "model": 1700088,
+   "file": "caravanyard/pavingA.dat",
+   "faces": 96,
+   "type": 22,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700088
+     ]
+    ],
+    "types": [
+     22
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "pavingB": {
+   "id": 64089,
+   "model": 1700089,
+   "file": "caravanyard/pavingB.dat",
+   "faces": 88,
+   "type": 22,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700089
+     ]
+    ],
+    "types": [
+     22
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "sandMarks": {
+   "id": 64090,
+   "model": 1700090,
+   "file": "caravanyard/sandMarks.dat",
+   "faces": 302,
+   "type": 22,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700090
+     ]
+    ],
+    "types": [
+     22
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "snowMarks": {
+   "id": 64091,
+   "model": 1700091,
+   "file": "caravanyard/snowMarks.dat",
+   "faces": 302,
+   "type": 22,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700091
+     ]
+    ],
+    "types": [
+     22
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "cliffHigh": {
+   "id": 64092,
+   "model": 1700092,
+   "file": "caravanyard/cliffHigh.dat",
+   "faces": 416,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700092
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "cliffLow": {
+   "id": 64093,
+   "model": 1700093,
+   "file": "caravanyard/cliffLow.dat",
+   "faces": 416,
+   "type": 10,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700093
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 1,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "runeStone": {
+   "id": 64094,
+   "model": 1700094,
+   "file": "caravanyard/runeStone.dat",
+   "faces": 28,
+   "type": 22,
+   "fields": {
+    "name": "null",
+    "models": [
+     [
+      1700094
+     ]
+    ],
+    "types": [
+     22
+    ],
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
+   }
+  },
+  "handcart": {
+   "id": 64095,
+   "model": 1700095,
+   "file": "caravanyard/handcart.dat",
+   "faces": 1170,
+   "type": 10,
+   "fields": {
+    "name": "Handcart",
+    "models": [
+     [
+      1700095
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 5,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Manage",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "muleCart": {
+   "id": 64096,
+   "model": 1700096,
+   "file": "caravanyard/muleCart.dat",
+   "faces": 2260,
+   "type": 10,
+   "fields": {
+    "name": "Mule cart",
+    "models": [
+     [
+      1700096
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 5,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Manage",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "coveredWagon": {
+   "id": 64097,
+   "model": 1700097,
+   "file": "caravanyard/coveredWagon.dat",
+   "faces": 2958,
+   "type": 10,
+   "fields": {
+    "name": "Covered wagon",
+    "models": [
+     [
+      1700097
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 5,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Manage",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "merchantWagon": {
+   "id": 64098,
+   "model": 1700098,
+   "file": "caravanyard/merchantWagon.dat",
+   "faces": 4226,
+   "type": 10,
+   "fields": {
+    "name": "Merchant wagon",
+    "models": [
+     [
+      1700098
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 5,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Manage",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "grandCaravan": {
+   "id": 64099,
+   "model": 1700099,
+   "file": "caravanyard/grandCaravan.dat",
+   "faces": 5318,
+   "type": 10,
+   "fields": {
+    "name": "Grand caravan",
+    "models": [
+     [
+      1700099
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 5,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Manage",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "crab_pots": {
+   "id": 64100,
+   "model": 1700100,
+   "file": "caravanyard/crab_pots.dat",
+   "faces": 2470,
+   "type": 10,
+   "fields": {
+    "name": "Crab pots",
+    "models": [
+     [
+      1700100
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 2,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Check",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "giant_oyster": {
+   "id": 64101,
+   "model": 1700101,
+   "file": "caravanyard/giant_oyster.dat",
+   "faces": 810,
+   "type": 10,
+   "fields": {
+    "name": "Giant oyster",
+    "models": [
+     [
+      1700101
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 2,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Check",
+     null,
+     null,
+     null,
+     null
+    ],
+    "seqId": 64016,
+    "seqRandomStart": true
+   }
+  },
+  "scarab_miners": {
+   "id": 64102,
+   "model": 1700102,
+   "file": "caravanyard/scarab_miners.dat",
+   "faces": 1794,
+   "type": 10,
+   "fields": {
+    "name": "Scarab miners",
+    "models": [
+     [
+      1700102
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 2,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Check",
+     null,
+     null,
+     null,
+     null
+    ],
+    "seqId": 64017,
+    "seqRandomStart": true
+   }
+  },
+  "rune_loom": {
+   "id": 64103,
+   "model": 1700103,
+   "file": "caravanyard/rune_loom.dat",
+   "faces": 948,
+   "type": 10,
+   "fields": {
+    "name": "Rune loom",
+    "models": [
+     [
+      1700103
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 2,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Check",
+     null,
+     null,
+     null,
+     null
+    ],
+    "seqId": 64018,
+    "seqRandomStart": true
+   }
+  },
+  "potion_still": {
+   "id": 64104,
+   "model": 1700104,
+   "file": "caravanyard/potion_still.dat",
+   "faces": 1622,
+   "type": 10,
+   "fields": {
+    "name": "Potion still",
+    "models": [
+     [
+      1700104
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 2,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Check",
+     null,
+     null,
+     null,
+     null
+    ],
+    "seqId": 64019,
+    "seqRandomStart": true
+   }
+  },
+  "sea_turtle": {
+   "id": 64105,
+   "model": 1700105,
+   "file": "caravanyard/sea_turtle.dat",
+   "faces": 1148,
+   "type": 10,
+   "fields": {
+    "name": "Sea turtle",
+    "models": [
+     [
+      1700105
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 2,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Check",
+     null,
+     null,
+     null,
+     null
+    ],
+    "seqId": 64020,
+    "seqRandomStart": true
+   }
+  },
+  "fire_camel": {
+   "id": 64106,
+   "model": 1700106,
+   "file": "caravanyard/fire_camel.dat",
+   "faces": 1388,
+   "type": 10,
+   "fields": {
+    "name": "Fire camel",
+    "models": [
+     [
+      1700106
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 2,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Check",
+     null,
+     null,
+     null,
+     null
+    ],
+    "seqId": 64021,
+    "seqRandomStart": true
+   }
+  },
+  "frost_elk": {
+   "id": 64107,
+   "model": 1700107,
+   "file": "caravanyard/frost_elk.dat",
+   "faces": 1468,
+   "type": 10,
+   "fields": {
+    "name": "Frost elk",
+    "models": [
+     [
+      1700107
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 2,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Check",
+     null,
+     null,
+     null,
+     null
+    ],
+    "seqId": 64021,
+    "seqRandomStart": true
+   }
+  }
+ },
+ "models": {
+  "sky": {
+   "model": 1700900,
+   "file": "caravanyard/sky.dat",
+   "faces": 6944
+  }
+ }
+}

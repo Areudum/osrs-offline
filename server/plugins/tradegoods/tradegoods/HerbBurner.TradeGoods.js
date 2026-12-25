@@ -95,7 +95,7 @@ function open(player) {
 function clicked(event) {
   if (!Common.works(event.player)) return;
   event.handled = true;
-  if (Common.owns(event.player, DATA.owned)) open(event.player);
+  open(event.player);
 }
 
 function attach(api) {

@@ -136,6 +136,20 @@ test("the autopilot opens the style's overload from the bank, and a Prayer overl
   assert.equal(level(p, "PRAYER"), 60, "a point every ten ticks");
 });
 
+test("the autopilot drinks nothing while it waits for an enemy", (t) => {
+  const { drink } = require("../plugins/idleworld/Autopilot.IdleWorld")._test;
+  const p = player(t);
+  bank(p, MELEE_VIAL, 3);
+  let target = null;
+  t.mock.method(p.getCombat(), "getTarget", () => target);
+  const run = { kind: "combat", npcId: 3106, lastDrink: -1000 };
+  drink(p, run);
+  assert.equal(banked(p, MELEE_VIAL), 3, "a resumed run, or a respawn");
+  target = p;
+  drink(p, run);
+  assert.equal(banked(p, MELEE_VIAL), 2);
+});
+
 test("a plain fight away uses the overload by the clock, faster, and goes on without it once it's out", (t) => {
   const p = player(t);
   bank(p, SHARK, 5000);

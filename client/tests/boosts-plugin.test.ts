@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert";
+import { setPortraitModalCoversChat } from "../game/plugins/portraitmode/PortraitLayout";
 import type { Client } from "@runelite/api/Client";
 import { ConfigChanged, StatChanged } from "@runelite/api/events";
 import * as VarbitID from "@runelite/api/gameval/VarbitID";
@@ -111,6 +112,10 @@ assert.deepEqual(wrapped.map(r => [r.x, r.y]), [[0, 0], [30, 0], [0, 30], [30, 3
 context.canvasCssWidth = 180;
 context.hudScale = 2;
 assert.deepEqual(plugin.infoBoxOverlay.draw(context), wrapped, "wrapping accounts for mobile gameframe growth");
+setPortraitModalCoversChat(true);
+assert.deepEqual(plugin.infoBoxOverlay.draw(context), [], "a window over the top of the phone screen isn't drawn over");
+assert.equal(plugin.infoBoxOverlay.signature(), "");
+setPortraitModalCoversChat(false);
 plugin.setEnabledState(false);
 assert.deepEqual(plugin.infoBoxOverlay.draw(context), [], "disabled Boosts never draw");
 plugin.setEnabledState(true);

@@ -1784,6 +1784,8 @@ export interface PluginCoreApi {
   CombatPoisonData: any;
   CombatPoisonEffect: any;
   CacheDefinitions: any;
+  /** Rows from the definition sources plugins registered (registerDefinitionSource): loadSourceRows(type). */
+  DefinitionLoader: any;
   encodeContentData: typeof import("../net/protocol/ClientProtocol").encodeContentData;
   CacheMaps: any;
   MapRegionReplacementManager: any;

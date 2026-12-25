@@ -1,6 +1,6 @@
 // node tools/workshop/trade/look.mjs <file> <out.png> [names]: shapes side by side.
 import { Canvas, standing } from "../draw.mjs";
-const [file, out, names] = process.argv.slice(2), set = await import(`./${file}.mjs`);
+const [file, out, names] = process.argv.slice(2), set = await import(file.includes("/") ? new URL(file, `file://${process.cwd()}/`).href : `./${file}.mjs`);
 const list = Object.entries(set).filter(([n, f]) => typeof f === "function" && (!names || names.split(",").includes(n))), W = 380, H = 340, N = 2, per = 4;
 const sheet = new Canvas(W * Math.min(per, list.length), H * Math.ceil(list.length / per), [62, 74, 66]);
 list.forEach(([name, make], i) => {

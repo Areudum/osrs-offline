@@ -206,3 +206,19 @@ in a neighbour's building can pick that building's piece; check the result and o
 | 12834–12839 `Gladiator` | Combat 0, not aggressive; 12837+ are size 2 |
 | 11533–11535 `Citizen`, 1223 `Spectator` | Combat 0; good crowds with `wanderRadius: 0` |
 | 2481 `Minotaur` | Combat 12, not aggressive |
+
+## Scenery and ground from a plugin
+
+Learned from the caravan yard (`plugins/caravanyard`), which lays its own ground and models at startup.
+
+- Models that belong to no item come in through the `custom-models` definition source, animations
+  through `custom-animations`. Register them in a plugin whose folder sorts before `items` and `world`.
+- The client centres ground decoration (type 22) on one tile whatever its size: declare it 1x1 and
+  move the mesh. Something wider than its map square's edge isn't drawn: anchor it in its middle tile.
+- Type 4 shares a tile with other scenery and doesn't clip, but only one fits on a tile.
+- A deck over water is a bridge: flag 2 on plane 1, its height above the tile below, and an overlay
+  there too, or the minimap is black.
+- Beyond the map is black. `sendCameraSkybox(model)` puts a painted sphere round the camera (-1 removes it).
+- Handlers registered by name also catch other objects with that name: check the id.
+- Draw the clipping with a route from the hub before calling a place finished; a lamp on the only
+  tile of an alley looks fine in every picture.

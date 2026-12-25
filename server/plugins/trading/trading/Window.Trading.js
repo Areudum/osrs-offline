@@ -18,6 +18,10 @@ const Owned = require("./Owned.Trading");
 
 const { DATA, KEYS } = Market;
 const GROUP_ID = 30096;
+/** Where the yard's teleports land; the yard comes with its own plugin. */
+let LANDINGS = null;
+try { ({ LANDINGS } = require("../../caravanyard/Yard.CaravanYard")); } catch (error) { if (error.code !== "MODULE_NOT_FOUND") throw error; }
+
 const TABS = [["caravans", "Caravans"], ["shops", "Shops"], ["smuggler", "Smuggler"], ["news", "News"], ["yard", "Yard"]].map(([key, label]) => ({ key, label }));
 const MINUTE = 60_000;
 let core;
@@ -443,6 +447,24 @@ const FOOT = {
     }, { tone: "primary", go: true, dim: !can });
   },
 };
+/** "Go to the yard", under Caravans and Yard: a teleport to the bays or the machines. */
+const footVisit = (place) => (pen, { player }) => {
+  if (LANDINGS) pen.button("Go to the yard", 0, 0, pen.width, 38, () => visit(player, place));
+};
+FOOT.caravans = footVisit("caravans");
+FOOT.yard = footVisit("machines");
+
+function visit(player, place) {
+  const { x, y, z } = LANDINGS[place];
+  const { TeleportHandler, TeleportType, Location } = core;
+  const to = new Location(x, y, z);
+  player.getPacketSender().closeInterface?.(GROUP_ID);
+  if (!TeleportHandler.checkReqs(player, to)) return;
+  TeleportHandler.confirm(player, to, () => {
+    if (TeleportHandler.checkReqs(player, to)) TeleportHandler.teleport(player, to, TeleportType.NORMAL, false);
+  });
+}
+
 const TITLES = { build: "Build a wagon", lamp: "Djinn lamp", mirror: "Moon mirror" };
 
 let changed = () => {};

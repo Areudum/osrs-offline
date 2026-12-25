@@ -100,7 +100,7 @@ function openChest(player) {
     title: "Drowned chest", intro: "The lid creaks open...", reel, stop: 42,
     result: { headline: name, items: [cell(reward)], total: "It's in your bank" },
     strip: { title: "What can be inside", lines: ["Often: one or two pieces of forge material", "Often: three to five crates of goods to sell on", "Rarely: a treasure"] },
-    againLabel: "One a week", onAgain: () => {}, onReveal: (who) => who.sendMessage(`The Drowned chest held: ${name}.`),
+    againLabel: "To the shops", onAgain: (who) => Window.open(who, "tide"), onReveal: (who) => who.sendMessage(`The Drowned chest held: ${name}.`),
   });
   return true;
 }

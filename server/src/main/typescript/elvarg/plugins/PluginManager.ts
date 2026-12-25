@@ -2870,6 +2870,7 @@ export class PluginManager {
       CombatSpells: require(`${combat}/magic/CombatSpells`).CombatSpells,
       Autocasting: require(`${combat}/magic/Autocasting`).Autocasting,
       NPC: require("../game/entity/impl/npc/NPC").NPC,
+      DefinitionLoader,
       NpcSpawnDefinitionLoader: require("../game/definition/loader/impl/NpcSpawnDefinitionLoader").NpcSpawnDefinitionLoader,
       GameConstants: require("../game/GameConstants").GameConstants,
       Music: require("../game/Music").Music,

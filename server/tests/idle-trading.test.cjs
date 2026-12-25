@@ -407,3 +407,17 @@ test("opened again on another view while it's open, a window hides what only the
   kit.open(p, { tab: "news" }); right("opened again");
   kit.show(p, { tab: "yard" }); right("another tab");
 });
+
+test("Go to the yard teleports to the bays, and to the machines from the Yard tab", (t) => {
+  const p = trader(t);
+  const { LANDINGS } = require("../plugins/caravanyard/Yard.CaravanYard");
+  const went = [];
+  t.mock.method(core.TeleportHandler, "checkReqs", () => true);
+  t.mock.method(core.TeleportHandler, "confirm", (who, to, go) => go());
+  t.mock.method(core.TeleportHandler, "teleport", (who, to) => went.push([to.getX(), to.getY()]));
+  for (const [view, place] of [["caravans", "caravans"], ["machines", "machines"]]) {
+    Window.open(p, view);
+    press(Window.WINDOW, p, /^Go to the yard$/);
+    assert.deepEqual(went.pop(), [LANDINGS[place].x, LANDINGS[place].y]);
+  }
+});

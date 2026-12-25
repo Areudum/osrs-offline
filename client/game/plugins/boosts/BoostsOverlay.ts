@@ -6,6 +6,7 @@ import { drawTextGL } from "../../../widgets/components/TextRenderer";
 import type { OverlayMenuEntry, WidgetOverlay, WidgetOverlayDrawContext } from "../ClientPluginManager";
 import { showAllTimers } from "../../../common/utils/DeviceUtil";
 import { COMBAT_INFOBOX_SIZE } from "../../widgets/MobileHudLayout";
+import { portraitModalCoversChat } from "../portraitmode/PortraitLayout";
 import type { BoostsPlugin } from "./BoostsPlugin";
 
 type Rgba = [number, number, number, number];
@@ -43,6 +44,7 @@ const PREVIEW_SKILLS = SKILL_IDS.filter(skill => skill !== SkillId.Hitpoints && 
 
 /** The skill rows, then the debuff and buff restore timers (RuneLite's infobox and compact order). */
 function entries(plugin: BoostsPlugin): Entry[] {
+    if (portraitModalCoversChat()) return [];
     const skills: Entry[] = [];
     for (const skill of showAllTimers ? PREVIEW_SKILLS : plugin.skillsToDisplay) {
         const boost = plugin.getBoostedSkillLevel(skill) - plugin.getRealSkillLevel(skill);

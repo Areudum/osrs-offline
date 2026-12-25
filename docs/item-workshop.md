@@ -32,3 +32,14 @@ those. The Artisan plugin hands the rows to the item loader, which checks them a
 client. The client draws the icon from the bag model.
 
 An item has no source until a shop, drop table or activity gives it out. `::item <id>` gives one for testing.
+
+## Scenery
+
+    yarn workshop scenery                      # the caravan yard's models, locs and animations
+
+Shapes are in `tools/workshop/scenery/` (one file per part of the yard); `index.mjs` lists every
+piece with its size in tiles, name and options, `motions.mjs` what moves. The build writes
+`server/data/models/caravanyard/`, `server/plugins/caravanyard/data/scenery.json` and `motions.json`:
+never edit those by hand. Where a piece stands is hand-written in the plugin's `data/layout.json`,
+the ground in `data/ground.json` (a map in letters) and the people in `data/people.json`.
+Ids follow the order of the list and nothing saves them, so a piece may be added anywhere.

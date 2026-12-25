@@ -630,7 +630,9 @@ function prayerRestock(player, run) {
 
 function drink(player, run) {
   if (tick - (run.lastDrink ?? 0) >= EAT_COOLDOWN_TICKS && (run.kind === "boss" || run.kind === "combat")
-    // The caravans' overloads (plugins/tradegoods), out of the bag or bank, before ordinary potions.
+    // The caravans' overloads (plugins/tradegoods), out of the bag or bank, before ordinary potions. Only
+    // with an enemy in front of you: a run waiting for one (a respawn, a resumed run) would waste them.
+    && player.getCombat().getTarget()
     && Drinks().autopilot(player, GearSwitch.styleOfType(core.CombatFactory.getMethod(player).type()))) {
     run.lastDrink = tick;
     return false;

@@ -138,6 +138,8 @@ export function setPortraitModalHeight(height: number): boolean {
  * the window closes. Set by the Phone layout plugin, which relayouts the gameframe after a change.
  */
 let modalCoversChat = false;
+/** Whether a window covers the top of the screen now: overlays drawn there would sit on its text. */
+export const portraitModalCoversChat = (): boolean => modalCoversChat;
 export function setPortraitModalCoversChat(value: boolean): boolean {
     if (value === modalCoversChat) return false;
     modalCoversChat = value;

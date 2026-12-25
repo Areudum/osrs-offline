@@ -33,7 +33,9 @@ function folderOf(root, entry, what) {
 /** One animation: its frames moved to their own group, and seq.dat pointed at them. */
 function loadAnimation(entry, index, root, CacheDefinitions) {
   const what = `animation ${entry.id} (${entry.name})`;
-  const files = Files.readFolder(folderOf(root, entry, what));
+  const files = entry.files
+    ? new Map(Object.entries(entry.files).map(([name, data]) => [name, Buffer.from(data, "base64")]))
+    : Files.readFolder(folderOf(root, entry, what));
   const checked = Files.animationFiles(files, what, CacheDefinitions);
   const group = FIRST_FRAME_GROUP + index;
   if (group > LAST_FRAME_GROUP) fail(`too many custom animations (frame groups end at ${LAST_FRAME_GROUP})`);
@@ -77,7 +79,10 @@ function loadCustomAnimations(core, root = ROOT) {
   const { CacheDefinitions, encodeContentData } = core;
   const assets = Assets.assetsOf(root);
   const byId = (a, b) => a.id - b.id;
-  const animations = assets.filter((asset) => asset.kind === "animation").sort(byId);
+  // Other plugins' own animations ("custom-animations" definition sources, registered before this
+  // plugin): { id, name, files: { "seq.dat", "framemap-<id>.dat", "frames/<group>-<file>.dat": base64 } }.
+  const added = core.DefinitionLoader?.loadSourceRows?.("custom-animations") ?? [];
+  const animations = [...assets.filter((asset) => asset.kind === "animation"), ...added].sort(byId);
   const graphics = assets.filter((asset) => asset.kind === "graphic").sort(byId);
   const models = new Set(assets.filter((asset) => asset.kind === "model").map((asset) => asset.id));
   const seenAnimations = { ids: new Set(), names: new Set() };
