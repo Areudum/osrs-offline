@@ -108,7 +108,7 @@ module.exports = {
     require("./Bounties.IdleWorld").attach(api);
     require("./BountyChest.IdleWorld").attach(api);
     require("./BountyWindow.IdleWorld").attach(api);
-    require("./HunterRepair.IdleWorld").attach(api, core);
+    require("./KeyRepair.IdleWorld").attach(api);
     // The hub menu's "Reclaim items": Death's Office retrieval, wherever you are.
     // The browser page holds the save; it shows the backup window (web/idle/host/idle-host.js).
     const backup = ({ player }) => {
