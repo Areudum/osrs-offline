@@ -202,10 +202,10 @@ test("talent orbs, mystery boxes and Forge materials aren't swept in the Idle Wo
   assert.ok(inv.getAmount(51001) >= 1, "mystery boxes stay");
 });
 
-test("mystery boxes are back in the Idle World: boss boxes at 1 in 30, and kills made away roll them too", (t) => {
+test("mystery boxes are back in the Idle World: boss boxes at 1 in 100, and kills made away roll them too", (t) => {
   const Boxes = require("../plugins/mysteryboxes/MysteryBoxes.plugin");
   const graardor = { getId: () => 2215, getDefinition: () => core.NpcDefinition.forId(2215), getMaxHitpoints: () => 255 };
-  assert.equal(Boxes._test.bandOf(graardor).chance, 30);
+  assert.equal(Boxes._test.bandOf(graardor).chance, 100);
   const p = player(t);
   const realRandom = Math.random;
   Math.random = () => 0; // every roll drops
