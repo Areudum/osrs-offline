@@ -919,7 +919,9 @@ ${lookOf("#idle-boot .card")}
       const away = Date.now() - checkin.logoutAt;
       if (!(away >= (checkin.minimumAwayMs ?? 60_000))) return false;
       const lasts = checkin.lastsMs ?? Infinity;
-      const ran = Math.max(0, Math.min(away, checkin.capMs ?? Infinity, lasts));
+      // A turned Sun King's hourglass: hours on top of the time away, past the limit too.
+      const bonus = away >= (checkin.bonusFromMs ?? 0) ? checkin.bonusMs ?? 0 : 0;
+      const ran = Math.max(0, Math.min(Math.min(away, checkin.capMs ?? Infinity) + bonus, lasts));
       const hoursRan = ran / 3_600_000;
       const rows = [];
       for (const [skill, perHour] of Object.entries(checkin.xpPerHour ?? {})) {
@@ -959,7 +961,7 @@ ${lookOf("#idle-boot .card")}
       const xpPerHour = Object.values(checkin.xpPerHour ?? {}).reduce((sum, value) => sum + (Number(value) || 0), 0);
       const rate = xpPerHour >= 1 ? `<div class="rate">This activity gave <b>${number(xpPerHour)} XP</b> per hour</div>` : "";
       let state;
-      if (lasts <= away && lasts <= (checkin.capMs ?? Infinity)) {
+      if (lasts <= Math.min(away, checkin.capMs ?? Infinity) + bonus) {
         state = `<div class="state stopped">Stopped after ${duration(lasts)}: ${escape(checkin.stopReason ?? "it ran out")}</div>`;
       } else if (away >= (checkin.capMs ?? Infinity)) {
         state = `<div class="state stopped">Reached the ${duration(checkin.capMs)} limit: start it again to keep going</div>`;
