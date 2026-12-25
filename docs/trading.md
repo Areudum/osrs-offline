@@ -24,6 +24,7 @@ Goods worth about 1,000 GP bring in 1 coin. Items are in `tools/workshop/items/t
 **Trading to yard.** `require("../caravanyard/Yard.CaravanYard").show(state)` whenever something changes:
 `{ caravans: [{ tier: 1-5, home: true, loaded: false } | null, x3], machines: ["crab_pots", ...], animals: ["sea_turtle", ...] }`.
 A caravan that is travelling (`home: false`) leaves its bay empty; a machine or animal shows once it's owned.
+`LANDINGS` in the same file has the tile to teleport to for `caravans`, `tide`, `sun`, `moon`, `smuggler` and `machines`.
 
 **Owned things.** `trading/Owned.Trading.js`: `has(player, key)`. Keys: `treasure_net`, `crab_pots`,
 `harbour_seal`, `giant_oyster`, `endless_ranged_flask`, `sea_turtle`, `herb_burner`, `everburning_coal`,
