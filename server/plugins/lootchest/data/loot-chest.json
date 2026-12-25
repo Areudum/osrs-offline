@@ -1,6 +1,7 @@
 {
-  "$comment": "The hub's loot chest (custom, not OSRS). A key opens it once: the key picks the odds of five tiers (Common, Uncommon, Rare, Epic, Legendary), then one reward of that tier. Each tier is ~4x rarer and ~4x more valuable than the last (values: plugins/economy). Bronze keys drop from tier I bosses, silver from tier II, gold from tier III (1 in keyChance[tier] kills); bronze and silver sell in the Boss Token Store, gold doesn't, and only gold can roll Legendary. Every `pity` keys without a Rare or better makes the next one at least Rare. amount is [min, max]; noted gives the noted form.",
+  "$comment": "The hub's loot chest (custom, not OSRS). A key opens it once: the key picks the odds of five tiers (Common, Uncommon, Rare, Epic, Legendary), then one reward of that tier. Each tier is ~4x rarer and ~4x more valuable than the last (values: plugins/economy). Bronze keys drop from tier I bosses, silver from tier II, gold from tier III (1 in keyChance[tier] kills; in the Idle World idleKeyChance, for bosses killed day and night: about 3 to 5 keys in 24 hours); bronze and silver sell in the Boss Token Store, gold doesn't, and only gold can roll Legendary. Every `pity` keys without a Rare or better makes the next one at least Rare. amount is [min, max]; noted gives the noted form.",
   "keyChance": [20, 12, 8],
+  "idleKeyChance": [300, 200, 60],
   "keys": [
     { "id": 50027, "name": "Bronze loot key", "odds": { "common": 76, "uncommon": 19, "rare": 4.5, "epic": 0.5, "legendary": 0 } },
     { "id": 50028, "name": "Silver loot key", "odds": { "common": 64, "uncommon": 26, "rare": 8, "epic": 2, "legendary": 0 } },

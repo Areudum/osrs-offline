@@ -75,6 +75,19 @@ test("every item the removed token stores sold has a source: a drop, an outfit, 
   assert.ok(chest.keyChance.length === 3, "bosses drop loot keys");
 });
 
+test("a day and night at a boss brings a few loot keys, not dozens", (t) => {
+  const { bossKill } = require("../plugins/lootchest/LootChest.plugin")._test;
+  const { idleKeyChance, keys } = require("../plugins/lootchest/data/loot-chest.json");
+  const kills = 120_000;
+  for (const [tier, monster] of [[0, "King Black Dragon"], [1, "DK: Rex"], [2, "Nex"]]) {
+    const p = player(t);
+    bossKill({ player: p, monster, previous: 0, total: kills });
+    const got = total(p, keys[tier].id);
+    const due = kills / idleKeyChance[tier];
+    assert.ok(Math.abs(got - due) < 5 * Math.sqrt(due), `${monster}: ${got} keys, about ${due} expected`);
+  }
+});
+
 test("every source is real attackable monsters where the window sends you", () => {
   const expect = {
     cyclopes: ["Cyclops"], "cyclopes-basement": ["Cyclops"], trolls: ["Mountain troll", "Thrower troll", "Thrower Troll"],

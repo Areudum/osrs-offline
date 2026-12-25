@@ -197,10 +197,11 @@ function bossKill({ player, monster, previous, total }) {
   if (!isReal(player)) return;
   const request = { boss: monster, tier: 0 };
   api.emitCustomEvent("boss-mastery:tier-of", request);
+  const usual = (IdleWorld.active() ? DATA.idleKeyChance : DATA.keyChance)[request.tier - 1];
   // "loot-chest:key-chance" { player, tier, chance }: 1 in `chance` per kill; content may lower it.
-  const keyRequest = { player, tier: request.tier, chance: DATA.keyChance[request.tier - 1] };
+  const keyRequest = { player, tier: request.tier, chance: usual };
   if (keyRequest.chance) api.emitCustomEvent("loot-chest:key-chance", keyRequest);
-  const chance = Caps.chanceAfter(DATA.keyChance[request.tier - 1], keyRequest, Caps.CAPS.keyChance);
+  const chance = Caps.chanceAfter(usual, keyRequest, Caps.CAPS.keyChance);
   const key = DATA.keys[request.tier - 1];
   if (!chance || !key) return;
   for (let kill = previous; kill < total; kill++) {
