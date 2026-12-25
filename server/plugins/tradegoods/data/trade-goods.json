@@ -33,10 +33,10 @@
     "gem": 56173,
     "kinds": {
       "tide": { "item": 56117, "name": "Tide", "effect": "Every tenth hit strikes twice." },
-      "ember": { "item": 56138, "name": "Ember", "effect": "Every hit adds 1% burn damage, up to 9%, on the same enemy." },
+      "ember": { "item": 56138, "name": "Ember", "effect": "Every hit on an enemy adds 3% burn damage, up to 9%." },
       "frost": { "item": 56158, "name": "Frost", "effect": "Your first normal hit on each new enemy is a max hit." }
     },
     "tideEvery": 10,
-    "ember": { "perHit": 0.01, "most": 0.09, "everyTicks": 4 }
+    "ember": { "perHit": 0.03, "most": 0.09, "everyTicks": 4 }
   }
 }

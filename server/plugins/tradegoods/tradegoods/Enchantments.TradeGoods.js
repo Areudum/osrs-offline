@@ -11,7 +11,7 @@
  * What they do, live (`rolled`, `dealt`, `process`), in the autopilot's simulated boss fights (`simulate`)
  * and by the maths (`attacks`):
  * - Tide: every tenth hit that does damage strikes a second time for the same.
- * - Ember: each hit on the same enemy burns for 1% more of its damage than the last, up to 9%, as a burn
+ * - Ember: each hit on the same enemy burns for 3% more of its damage than the last, up to 9%, as a burn
  *   splat every few ticks. A new enemy starts it over.
  * - Frost: the first normal attack on each new enemy lands its max hit. A special attack doesn't use it up.
  */
