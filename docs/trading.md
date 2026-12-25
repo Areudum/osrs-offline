@@ -82,7 +82,8 @@ times the kingdom's bonus; every crate sold lowers that good by 15% (to 40% at l
 day recover, by rank. Prices are fixed when a caravan leaves. Bringing 1M GP of goods a day earns about
 1,700 coins a day, 2M about 3,000 and 4M about 5,000; the first Friend comes after two to four weeks, all
 three at Partner after about three months. Reselling goods go by the hundred: 100 are a crate, bought for
-300 and sold for about 390 coins, moved by news that is known three days ahead.
+300 and sold for 600 on normal news, 900 when a kingdom runs low, 1,200 at a festival and 270 when it has
+plenty. The news is known three days ahead, and "Fill for me" never sells them for less than they cost.
 
 Everything is settled from the clock (`Kingdoms.settle`), as the Farm manager is, so being away needs no
 replay. Tests: `server/tests/idle-trading.test.cjs`.

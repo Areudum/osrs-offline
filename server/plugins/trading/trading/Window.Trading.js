@@ -232,8 +232,8 @@ function drawLoad(pen, { player, view }) {
     cell.text(name(good.id), 45, 4, cell.width - 49, 16, { font: "small", color: have ? "orange" : "muted" });
     cell.text(`${fmt(price.coins)} ${kingdom(view.to).coins}`, 45, 20, cell.width - 49, 16, { font: "small", color: price.request ? "lime" : price.share < 0.7 ? "red" : "yellow" });
     const words = forOrder ? brief : short; // the order's count sits beside it
-    cell.text(`${words(have)} / ${words(good.crate)}`, 45, 37, cell.width - (forOrder ? 105 : 49), 15, { font: "small", color: "muted" });
-    if (forOrder) cell.text(`Order: ${forOrder}`, cell.width - 60, 37, 56, 15, { font: "small", color: "orange", align: "right" });
+    cell.text(`${words(have)}${forOrder ? "/" : " / "}${words(good.crate)}`, 45, 37, cell.width - (forOrder ? 115 : 49), 15, { font: "small", color: "muted" });
+    if (forOrder) cell.text(`Order: ${forOrder}`, cell.width - 68, 37, 60, 15, { font: "small", color: "orange", align: "right" });
     if (can) cell.hit(0, 0, cell.width, cell.height, () => { view.plan.push({ id: good.id }); });
   });
 }

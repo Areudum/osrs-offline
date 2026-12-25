@@ -25,6 +25,13 @@ Each file in `tools/workshop/items` is a set: a list of items.
 Space is the game's own: y points down, the player faces -z, and stands about 200 tall. Useful places on the
 male body: head y -205 to -168, shoulders y -160, belt y -112, right hand at x -29, y -97.
 
+## Icons that fit OSRS
+
+An icon is about 32 pixels. Real items have 15 to 200 faces, one clear outline, two or three quiet colours and
+smooth shading; patterns, small gems and bands turn to noise. See every trade good at its real size, under real items:
+
+    node client/node_modules/tsx/dist/cli.mjs tools/workshop/trade/compare.ts out.png
+
 ## How it reaches the game
 
 `build` writes `server/data/models/artisan` and `server/plugins/artisan/data/artisan-items.json`; don't edit

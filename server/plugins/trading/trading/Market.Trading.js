@@ -86,7 +86,7 @@ function quote(state, key, plan, stock, now) {
 
 /**
  * Crates to add to `plan`, up to `room` in all: what the grand order still wants first, then the
- * best-paying ones; none that pays under `least` of its price.
+ * best-paying ones; none that pays under `least` of its price, or less than a good to sell on cost.
  */
 function best(state, key, plan, room, stock, now, least = DATA.floor) {
   const chosen = [...plan];
@@ -103,6 +103,8 @@ function best(state, key, plan, room, stock, now, least = DATA.floor) {
     for (const good of goodsOf(state, key)) {
       const with_ = quote(state, key, [...chosen, { id: good.id }], stock, now);
       const last = with_.at(-1);
+      // Goods to sell on wait for better news rather than go for less than they cost.
+      if (good.resell && with_.length > before && last.coins < good.resell.price * last.amount) continue;
       if (with_.length > before && last.id === good.id && last.share >= least - 1e-9 && (!top || last.coins > top.coins)) top = last;
     }
     if (!top) break;

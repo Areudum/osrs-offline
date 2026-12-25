@@ -20,16 +20,16 @@
     }
   },
   "resell": [
-    { "item": 56103, "from": "tide", "to": "sun", "stack": 100, "price": 3, "sells": 390 },
-    { "item": 56104, "from": "sun", "to": "moon", "stack": 100, "price": 3, "sells": 390 },
-    { "item": 56105, "from": "moon", "to": "tide", "stack": 100, "price": 3, "sells": 390 }
+    { "item": 56103, "from": "tide", "to": "sun", "stack": 100, "price": 3, "sells": 600 },
+    { "item": 56104, "from": "sun", "to": "moon", "stack": 100, "price": 3, "sells": 600 },
+    { "item": 56105, "from": "moon", "to": "tide", "stack": 100, "price": 3, "sells": 600 }
   ],
   "resellCratesADay": [0, 0, 2, 3, 4],
   "resellNews": [
-    { "chance": 0.15, "times": 1.8, "words": "A festival is on: {to} pays far more for {item}." },
-    { "chance": 0.2, "times": 1.3, "words": "{to} is running low on {item}." },
+    { "chance": 0.15, "times": 2, "words": "A festival is on: {to} pays far more for {item}." },
+    { "chance": 0.2, "times": 1.5, "words": "{to} is running low on {item}." },
     { "chance": 0.45, "times": 1, "words": "A normal price for {item}." },
-    { "chance": 0.2, "times": 0.65, "words": "{to} has plenty of {item} for now." }
+    { "chance": 0.2, "times": 0.45, "words": "{to} has plenty of {item} for now." }
   ],
   "wagons": [
     { "name": "Handcart", "crates": 2, "coins": 250000, "rank": 0, "materials": [] },

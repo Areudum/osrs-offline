@@ -246,13 +246,24 @@ test("selling on: the good is bought in one kingdom, sold in the next, and the n
   const route = Market.DATA.resell[0];
   const { times } = Market.newsOf(state, route, now);
   const [crate] = Market.quote(state, "sun", [{ id: 56103 }], Kingdoms.stockOf(p), now);
-  assert.equal(crate.coins, Math.round(390 * times));
+  assert.equal(crate.coins, Math.round(600 * times));
   assert.equal(Market.quote(state, "tide", [{ id: 56103 }], Kingdoms.stockOf(p), now).length, 0);
   // Over a long time every kind of news comes by, about as often as it should.
   const seen = Array.from({ length: 2000 }, (_, i) => Market.newsOf(state, route, now, i).times);
   const mean = seen.reduce((sum, n) => sum + n, 0) / seen.length;
-  assert.ok(mean > 1.02 && mean < 1.2, `on average x${mean}`);
+  assert.ok(mean > 1.05 && mean < 1.25, `on average x${mean}`);
   assert.equal(new Set(seen).size, 4);
+  // A normal crate earns about as much as it cost, a festival far more, and plenty is a small loss.
+  const profit = Market.DATA.resellNews.map((entry) => route.sells * entry.times - route.stack * route.price);
+  assert.deepEqual(profit.map(Math.round), [900, 600, 300, -30]);
+  // "Fill for me" never sells them on at a loss: they wait in the bank for better news.
+  const only = (id) => (id === 56103 ? 1000 : 0);
+  for (let i = 0; i < 40; i++) {
+    const then = now + i * Market.DATA.newsDays * 86_400_000;
+    const plan = Market.best(state, "sun", [], 6, only, then);
+    for (const row of Market.quote(state, "sun", plan, only, then)) assert.ok(row.coins >= 300, `${row.coins} coins`);
+    assert.equal(plan.length > 0, Market.newsOf(state, route, then).times >= 1);
+  }
 });
 
 test("the smuggler: nothing for strangers, the week's stock stays the same, and each deal is once", (t) => {
