@@ -1721,6 +1721,7 @@ function report(player, result) {
   if (result.tokens) tokenLines.push(`Bonus ${result.bonusKind ?? "skilling"} tokens: +${result.tokens.toLocaleString()}`);
   if (tokenLines.length) lines.push("", ...tokenLines);
   if (result.farm) lines.push("", `Farm: ${result.farm.text}`);
+  if (result.trade) lines.push("", `Trading: ${result.trade.text}`);
   if (result.extras?.length) lines.push("", ...result.extras);
   // A chain of tasks ends with its own reason (chain done, a boss task next...).
   const finished = result.slayer?.completed && !(result.slayer.tasks?.length && result.stopped);
@@ -1863,6 +1864,10 @@ function loggedIn({ player }) {
     const farm = { player, harvest: null };
     api.emitCustomEvent("idle-world:farm-away", farm);
     if (farm.harvest) result.farm = farm.harvest;
+    // What caravans and machines brought (plugins/trading): { name, about, text, icons }.
+    const trade = { player, trade: null };
+    api.emitCustomEvent("idle-world:trade-away", trade);
+    if (trade.trade) result.trade = trade.trade;
     // What the companion did (plugins/companion): beside the player, and on its own trips.
     const companion = { player, companion: null };
     api.emitCustomEvent("idle-world:companion-away", companion);

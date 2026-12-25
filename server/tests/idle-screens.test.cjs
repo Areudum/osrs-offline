@@ -52,6 +52,7 @@ const WINDOWS = {
   Sacrifice: command("sacrifice"),
   Forge: command("forge"),
   "Farm manager": command("farm"),
+  Trading: command("trade"),
   "Weekly bounties": command("bounties"),
   "Quest Broker": command("questbroker"),
   Companion: command("companion"),

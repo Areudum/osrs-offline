@@ -4,6 +4,7 @@ import { S } from "../trade/kit.mjs";
 
 // name: [id, examine, options]. Ids are never reused.
 const POTION = { actions: ["Drink"], stackable: true };
+const TREASURE = { tradeable: true };
 const ITEMS = {
   "Pearls": [56100, "Money, if you live under the sea. Tidewarden's coin.", { stackable: true }],
   "Cinders": [56101, "Still warm. The desert kingdom's coin.", { stackable: true }],
@@ -48,9 +49,16 @@ const ITEMS = {
   "Endless magic flask": [56160, "It never runs dry.", { actions: ["Drink"] }],
   "Frost elk": [56161, "It leaves no tracks."],
   "Endless overload": [56170, "All three flasks in one.", { actions: ["Drink"] }],
-  "Drowned King's crown": [56171, "He won't need it any more. A collector would pay a fortune.", { tradeable: true, value: 5_000_000 }],
+  "Drowned King's crown": [56171, "He won't need it any more. A collector would pay a fortune.", { ...TREASURE, value: 20_000_000 }],
   "Forge heart": [56172, "It beats when the forge is hot. Needed for the last forge upgrade.", { stackable: true }],
   "Twin-soul gem": [56173, "Lets one item hold two enchantments.", { stackable: true }],
+  "Drowned King's goblet": [56174, "Still tastes of salt.", { ...TREASURE, value: 5_000_000 }],
+  "Sun idol": [56175, "It never blinks.", { ...TREASURE, value: 5_000_000 }],
+  "Moonstone orb": [56176, "It glows a little brighter at full moon.", { ...TREASURE, value: 10_000_000 }],
+  "Drowned King's sceptre": [56177, "The tide used to listen to it.", { ...TREASURE, value: 10_000_000 }],
+  "Frozen dragon egg": [56178, "Probably empty. Probably.", { ...TREASURE, value: 20_000_000 }],
+  "Heart of the first sun": [56179, "Too bright to look at for long.", { ...TREASURE, value: 50_000_000 }],
+  "The Throne Pearl": [56180, "Kings have sunk whole fleets for this.", { ...TREASURE, value: 50_000_000 }],
 };
 
 const tall = (mesh) => Math.max(...[0, 1, 2].map((k) => Math.max(...mesh.vertices.map((v) => v[k])) - Math.min(...mesh.vertices.map((v) => v[k]))));

@@ -40,7 +40,7 @@ function toData(result) {
     levels: result.levels, made: [...(result.made ?? [])], used: [...(result.used ?? [])],
     tokens: result.tokens ?? 0, killTokens: result.killTokens ?? {}, slayer: result.slayer ?? null,
     stopped: result.stopped ?? null, extras: result.extras ?? [], hoard: result.hoard ?? null, second: result.second ?? null,
-    farm: result.farm ?? null, companion: result.companion ?? null,
+    farm: result.farm ?? null, trade: result.trade ?? null, companion: result.companion ?? null,
   };
 }
 
@@ -154,6 +154,8 @@ function summaryRows(data) {
       : { name: "Kept going", about: "It kept going the whole time you were away.", have: 1, need: 1, done: true, barText: "The whole time" });
   // The farm manager's harvests (plugins/farmmanager): apart from the run, so not on the other tabs.
   if (data.farm) rows.push({ name: `Farm: +${fmt(data.farm.xp)} Farming XP`, about: data.farm.what, have: 1, need: 1, done: true, barText: "Harvested for you", rewards: data.farm.icons });
+  // Caravans and machines (plugins/trading).
+  if (data.trade) rows.push({ name: data.trade.name, about: data.trade.about, have: 1, need: 1, done: true, barText: "In your bank", rewards: data.trade.icons });
   rows.push(...secondRows(data), ...companionRows(data));
   return rows;
 }

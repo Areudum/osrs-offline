@@ -2330,7 +2330,7 @@
     "itemDef": {
       "tradeable": true,
       "stackable": false,
-      "value": 5000000
+      "value": 20000000
     },
     "models": {
       "1560513": "artisan/trade_drowned_kings_crown/model.dat"
@@ -2426,6 +2426,328 @@
     },
     "models": {
       "1560519": "artisan/trade_twin_soul_gem/model.dat"
+    }
+  },
+  {
+    "id": 56174,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Drowned King's goblet",
+      "examine": "Still tastes of salt.",
+      "model": 1560522,
+      "zoom2d": 920,
+      "xan2d": 110,
+      "yan2d": 90,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": 1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": true,
+      "stackable": false,
+      "value": 5000000
+    },
+    "models": {
+      "1560522": "artisan/trade_drowned_kings_goblet/model.dat"
+    }
+  },
+  {
+    "id": 56175,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Sun idol",
+      "examine": "It never blinks.",
+      "model": 1560525,
+      "zoom2d": 1200,
+      "xan2d": 60,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": true,
+      "stackable": false,
+      "value": 5000000
+    },
+    "models": {
+      "1560525": "artisan/trade_sun_idol/model.dat"
+    }
+  },
+  {
+    "id": 56176,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Moonstone orb",
+      "examine": "It glows a little brighter at full moon.",
+      "model": 1560528,
+      "zoom2d": 796,
+      "xan2d": 110,
+      "yan2d": 90,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": true,
+      "stackable": false,
+      "value": 10000000
+    },
+    "models": {
+      "1560528": "artisan/trade_moonstone_orb/model.dat"
+    }
+  },
+  {
+    "id": 56177,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Drowned King's sceptre",
+      "examine": "The tide used to listen to it.",
+      "model": 1560531,
+      "zoom2d": 1104,
+      "xan2d": 60,
+      "yan2d": 90,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": 0,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": true,
+      "stackable": false,
+      "value": 10000000
+    },
+    "models": {
+      "1560531": "artisan/trade_drowned_kings_sceptre/model.dat"
+    }
+  },
+  {
+    "id": 56178,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Frozen dragon egg",
+      "examine": "Probably empty. Probably.",
+      "model": 1560534,
+      "zoom2d": 878,
+      "xan2d": 150,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": -1,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": true,
+      "stackable": false,
+      "value": 20000000
+    },
+    "models": {
+      "1560534": "artisan/trade_frozen_dragon_egg/model.dat"
+    }
+  },
+  {
+    "id": 56179,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Heart of the first sun",
+      "examine": "Too bright to look at for long.",
+      "model": 1560537,
+      "zoom2d": 1039,
+      "xan2d": 110,
+      "yan2d": 90,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -2,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": true,
+      "stackable": false,
+      "value": 50000000
+    },
+    "models": {
+      "1560537": "artisan/trade_heart_of_the_first_sun/model.dat"
+    }
+  },
+  {
+    "id": 56180,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "The Throne Pearl",
+      "examine": "Kings have sunk whole fleets for this.",
+      "model": 1560540,
+      "zoom2d": 1155,
+      "xan2d": 90,
+      "yan2d": 90,
+      "zan2d": 0,
+      "offsetX2d": -3,
+      "offsetY2d": 2,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": true,
+      "stackable": false,
+      "value": 50000000
+    },
+    "models": {
+      "1560540": "artisan/trade_the_throne_pearl/model.dat"
     }
   }
 ]

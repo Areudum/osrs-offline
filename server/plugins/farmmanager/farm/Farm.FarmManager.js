@@ -493,5 +493,5 @@ const nextDue = (player) => (player.getAttribute(FARM_ATTRIBUTE) ? nextReady(far
 
 module.exports = {
   bind, GROUPS, FARM_ATTRIBUTE, COMPOSTS, DAY, paying, takeNews, farmOf, groupOf, plantableOf, cropOf, levelOf, unlocked, plantings,
-  settle, addSeeds, takeBack, moveCompost, advance, heldCount, amountIn, summary, describe, iconOf, merge, emptyReport, duration, average, view, choices, helpers, nextDue, cycle, itemName,
+  settle, addSeeds, takeBack, moveCompost, advance, heldCount, amountIn, take, deposit, containers, summary, describe, iconOf, merge, emptyReport, duration, average, view, choices, helpers, nextDue, cycle, itemName,
 };

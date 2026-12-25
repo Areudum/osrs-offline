@@ -138,6 +138,15 @@
       "note": "Gear to unlock"
     },
     {
+      "name": "Trading",
+      "icon": 56100,
+      "event": "trading:open",
+      "idleWorldOnly": true,
+      "text": "Send caravans to three far kingdoms, spend their coins, and deal with the smuggler.",
+      "section": "While you're away",
+      "note": "Caravans, shops"
+    },
+    {
       "name": "Farm manager",
       "icon": 5295,
       "event": "farm-manager:open",
