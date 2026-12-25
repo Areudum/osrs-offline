@@ -103,7 +103,7 @@ function ruleFor(skillName, action) {
 }
 
 /** A Runecrafting lap's time per essence, or null: by the essence and the runes it made. */
-function runecraftingMs(player, inputs, inNames, outNames) {
+function runecraftingMs(core, player, inputs, inNames, outNames) {
   const rc = DATA.runecrafting;
   const essence = inputs.findIndex((_, index) => / essence( fragments)?$/i.test(inNames[index]));
   if (essence < 0) return null;
@@ -122,6 +122,10 @@ function runecraftingMs(player, inputs, inNames, outNames) {
   } catch {
     pouches = 0;
   }
+  // Content may shorten the lap ("idle-world:runecraft-lap" { player, seconds }: the Moonstone lens).
+  const lap = { player, seconds };
+  core.PluginManager?.emitCustomEvent("idle-world:runecraft-lap", lap);
+  seconds = lap.seconds;
   const perLap = rc.slots + pouches;
   return { perUnitMs: (seconds * 1000) / perLap, units: inputs[essence][1], source: `${source}, ${perLap} essence a lap` };
 }
@@ -167,7 +171,7 @@ function actionMs(core, player, skillName, inputs, outputs, xp, context = null) 
     }
   }
   if (skillName === "Runecrafting") {
-    const lap = runecraftingMs(player, inputs, inNames, outNames);
+    const lap = runecraftingMs(core, player, inputs, inNames, outNames);
     return lap ? { ms: lap.perUnitMs * lap.units, tripMs: 0, inventory: DATA.inventory, source: lap.source } : null;
   }
 

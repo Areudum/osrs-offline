@@ -104,7 +104,7 @@ function sync(player) {
 
 /** Into the bank tab it belongs in. */
 function bankIt(player, item) {
-  player.getBank(core.Bank.getTabForItem(player, item.getId())).add(new core.Item(item.getId(), item.getAmount()), true);
+  player.getBank(core.Bank.getTabForItem(player, item.getId())).add(item.clone(), true);
 }
 
 /** Worn gear that is locked goes to the bank. Returns the names moved. */

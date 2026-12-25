@@ -31,12 +31,13 @@
  * none) and `items` (anything else an attack uses), each { key, id, label, perAttack, kind, have?,
  * take? } (`have(player)`, `take(player, amount)` -> taken, for supplies kept off the item lists).
  *
- * "idle-world:away-supplies" { player, npcId, fight, attacks, items }: emitted for each fight away
+ * "idle-world:away-supplies" { player, npcId, fight, attacks, ticksPerKill, items }: emitted for each fight away
  * with the per-kill list (`perKill`), so more consumables can be added (a dwarf multicannon's
  * cannonballs, CannonAway.IdleWorld.js: { key, id, label, perKill, kind: "cannonballs", optional,
  * records, have, take }). An `optional` supply running out ends only its own part, never the run
  * (FightSupplies.consume `state.cannonOut`); `records`: its `take(player, amount, used)` notes what
- * it took in `used` itself.
+ * it took in `used` itself; `unit`: how much of it is one item to look at (an overload is paid by the
+ * tick, 3,000 a vial); `outNote`: what the recap says once it's out.
  */
 
 let api;
@@ -184,9 +185,9 @@ function forAttacks(loadout, attacks, into = new Map()) {
   return into;
 }
 
-/** The away hook for more consumables (cannonballs): "idle-world:away-supplies". */
-function hooked(player, npcId, fight, attacks, list) {
-  const request = { player, npcId, fight, attacks, items: list };
+/** The away hook for more consumables (cannonballs, overloads): "idle-world:away-supplies". `ticksPerKill`: a kill's whole time. */
+function hooked(player, npcId, fight, attacks, list, ticksPerKill = 0) {
+  const request = { player, npcId, fight, attacks, ticksPerKill, items: list };
   api?.emitCustomEvent("idle-world:away-supplies", request);
   return (request.items ?? list).filter((entry) => entry && entry.perKill > 0);
 }

@@ -31,6 +31,7 @@ const BossFight = require("./BossFight.IdleWorld");
 const BossAway = require("./BossAway.IdleWorld");
 const GearSwitch = require("./GearSwitch.IdleWorld");
 const SlayerAway = require("./SlayerAway.IdleWorld");
+const Drinks = () => require("../tradegoods/tradegoods/Drinks.TradeGoods");
 const Potions = () => require("../items/Potions.plugin"); // loads with the server's path resolver
 const Production = require("./Production.IdleWorld");
 // Loaded on first use: the skill plugins load with the server's path resolver.
@@ -628,6 +629,12 @@ function prayerRestock(player, run) {
 }
 
 function drink(player, run) {
+  if (tick - (run.lastDrink ?? 0) >= EAT_COOLDOWN_TICKS && (run.kind === "boss" || run.kind === "combat")
+    // The caravans' overloads (plugins/tradegoods), out of the bag or bank, before ordinary potions.
+    && Drinks().autopilot(player, GearSwitch.styleOfType(core.CombatFactory.getMethod(player).type()))) {
+    run.lastDrink = tick;
+    return false;
+  }
   if (prayerRestock(player, run)) return true;
   if (tick - (run.lastDrink ?? 0) < EAT_COOLDOWN_TICKS) return false;
   const skills = player.getSkillManager();
@@ -960,6 +967,24 @@ function lockedGear(player, id) {
   return request.locked ? request.boss : null;
 }
 
+/**
+ * Moves `amount` of an item, each with its own state (charges, enchantments: Item meta). Pieces with some
+ * are banked last and fetched (`stateFirst`) first, so the one you set up with is the one you keep using.
+ */
+function moveItems(from, to, id, amount, stateFirst = false) {
+  let left = amount;
+  const stacks = from.getItems().flatMap((item, slot) => (item?.getId?.() === id && item.getAmount() > 0 ? [{ slot, item, state: item.getMeta() ? 1 : 0 }] : []))
+    .sort((a, b) => (stateFirst ? b.state - a.state : a.state - b.state) || (stateFirst ? 0 : b.slot - a.slot));
+  for (const { slot, item } of stacks) {
+    if (left <= 0) break;
+    const moved = item.clone();
+    moved.setAmount(Math.min(left, item.getAmount()));
+    left -= moved.getAmount();
+    from.deleteAtSlot(slot, moved.getAmount());
+    to.add(moved, true);
+  }
+}
+
 function bank(player, run) {
   const inventory = player.getInventory();
   // Boss gear you can't wear yet stays in the bank: the setup's other items are restocked as usual.
@@ -973,8 +998,7 @@ function bank(player, run) {
     if (extra <= 0) continue;
     const tab = player.getBank(core.Bank.getTabForItem(player, id));
     if (!tab.contains(id) && tab.getFreeSlots() === 0) continue;
-    inventory.delete(id, extra);
-    tab.add(new core.Item(id, extra), true);
+    moveItems(inventory, tab, id, extra);
   }
   for (const [id, wanted] of run.setup) {
     if (lockedIds.includes(id)) continue;
@@ -984,8 +1008,7 @@ function bank(player, run) {
       if (taken >= missing || !tab) break;
       const have = Math.min(tab.getAmount(id), missing - taken, inventory.getFreeSlots());
       if (have <= 0) continue;
-      tab.delete(id, have);
-      inventory.adds(id, have);
+      moveItems(tab, inventory, id, have, true);
       taken += have;
     }
   }

@@ -24,11 +24,14 @@
  *   the rune pouch, the bank and what's worn. Out of them, the run stops at the last kill they
  *   covered (Idle.plugin.js may carry on with another switch the inventory holds: `outOf`);
  * - a dwarf multicannon's balls (CannonAway.IdleWorld.js), a ball a shot: out of them, only the
- *   cannon stops (`cannonOut`) and the fight goes on at your own pace.
+ *   cannon stops (`cannonOut`) and the fight goes on at your own pace;
+ * - overloads and Prayer overloads (plugins/tradegoods), by the time a kill takes: out of them the fight
+ *   goes on without (`boostOut`), and the caller works it out again.
  */
 const DATA = require("./data/boss-supplies.json");
 const SlayerAway = require("./SlayerAway.IdleWorld");
 const AwaySupplies = require("./AwaySupplies.IdleWorld");
+const Drinks = require("../tradegoods/tradegoods/Drinks.TradeGoods");
 
 const TICKS_PER_HOUR = 6000;
 const TICK_MS = 600;
@@ -139,7 +142,7 @@ function foods(player, counts = held(player)) {
  * What one kill of `npcId` costs, from its fight (SlayerAway.estimate) and how long a kill takes
  * all in (`msPerKill`: the maths' own, or the run's measured pace):
  * { hitsPerKill, hpPerKill (unprotected, less regeneration), protect: { name, pointsPerKill } | null,
- *   boost: { family, dosesPerKill } | null }.
+ *   boost: { family, dosesPerKill } | null }. `protect.restored`: the points a kill's time gives back.
  */
 function model(player, npcId, fight, msPerKill = HOUR / fight.killsPerHour) {
   // The monster is alive for the maths' fight, or less when the run measured faster kills.
@@ -164,19 +167,24 @@ function model(player, npcId, fight, msPerKill = HOUR / fight.killsPerHour) {
   // Ammo, runes and charges: each attack of the fight, at the loadout's speed (the maths' own).
   const loadout = fight.loadout ?? null;
   const attacks = loadout ? fightTicks / Math.max(1, Number(fight.attackTicks) || loadout.speed) : 0;
-  const items = AwaySupplies.hooked(player, npcId, fight, attacks, [...AwaySupplies.forAttacks(loadout, attacks).values()]);
+  const ticksPerKill = msPerKill / TICK_MS;
+  const items = AwaySupplies.hooked(player, npcId, fight, attacks, [...AwaySupplies.forAttacks(loadout, attacks).values()], ticksPerKill);
   // The relics' ammo and rune cuts (Arcane Conduit), as a boss run takes them ("idle-boss:supplies";
   // food, prayer and potions go by the fight's own rules here: Hearty Meals' heal, no stars).
   const cuts = { player, npcId, boss: null, fight, supplies: { factors: { food: 1, prayer: 1, potions: 1, ammo: 1, runes: 1 }, prayerRestore: 0, missing: [], needs: [], doses: {} } };
   if (items.length) api?.emitCustomEvent("idle-boss:supplies", cuts);
-  // (A cannon's balls aren't the fight's ammo: no relic saves them.)
+  // (A cannon's balls and an overload's time aren't the fight's ammo: no relic saves them.)
   for (const entry of items) {
-    if (entry.kind !== "cannonballs") entry.perKill *= Math.max(0, Number(cuts.supplies.factors[entry.kind === "runes" ? "runes" : "ammo"]) || 0);
+    if (!entry.optional) entry.perKill *= Math.max(0, Number(cuts.supplies.factors[entry.kind === "runes" ? "runes" : "ammo"]) || 0);
   }
+  // A Prayer overload gives points back all the while (Drinks.TradeGoods.js).
+  const restored = prays ? Drinks.prayerOver(player, ticksPerKill) : 0;
+  if (restored > 0) items.push(Drinks.prayerEntry(ticksPerKill));
   return {
     name: fight.name, hitsPerKill, hpPerKill,
-    protect: prays ? { name: protect.name, pointsPerKill } : null,
-    boost: boostFamily ? { family: boostFamily, dosesPerKill: fightMinutes / DATA.families[boostFamily].minutes } : null,
+    protect: prays ? { name: protect.name, pointsPerKill, restored } : null,
+    // An overload of the style leaves the ordinary potions alone.
+    boost: boostFamily && !fight.overload ? { family: boostFamily, dosesPerKill: fightMinutes / DATA.families[boostFamily].minutes } : null,
     items: items.filter((entry) => entry.perKill > 0),
   };
 }
@@ -185,7 +193,7 @@ function model(player, npcId, fight, msPerKill = HOUR / fight.killsPerHour) {
 function newState() {
   return {
     owedHp: 0, prayerLeft: 0, owedBoost: 0, owedItems: {}, doses: {}, lastFood: null, ateAny: false, stopped: null, starvedOn: null,
-    outOf: null, cannonOut: null, kills: 0, notes: [],
+    outOf: null, cannonOut: null, boostOut: null, kills: 0, notes: [],
   };
 }
 
@@ -230,7 +238,8 @@ function consume(player, m, kills, state, used) {
   // Protected kills, as far as the prayer doses go.
   let prayed = 0;
   if (m.protect) {
-    let points = state.prayerLeft;
+    const restored = m.protect.restored * kills;
+    let points = state.prayerLeft + restored;
     const need = m.protect.pointsPerKill * kills;
     for (const family of RESTORES) {
       if (points >= need) break;
@@ -238,7 +247,8 @@ function consume(player, m, kills, state, used) {
       points += takeDoses(player, family, Math.ceil((need - points) / per), state, used) * per;
     }
     prayed = Math.min(kills, Math.floor(points / m.protect.pointsPerKill + 1e-9));
-    state.prayerLeft = Math.max(0, points - prayed * m.protect.pointsPerKill);
+    // What's restored past what's used is lost: Prayer was full.
+    state.prayerLeft = Math.min(Math.max(state.prayerLeft, points - restored), Math.max(0, points - prayed * m.protect.pointsPerKill));
   }
   // Food for the unprotected kills.
   let covered = kills;
@@ -282,7 +292,13 @@ function consume(player, m, kills, state, used) {
     state.notes.push(`Prayer potions ran out: your character fought ${m.name} on without ${m.protect.name}, eating instead.`);
   }
   state.kills += covered;
-  if (short?.optional && covered >= asked && !state.stopped) {
+  if (short?.outNote && covered >= asked && !state.stopped) {
+    // An overload is out: the last of it goes, and the caller works the fight out again without it.
+    AwaySupplies.take(player, short, AwaySupplies.have(player, short), used);
+    state.owedItems[short.key] = 0;
+    state.boostOut = { label: AwaySupplies.label(short), key: short.key };
+    if (!state.notes.includes(short.outNote)) state.notes.push(short.outNote);
+  } else if (short?.optional && covered >= asked && !state.stopped) {
     // An optional supply (a cannon's balls) out: the last few go, and only its part stops; the
     // caller fights on without it (Idle.plugin.js refit, payRun).
     AwaySupplies.take(player, short, AwaySupplies.have(player, short), used);
@@ -313,12 +329,24 @@ function perHour(player, npcId, fight, msPerKill = HOUR / fight.killsPerHour) {
   // Prayer, from the best restore held.
   let prayedKills = 0;
   const restore = RESTORES.find((family) => familyDoses(counts, family) > 0);
+  // The kills prayed through with `points` in potions: while a Prayer overload lasts it pays its part.
+  const vials = m.items.find((entry) => entry.key === "trade-goods-prayer");
+  const overloadKills = (points) => {
+    const { pointsPerKill, restored } = m.protect;
+    if (!vials) return points / pointsPerKill;
+    const lasts = AwaySupplies.have(player, vials) / vials.perKill;
+    const spent = Math.max(0, pointsPerKill - restored) * lasts;
+    if (spent <= points) return lasts + (points - spent) / pointsPerKill;
+    const both = points / (pointsPerKill - restored);
+    return both + ((lasts - both) * restored) / pointsPerKill;
+  };
   if (m.protect && restore) {
     const doses = RESTORES.reduce((sum, family) => sum + familyDoses(counts, family), 0);
     const points = RESTORES.reduce((sum, family) => sum + familyDoses(counts, family) * restoreOf(player, family), 0);
-    prayedKills = points / m.protect.pointsPerKill;
-    items.push({ name: `${restore} doses`, perHour: -(m.protect.pointsPerKill * killsPerHour) / restoreOf(player, restore), have: doses });
-  }
+    prayedKills = overloadKills(points);
+    const net = Math.max(0, m.protect.pointsPerKill - m.protect.restored);
+    if (net > 0) items.push({ name: `${restore} doses`, perHour: -(net * killsPerHour) / restoreOf(player, restore), have: doses });
+  } else if (m.protect) prayedKills = overloadKills(0);
   // Food without protection (or once the doses are out: lastsMs counts both), in the best food held.
   const food = foods(player, counts);
   if (m.hpPerKill > 0) {
@@ -335,7 +363,7 @@ function perHour(player, npcId, fight, msPerKill = HOUR / fight.killsPerHour) {
   // Ammo, runes and charges: the run stops when the first runs out.
   for (const entry of m.items ?? []) {
     const have = AwaySupplies.have(player, entry);
-    items.push({ name: AwaySupplies.label(entry), perHour: -entry.perKill * killsPerHour, have });
+    items.push({ name: AwaySupplies.label(entry), perHour: (-entry.perKill * killsPerHour) / (entry.unit ?? 1), have: have / (entry.unit ?? 1) });
     const covers = have / entry.perKill;
     // An optional supply (a cannon's balls) running out stops only its part, never the run.
     if (!entry.optional && covers < lastsKills) { lastsKills = covers; runsOut = AwaySupplies.label(entry); }
@@ -344,7 +372,7 @@ function perHour(player, npcId, fight, msPerKill = HOUR / fight.killsPerHour) {
     items,
     lastsMs: Number.isFinite(lastsKills) ? lastsKills * msPerKill : null,
     runsOut,
-    prayers: m.protect && restore ? [m.protect.name] : [],
+    prayers: m.protect && prayedKills > 0 ? [m.protect.name] : [],
   };
 }
 

@@ -72,7 +72,8 @@ function remember({ player, name, target }) {
 function rate(player, spot = choice(player)) {
   if (!spot) return null;
   try {
-    return GatherAway.perHour(player, spot.target, true);
+    // Not on your bait (plugins/tradegoods): that goes with your own fishing.
+    return require("../../tradegoods/tradegoods/Fishing.TradeGoods").withoutBait(() => GatherAway.perHour(player, spot.target, true));
   } catch {
     return null;
   }

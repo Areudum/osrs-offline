@@ -126,6 +126,14 @@ function retarget(player, packet) {
   }
 }
 
+/** The wait before clicking again; content shortens a Runecraft lap ("idle-world:runecraft-lap", as away). */
+function producingTicks(player, run) {
+  if (run.skill !== "Runecrafting") return PRODUCING_TICKS;
+  const lap = { player, seconds: PRODUCING_TICKS };
+  api.emitCustomEvent("idle-world:runecraft-lap", lap);
+  return Math.max(1, Math.round(lap.seconds));
+}
+
 /** Each tick of a production run: wait while it makes, click again when it stops, bank when an input is out. */
 function craft(player, run) {
   const now = hooks.tick();
@@ -140,12 +148,13 @@ function craft(player, run) {
   if (held !== run.held) { run.held = held; run.lastUsed = now; }
   const lastXp = run.lastXp.at(-1);
   const oneClick = run.macro.length === 1;
+  const producing = producingTicks(player, run);
   if (oneClick) {
     // One click, one action (bury a bone, alch, light a log): click again once it gave its XP,
     // or after a while if the click went nowhere.
     const answered = lastXp >= run.lastReplay;
-    if (answered ? now - lastXp < 1 || now - run.lastReplay < 2 : now - run.lastReplay < PRODUCING_TICKS) return;
-  } else if (now - Math.max(run.lastUsed, lastXp) < PRODUCING_TICKS) return;
+    if (answered ? now - lastXp < 1 || now - run.lastReplay < 2 : now - run.lastReplay < producing) return;
+  } else if (now - Math.max(run.lastUsed, lastXp) < producing) return;
   const missing = missingInput(player, run);
   if (missing !== null) {
     if (run.banked) return hooks.stop(player, `you're out of ${nameOf(missing)}.`);

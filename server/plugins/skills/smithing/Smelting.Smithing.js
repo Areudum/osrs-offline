@@ -56,19 +56,34 @@ function available(player, itemId) {
   return player.getInventory().getAmount(itemId) + storedAmount(player, itemId);
 }
 
+/**
+ * What a bar really takes from this player: content may need less coal ("smithing:coal" { player,
+ * amount }, the Idle World's Everburning coal). The catalyst's own half comes first (withCatalyst).
+ */
+function ingredientsOf(player, recipe) {
+  const { COAL } = Core.ItemIdentifiers;
+  if (!recipe.ingredients.some(([itemId]) => itemId === COAL)) return recipe.ingredients;
+  return recipe.ingredients.map(([itemId, amount]) => {
+    if (itemId !== COAL) return [itemId, amount];
+    const request = { player, amount };
+    Core.api?.emitCustomEvent("smithing:coal", request);
+    return [itemId, Math.max(1, Math.ceil(request.amount))];
+  });
+}
+
 function hasIngredients(player, recipe) {
-  return recipe.ingredients.every(([itemId, amount]) => available(player, itemId) >= amount);
+  return ingredientsOf(player, recipe).every(([itemId, amount]) => available(player, itemId) >= amount);
 }
 
 /** How many of a recipe the player's ore (and coal bag) covers: the catalysed bars first, then the rest. */
 function batches(player, recipe) {
   const left = new Map();
   const have = (itemId) => (left.has(itemId) ? left.get(itemId) : available(player, itemId));
-  const covered = (candidate) => Math.min(...candidate.ingredients.map(([itemId, amount]) => Math.floor(have(itemId) / amount)));
+  const covered = (candidate) => Math.min(...ingredientsOf(player, candidate).map(([itemId, amount]) => Math.floor(have(itemId) / amount)));
   const catalysed = withCatalyst(player, recipe);
   if (catalysed === recipe) return covered(recipe);
   const first = covered(catalysed);
-  for (const [itemId, amount] of catalysed.ingredients) left.set(itemId, have(itemId) - amount * first);
+  for (const [itemId, amount] of ingredientsOf(player, catalysed)) left.set(itemId, have(itemId) - amount * first);
   return first + covered(recipe);
 }
 
@@ -90,7 +105,7 @@ function resolveCatalyst(player, recipe) {
 /** Wiki (Coal bag): the inventory's coal goes first, then the bag's ("storage:take"). */
 function consumeIngredients(player, recipe) {
   const inventory = player.getInventory();
-  for (const [itemId, amount] of recipe.ingredients) {
+  for (const [itemId, amount] of ingredientsOf(player, recipe)) {
     const held = Math.min(amount, inventory.getAmount(itemId));
     if (held > 0) inventory.deleteNumber(itemId, held);
     if (amount > held) Core.api.emitCustomEvent("storage:take", { player, itemId, amount: amount - held, taken: 0 });

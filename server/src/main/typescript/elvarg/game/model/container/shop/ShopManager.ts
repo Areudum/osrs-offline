@@ -414,7 +414,7 @@ export class ShopManager {
             const item = player.getInventory().getItems()[packet.slot];
             if (!item || item.getId() < 0) return true;
             if (examine) {
-                examineItem(player, item.getId(), item.getAmount());
+                examineItem(player, item.getId(), item.getAmount(), item);
             } else {
                 this.handleItemContainerAction(player, {
                     kind: amount != null ? "buy_sell" : "value",
@@ -1143,7 +1143,7 @@ export class ShopManager {
             && shop.originalAmounts.has(ItemDefinition.forId(item.getId()).unNote());
         const request = {
             player, shopId: shop.definition.getId(), shopName: shop.definition.getName(), currency: shop.definition.getCurrency(),
-            itemId: item.getId(), sellable: ownStock || item.isSellable(),
+            itemId: item.getId(), item, sellable: ownStock || item.isSellable(),
         };
         PluginManager.emitCustomEvent("shop:can-sell", request);
         return request.sellable === true;

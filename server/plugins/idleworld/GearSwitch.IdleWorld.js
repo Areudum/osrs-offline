@@ -80,11 +80,16 @@ function wearable(player, item) {
   return core.PluginManager?.emitCanUseItem?.(player, id, "bonus") !== false;
 }
 
+/** A weapon's enchantments as one word, "" for none. */
+const enchantedState = (item) => (item?.getMetaValue?.("trade-goods:enchantments") ?? []).join("+");
+
 /** Pieces the inventory holds that could be worn, by slot (one of each item). */
 function carried(player) {
   const bySlot = new Map();
   const seen = new Set();
-  for (const item of player.getInventory?.()?.getItems?.() ?? []) {
+  // Of two alike the enchanted one (plugins/tradegoods).
+  const items = [...(player.getInventory?.()?.getItems?.() ?? [])].sort((a, b) => enchantedState(b).length - enchantedState(a).length);
+  for (const item of items) {
     const id = idOf(item);
     if (!(id > 0) || seen.has(id) || !wearable(player, item)) continue;
     seen.add(id);
@@ -320,8 +325,8 @@ function ammoFor(player, slots, bySlot) {
 const cache = new WeakMap();
 function switches(player) {
   const signature = [
-    ...player.getEquipment().getItems().map(idOf),
-    "|", ...(player.getInventory().getItems() ?? []).map((item) => `${idOf(item)}x${item?.getAmount?.() ?? 0}`),
+    ...player.getEquipment().getItems().map((item) => `${idOf(item)}${enchantedState(item)}`),
+    "|", ...(player.getInventory().getItems() ?? []).map((item) => `${idOf(item)}${enchantedState(item)}x${item?.getAmount?.() ?? 0}`),
     "|", ...["ATTACK", "STRENGTH", "RANGED", "MAGIC"].map((skill) => player.getSkillManager().getCurrentLevel(core.Skill[skill])),
     player.getSpellbook?.()?.toString?.() ?? "",
   ].join(",");

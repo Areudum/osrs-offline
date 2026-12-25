@@ -51,10 +51,23 @@ const WINDOWS = {
   Armoury: command("armoury"),
   Sacrifice: command("sacrifice"),
   Forge: command("forge"),
+  "Forge, Enchant tab": (p) => {
+    const Items = require("../plugins/forge/forge/Items.Forge");
+    for (const [name, tier, kinds] of [["Harmonised nightmare staff", 5, ["tide", "ember"]], ["Abyssal whip", 3, []], ["Keris partisan of breaching", 4, ["frost"]]]) {
+      const item = new core.Item(Items.itemId(Items.ITEMS.find((each) => each.name === name), tier), 1);
+      if (kinds.length) item.setMetaValue("trade-goods:enchantments", kinds);
+      if (kinds.length > 1) item.setMetaValue("trade-goods:slots", 2);
+      p.getInventory().add(item);
+    }
+    for (const id of [56117, 56138, 56158]) p.getInventory().add(new core.Item(id, 2));
+    p.setAttribute("forge:tab", 5);
+    command("forge")(p);
+  },
   "Farm manager": command("farm"),
   "Weekly bounties": command("bounties"),
   "Quest Broker": command("questbroker"),
   Companion: command("companion"),
+  "Herb burner": (p) => { for (const id of [249, 199, 251, 255, 257, 2998, 259, 261, 263, 3000, 265, 2481, 267, 269]) p.getBank(0).add(new core.Item(id, 12_345), false); event("herb-burner:open")(p); },
   "Drop simulator": command(`simulate 1000 ${GRAARDOR}`),
   "Max hits": command("maxhits"),
   Bonuses: command("bonuses"),
@@ -106,6 +119,24 @@ for (const [name, open] of Object.entries(WINDOWS)) {
     }
   });
 }
+
+test("Forge, Enchant tab: the question before replacing fits, and answers", (t) => {
+  const Enchantments = require("../plugins/tradegoods/tradegoods/Enchantments.TradeGoods");
+  const p = player(t, 99);
+  WINDOWS["Forge, Enchant tab"](p);
+  const kit = openWindow(p);
+  const staff = p.getInventory().getItems()[0];
+  for (const said of [{ good: true, words: "Your Harmonised nightmare staff V now has the Tide enchantment." }, null]) {
+    kit.show(p, { tab: 5, weapon: staff, asking: "frost", said });
+    for (const [size, at] of Object.entries(SIZES)) assert.deepEqual([...flawsOf(kit.sceneOf(p, at))], [], size);
+  }
+  const { clicks, parts } = kit.sceneOf(p);
+  const ember = [...clicks.keys()].filter((component) => parts.get(component)?.kind === "hit")[1];
+  assert.deepEqual(Enchantments.listOf(staff), ["tide", "ember"]);
+  kit.click({ player: p, buttonId: kit.uid(ember), opId: 1 });
+  assert.deepEqual(Enchantments.listOf(staff), ["tide", "frost"], "the second button replaces Ember");
+  assert.equal(p.getInventory().getAmount(56158), 1);
+});
 
 /** The windows with a client-side list or reel: their parts inside the window, none over another it isn't part of. */
 test("Teleports, Commands, Grouping and the rolls: every part is inside the window, and lists clear the buttons", () => {

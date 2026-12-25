@@ -125,6 +125,16 @@ function init(api) {
     .sort((a, b) => usesCoal(b) - usesCoal(a));
 }
 
+/** What a bar takes from this player's pot: content may need less coal ("smithing:coal", as at any furnace). */
+function ingredientsOf(player, bar) {
+  return bar.ingredients.map(([id, amount]) => {
+    if (id !== core.ItemIdentifiers.COAL) return [id, amount];
+    const request = { player, amount };
+    pluginApi.emitCustomEvent("smithing:coal", request);
+    return [id, request.amount];
+  });
+}
+
 function usesCoal(bar) {
   return bar.ingredients.some(([id]) => id === core.ItemIdentifiers.COAL) ? 1 : 0;
 }
@@ -485,13 +495,13 @@ function smelt(player) {
   let made = false;
   for (const bar of BARS) {
     const room = BAR_LIMIT - (state.bars[bar.barId] ?? 0);
-    const count = Math.min(room, ...bar.ingredients.map(([id, amount]) => Math.floor((state.ores[id] ?? 0) / amount)));
+    const count = Math.min(room, ...ingredientsOf(player, bar).map(([id, amount]) => Math.floor((state.ores[id] ?? 0) / amount)));
     if (count <= 0) continue;
     // Catalyst is consumed for coal bars actually made, after the dispenser limit.
     const inventory = player.getInventory();
     const catalyst = usesCoal(bar) ? Math.min(count, inventory.getAmount(core.ItemIdentifiers.SMITHING_CATALYST)) : 0;
     if (catalyst) inventory.deleteNumber(core.ItemIdentifiers.SMITHING_CATALYST, catalyst);
-    for (const [id, amount] of bar.ingredients) state.ores[id] -= amount * count;
+    for (const [id, amount] of ingredientsOf(player, bar)) state.ores[id] -= Math.ceil(amount * count);
     state.bars[bar.barId] = (state.bars[bar.barId] ?? 0) + count;
     player.getSkillManager().addExperiences(core.Skill.SMITHING, barXp(player, bar) * (count + catalyst));
     made = true;
@@ -529,7 +539,7 @@ function barsComing(player) {
   const ores = { ...state.ores };
   for (const load of state.conveyor) ores[load.item] = (ores[load.item] ?? 0) + load.count;
   return BARS.some((bar) => (state.bars[bar.barId] ?? 0) < BAR_LIMIT &&
-    bar.ingredients.every(([id, amount]) => (ores[id] ?? 0) >= amount));
+    ingredientsOf(player, bar).every(([id, amount]) => (ores[id] ?? 0) >= amount));
 }
 
 function takeBars({ player }) {

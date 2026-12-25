@@ -1105,7 +1105,7 @@ export class ClientConnection {
                   EquipPacketListener.unequip(this.player, equipmentSlot);
                 }
               } else if (!itemActionHandled && item?.getId?.() > 0 && actionPacket.buttonNum === 10) {
-                examineItem(this.player, item.getId(), item.getAmount());
+                examineItem(this.player, item.getId(), item.getAmount(), item);
               } else if (!itemActionHandled && item?.getId?.() > 0) {
                 this.player.sendMessage("Nothing interesting happens.");
               }
@@ -1893,7 +1893,7 @@ export class ClientConnection {
         DropItemPacketListener.drop(player, packet.itemId, 3214, packet.slot);
       }
     } else if (option === "examine") {
-      examineItem(player, packet.itemId, item.getAmount());
+      examineItem(player, packet.itemId, item.getAmount(), item);
     } else {
       ItemActionPacketListener.handleAction(player, packet.widgetId, packet.itemId, packet.slot, optionIndex ?? 1, packet.option);
     }

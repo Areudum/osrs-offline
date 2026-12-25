@@ -986,7 +986,7 @@ export class Bank extends ItemContainer {
             const entry = Bank.resolveDisplaySlot(player, packet.slot);
             if (!entry || (packet.itemId != null && packet.itemId !== Bank.displayItemId(entry.item))) return true;
             if (packet.buttonNum === Bank.EXAMINE_OP) {
-                examineItem(player, entry.item.getId(), entry.item.getAmount());
+                examineItem(player, entry.item.getId(), entry.item.getAmount(), entry.item);
                 return true;
             }
             if (entry.item.getAmount() === 0) {
@@ -1024,7 +1024,7 @@ export class Bank extends ItemContainer {
             } else if (packet.buttonNum === 9) {
                 Bank.deposits(player, item.getId(), packet.slot, item.getAmount());
             } else if (packet.buttonNum === 10) {
-                examineItem(player, item.getId(), item.getAmount());
+                examineItem(player, item.getId(), item.getAmount(), item);
             }
             return true;
         }
@@ -1116,7 +1116,7 @@ export class Bank extends ItemContainer {
         const slot = EquipPacketListener.resolveEquipmentSlot(Bank.MAIN_INTERFACE_ID, childId);
         const item = slot >= 0 ? player.getEquipment().getItems()[slot] : undefined;
         if (!item || item.getId() < 0 || item.getAmount() <= 0) return;
-        if (op === Bank.WORN_SLOT_EXAMINE_OP) examineItem(player, item.getId(), item.getAmount());
+        if (op === Bank.WORN_SLOT_EXAMINE_OP) examineItem(player, item.getId(), item.getAmount(), item);
         else if (op === Bank.WORN_SLOT_BANK_OP) Bank.depositItems(player, player.getEquipment(), false, slot);
     }
 
