@@ -45,6 +45,7 @@ function player(t, gear = MAX, kit = false) {
   if (!kit) p.getInventory().resetItems();
   for (const skill of core.Skill.values()) p.getSkillManager().setMaxLevel(skill, 99).setCurrentLevel(skill, 99, true);
   for (const [slot, item] of Object.entries(gear)) p.getEquipment().setItem(core.Equipment[slot], typeof item === "number" ? new core.Item(item, 1) : item);
+  core.EquipPacketListener.resetWeapon(p, true);
   core.BonusManager.update(p);
   t.after(() => p.setRegistered(false));
   return p;
@@ -547,6 +548,44 @@ test("Tide and Ember live: the tenth hit twice, a burn that builds to 9%, with t
   const ember = hits(["ember"], 40);
   // 3%, 6%, then 9% each: 9 + 38 * 9 = 351 of 4,000.
   assert.ok(Math.abs(ember.sum - 351) <= 2, `${ember.sum}`);
+});
+
+test("through the real combat engine: Frost's rolled max hit, and the splats of Tide and Ember take Hitpoints", (t) => {
+  const { PendingHit } = require("../dist/game/content/combat/hit/PendingHit");
+  const { CombatFactory } = require("../dist/game/content/combat/CombatFactory");
+  const swing = (p, npc) => new PendingHit(p, npc, CombatFactory.getMethod(p), true, 0);
+  const p = player(t, { ...MAX, WEAPON_SLOT: enchanted("Abyssal whip", 5, "tide", "frost") });
+  const npc = npcAt(t, 2215);
+  const first = withRandom(0.0001, () => swing(p, npc)).getTotalDamage();
+  const most = CombatFactory.getMethod(p) && require("../plugins/idleworld/FightMaths.IdleWorld").maxHit(p, npc, core.CombatType.MELEE);
+  assert.ok(first >= most * 0.95 && first > 30, `${first} of ${most}`);
+  const plain = player(t);
+  assert.ok(withRandom(0.0001, () => swing(plain, npc)).getTotalDamage() < 10, "without it that roll is a poor one");
+  // Four hundred real swings on a big target: what was hit by the weapon, and what the target lost.
+  const lost = (kinds) => {
+    const who = player(t, { ...MAX, WEAPON_SLOT: enchanted("Abyssal whip", 5, ...kinds) });
+    const target = npcAt(t, 2215);
+    target.setHitpoints(1_000_000);
+    const queue = target.getCombat().getHitQueue();
+    const { World } = core;
+    const cycle = World.getProcessCycle;
+    let now = 5000;
+    World.getProcessCycle = () => now;
+    let own = 0;
+    try {
+      for (let i = 0; i < 400; i++) {
+        const hit = swing(who, target);
+        own += hit.getTotalDamage();
+        CombatFactory.addPendingHit(hit);
+        for (let n = 0; n < 4; n++) { now += 1; PM.emitPlayerProcess({ player: who }); queue.process(now); }
+      }
+    } finally { World.getProcessCycle = cycle; }
+    return (1_000_000 - target.getHitpoints()) / own;
+  };
+  const [tide, ember] = [lost(["tide"]), lost(["ember"])];
+  t.diagnostic(`engine: Tide ${tide.toFixed(3)}, Ember ${ember.toFixed(3)}`);
+  assert.ok(tide > 1.04 && tide < 1.18, `${tide}`);
+  assert.ok(ember > 1.06 && ember < 1.1, `${ember}`);
 });
 
 test("the autopilot's simulated boss fight has all three: more damage a hit, and a max hit first", (t) => {
