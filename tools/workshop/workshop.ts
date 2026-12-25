@@ -50,7 +50,7 @@ async function scenery(cache: BuilderCache) {
     if (motion && !motions[motion]) { const at = Object.keys(motions).length; motions[motion] = { id: FIRST_SEQ + at, name: `yard_${motion.toLowerCase()}`, files: Object.fromEntries(Object.entries(filesOf(how.motion, FIRST_MAP + at, by)).map(([file, bytes]: any) => [file, bytes.toString('base64')])) }; }
     const file = write(key, how.motion ? { ...mesh, skins: labelled(still, how.motion).skins } : mesh), type = how.floor ? 22 : how.hang ? 4 : 10;
     pieces[key] = { id: FIRST_LOC + i, model, file, faces: mesh.faces.length, type, fields: {
-      name: how.name ?? 'null', models: [[model]], types: [type], sizeX: how.floor ? 1 : sizeX, sizeY: how.floor ? 1 : sizeY, clipType: how.solid ? 2 : 0, blocksProjectile: false, isInteractive: how.actions ? 1 : 0,
+      name: how.name ?? 'null', models: [[model]], types: [type], sizeX: how.floor ? 1 : sizeX, sizeY: how.floor ? 1 : sizeY, clipType: how.solid ? 2 : 0, blocksProjectile: false, ambient: 18, contrast: 16, isInteractive: how.actions ? 1 : 0,
       ...(how.actions && { actions: [0, 1, 2, 3, 4].map((n) => how.actions[n] ?? null) }), ...(motion && { seqId: motions[motion].id, seqRandomStart: true }) } };
   });
   const loose = Object.fromEntries(MODELS.map(([key, make]: any, i: number) => { const mesh = make(), id = FIRST_MODEL + 900 + i; return [key, { model: id, file: write(key, mesh), faces: mesh.faces.length }]; }));

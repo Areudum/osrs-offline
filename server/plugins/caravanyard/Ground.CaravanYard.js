@@ -15,7 +15,7 @@ const SEA_REGION = 17230;
 const SOURCE = "caravanyard";
 const PLANES = 4, SIZE = 64;
 const BLOCKED = 1, BRIDGE = 2;
-const WATER = 6;
+const WATER = 6, PLANKS = 282; // floor overlays
 const HIGHEST = 240 / 8; // a floor above the ground is this many steps up unless it says otherwise
 
 const origin = (region) => ({ x: (region >> 8) * SIZE, y: (region & 255) * SIZE });
@@ -100,7 +100,7 @@ function layBridge(from, tiles) {
     if (!deck) continue;
     const above = tiles[SIZE * SIZE + (x - from.x) * SIZE + (y - from.y)], low = heightAt(x, y) ?? shore;
     above.height = Math.max(1, Math.min(HIGHEST, shore - low));
-    if (kindAt(x, y)?.bridge) above.flag = BRIDGE;
+    if (kindAt(x, y)?.bridge) { above.flag = BRIDGE; above.over = PLANKS; above.shape = 0; }
   }
 }
 

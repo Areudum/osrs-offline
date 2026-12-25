@@ -63,16 +63,16 @@ function readSignpost({ player }) {
   player.getPacketSender().sendMessage("West: the Tidewardens' landing. North-east: the moon mages. South-east: the desert forge.");
 }
 
+/** Other places have a Signpost or a Handcart too: a handler that only answers for the yard's own piece. */
+const onPiece = (key, handler) => {
+  const { id, fields: { name, actions } } = Scenery.PIECES[key];
+  api.onObjectInteraction(name, { [actions.find(Boolean)]: (event) => (event.objectId === id ? handler(event) : false) });
+};
+
 function hookScenery() {
-  for (const [key, view] of Object.entries(CLICKS)) {
-    const { name, actions } = Scenery.PIECES[key].fields;
-    api.onObjectInteraction(name, { [actions.find(Boolean)]: ({ player }) => open(player, view) });
-  }
-  for (const key of ["emptyBay", ...Yard.TIERS]) {
-    const { name, actions } = Scenery.PIECES[key].fields;
-    api.onObjectInteraction(name, { [actions.find(Boolean)]: openBay });
-  }
-  api.onObjectInteraction(Scenery.PIECES.signpost.fields.name, { Read: readSignpost });
+  for (const [key, view] of Object.entries(CLICKS)) onPiece(key, ({ player }) => open(player, view));
+  for (const key of ["emptyBay", ...Yard.TIERS]) onPiece(key, openBay);
+  onPiece("signpost", readSignpost);
 }
 
 function spawnPeople() {

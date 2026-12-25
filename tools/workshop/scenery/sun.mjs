@@ -35,9 +35,9 @@ export const brazier = () => S.join(round(S.tube([[0, -44, 14], [0, -20, 9], [0,
 export const fire = () => S.join(flame(1.25), at(flame(0.75), 9, 2, 5), at(flame(0.7), -9, 2, -3));
 /** A carpet, `w` by `l` tiles, lying on the sand. */
 export function carpet(w = 2, l = 3, { base = "#8c2f1f", inner = "#c8702b", trim = K.GOLD, mark = "#2f6f73" } = {}) {
-  const x = w * 64 - 6, z = l * 64 - 12, parts = [ground(rect(-x, -z, x, z), -2, base), ground(rect(-x + 9, -z + 9, x - 9, z - 9), -3.2, trim), ground(rect(-x + 14, -z + 14, x - 14, z - 14), -4.4, base), ground(rect(-x + 26, -z + 26, x - 26, z - 26), -5.6, inner)];
+  const x = w * 64 - 6, z = l * 64 - 12, parts = [ground(rect(-x, -z, x, z), -2, base), ground(rect(-x + 9, -z + 9, x - 9, z - 9), -4, trim), ground(rect(-x + 14, -z + 14, x - 14, z - 14), -6, base), ground(rect(-x + 26, -z + 26, x - 26, z - 26), -8, inner)];
   const n = Math.max(1, Math.round(l)), d = (cx, cz, r, k, col, y) => ground([[cx, cz - r * k], [cx - r, cz], [cx, cz + r * k], [cx + r, cz]], y, col);
-  for (let i = 0; i < n; i++) { const cz = -z + 26 + ((i + 0.5) * (z * 2 - 52)) / n, r = Math.min(x - 34, 58), k = Math.min(1.1, ((z * 2 - 52) / n / 2 - 3) / r); parts.push(d(0, cz, r, k, trim, -6.6), d(0, cz, r * 0.84, k, mark, -7.4), d(0, cz, r * 0.5, k, trim, -8.2), d(0, cz, r * 0.28, k, base, -9)); }
+  for (let i = 0; i < n; i++) { const cz = -z + 26 + ((i + 0.5) * (z * 2 - 52)) / n, r = Math.min(x - 34, 58), k = Math.min(1.1, ((z * 2 - 52) / n / 2 - 3) / r); parts.push(d(0, cz, r, k, trim, -10), d(0, cz, r * 0.84, k, mark, -12), d(0, cz, r * 0.5, k, trim, -14), d(0, cz, r * 0.28, k, base, -16)); }
   for (const s of [-1, 1]) for (let i = 0; i < Math.round(x / 9); i++) { const a = -x + 6 + i * 18; parts.push(ground([[a, s * z], [a + 9, s * z], [a + 4.5, s * (z + 13)]], -2, "#e6d1a0")); }
   return S.join(parts);
 }

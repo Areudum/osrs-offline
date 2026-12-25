@@ -1,6 +1,6 @@
 // The middle of the yard: the star in the paving, the fountain, the banner poles and the strings of
 // lamps between them, the signpost and the caravan bays.
-import { S, K, REALM, at, round, sheet, facing, ground, block, rect, box, masonry, banner, bunting, flags, dice, lamp, sign, hoop, STONE, STONE_LIGHT, STONE_DARK, PAVE, PAVE_LIGHT, PAVE_DARK, MORTAR, TIMBER, TIMBER_LIGHT } from "./parts.mjs";
+import { S, K, REALM, at, round, sheet, facing, ground, block, rect, box, masonry, banner, bunting, flags, dice, sign, hoop, STONE, STONE_LIGHT, STONE_DARK, PAVE, PAVE_LIGHT, PAVE_DARK, MORTAR, TIMBER, TIMBER_LIGHT } from "./parts.mjs";
 
 /** The way to each quarter from the fountain, in degrees from north, clockwise. */
 export const ARMS = { tide: 270, moon: 30, sun: 150 };
@@ -39,7 +39,7 @@ export function fountain() {
 /** The strings of pennants from the fountain to the poles. */
 export const strings = () => S.join(POLES.map(([realm, x, z], i) => bunting([0, HUB_TOP + 6, 0], [x * 128, POLE_TOP + 8, z * 128], 64, [REALM[realm].light, REALM[realm].trim, REALM[realm].dark], { n: 11, glow: [REALM[realm].glow], size: 20, lamps: 3 + (i % 2) })));
 /** The gold sphere on the fountain: rings that turn. */
-export const sphere = () => S.join(S.gem([0, 0, 0], 11, 13, K.FLAME, 6), hoop(26, 2.6, K.BRASS_LIGHT, { points: 14 }), S.turn(hoop(26, 2.2, K.BRASS, { points: 14 }), "y", 90), S.turn(hoop(30, 2.4, K.GOLD, { points: 14 }), "z", 66));
+export const sphere = () => S.join(S.gem([0, 0, 0], 12, 14, K.FLAME, 4), hoop(27, 2.6, K.BRASS_LIGHT), S.turn(hoop(27, 2.2, K.BRASS), "y", 90), S.turn(hoop(31, 2.4, K.GOLD), "x", 90));
 
 export function pole(realm) {
   const { trim, glow } = REALM[realm];
@@ -81,8 +81,13 @@ export function signpost() {
 export const paving = (seed = 4) => { const d = dice(seed + 60); return flags(-252, -252, 252, 252, -2, { seed, size: 74, some: 0.8, gap: 5, cols: ["#8b8374", "#7d7567", "#979081", "#6f685c"], fits: () => d() > 0.06 }); };
 /** Wind marks and pebbles on four tiles of sand, or drifts and sparkles on snow. */
 export function marks(kind = "sand") {
-  const d = dice(kind.length * 31), cols = kind === "sand" ? ["#e0bd84", "#b8915a", "#d4ae72"] : ["#f4f9fc", "#bcd3e8", "#dbe8f2"], parts = [];
-  for (let i = 0; i < 15; i++) { const x = d.between(-215, 215), z = d.between(-225, 225), l = d.between(34, 88), b = d.between(4, 10), a = d.between(-9, 9); parts.push(ground([[x - l, z], [x - l * 0.4, z - b - a], [x + l * 0.4, z + a - b], [x + l, z + a], [x + l * 0.3, z + a + b], [x - l * 0.4, z - a + b]], -2 - (i % 3), cols[i % 3])); }
-  for (let i = 0; i < 8; i++) parts.push(S.gem([d.between(-230, 230), -1, d.between(-230, 230)], d.between(4, 9), 5, kind === "sand" ? "#a88355" : K.ICE, 5));
+  const d = dice(kind.length * 31), sand = kind === "sand", cols = sand ? ["#c09c68", "#ad8a58", "#b8955f"] : ["#ffffff", "#d3e2f0", "#e4edf6"], parts = [];
+  // Soft patches, lighter than the ground, under the thin marks.
+  for (let i = 0; i < 6; i++) { const x = d.between(-150, 150), z = d.between(-170, 170), r = d.between(52, 96); parts.push(ground(S.oval(0, r, r * 0.7, 9, { bend: () => d.between(0.7, 1.15) }).map(([p, , q]) => [p + x, q + z]), -2, sand ? ["#bd9a66", "#c5a26c"][i % 2] : ["#f3f8fc", "#dfeaf4", "#bfe0f3"][i % 3])); }
+  for (let i = 0; i < 10; i++) {
+    const x = d.between(-190, 190), z = d.between(-215, 215), l = d.between(46, 92), b = d.between(6, 13), a = d.between(4, 13), n = 4;
+    for (let k = 0; k < n; k++) { const p = (t) => { const w = Math.sin(t * Math.PI) * b, y = z + Math.sin(t * 5 + i) * a; return [[x + (t - 0.5) * 2 * l, y - w - 0.5], [x + (t - 0.5) * 2 * l, y + w + 0.5]]; }, [q, r] = p(k / n), [u, v] = p((k + 1) / n); parts.push(ground([q, u, v, r], -4 - (i % 3) * 1.5, cols[i % 3])); }
+  }
+  for (let i = 0; i < 9; i++) parts.push(S.gem([d.between(-230, 230), -1, d.between(-230, 230)], d.between(4, 10), 6, sand ? "#977650" : K.ICE, 5));
   return S.join(parts);
 }

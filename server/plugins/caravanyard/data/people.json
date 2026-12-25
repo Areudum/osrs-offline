@@ -9,7 +9,7 @@
     { "id": 50705, "baseId": 6968, "name": "Porter", "x": 4350, "y": 5033, "wander": 3, "says": ["Mind your back! Crates coming through."] },
     { "id": 50706, "baseId": 11504, "name": "Gate guard", "x": 4354, "y": 5040, "face": 6, "says": ["Only caravans past the arch. The roads are no place to stroll."] },
     { "id": 50707, "baseId": 6027, "name": "Traveller", "x": 4355, "y": 5024, "wander": 4, "says": ["Three kingdoms in one square. I came for a day and stayed a month."] },
-    { "id": 50708, "baseId": 3680, "name": "Deckhand", "x": 4343, "y": 5027, "wander": 2, "says": ["She sails with the evening tide."] },
+    { "id": 50708, "baseId": 14980, "name": "Deckhand", "x": 4343, "y": 5027, "wander": 2, "says": ["She sails with the evening tide."] },
     { "id": 50709, "baseId": 11026, "name": "Seagull", "x": 4349, "y": 5025, "wander": 4, "says": null }
   ]
 }

@@ -20,6 +20,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -43,6 +45,8 @@
     "sizeY": 2,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -66,6 +70,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -73,7 +79,7 @@
    "id": 64003,
    "model": 1700003,
    "file": "caravanyard/sphere.dat",
-   "faces": 444,
+   "faces": 376,
    "type": 4,
    "fields": {
     "name": "null",
@@ -89,6 +95,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0,
     "seqId": 64000,
     "seqRandomStart": true
@@ -114,6 +122,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -137,6 +147,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -160,6 +172,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -183,6 +197,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Read",
@@ -213,6 +229,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -236,6 +254,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -259,6 +279,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -282,6 +304,8 @@
     "sizeY": 5,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Inspect",
@@ -312,6 +336,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -335,6 +361,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -358,6 +386,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -381,6 +411,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -404,6 +436,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -427,6 +461,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -450,6 +486,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -473,6 +511,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -496,6 +536,8 @@
     "sizeY": 2,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -519,6 +561,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -542,6 +586,8 @@
     "sizeY": 5,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -565,6 +611,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -588,6 +636,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0,
     "seqId": 64001,
     "seqRandomStart": true
@@ -613,6 +663,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -636,6 +688,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0,
     "seqId": 64002,
     "seqRandomStart": true
@@ -661,6 +715,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0,
     "seqId": 64003,
     "seqRandomStart": true
@@ -686,6 +742,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0,
     "seqId": 64004,
     "seqRandomStart": true
@@ -711,6 +769,8 @@
     "sizeY": 3,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -734,6 +794,8 @@
     "sizeY": 2,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0,
     "seqId": 64005,
     "seqRandomStart": true
@@ -759,6 +821,8 @@
     "sizeY": 4,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -782,6 +846,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0,
     "seqId": 64006,
     "seqRandomStart": true
@@ -807,6 +873,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -830,6 +898,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -853,6 +923,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -876,6 +948,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -899,6 +973,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -922,6 +998,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Trade",
@@ -952,6 +1030,8 @@
     "sizeY": 3,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Trade",
@@ -982,6 +1062,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0,
     "seqId": 64007,
     "seqRandomStart": true
@@ -1007,6 +1089,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1030,6 +1114,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0,
     "seqId": 64008,
     "seqRandomStart": true
@@ -1055,6 +1141,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1078,6 +1166,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1101,6 +1191,8 @@
     "sizeY": 3,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1124,6 +1216,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1147,6 +1241,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1170,6 +1266,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Trade",
@@ -1200,6 +1298,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1223,6 +1323,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1246,6 +1348,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Trade",
@@ -1276,6 +1380,8 @@
     "sizeY": 4,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1299,6 +1405,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0,
     "seqId": 64009,
     "seqRandomStart": true
@@ -1324,6 +1432,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0,
     "seqId": 64010,
     "seqRandomStart": true
@@ -1349,6 +1459,8 @@
     "sizeY": 2,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1372,6 +1484,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1395,6 +1509,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1418,6 +1534,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1441,6 +1559,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1464,6 +1584,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1487,6 +1609,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1510,6 +1634,8 @@
     "sizeY": 3,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1533,6 +1659,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Trade",
@@ -1563,6 +1691,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1586,6 +1716,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1609,6 +1741,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1632,6 +1766,8 @@
     "sizeY": 2,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Inspect",
@@ -1658,10 +1794,12 @@
     "types": [
      10
     ],
-    "sizeX": 1,
-    "sizeY": 1,
+    "sizeX": 3,
+    "sizeY": 3,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Check",
@@ -1692,6 +1830,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0,
     "seqId": 64011,
     "seqRandomStart": true
@@ -1717,6 +1857,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0,
     "seqId": 64012,
     "seqRandomStart": true
@@ -1742,6 +1884,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1765,6 +1909,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0,
     "seqId": 64013,
     "seqRandomStart": true
@@ -1790,6 +1936,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0,
     "seqId": 64014,
     "seqRandomStart": true
@@ -1815,6 +1963,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1838,6 +1988,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1861,6 +2013,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1884,6 +2038,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1907,6 +2063,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1930,6 +2088,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1953,6 +2113,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1976,6 +2138,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -1999,6 +2163,8 @@
     "sizeY": 2,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Trade",
@@ -2029,6 +2195,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -2052,6 +2220,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -2075,6 +2245,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Trade",
@@ -2105,6 +2277,8 @@
     "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Read",
@@ -2135,6 +2309,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0,
     "seqId": 64015,
     "seqRandomStart": true
@@ -2160,6 +2336,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -2183,6 +2361,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -2190,7 +2370,7 @@
    "id": 64090,
    "model": 1700090,
    "file": "caravanyard/sandMarks.dat",
-   "faces": 220,
+   "faces": 302,
    "type": 22,
    "fields": {
     "name": "null",
@@ -2206,6 +2386,8 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
@@ -2213,7 +2395,7 @@
    "id": 64091,
    "model": 1700091,
    "file": "caravanyard/snowMarks.dat",
-   "faces": 220,
+   "faces": 302,
    "type": 22,
    "fields": {
     "name": "null",
@@ -2229,17 +2411,19 @@
     "sizeY": 1,
     "clipType": 0,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 0
    }
   },
-  "handcart": {
+  "cliffHigh": {
    "id": 64092,
    "model": 1700092,
-   "file": "caravanyard/handcart.dat",
-   "faces": 1170,
+   "file": "caravanyard/cliffHigh.dat",
+   "faces": 416,
    "type": 10,
    "fields": {
-    "name": "Handcart",
+    "name": "null",
     "models": [
      [
       1700092
@@ -2249,27 +2433,22 @@
      10
     ],
     "sizeX": 3,
-    "sizeY": 5,
+    "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
-    "isInteractive": 1,
-    "actions": [
-     "Manage",
-     null,
-     null,
-     null,
-     null
-    ]
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
    }
   },
-  "muleCart": {
+  "cliffLow": {
    "id": 64093,
    "model": 1700093,
-   "file": "caravanyard/muleCart.dat",
-   "faces": 2260,
+   "file": "caravanyard/cliffLow.dat",
+   "faces": 416,
    "type": 10,
    "fields": {
-    "name": "Mule cart",
+    "name": "null",
     "models": [
      [
       1700093
@@ -2279,57 +2458,47 @@
      10
     ],
     "sizeX": 3,
-    "sizeY": 5,
+    "sizeY": 1,
     "clipType": 2,
     "blocksProjectile": false,
-    "isInteractive": 1,
-    "actions": [
-     "Manage",
-     null,
-     null,
-     null,
-     null
-    ]
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
    }
   },
-  "coveredWagon": {
+  "runeStone": {
    "id": 64094,
    "model": 1700094,
-   "file": "caravanyard/coveredWagon.dat",
-   "faces": 2958,
-   "type": 10,
+   "file": "caravanyard/runeStone.dat",
+   "faces": 28,
+   "type": 22,
    "fields": {
-    "name": "Covered wagon",
+    "name": "null",
     "models": [
      [
       1700094
      ]
     ],
     "types": [
-     10
+     22
     ],
-    "sizeX": 3,
-    "sizeY": 5,
-    "clipType": 2,
+    "sizeX": 1,
+    "sizeY": 1,
+    "clipType": 0,
     "blocksProjectile": false,
-    "isInteractive": 1,
-    "actions": [
-     "Manage",
-     null,
-     null,
-     null,
-     null
-    ]
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 0
    }
   },
-  "merchantWagon": {
+  "handcart": {
    "id": 64095,
    "model": 1700095,
-   "file": "caravanyard/merchantWagon.dat",
-   "faces": 4226,
+   "file": "caravanyard/handcart.dat",
+   "faces": 1170,
    "type": 10,
    "fields": {
-    "name": "Merchant wagon",
+    "name": "Handcart",
     "models": [
      [
       1700095
@@ -2342,6 +2511,8 @@
     "sizeY": 5,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Manage",
@@ -2352,14 +2523,14 @@
     ]
    }
   },
-  "grandCaravan": {
+  "muleCart": {
    "id": 64096,
    "model": 1700096,
-   "file": "caravanyard/grandCaravan.dat",
-   "faces": 5318,
+   "file": "caravanyard/muleCart.dat",
+   "faces": 2260,
    "type": 10,
    "fields": {
-    "name": "Grand caravan",
+    "name": "Mule cart",
     "models": [
      [
       1700096
@@ -2372,6 +2543,104 @@
     "sizeY": 5,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Manage",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "coveredWagon": {
+   "id": 64097,
+   "model": 1700097,
+   "file": "caravanyard/coveredWagon.dat",
+   "faces": 2958,
+   "type": 10,
+   "fields": {
+    "name": "Covered wagon",
+    "models": [
+     [
+      1700097
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 5,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Manage",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "merchantWagon": {
+   "id": 64098,
+   "model": 1700098,
+   "file": "caravanyard/merchantWagon.dat",
+   "faces": 4226,
+   "type": 10,
+   "fields": {
+    "name": "Merchant wagon",
+    "models": [
+     [
+      1700098
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 5,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Manage",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "grandCaravan": {
+   "id": 64099,
+   "model": 1700099,
+   "file": "caravanyard/grandCaravan.dat",
+   "faces": 5318,
+   "type": 10,
+   "fields": {
+    "name": "Grand caravan",
+    "models": [
+     [
+      1700099
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 5,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Manage",
@@ -2383,109 +2652,13 @@
    }
   },
   "crab_pots": {
-   "id": 64097,
-   "model": 1700097,
+   "id": 64100,
+   "model": 1700100,
    "file": "caravanyard/crab_pots.dat",
    "faces": 2470,
    "type": 10,
    "fields": {
     "name": "Crab pots",
-    "models": [
-     [
-      1700097
-     ]
-    ],
-    "types": [
-     10
-    ],
-    "sizeX": 2,
-    "sizeY": 2,
-    "clipType": 2,
-    "blocksProjectile": false,
-    "isInteractive": 1,
-    "actions": [
-     "Check",
-     null,
-     null,
-     null,
-     null
-    ],
-    "seqId": 64016,
-    "seqRandomStart": true
-   }
-  },
-  "giant_oyster": {
-   "id": 64098,
-   "model": 1700098,
-   "file": "caravanyard/giant_oyster.dat",
-   "faces": 810,
-   "type": 10,
-   "fields": {
-    "name": "Giant oyster",
-    "models": [
-     [
-      1700098
-     ]
-    ],
-    "types": [
-     10
-    ],
-    "sizeX": 2,
-    "sizeY": 2,
-    "clipType": 2,
-    "blocksProjectile": false,
-    "isInteractive": 1,
-    "actions": [
-     "Check",
-     null,
-     null,
-     null,
-     null
-    ],
-    "seqId": 64017,
-    "seqRandomStart": true
-   }
-  },
-  "scarab_miners": {
-   "id": 64099,
-   "model": 1700099,
-   "file": "caravanyard/scarab_miners.dat",
-   "faces": 1794,
-   "type": 10,
-   "fields": {
-    "name": "Scarab miners",
-    "models": [
-     [
-      1700099
-     ]
-    ],
-    "types": [
-     10
-    ],
-    "sizeX": 2,
-    "sizeY": 2,
-    "clipType": 2,
-    "blocksProjectile": false,
-    "isInteractive": 1,
-    "actions": [
-     "Check",
-     null,
-     null,
-     null,
-     null
-    ],
-    "seqId": 64018,
-    "seqRandomStart": true
-   }
-  },
-  "rune_loom": {
-   "id": 64100,
-   "model": 1700100,
-   "file": "caravanyard/rune_loom.dat",
-   "faces": 948,
-   "type": 10,
-   "fields": {
-    "name": "Rune loom",
     "models": [
      [
       1700100
@@ -2498,6 +2671,8 @@
     "sizeY": 2,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Check",
@@ -2505,19 +2680,17 @@
      null,
      null,
      null
-    ],
-    "seqId": 64019,
-    "seqRandomStart": true
+    ]
    }
   },
-  "potion_still": {
+  "giant_oyster": {
    "id": 64101,
    "model": 1700101,
-   "file": "caravanyard/potion_still.dat",
-   "faces": 1622,
+   "file": "caravanyard/giant_oyster.dat",
+   "faces": 810,
    "type": 10,
    "fields": {
-    "name": "Potion still",
+    "name": "Giant oyster",
     "models": [
      [
       1700101
@@ -2530,6 +2703,8 @@
     "sizeY": 2,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Check",
@@ -2538,18 +2713,18 @@
      null,
      null
     ],
-    "seqId": 64020,
+    "seqId": 64016,
     "seqRandomStart": true
    }
   },
-  "sea_turtle": {
+  "scarab_miners": {
    "id": 64102,
    "model": 1700102,
-   "file": "caravanyard/sea_turtle.dat",
-   "faces": 1148,
+   "file": "caravanyard/scarab_miners.dat",
+   "faces": 1794,
    "type": 10,
    "fields": {
-    "name": "Sea turtle",
+    "name": "Scarab miners",
     "models": [
      [
       1700102
@@ -2562,6 +2737,8 @@
     "sizeY": 2,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Check",
@@ -2570,18 +2747,18 @@
      null,
      null
     ],
-    "seqId": 64021,
+    "seqId": 64017,
     "seqRandomStart": true
    }
   },
-  "fire_camel": {
+  "rune_loom": {
    "id": 64103,
    "model": 1700103,
-   "file": "caravanyard/fire_camel.dat",
-   "faces": 1388,
+   "file": "caravanyard/rune_loom.dat",
+   "faces": 948,
    "type": 10,
    "fields": {
-    "name": "Fire camel",
+    "name": "Rune loom",
     "models": [
      [
       1700103
@@ -2594,6 +2771,8 @@
     "sizeY": 2,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Check",
@@ -2602,18 +2781,18 @@
      null,
      null
     ],
-    "seqId": 64022,
+    "seqId": 64018,
     "seqRandomStart": true
    }
   },
-  "frost_elk": {
+  "potion_still": {
    "id": 64104,
    "model": 1700104,
-   "file": "caravanyard/frost_elk.dat",
-   "faces": 1468,
+   "file": "caravanyard/potion_still.dat",
+   "faces": 1622,
    "type": 10,
    "fields": {
-    "name": "Frost elk",
+    "name": "Potion still",
     "models": [
      [
       1700104
@@ -2626,6 +2805,8 @@
     "sizeY": 2,
     "clipType": 2,
     "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
     "isInteractive": 1,
     "actions": [
      "Check",
@@ -2634,7 +2815,109 @@
      null,
      null
     ],
-    "seqId": 64022,
+    "seqId": 64019,
+    "seqRandomStart": true
+   }
+  },
+  "sea_turtle": {
+   "id": 64105,
+   "model": 1700105,
+   "file": "caravanyard/sea_turtle.dat",
+   "faces": 1148,
+   "type": 10,
+   "fields": {
+    "name": "Sea turtle",
+    "models": [
+     [
+      1700105
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 2,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Check",
+     null,
+     null,
+     null,
+     null
+    ],
+    "seqId": 64020,
+    "seqRandomStart": true
+   }
+  },
+  "fire_camel": {
+   "id": 64106,
+   "model": 1700106,
+   "file": "caravanyard/fire_camel.dat",
+   "faces": 1388,
+   "type": 10,
+   "fields": {
+    "name": "Fire camel",
+    "models": [
+     [
+      1700106
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 2,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Check",
+     null,
+     null,
+     null,
+     null
+    ],
+    "seqId": 64021,
+    "seqRandomStart": true
+   }
+  },
+  "frost_elk": {
+   "id": 64107,
+   "model": 1700107,
+   "file": "caravanyard/frost_elk.dat",
+   "faces": 1468,
+   "type": 10,
+   "fields": {
+    "name": "Frost elk",
+    "models": [
+     [
+      1700107
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 2,
+    "sizeY": 2,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Check",
+     null,
+     null,
+     null,
+     null
+    ],
+    "seqId": 64021,
     "seqRandomStart": true
    }
   }
@@ -2643,7 +2926,7 @@
   "sky": {
    "model": 1700900,
    "file": "caravanyard/sky.dat",
-   "faces": 7244
+   "faces": 6944
   }
  }
 }

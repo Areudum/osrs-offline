@@ -78,3 +78,8 @@ export function newsBoard() {
   parts.push(note(-66, -112, 24, 34, "#efe3c2", -4, REALM.tide.light), note(-10, -118, 26, 30, "#e6d6ab", 3, K.EMBER), note(50, -110, 24, 36, "#efe3c2", -2, REALM.moon.light), note(84, -136, 11, 14, "#d9e6ea", 8, K.GOLD));
   return S.join(parts, S.both(K.lantern([114, -140, 0], K.FLAME, K.BRASS, 1.5)), at(crate(34, { mark: null }), 74, 0, 22, 12));
 }
+/** Dark rocks that shut the cove in, three tiles long; `h` is how high. */
+export function cliff(h = 190, seed = 5) {
+  const d = dice(seed + 100), cols = ["#4a4750", "#3b3941", "#58545e", "#454049"];
+  return S.join(Array.from({ length: 5 }, (_v, i) => at(rock(d.between(56, 74), h * d.between(0.62, 1), cols, seed * 9 + i, 7), -152 + i * 76, 10, d.between(-10, 10), d.between(0, 50))), [-90, 60].map((x, i) => at(rock(24, 26, cols, seed + i, 6), x, 2, -58)), S.gem([20, -12, -62], 6, 12, HUSH, 5), S.gem([32, -7, -58], 4, 8, "#c9a8ff", 5));
+}

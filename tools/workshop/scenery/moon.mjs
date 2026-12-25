@@ -61,3 +61,8 @@ export function observatory() {
   for (let i = 0; i < 9; i++) { const [x, z] = out(i * 40 + 12, 160); parts.push(S.loft([S.oval(-198, 7, 7, 4, { x, z }), S.oval(-222 + 60 + (i % 3) * 8, 0.4, 0.4, 4, { x, z })], K.SNOW, { facet: true })); }
   return S.join(parts);
 }
+/** A stepping stone with a lit rune. */
+export function runeStone() {
+  const hex = (r) => Array.from({ length: 6 }, (_v, i) => out(i * 60 + 12, r)), star = (r, deg, col, y) => ground([out(deg - 90, r * 0.24), out(deg, r), out(deg + 90, r * 0.24), out(deg + 180, r)], y, col);
+  return S.join(block(hex(56), 0, -8, FROST_LIGHT, FROST_DARK), ground(hex(47), -10, REALM.moon.dark), ground(hex(41), -12, "#4c4a96"), star(34, 12, GLOW, -14), star(34, 102, K.SNOW, -15.5));
+}

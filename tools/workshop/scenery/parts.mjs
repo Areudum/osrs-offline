@@ -108,7 +108,7 @@ export function banner(realm, w = 64, h = 130, { bar = true, both = true } = {})
   return S.join(strip(-half, -half * 0.8, trim), strip(-half * 0.8, half * 0.8, dark), strip(half * 0.8, half, trim), strip(-half * 0.42, half * 0.42, light, 0.8), S.move(sign(realm, k), 0, h * 0.42, -3), both && S.move(S.turn(sign(realm, k), "y", 180), 0, h * 0.42, 3), tails, bar && S.tube([[-half - 8, -2, 0], [half + 8, -2, 0]], 3, K.BRASS, 5));
 }
 /** A flame, `k` 1 is about 40 high: a clear orange outside round a bright core. */
-export const flame = (k = 1, cols = [K.EMBER, K.FLAME, "#fff0b0"]) => S.scale(S.join(S.glass(S.loft([S.oval(0, 6, 6, 5), S.oval(-9, 10, 10, 5), S.oval(-22, 6, 6, 5, { x: 2 }), S.oval(-42, 0.4, 0.4, 5, { x: -2 })], cols[0], { facet: true }), 96), S.loft([S.oval(0, 4, 4, 5), S.oval(-7, 7, 7, 5), S.oval(-17, 3.4, 3.4, 5, { x: 1 }), S.oval(-30, 0.3, 0.3, 5)], cols[1], { facet: true }), S.gem([0, -7, 0], 7.6, 7, cols[2], 5)), k);
+export const flame = (k = 1, cols = [K.EMBER, K.FLAME, "#fff0b0"]) => S.scale(S.join(S.glass(S.loft([S.oval(0, 6, 6, 5), S.oval(-9, 10, 10, 5), S.oval(-22, 6, 6, 5, { x: 2 }), S.oval(-42, 0.4, 0.4, 5, { x: -2 })], cols[0], { facet: true }), 140), S.loft([S.oval(0, 4, 4, 5), S.oval(-7, 7, 7, 5), S.oval(-17, 3.4, 3.4, 5, { x: 1 }), S.oval(-30, 0.3, 0.3, 5)], cols[1], { facet: true }), S.gem([0, -7, 0], 7.6, 7, cols[2], 5)), k);
 /** Flat ground stones over an area, some missing; `fits(x, z)` says where. */
 export function flags(x0, z0, x1, z1, y, { seed = 3, size = 58, gap = 3, cols = [PAVE, PAVE_LIGHT, PAVE_DARK, "#8d8472"], some = 0.9, fits = () => true } = {}) {
   const d = dice(seed), out = [];
