@@ -417,11 +417,12 @@ function buildItemDefinitions(policy) {
   const modelRoot = fs.realpathSync(path.resolve(process.cwd(), getGameConstants().DEFINITIONS_DIRECTORY, "../models"));
   const customModels = [];
   const modelIds = new Set();
-  for (const row of customRows) {
+  // "custom-models" sources add models that belong to no item (scenery): rows of { models: { id: file } }.
+  for (const row of [...customRows, ...getDefinitionLoader().loadSourceRows("custom-models")]) {
     for (const [rawId, rawFile] of Object.entries(row.models ?? {})) {
       const modelId = Number(rawId);
       if (!Number.isInteger(modelId) || modelId < 1000000 || modelIds.has(modelId) || typeof rawFile !== "string" || !/^[a-zA-Z0-9._/-]+\.dat$/.test(rawFile)) {
-        throw new Error(`[custom-items] invalid model ${String(rawId)} for item ${row.id}`);
+        throw new Error(`[custom-items] invalid model ${String(rawId)} for ${row.id === undefined ? "a custom-models source" : `item ${row.id}`}`);
       }
       modelIds.add(modelId);
       const filePath = fs.realpathSync(path.resolve(modelRoot, rawFile));

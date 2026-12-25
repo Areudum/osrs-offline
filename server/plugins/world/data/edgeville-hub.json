@@ -1658,8 +1658,8 @@
     {
       "name": "Ornate pool of Rejuvenation",
       "id": 29241,
-      "x": 4371,
-      "y": 5026,
+      "x": 4368,
+      "y": 5028,
       "face": 0,
       "exact": true,
       "note": "Drink: restores hitpoints, prayer, run energy, special attack and stats."

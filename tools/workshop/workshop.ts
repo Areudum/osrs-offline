@@ -1,5 +1,6 @@
 // yarn workshop preview <set> [picture.png]   a picture of a set, without the game
 // yarn workshop build                         every set into the game's data
+// yarn workshop scenery                       the caravan yard's pieces, motions and sky into the game's data
 import fs from 'node:fs';
 import path from 'node:path';
 import { BuilderCache } from '../content-builders/cache.ts';
@@ -34,12 +35,38 @@ async function build(cache: BuilderCache) {
   fs.writeFileSync(path.join(root, 'server/plugins/artisan/data/artisan-items.json'), `${JSON.stringify(rows, null, 2)}\n`);
 }
 
+/** The caravan yard (tools/workshop/scenery): a model and a definition for each piece, and its motions. */
+async function scenery(cache: BuilderCache) {
+  const { PIECES, MODELS, FIRST_LOC, FIRST_MODEL, FIRST_SEQ, FIRST_MAP, shapeOf } = await import(path.join(root, 'tools/workshop/scenery/index.mjs')) as any;
+  const { labelled, filesOf } = await import(path.join(root, 'tools/workshop/scenery/motions.mjs')) as any;
+  const models = path.join(root, 'server/data/models/caravanyard'), data = path.join(root, 'server/plugins/caravanyard/data'), motions: any = {}, pieces: any = {};
+  fs.rmSync(models, { recursive: true, force: true });
+  fs.mkdirSync(models, { recursive: true }); fs.mkdirSync(data, { recursive: true });
+  const write = (key: string, mesh: any) => { cache.verify(validateMesh(mesh)); fs.writeFileSync(path.join(models, `${key}.dat`), encodeModel(mesh)); return `caravanyard/${key}.dat`; };
+  PIECES.forEach((piece: any, i: number) => {
+    const [key, , [sizeX, sizeY], how] = piece, { mesh, by, still } = shapeOf(piece), model = FIRST_MODEL + i;
+    // A motion is written for a shape at 0; one that stands elsewhere gets a motion of its own.
+    const motion = how.motion && (by.every((n: number) => n === 0) ? how.motion : `${how.motion}_${key}`.toLowerCase());
+    if (motion && !motions[motion]) { const at = Object.keys(motions).length; motions[motion] = { id: FIRST_SEQ + at, name: `yard_${motion.toLowerCase()}`, files: Object.fromEntries(Object.entries(filesOf(how.motion, FIRST_MAP + at, by)).map(([file, bytes]: any) => [file, bytes.toString('base64')])) }; }
+    const file = write(key, how.motion ? { ...mesh, skins: labelled(still, how.motion).skins } : mesh), type = how.floor ? 22 : how.hang ? 4 : 10;
+    pieces[key] = { id: FIRST_LOC + i, model, file, faces: mesh.faces.length, type, fields: {
+      name: how.name ?? 'null', models: [[model]], types: [type], sizeX: how.floor ? 1 : sizeX, sizeY: how.floor ? 1 : sizeY, clipType: how.solid ? 2 : 0, blocksProjectile: false, isInteractive: how.actions ? 1 : 0,
+      ...(how.actions && { actions: [0, 1, 2, 3, 4].map((n) => how.actions[n] ?? null) }), ...(motion && { seqId: motions[motion].id, seqRandomStart: true }) } };
+  });
+  const loose = Object.fromEntries(MODELS.map(([key, make]: any, i: number) => { const mesh = make(), id = FIRST_MODEL + 900 + i; return [key, { model: id, file: write(key, mesh), faces: mesh.faces.length }]; }));
+  const save = (name: string, value: any) => fs.writeFileSync(path.join(data, name), `${JSON.stringify(value, null, 1)}\n`);
+  save('scenery.json', { pieces, models: loose }); save('motions.json', Object.values(motions));
+  const list: any[] = [...Object.entries(pieces), ...Object.entries(loose)];
+  console.log(`${list.length} models, ${list.reduce((sum, [, row]) => sum + row.faces, 0)} faces, ${Object.keys(motions).length} motions`);
+}
+
 async function main() {
   const [command, set, picture] = process.argv.slice(2), cache = new BuilderCache(root);
   try {
     if (command === 'build') await build(cache);
+    else if (command === 'scenery') await scenery(cache);
     else if (command === 'preview' && set) sheet(cache, await load(set), path.resolve(picture ?? `${set}.png`));
-    else throw new Error('Use: preview <set> [picture.png], or build');
+    else throw new Error('Use: preview <set> [picture.png], build, or scenery');
   } finally { cache.close(); }
 }
 main().catch((error) => { console.error(error.message); process.exit(1); });
