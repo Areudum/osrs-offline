@@ -1,5 +1,5 @@
 {
-  "$comment": "Trading with the kingdoms (Idle World, custom; docs/trading.md). `goods`: what a kingdom buys, in the order it starts wanting them (`kinds` by rank); `crate` = how many fill a crate, `worth` = a full crate's GP in thousands at Grand Exchange prices, which is what it pays in coins before `pays`, falling prices, requests and news. A crate sold drops that good's price by `drop`; `recovers` crates a day come back, by rank. `resell`: what another kingdom makes (`stack` a crate, `price` each at its stall, `sells` coins a crate). Ranks: Stranger, Trader, Friend, Partner, Royal at `ranks` favour (a coin earned is a point; a request counts double). `wagons` cost coins and materials [item, amount] and need a rank with any kingdom. `shop` rows: `rank`, `price`, `kind` weekly (one a week), owned (for good; `item: true` also hands the item over), else as many as you like. `machines`: items a day into the bank. The smuggler's `treasures` cost `coins` of one kingdom's money and sell for `worth` million GP.",
+  "$comment": "Trading with the kingdoms (Idle World, custom; docs/trading.md). `goods`: what a kingdom buys, in the order it starts wanting them (`kinds` by rank); `crate` = how many fill a crate, `worth` = a full crate's GP in thousands at Grand Exchange prices, which is what it pays in coins before `pays`, falling prices, requests and news. A crate sold drops that good's price by `drop`; `recovers` crates a day come back, by rank. `resell`: what another kingdom makes (`stack` a crate, `price` each at its stall, `sells` coins a crate). Ranks: Stranger, Trader, Friend, Partner, Royal at `ranks` favour (a coin earned is a point; a request counts double). `wagons` cost coins and materials [item, amount] and need a rank with any kingdom. `shop` rows: `rank`, `price`, `kind` weekly (one a week), owned (for good; `item: true` also hands the item over), else as many as you like. `machines`: items a day into the bank. The smuggler's `treasures` cost `coins` of one kingdom's money and sell for `worth` million GP. `road`: a trip finds something with `odds` (times how full the caravan is): `finds` are the chances of each kind; `stops` are the places passed, the third being the kingdom. `curios` are found on the road only, once, and help for good. `orders`: a kingdom's grand orders, one after another, each from the rank of its place in the list: crates of `goods`, paid at full price, then `bonus` of their worth on top, `materials` of its forge material and the `perk` (`does`). After the last, a standing order every `standing.days`. `log` is the collection log's Caravan Trading page. A weekly row's `most` is how many a week.",
   "drop": 0.15, "floor": 0.4, "repeatFloor": 0.55, "request": 1.5, "newsDays": 3,
   "ranks": [0, 5000, 25000, 70000, 150000],
   "rankNames": ["Stranger", "Trader", "Friend", "Partner", "Royal"],
@@ -40,8 +40,9 @@
   ],
   "shop": {
     "tide": [
+      { "id": 56185, "rank": 0, "price": 25, "kind": "weekly", "most": 10, "does": "Fishing XP: 50 for each of your levels." },
       { "id": 56110, "rank": 1, "price": 40, "does": "Ranged stays at its best boost for 30 minutes." },
-      { "id": 56111, "rank": 1, "price": 5, "does": "Fish bite faster. Used up while you fish." },
+      { "id": 56111, "rank": 0, "price": 5, "does": "Fish bite faster. Used up while you fish." },
       { "id": 56112, "rank": 1, "price": 1500, "kind": "weekly", "does": "Forge materials, trade goods or, rarely, a treasure." },
       { "id": 56113, "rank": 1, "price": 500, "kind": "weekly", "does": "One crate of your choice sells for triple." },
       { "id": 56114, "rank": 2, "price": 1000, "does": "For forging ranged gear to tier III and up." },
@@ -55,6 +56,8 @@
       { "id": 56121, "key": "sea_turtle", "rank": 4, "price": 50000, "kind": "owned", "does": "Joins your yard: every caravan holds one more crate." }
     ],
     "sun": [
+      { "id": 56186, "rank": 0, "price": 60, "kind": "weekly", "most": 3, "does": "Your next caravan is back a quarter sooner." },
+      { "id": 56187, "rank": 0, "price": 25, "kind": "weekly", "most": 10, "does": "Smithing XP: 50 for each of your levels." },
       { "id": 56130, "rank": 1, "price": 40, "does": "Melee stats stay at their best boost for 30 minutes." },
       { "id": 56131, "key": "herb_burner", "rank": 1, "price": 8000, "kind": "owned", "item": true, "does": "Turns unwanted herbs into Herblore XP." },
       { "id": 56132, "rank": 1, "price": 1500, "kind": "weekly", "does": "One wish: a boss core, cinders or new smuggler stock." },
@@ -70,6 +73,8 @@
       { "id": 56141, "key": "fire_camel", "rank": 4, "price": 50000, "kind": "owned", "does": "Joins your yard: every caravan holds one more crate." }
     ],
     "moon": [
+      { "id": 56189, "rank": 0, "price": 100, "kind": "weekly", "most": 3, "does": "Your next caravan surely finds something." },
+      { "id": 56188, "rank": 0, "price": 25, "kind": "weekly", "most": 10, "does": "Runecraft XP: 50 for each of your levels." },
       { "id": 56150, "rank": 1, "price": 40, "does": "Magic stays at its best boost for 30 minutes." },
       { "id": 56151, "rank": 1, "price": 60, "does": "Slowly restores Prayer for 30 minutes." },
       { "id": 56152, "rank": 1, "price": 60, "does": "Stops dragonfire and poison, for a whole idle trip." },
@@ -85,6 +90,51 @@
       { "id": 56161, "key": "frost_elk", "rank": 4, "price": 50000, "kind": "owned", "does": "Joins your yard: every caravan holds one more crate." }
     ]
   },
+  "lessons": { "xpPerLevel": 50, "skills": { "56185": "FISHING", "56187": "SMITHING", "56188": "RUNECRAFTING" } },
+  "feedShare": 0.75,
+  "road": {
+    "odds": { "tide": 0.2, "sun": 0.35, "moon": 0.55 },
+    "finds": { "curio": 0.04, "treasure": 0.04, "material": 0.1, "vials": 0.3 },
+    "goods": [40, 80], "vials": [2, 3],
+    "vialsOf": { "tide": [56110, 56111], "sun": [56130], "moon": [56150, 56151] },
+    "stops": {
+      "tide": ["The old mill", "Gull Cliffs", "Tidewarden", "Shipwreck Beach", "The salt marsh"],
+      "sun": ["The dry well", "The bone dunes", "The forge city", "The glass canyon", "The palm oasis"],
+      "moon": ["The pine pass", "The frozen lake", "The moon tower", "The singing caves", "The old watchtower"]
+    }
+  },
+  "curios": [
+    { "id": 56190, "key": "sea_chart", "from": "tide", "does": "Trips to Tidewarden take 1 hour less.", "hours": 1 },
+    { "id": 56191, "key": "spyglass", "from": "tide", "does": "Every caravan finds things a quarter more often.", "finds": 1.25 },
+    { "id": 56192, "key": "sun_compass", "from": "sun", "does": "Trips to the desert take 2 hours less.", "hours": 2 },
+    { "id": 56193, "key": "merchants_scales", "from": "sun", "does": "Goods a kingdom asks for pay 75% more, not 50%.", "request": 1.75 },
+    { "id": 56194, "key": "star_map", "from": "moon", "does": "Trips to the mages take 4 hours less.", "hours": 4 },
+    { "id": 56195, "key": "frozen_lantern", "from": "moon", "does": "Prices fall 12% a crate, not 15%.", "drop": 0.12 }
+  ],
+  "orders": {
+    "bonus": 0.5, "materials": [1, 2, 4, 8], "materialOf": { "tide": 56114, "sun": 56134, "moon": 56153 },
+    "standing": { "days": 7, "goods": 2, "crates": 8, "materials": 3, "names": ["More for the harbour", "More for the forges", "More for the towers"] },
+    "tide": [
+      { "name": "A new jetty", "goods": [[1515, 3], [440, 3]], "perk": "asks", "does": "They ask for three goods at a time, not two." },
+      { "name": "Nets and anchors", "goods": [[2353, 4], [453, 4], [8778, 4]], "perk": "machine", "does": "Your crab pots catch half more." },
+      { "name": "The lighthouse", "goods": [[1513, 8], [8782, 6], [2361, 6]], "perk": "finds", "does": "Trips here find things twice as often." },
+      { "name": "The King's fleet", "goods": [[1513, 10], [8782, 10], [2363, 10]], "perk": "extra:56112", "does": "Two Drowned chests a week, not one." }
+    ],
+    "sun": [
+      { "name": "Feed the forge workers", "goods": [[379, 3], [373, 3]], "perk": "cheaper", "does": "Everything at their stall costs 10% less." },
+      { "name": "The long kiln", "goods": [[385, 4], [239, 4], [2998, 4]], "perk": "machine", "does": "Your scarab miners dig half more." },
+      { "name": "A feast for the Sun King", "goods": [[391, 7], [257, 6], [269, 7]], "perk": "extra:56136", "does": "Two hourglasses a week, not one." },
+      { "name": "The great furnace", "goods": [[13441, 10], [3000, 10], [269, 10]], "perk": "extra:56132", "does": "Two Djinn lamps a week, not one." }
+    ],
+    "moon": [
+      { "name": "Light for the library", "goods": [[561, 3], [560, 3]], "perk": "recovers", "does": "Their prices recover twice as fast." },
+      { "name": "Warm coats", "goods": [[1745, 4], [2505, 4], [1619, 4]], "perk": "machine", "does": "Your rune loom weaves half more." },
+      { "name": "The observatory", "goods": [[1391, 7], [566, 6], [1619, 7]], "perk": "asks", "does": "They ask for three goods at a time, not two." },
+      { "name": "The great ritual", "goods": [[536, 10], [2509, 10], [565, 10]], "perk": "extra:56156", "does": "Two Moon mirrors a week, not one." }
+    ]
+  },
+  "machineOf": { "tide": "crab_pots", "sun": "scarab_miners", "moon": "rune_loom" },
+  "log": [56174, 56175, 56176, 56177, 56171, 56178, 56179, 56180, 56190, 56191, 56192, 56193, 56194, 56195, 56114, 56134, 56153, 56172, 56117, 56138, 56158, 56173, 56121, 56141, 56161, 56120, 56140, 56160, 56170],
   "animals": ["sea_turtle", "fire_camel", "frost_elk"],
   "machines": [
     { "key": "crab_pots", "name": "Crab pots", "icon": 56116, "from": "tide", "makes": [[383, 250]] },

@@ -6,14 +6,17 @@
  *   what it brings and when. Loading: pick a kingdom, tap goods to fill crates, or "Fill for me".
  * - Shops: a kingdom's stall, your favour there, and its goods. Tap one, then Buy.
  * - Smuggler: this week's swap, treasures and forge part.
- * - News: what each kingdom asks for, and the prices of goods you sell on.
- * - Yard: your machines, the oyster and the animals.
+ *   On the road you see the places it passes, and what it found once it got there.
+ * - Orders: each kingdom's grand order, what they ask for now, and the prices of goods you sell on.
+ * - Yard: your machines, the oyster, the animals and the curios from the road.
  * - The Djinn lamp's wishes and the Moon mirror have a view of their own.
  */
 const { createKitWindow, SPRITE, fmt } = require("../../interface/designKit");
 const Market = require("./Market.Trading");
 const Kingdoms = require("./Kingdoms.Trading");
 const Goods = require("./Goods.Trading");
+const Orders = require("./Orders.Trading");
+const Road = require("./Road.Trading");
 const Owned = require("./Owned.Trading");
 
 const { DATA, KEYS } = Market;
@@ -22,11 +25,12 @@ const GROUP_ID = 30096;
 let LANDINGS = null;
 try { ({ LANDINGS } = require("../../caravanyard/Yard.CaravanYard")); } catch (error) { if (error.code !== "MODULE_NOT_FOUND") throw error; }
 
-const TABS = [["caravans", "Caravans"], ["shops", "Shops"], ["smuggler", "Smuggler"], ["news", "News"], ["yard", "Yard"]].map(([key, label]) => ({ key, label }));
+const TABS = [["caravans", "Caravans"], ["shops", "Shops"], ["smuggler", "Smuggler"], ["news", "Orders"], ["yard", "Yard"]].map(([key, label]) => ({ key, label }));
 const MINUTE = 60_000;
 let core;
 
 const short = (value) => (value >= 1e9 ? `${+(value / 1e9).toFixed(1)}B` : value >= 1e6 ? `${+(value / 1e6).toFixed(1)}M` : value >= 1e5 ? `${Math.floor(value / 1e3)}K` : fmt(value));
+const brief = (value) => (value >= 1e3 && value < 1e6 ? `${+(value / 1e3).toFixed(value < 1e4 ? 1 : 0)}K` : short(value));
 function duration(ms) {
   const minutes = Math.max(1, Math.ceil(ms / MINUTE));
   if (minutes < 60) return `${minutes}m`;
@@ -108,7 +112,35 @@ function drawTravelling(pen, caravan, index, now, open) {
     c.item(kingdom(to).coin, 0, 21, { size: 0.75, amount: 100, plain: true });
     c.text(`Brings ${fmt(coins)} ${kingdom(to).coins}`, 32, 21, c.width - 32, 24);
     c.bar(0, 50, c.width, 16, (now - leftAt) / Math.max(1, backAt - leftAt), { words: backAt > now ? `Back in ${duration(backAt - now)}` : "Arriving" });
-    return 66;
+    if (!open) return 66;
+    const { place, back, stop, seen } = Road.where(caravan, now);
+    c.text(`${stop === 2 ? "Trading at" : back ? "On the way back:" : "On the way:"} ${place}`, 0, 71, c.width - (seen ? 82 : 0), 24, { font: "small", color: "muted" });
+    if (seen) {
+      c.text("Found", c.width - 80, 71, 44, 24, { font: "small", color: "lime", align: "right" });
+      c.item(caravan.find.id, c.width - 30, 70, { size: 0.75, amount: caravan.find.amount, plain: true });
+    }
+    return 95;
+  });
+}
+
+/** The road of a travelling caravan: each place, when it gets there, and the find. */
+function drawRoad(pen, caravan, now) {
+  const { to, leftAt, backAt, find } = caravan;
+  const at = Road.where(caravan, now);
+  pen.heading("On the road");
+  Road.stops[to].forEach((place, index) => {
+    const here = index === at.stop;
+    const past = index < at.stop;
+    const found = at.seen && find.stop === index;
+    pen.card({ height: 38, pad: 6, gap: 3, look: here ? "on" : past ? "done" : "off" }, (c) => {
+      const reached = leftAt + ((backAt - leftAt) * index) / Road.stops[to].length;
+      c.text(place, 4, 0, c.width - (found ? 180 : 96), 26, { font: "bold", color: here ? "yellow" : past ? "orange" : "muted" });
+      if (found) {
+        c.text(`Found ${find.amount > 1 ? `${find.amount} x ` : ""}${name(find.id)}`, c.width - 174, 0, 140, 26, { font: "small", color: "lime", align: "right", lines: 2 });
+        c.item(find.id, c.width - 30, 0, { size: 0.75, amount: find.amount, plain: true });
+      } else c.text(here ? "Here now" : past ? "Passed" : `In ${duration(reached - now)}`, c.width - 92, 0, 88, 26, { font: "small", color: here ? "yellow" : "muted", align: "right" });
+      return 26;
+    });
   });
 }
 
@@ -150,6 +182,7 @@ function drawLoad(pen, { player, view }) {
   if (!caravan) { pen.empty("You don't have that caravan yet."); return; }
   if (caravan.load) {
     drawTravelling(pen, caravan, view.load, now, null);
+    drawRoad(pen, caravan, now);
     pen.heading("On board");
     pen.grid(caravan.load, { minWidth: 150, height: 46 }, (cell, entry) => {
       cell.panel(0, 0, cell.width, cell.height);
@@ -160,7 +193,11 @@ function drawLoad(pen, { player, view }) {
     return;
   }
   drawKingdoms(pen, state, view.to, (key) => { if (key !== view.to) Object.assign(view, { to: key, plan: [] }); });
-  pen.line(`${duration(Kingdoms.tripTime(player, view.to))} there and back. ${kingdom(view.to).wants}.`, { font: "small", color: "muted", align: "centre", gap: 6 });
+  const luck = state.star > 0 ? "It surely finds something" : `${Math.round(Road.odds(state, view.to, Math.min(1, quote.length / room) || 1) * 100)}% to find something`;
+  pen.line(`${duration(Kingdoms.tripTime(player, view.to))} there and back. ${luck}.`, { font: "small", color: "muted", align: "centre", gap: 4 });
+  const order = Orders.current(state, view.to, now);
+  const wanted = (id) => Math.ceil(Orders.wants(state, view.to, id, now) - 1e-6);
+  if (order.goods.some(({ id }) => wanted(id) > 0)) pen.line(`Their order: ${order.name}. Its crates always pay the full price.`, { font: "small", color: "orange", align: "centre", lines: 2, gap: 6 });
   // The crates: tap one to empty it.
   const cells = Array.from({ length: room }, (_, index) => ({ plan: view.plan[index], filled: quote.find((entry) => entry.index === index) }));
   pen.grid(cells, { columns: Math.min(room, pen.width >= 480 ? 8 : 6), height: 56, gap: 4 }, (cell, { plan, filled }, index) => {
@@ -187,13 +224,16 @@ function drawLoad(pen, { player, view }) {
   pen.grid(Market.goodsOf(state, view.to), { minWidth: 150, height: 58, gap: 5 }, (cell, good) => {
     const used = view.plan.filter((entry) => entry.id === good.id).length;
     const have = stock(good.id);
-    const price = Market.crate(state, view.to, good, now, { more: used });
+    const forOrder = good.resell ? 0 : wanted(good.id);
+    const price = Market.crate(state, view.to, good, now, { more: used, ordered: Math.min(used, forOrder) });
     const can = view.plan.length < room && have > used * good.crate;
     cell.panel(0, 0, cell.width, cell.height, used ? "on" : have ? "card" : "off");
     cell.item(good.id, 5, 8, { amount: good.crate, plain: true, faint: !have });
     cell.text(name(good.id), 45, 4, cell.width - 49, 16, { font: "small", color: have ? "orange" : "muted" });
     cell.text(`${fmt(price.coins)} ${kingdom(view.to).coins}`, 45, 20, cell.width - 49, 16, { font: "small", color: price.request ? "lime" : price.share < 0.7 ? "red" : "yellow" });
-    cell.text(`${short(have)} / ${short(good.crate)}`, 45, 37, cell.width - 49, 15, { font: "small", color: "muted" });
+    const words = forOrder ? brief : short; // the order's count sits beside it
+    cell.text(`${words(have)} / ${words(good.crate)}`, 45, 37, cell.width - (forOrder ? 105 : 49), 15, { font: "small", color: "muted" });
+    if (forOrder) cell.text(`Order: ${forOrder}`, cell.width - 60, 37, 56, 15, { font: "small", color: "orange", align: "right" });
     if (can) cell.hit(0, 0, cell.width, cell.height, () => { view.plan.push({ id: good.id }); });
   });
 }
@@ -214,7 +254,7 @@ function footLoad(pen, { player, view, show }) {
     Kingdoms.settle(player);
     const { reason, crates } = Kingdoms.send(player, view.load, view.to, view.plan, Date.now(), { repeat: view.repeat });
     if (reason) { say(player, reason); return; }
-    say(player, `Your caravan leaves for ${kingdom(view.to).name === "Tidewarden" ? "Tidewarden" : kingdom(view.to).name.toLowerCase()} with ${crates} crate${crates === 1 ? "" : "s"}.`);
+    say(player, `Your caravan leaves for ${Kingdoms.theName(view.to)} with ${crates} crate${crates === 1 ? "" : "s"}.`);
     changed(player);
     show({ tab: "caravans" });
   } : null, { tone: "primary", go: true, item: coins ? kingdom(view.to).coin : null });
@@ -236,16 +276,16 @@ function drawShop(pen, { player, view }) {
     return 36;
   });
   const now = Date.now();
-  let shown = 0;
+  let shown = -1;
   for (const row of [...DATA.shop[at]].sort((a, b) => a.rank - b.rank)) {
-    if (row.rank !== shown) { shown = row.rank; pen.heading(DATA.rankNames[shown], shown > rank ? "Locked" : null); }
+    if (row.rank !== shown) { shown = row.rank; pen.heading(shown ? DATA.rankNames[shown] : "For everyone", shown > rank ? "Locked" : null); }
     const open = Kingdoms.available(player, at, row, now);
     const locked = open.state === "rank";
     pen.card({ height: 50, pad: 6, gap: 4, look: view.pick === row.id ? "on" : open.state === "owned" ? "done" : locked ? "off" : "card", fn: () => { view.pick = row.id; } }, (c) => {
       c.item(row.id, 0, 3, { faint: locked });
       c.text(name(row.id), 44, 0, c.width - 144, 18, { font: "bold", color: locked ? "muted" : "orange" });
       c.text(row.does, 44, 19, c.width - 44, 17, { font: "small", color: locked ? "muted" : "text" });
-      const words = { owned: "Owned", sold: "Next Monday", today: "Tomorrow" }[open.state] ?? fmt(row.price);
+      const words = { owned: "Owned", sold: "Next Monday", today: "Tomorrow" }[open.state] ?? `${row.kind === "weekly" && open.left > 1 ? `${open.left} left: ` : ""}${fmt(Kingdoms.priceOf(state, at, row))}`;
       c.text(words, c.width - 98, 0, 98, 18, { font: open.state && !locked ? "small" : "bold", color: open.state === "owned" ? "lime" : open.state ? "muted" : "yellow", align: "right" });
       return 38;
     });
@@ -257,17 +297,19 @@ function footShop(pen, { player, view }) {
   if (!row) { pen.text("Tap something to buy it.", 0, 0, pen.width, 38, { color: "muted" }); return; }
   const open = Kingdoms.available(player, view.at, row);
   const again = Kingdoms.canReplace(player, row);
-  const many = !["weekly", "owned"].includes(row.kind);
-  const amounts = !many ? [1] : row.kind === "resell" ? [100, 200] : [1, 5, 20];
+  const most = Kingdoms.weekly(Kingdoms.stateOf(player), view.at, row);
+  const price = Kingdoms.priceOf(Kingdoms.stateOf(player), view.at, row);
+  const many = row.kind !== "owned" && (row.kind !== "weekly" || most > 1);
+  const amounts = !many ? [1] : row.kind === "weekly" ? [1, Math.min(5, most)] : row.kind === "resell" ? [100, 200] : [1, 5, 20];
   const wide = many ? 66 : 100;
   const left = pen.width - amounts.length * (wide + 4) + 4;
   const have = Kingdoms.have(player, kingdom(view.at).coin);
   pen.text(name(row.id), 0, 1, left - 6, 18, { font: "bold", color: "orange", cut: true });
   const note = open.state === "rank" ? `From ${DATA.rankNames[row.rank]}` : again ? "Lost it? Take a new one" : open.state === "owned" ? "Yours for good" : open.state === "sold" ? "Back on Monday" : open.state === "today" ? "More tomorrow"
-    : row.kind === "resell" ? `${fmt(open.left)} left today` : `${fmt(row.price)} each`;
+    : row.kind === "resell" ? `${fmt(open.left)} left today` : `${fmt(price)} each${row.kind === "weekly" && many ? `, ${open.left} left` : ""}`;
   pen.text(note, 0, 20, left - 6, 15, { font: "small", color: "muted" });
   amounts.forEach((amount, index) => {
-    const can = again || (open.left > 0 && have >= row.price * Math.min(amount, open.left));
+    const can = again || (open.left > 0 && have >= price * Math.min(amount, open.left));
     pen.button(again ? "Take" : many ? `Buy ${amount}` : "Buy", left + index * (wide + 4), 0, wide, 38, () => {
       const reason = Kingdoms.buy(player, view.at, row.id, amount);
       say(player, reason ?? `${name(row.id)}${many ? ` x ${amount}` : ""}: ${row.kind === "owned" && !row.item ? "it's working for you now." : "in your bank."}`);
@@ -309,25 +351,56 @@ function drawSmuggler(pen, { player }) {
   if (stock.legend) row(stock.legend.id, name(stock.legend.id), "This month only: two enchantments", stock.legend.costs.map(([, amount]) => fmt(amount))[0] + " of each coin", "legend", stock.legend.bought, { can: able(stock.legend.costs) });
 }
 
-// ---------------------------------------------------------------- news
+// ---------------------------------------------------------------- orders and news
+
+function drawOrder(pen, state, key, now) {
+  const order = Orders.current(state, key, now);
+  const [material, amount] = order.materials;
+  pen.card({ look: order.locked || order.restAt ? "off" : "card" }, (c) => {
+    c.text(order.name, 0, 0, c.width - 104, 18, { font: "bold", color: order.locked || order.restAt ? "muted" : "orange" });
+    c.text(kingdom(key).short, c.width - 100, 0, 100, 18, { font: "small", color: "muted", align: "right" });
+    if (order.restAt) { c.text(`Their next order comes in ${duration(order.restAt - now)}.`, 0, 20, c.width, 16, { font: "small", color: "muted" }); return 36; }
+    if (order.locked) { c.text(`Reach ${DATA.rankNames[order.locked]} there first.`, 0, 20, c.width, 16, { font: "small", color: "muted" }); return 36; }
+    const wide = Math.floor((c.width - 8) / 3);
+    order.goods.forEach((good, index) => {
+      const left = index * (wide + 4);
+      const road = good.sent > good.got + 1e-6;
+      c.item(good.id, left, 22, { size: 0.75, amount: 100, plain: true });
+      c.text(name(good.id), left + 31, 21, wide - 31, 13, { font: "small", color: "text", cut: true });
+      c.text(`${+good.got.toFixed(1)} / ${good.need}`, left + 31, 34, wide - 31, 13, { font: "small", color: good.got >= good.need - 1e-6 ? "lime" : road ? "yellow" : "muted" });
+    });
+    c.y = 52;
+    c.line(`Pays ${fmt(order.bonus)} ${kingdom(key).coins} on top and ${amount} x ${name(material).toLowerCase()}.`, { font: "small", color: "yellow", lines: 2 });
+    if (order.does) c.line(`For good: ${order.does}`, { font: "small", color: "lime", lines: 2 });
+    return c.y;
+  });
+}
 
 function drawNews(pen, { player }) {
   const state = Kingdoms.stateOf(player);
   const now = Date.now();
+  pen.heading("Grand orders", "In crates, no deadline");
+  for (const key of KEYS) drawOrder(pen, state, key, now);
+  const won = Orders.perks(state);
+  if (won.length) {
+    pen.heading("Won with orders");
+    pen.card({}, (c) => { for (const perk of won) c.line(`${kingdom(perk.key).short}: ${perk.does}`, { font: "small", color: "lime", lines: 2, gap: 2 }); });
+  }
   pen.heading("They ask for", `Changes in ${duration(Market.newsIn(now))}`);
   for (const key of KEYS) {
     const wanted = Market.requests(state, key, now);
     pen.card({ height: 48, pad: 6, gap: 4 }, (c) => {
       c.text(kingdom(key).short, 4, 0, 96, 36, { font: "bold", color: "orange" });
       wanted.forEach((id, index) => {
-        const wide = Math.floor((c.width - 104) / 2);
-        c.item(id, 104 + index * wide, 2, { amount: 100, plain: true });
-        c.text(name(id), 104 + index * wide + 40, 0, wide - 42, 36, { font: "small", lines: 2 });
+        const wide = Math.floor((c.width - 104) / wanted.length);
+        c.item(id, 104 + index * wide, wanted.length > 2 ? 6 : 2, { size: wanted.length > 2 ? 0.7 : 1, amount: 100, plain: true });
+        const from = wanted.length > 2 ? 27 : 40;
+        c.text(name(id), 104 + index * wide + from, 0, wide - from - 2, 36, { font: "small", lines: 2, cut: true });
       });
       return 36;
     });
   }
-  pen.line("Pays half more, and counts double for favour.", { font: "small", color: "muted", align: "centre" });
+  pen.line(`Pays ${Math.round((Road.best(state, "request", DATA.request) - 1) * 100)}% more, and counts double for favour.`, { font: "small", color: "muted", align: "centre" });
   pen.heading("Goods to sell on", "Buy at Friend");
   for (const route of DATA.resell) {
     const [today, soon] = [0, 1].map((ahead) => Market.newsOf(state, route, now, ahead));
@@ -353,7 +426,7 @@ function drawYard(pen, { player }) {
   for (const machine of DATA.machines) {
     const own = Owned.has(player, machine.key);
     const at = state.machines[machine.key]?.makes ?? 0;
-    const [id, daily] = machine.makes[at];
+    const [id, daily] = Kingdoms.makesOf(state, machine);
     pen.card({ height: 50, pad: 6, gap: 4, look: own ? "done" : "off" }, (c) => {
       c.item(machine.icon, 0, 3, { faint: !own });
       const button = own && machine.makes.length > 1 ? 104 : 0;
@@ -382,6 +455,16 @@ function drawYard(pen, { player }) {
     cell.item(row.id, (cell.width - 36) / 2, 5, { faint: !own });
     cell.text(name(row.id), 4, 40, cell.width - 8, 16, { font: "small", color: own ? "orange" : "muted", align: "centre" });
   });
+  pen.heading("Road curios", `${state.curios.length} of ${DATA.curios.length} found`);
+  for (const curio of DATA.curios) {
+    const own = state.curios.includes(curio.key);
+    pen.card({ height: 46, pad: 6, gap: 4, look: own ? "done" : "off" }, (c) => {
+      c.item(curio.id, 0, 1, { faint: !own });
+      c.text(name(curio.id), 46, 0, c.width - 46, 17, { font: "bold", color: own ? "orange" : "muted" });
+      c.text(own ? curio.does : `On the road to ${Kingdoms.theName(curio.from)}`, 46, 18, c.width - 46, 15, { font: "small", color: "muted" });
+      return 34;
+    });
+  }
   const held = Object.values(state.held).reduce((sum, amount) => sum + amount, 0);
   if (held) pen.line(`Your bank is full: ${fmt(held)} items wait here.`, { color: "red", lines: 2 });
 }
@@ -475,7 +558,7 @@ const WINDOW = createKitWindow({
   groupId: GROUP_ID,
   title: (player, { view }) => (viewKey(view) === "load" ? `Caravan ${view.load + 1}` : TITLES[viewKey(view)] ?? "Trading"),
   desktop: { maxWidth: 720, maxHeight: 640 },
-  pools: { view: { card: 80, box: 90, sprite: 8, item: 60, over: 0, text: 130, hit: 60, go: 12, well: 0, model: 0, shade: 0 } },
+  pools: { view: { card: 80, box: 90, sprite: 8, item: 70, over: 0, text: 160, hit: 60, go: 12, well: 0, model: 0, shade: 0 } },
   tabs: (player, { view }) => (["build", "load", "lamp", "mirror"].includes(viewKey(view)) ? null : TABS),
   onOpen(player, view) { view.tab ??= "caravans"; },
   back: (player, { view, show }) => (["build", "load"].includes(viewKey(view)) ? () => show({ tab: "caravans" }) : null),

@@ -1,5 +1,5 @@
 {
-  "$comment": "Tasks (custom, Idle World only; plugins/tasks). Every task pays relic points once, by its tier (`tiers`: the Leagues amounts). The list is built in code (tasks/Catalog.Tasks.js) from game data: Skills from the skills (`skills.levels`, `skills.totalLevels`), Quests from the registered quests and the cache quest table's difficulty (`quests.tiers`, by difficulty name), Bosses from boss mastery's tiered bosses (`bosses.tasks`: trials and stars), Combat from the 655 combat achievements (their own tiers, `combat.points`), Collection milestones (`collection.milestones`) and General from the achievements and feats that are left (`general`). `category` is the list's Type: the Leagues task list's six types, renamed (`categoryNames`). Combat achievements use the list's tiers 6-11 (`combat.listTiers`), drawn with the tier icons in `combat.icons`, so they show their own points. Hard, Elite and Master tasks also pay `rewards` (mystery boxes 51001-51005, loot keys 50027-50029). Collection slots pay by rarity (collection-rates.json, generated); `bands` are the 1-in rates each amount needs at least. `refund`: the progress shop's unspent points were refunded once as `tokensPerPoint` boss tokens; the Idle World has no tokens any more, so nothing is refunded now. `bounty`: the Rested bounty; `keys` are the loot keys a finished bounty pays, by its boss's mastery tier.",
+  "$comment": "Tasks (custom, Idle World only; plugins/tasks). Every task pays relic points once, by its tier (`tiers`: the Leagues amounts). The list is built in code (tasks/Catalog.Tasks.js) from game data: Skills from the skills (`skills.levels`, `skills.totalLevels`), Quests from the registered quests and the cache quest table's difficulty (`quests.tiers`, by difficulty name), Bosses from boss mastery's tiered bosses (`bosses.tasks`: trials and stars), Combat from the 655 combat achievements (their own tiers, `combat.points`), Collection milestones (`collection.milestones`) and General from the achievements and feats that are left (`general`). `category` is the list's Type: the Leagues task list's six types, renamed (`categoryNames`). Combat achievements use the list's tiers 6-11 (`combat.listTiers`), drawn with the tier icons in `combat.icons`, so they show their own points. Hard, Elite and Master tasks also pay `rewards` (mystery boxes 51001-51005, loot keys 50027-50029). Collection slots pay by rarity (collection-rates.json, generated); `bands` are the 1-in rates each amount needs at least. `trading`: the caravans (plugins/trading), shown under General; a step is [count, tier, name]. `collection.custom`: what the log slots of added pages pay (they aren't in collection-rates.json). `refund`: the progress shop's unspent points were refunded once as `tokensPerPoint` boss tokens; the Idle World has no tokens any more, so nothing is refunded now. `bounty`: the Rested bounty; `keys` are the loot keys a finished bounty pays, by its boss's mastery tier.",
   "tiers": [
     { "name": "Easy", "points": 10 },
     { "name": "Medium", "points": 30 },
@@ -40,6 +40,7 @@
     "icons": [1, 2, 3, 4, 5, 5]
   },
   "collection": {
+    "custom": {"56174": 5, "56175": 5, "56176": 15, "56177": 15, "56171": 15, "56178": 15, "56179": 40, "56180": 40, "56190": 15, "56191": 15, "56192": 15, "56193": 15, "56194": 15, "56195": 15, "56114": 1, "56134": 1, "56153": 1, "56172": 5, "56117": 5, "56138": 5, "56158": 5, "56173": 40, "56121": 15, "56141": 15, "56161": 15, "56120": 15, "56140": 15, "56160": 15, "56170": 40},
     "milestones": [[100, 2], [250, 3], [500, 4], [750, 4], [1000, 5], [1250, 5]],
     "bands": [
       { "rarerThan": 100, "points": 1 },
@@ -62,6 +63,19 @@
       "counter:chests": "chests"
     },
     "sacrificeRanks": [[5, 2], [10, 3], [15, 4], [20, 5]]
+  },
+  "trading": {
+    "ranks": [1, 2, 3, 4],
+    "names": { "tide": "Tidewarden", "sun": "the desert kingdom", "moon": "the mage kingdom" },
+    "rankNames": ["Trader", "Friend", "Partner", "Royal"],
+    "goals": [
+      { "goal": "wagon", "steps": [[1, 1, "Build a handcart"], [2, 1, "Build a mule cart"], [3, 2, "Build a covered wagon"], [4, 3, "Build a merchant wagon"], [5, 4, "Build the grand caravan"]] },
+      { "goal": "trips", "steps": [[1, 1, "Bring a caravan home"], [25, 2, "Bring 25 caravans home"], [100, 3, "Bring 100 caravans home"], [500, 4, "Bring 500 caravans home"]] },
+      { "goal": "finds", "steps": [[1, 1, "Find something on the road"], [25, 2, "Find 25 things on the road"], [100, 3, "Find 100 things on the road"]] },
+      { "goal": "curios", "steps": [[1, 2, "Find a road curio"], [3, 3, "Find 3 road curios"], [6, 5, "Find all 6 road curios"]] },
+      { "goal": "orders", "steps": [[1, 1, "Finish a grand order"], [3, 2, "Finish 3 grand orders"], [6, 3, "Finish 6 grand orders"], [12, 4, "Finish 12 grand orders"], [25, 5, "Finish 25 grand orders"]] },
+      { "goal": "treasures", "steps": [[1, 2, "Get a treasure from the smuggler"], [10, 3, "Get 10 treasures from the smuggler"], [30, 4, "Get 30 treasures from the smuggler"]] }
+    ]
   },
   "refund": { "tokensPerPoint": 450, "token": 50014 },
   "bounty": {

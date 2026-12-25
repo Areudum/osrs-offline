@@ -7,8 +7,17 @@
  * other 93-123.
  */
 const TAB_STRUCTS = [471, 472, 473, 474, 475];
+/**
+ * Pages the cache doesn't have (`addPage`), after a tab's own: the client gets their struct and enum, and
+ * the tab's longer list, with `contentRows` at login. Ids far above the cache's, kept for good (counts are
+ * saved by struct).
+ */
+const PAGES = [];
+const PAGE_STRUCT = 990100;
+const PAGE_ENUM = 990200;
 
 let CacheDefinitions;
+let ItemDefinition;
 let data = null;
 
 function load() {
@@ -31,6 +40,12 @@ function load() {
         categoriesByItem.get(item).push(category);
       }
     }
+    PAGES.filter((page) => page.tab === tab.name).forEach((page) => {
+      const category = { key: Math.max(...tab.categories.map(({ key }) => key)) + 1, struct: page.struct, name: page.name, items: page.items, tab, page };
+      tab.categories.push(category);
+      categoriesByStruct.set(category.struct, category);
+      for (const item of page.items) categoriesByItem.set(item, [...(categoriesByItem.get(item) ?? []), category]);
+    });
     tab.categories.sort((a, b) => a.key - b.key);
     tab.maxKey = Math.max(...tab.categories.map((category) => category.key));
     offset += tab.maxKey + 1;
@@ -50,6 +65,25 @@ function load() {
   return data;
 }
 
+/** Adds a page to a tab: { tab: "Other", number (its own, for good), name, items }. Call it while registering. */
+function addPage({ tab, number, name, items }) {
+  if (PAGES.some((page) => page.struct === PAGE_STRUCT + number)) return;
+  PAGES.push({ tab, name, items, struct: PAGE_STRUCT + number, enum: PAGE_ENUM + number });
+  data = null;
+}
+/** What the client needs for the added pages, or null without any. */
+function contentRows() {
+  if (!PAGES.length) return null;
+  const changed = tabs().filter((tab) => tab.categories.some(({ page }) => page));
+  return [
+    { key: "structOverrides", rows: PAGES.map((page) => ({ structId: page.struct, params: { 689: page.name, 690: page.enum } })) },
+    { key: "enumOverrides", rows: [
+      ...changed.map((tab) => ({ enumId: Number(CacheDefinitions.getStructParams(tab.struct).get(683)), entries: tab.categories.map(({ key, struct }) => [key, struct]) })),
+      ...PAGES.map((page) => ({ enumId: page.enum, entries: page.items.map((id, index) => [index, id]) })),
+    ] },
+  ];
+}
+
 const tabs = () => load().tabs;
 const isLogged = (itemId) => load().categoriesByItem.has(itemId);
 const categoriesOf = (itemId) => load().categoriesByItem.get(itemId) ?? [];
@@ -63,11 +97,16 @@ function categoryByGlobal(global) {
 
 module.exports = function attachData(api) {
   CacheDefinitions = api.core.CacheDefinitions;
+  ItemDefinition = api.core.ItemDefinition;
+  api.onPlayerLogin(({ player }) => {
+    const rows = contentRows();
+    if (rows) player.getPacketSender().sendContentData?.("collection-log", rows);
+  });
 };
 
-/** An item's cache name, or undefined. */
+/** An item's name, or undefined. */
 function itemName(itemId) {
-  return CacheDefinitions.getItem(itemId)?.name;
+  return CacheDefinitions.getItem(itemId)?.name ?? ItemDefinition?.forId(itemId)?.getName?.();
 }
 
-Object.assign(module.exports, { TAB_STRUCTS, itemName, load, tabs, isLogged, categoriesOf, categoryByKey, globalIndex, categoryByGlobal });
+Object.assign(module.exports, { addPage, contentRows, TAB_STRUCTS, itemName, load, tabs, isLogged, categoriesOf, categoryByKey, globalIndex, categoryByGlobal });

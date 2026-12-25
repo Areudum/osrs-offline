@@ -10,6 +10,8 @@
  * None of it is the activity the player idles: items move in the reward scope (idle/RewardScope.Idle.js).
  */
 const Market = require("./Market.Trading");
+const Orders = require("./Orders.Trading");
+const Road = require("./Road.Trading");
 const Owned = require("./Owned.Trading");
 const RewardScope = require("../../idle/RewardScope.Idle");
 const Farm = require("../../farmmanager/farm/Farm.FarmManager");
@@ -17,12 +19,19 @@ const Farm = require("../../farmmanager/farm/Farm.FarmManager");
 const { DATA, KEYS, HOUR, DAY } = Market;
 const ATTRIBUTE = "trading";
 const COINS = 995;
+const LOG_PAGE = "Caravan Trading"; // the collection log
 const RETRY = 60_000; // a caravan on Repeat without goods looks again
 
 let core;
-const bind = (api) => { core = api.core; };
+let emit = () => {};
+const bind = (api) => { core = api.core; emit = (event, details) => api.emitCustomEvent(event, details); };
+/** Something the tasks count went up. */
+const progressed = (player) => emit("trading:progress", { player });
+/** A slot of the collection log's Caravan Trading page (items it doesn't have do nothing). */
+const log = (player, id, amount = 1) => emit("collection-log:obtain", { player, itemId: id, amount });
 
 const itemName = (id) => core.ItemDefinition.forId(Number(id))?.getName?.() ?? `item ${id}`;
+const theName = (key) => { const { name } = DATA.kingdoms[key]; return name.startsWith("The ") ? `the ${name.slice(4)}` : name; };
 const have = (player, id) => Farm.amountIn(player, id);
 const banked = (player, id) => Farm.containers(player, false).reduce((sum, tab) => sum + tab.getAmount(id), 0);
 
@@ -60,6 +69,12 @@ function stateOf(player) {
   state.resold ??= { day: 0, bought: {} };
   state.week ??= newWeek(0);
   state.news ??= null;
+  state.curios ??= [];
+  state.orders ??= {};
+  state.feed ??= 0;
+  state.star ??= 0;
+  state.stats ??= {};
+  for (const what of ["trips", "finds", "treasures"]) state.stats[what] ??= 0;
   for (const key of KEYS) { state.favour[key] ??= 0; state.sold[key] ??= {}; }
   return state;
 }
@@ -75,7 +90,8 @@ function caravanCount(state) {
   return ranks.every((rank) => rank >= 3) ? 3 : ranks.filter((rank) => rank >= 2).length >= 2 ? 2 : 1;
 }
 const caravanOf = (state, index) => (index < caravanCount(state) ? (state.caravans[index] ??= { to: "tide", plan: [], repeat: false, load: null, backAt: 0, leftAt: 0 }) : null);
-const tripTime = (player, key) => DATA.kingdoms[key].hours * HOUR * (Owned.has(player, "harbour_seal") ? 0.8 : 1);
+const tripTime = (player, key, state = stateOf(player)) => (DATA.kingdoms[key].hours - Road.sooner(state, key)) * HOUR
+  * (Owned.has(player, "harbour_seal") ? 0.8 : 1) * (state.feed > 0 ? DATA.feedShare : 1);
 const stockOf = (player) => (id) => banked(player, id);
 
 /** Loads and sends a caravan at `at`. Returns { crates } or { reason }. */
@@ -97,28 +113,56 @@ function send(player, index, key, plan, at = Date.now(), { repeat = false, least
       if (!got) continue;
       const pays = got === entry.amount ? 1 : got / entry.amount;
       taken.push({ id: entry.id, amount: got, coins: Math.round(entry.coins * pays), favour: Math.round(entry.favour * pays) });
-      state.sold[key][entry.id] = (state.sold[key][entry.id] ?? 0) + entry.part * pays;
+      if (entry.order) Object.assign(taken.at(-1), { order: Orders.leave(state, key, entry.id, entry.part * pays), part: entry.part * pays });
+      else state.sold[key][entry.id] = (state.sold[key][entry.id] ?? 0) + entry.part * pays;
       if (entry.triple) state.bottles -= 1;
     }
   });
   if (!taken.length) return { reason: "Your bank has nothing to fill those crates with." };
-  Object.assign(caravan, { to: key, plan: list.map(({ id }) => ({ id })), repeat, load: taken, leftAt: at, backAt: at + tripTime(player, key), tryAt: 0, waits: null });
+  const time = tripTime(player, key, state);
+  if (state.feed > 0) state.feed -= 1;
+  const sure = state.star > 0;
+  if (sure) state.star -= 1;
+  state.left = (state.left ?? 0) + 1;
+  const coming = state.caravans.map((other) => other?.load && other.find?.curio).filter(Boolean);
+  const find = Road.find(state, key, state.left, taken.length / crates(player, state), { sure, coming });
+  Object.assign(caravan, { find, to: key, plan: list.map(({ id }) => ({ id })), repeat, load: taken, leftAt: at, backAt: at + time, tryAt: 0, waits: null });
   return { crates: taken.length };
 }
 
-function bringHome(state, caravan) {
-  const coins = caravan.load.reduce((sum, entry) => sum + entry.coins, 0);
-  const favour = caravan.load.reduce((sum, entry) => sum + entry.favour, 0);
-  const before = Market.rankOf(state, caravan.to);
-  hold(state, DATA.kingdoms[caravan.to].coin, coins);
-  state.favour[caravan.to] += favour;
-  state.last = { to: caravan.to, coins, favour, at: caravan.backAt };
+function bringHome(player, state, caravan) {
+  const { to, load, find, backAt } = caravan;
+  const coins = load.reduce((sum, entry) => sum + entry.coins, 0);
+  const favour = load.reduce((sum, entry) => sum + entry.favour, 0);
+  const before = Market.rankOf(state, to);
+  hold(state, DATA.kingdoms[to].coin, coins);
+  state.favour[to] += favour;
+  state.stats.trips += 1;
   const news = tell(state);
   news.trips += 1;
-  news.coins[caravan.to] = (news.coins[caravan.to] ?? 0) + coins;
-  const after = Market.rankOf(state, caravan.to);
-  if (after > before) news.ranks[caravan.to] = after;
-  caravan.load = null;
+  news.coins[to] = (news.coins[to] ?? 0) + coins;
+  emit("collection-log:count", { player, category: LOG_PAGE });
+  if (find) foundIt(player, state, news, find);
+  for (const entry of load) if (entry.order !== undefined) Orders.arrive(state, to, entry.order, entry.id, entry.part);
+  const order = Orders.finish(state, to, backAt);
+  if (order) {
+    hold(state, DATA.kingdoms[to].coin, order.bonus);
+    hold(state, ...order.materials);
+    log(player, ...order.materials);
+    news.coins[to] += order.bonus;
+    news.orders.push({ key: to, name: order.name, does: order.does });
+  }
+  const after = Market.rankOf(state, to);
+  if (after > before) news.ranks[to] = after;
+  Object.assign(caravan, { load: null, find: null });
+}
+/** What was found on the road: a curio is yours for good, the rest goes in the bank. */
+function foundIt(player, state, news, { id, amount, curio }) {
+  if (curio) state.curios.push(curio);
+  else hold(state, id, amount);
+  state.stats.finds += 1;
+  news.finds.push([id, amount]);
+  log(player, id, amount);
 }
 
 /** On Repeat: the same goods again, while they pay more than half their price and the bank has them. */
@@ -143,13 +187,13 @@ function nextTrip(state, now) {
 // ---------------------------------------------------------------- settling
 
 const hold = (state, id, amount) => { state.held[id] = (state.held[id] ?? 0) + amount; };
-const tell = (state) => (state.news ??= { trips: 0, coins: {}, ranks: {}, made: {} });
+const tell = (state) => (state.news ??= { trips: 0, coins: {}, ranks: {}, made: {}, finds: [], orders: [] });
 
 /** Prices recover from `state.settledAt` to `at`. */
 function recover(state, at) {
   const days = Math.max(0, at - state.settledAt) / DAY;
   for (const key of KEYS) {
-    const back = DATA.recovers[Market.rankOf(state, key)] * days;
+    const back = DATA.recovers[Market.rankOf(state, key)] * days * (Orders.has(state, key, "recovers") ? 2 : 1);
     for (const id of Object.keys(state.sold[key])) {
       state.sold[key][id] -= back;
       if (!(state.sold[key][id] > 1e-9)) delete state.sold[key][id];
@@ -158,12 +202,18 @@ function recover(state, at) {
   state.settledAt = Math.max(state.settledAt, at);
 }
 
+/** What a machine makes a day now: [id, amount]. */
+function makesOf(state, machine) {
+  const [id, daily] = machine.makes[state.machines[machine.key]?.makes ?? 0] ?? machine.makes[0];
+  const more = KEYS.some((key) => DATA.machineOf[key] === machine.key && Orders.has(state, key, "machine"));
+  return [id, more ? daily * 1.5 : daily];
+}
 /** What the machines made since each was last looked at. */
 function runMachines(player, state, now) {
   for (const machine of DATA.machines) {
     if (!Owned.has(player, machine.key)) continue;
     const own = (state.machines[machine.key] ??= { at: now, part: 0, makes: 0 });
-    const [id, daily] = machine.makes[own.makes] ?? machine.makes[0];
+    const [id, daily] = makesOf(state, machine);
     const made = own.part + (daily * Math.max(0, now - own.at)) / DAY;
     const whole = Math.floor(made + 1e-6);
     own.part = made - whole;
@@ -189,11 +239,15 @@ function turnWeek(state, now) {
 /** Brings everything up to `now`. */
 function settle(player, now = Date.now()) {
   const state = stateOf(player);
+  const { trips } = state.stats;
   if (!state.settledAt) state.settledAt = now;
   if (now >= state.settledAt) {
     for (let next = nextTrip(state, now); next; next = nextTrip(state, now)) {
       recover(state, next.at);
-      if (next.back) bringHome(state, next.caravan);
+      if (next.back) {
+        runMachines(player, state, next.at); // a finished order may speed one up from here
+        bringHome(player, state, next.caravan);
+      }
       if (next.caravan.repeat && next.caravan.plan.length) again(player, state, next.index, next.caravan, next.at, now);
       else if (!next.back) break;
     }
@@ -202,6 +256,7 @@ function settle(player, now = Date.now()) {
     turnWeek(state, now);
   }
   deposit(player, state);
+  if (state.stats.trips > trips) progressed(player);
   return state;
 }
 
@@ -224,6 +279,7 @@ function advance(player, ms) {
   const back = (at) => (at ? at - ms : at);
   state.settledAt = back(state.settledAt);
   state.pearlsAt = back(state.pearlsAt);
+  for (const order of Object.values(state.orders ?? {})) order.restAt = back(order.restAt);
   for (const caravan of state.caravans) if (caravan) { caravan.leftAt = back(caravan.leftAt); caravan.backAt = back(caravan.backAt); caravan.tryAt = back(caravan.tryAt); }
   for (const own of Object.values(state.machines)) own.at = back(own.at);
   return true;
@@ -257,16 +313,24 @@ function buildWagon(player) {
   const reason = next.reason ?? charge(player, next.costs);
   if (reason) return reason;
   state.tier += 1;
+  progressed(player);
   return null;
 }
 
 const shopRow = (key, id) => DATA.shop[key].find((row) => row.id === id) ?? null;
+/** What a row costs now. */
+const priceOf = (state, key, row) => (Orders.has(state, key, "cheaper") ? Math.max(1, Math.round(row.price * 0.9)) : row.price);
+/** How many of a weekly row a week brings. */
+const weekly = (state, key, row) => (row.most ?? 1) + (Orders.has(state, key, `extra:${row.id}`) ? 1 : 0);
 /** How many of a shop row you may still buy now, or a word for why not: { left, state: "rank" | "owned" | "sold" | null }. */
 function available(player, key, row, now = Date.now()) {
   const state = stateOf(player);
   if (Market.rankOf(state, key) < row.rank) return { left: 0, state: "rank" };
   if (row.kind === "owned") return Owned.has(player, row.key) ? { left: 0, state: "owned" } : { left: 1, state: null };
-  if (row.kind === "weekly") return state.week.bought[row.id] ? { left: 0, state: "sold" } : { left: 1, state: null };
+  if (row.kind === "weekly") {
+    const left = weekly(state, key, row) - (state.week.bought[row.id] ?? 0);
+    return left > 0 ? { left, state: null } : { left: 0, state: "sold" };
+  }
   if (row.kind === "resell") {
     const day = Math.floor(now / DAY);
     const bought = state.resold.day === day ? state.resold.bought[row.id] ?? 0 : 0;
@@ -287,14 +351,15 @@ function buy(player, key, id, amount = 1, now = Date.now()) {
   const open = available(player, key, row, now);
   const count = Math.min(Math.floor(amount) || 0, open.left);
   if (!(count > 0)) return { rank: `Reach ${DATA.rankNames[row.rank]} first.`, owned: "You already have that.", sold: "Back on Monday.", today: "That's all for today." }[open.state] ?? "You can't buy that.";
-  const reason = charge(player, [[DATA.kingdoms[key].coin, row.price * count]]);
+  const reason = charge(player, [[DATA.kingdoms[key].coin, priceOf(state, key, row) * count]]);
   if (reason) return reason;
-  if (row.kind === "weekly") state.week.bought[id] = 1;
+  if (row.kind === "weekly") state.week.bought[id] = (state.week.bought[id] ?? 0) + count;
   if (row.kind === "resell") {
     const day = Math.floor(now / DAY);
     if (state.resold.day !== day) state.resold = { day, bought: {} };
     state.resold.bought[id] = (state.resold.bought[id] ?? 0) + count;
   }
+  log(player, id, count);
   if (row.kind === "owned") {
     Owned.give(player, row.key);
     runMachines(player, state, now); // a machine starts now
@@ -335,6 +400,7 @@ function stock(player, now = Date.now()) {
   return { open: true, treasures, heart, legend, swap };
 }
 
+const isTreasure = (id) => DATA.smuggler.treasures.some((entry) => entry.id === id);
 /** Buys "swap", "heart", "legend" or a treasure's id from the smuggler. Returns a reason, or null. */
 function deal(player, what, now = Date.now()) {
   const state = settle(player, now);
@@ -347,7 +413,11 @@ function deal(player, what, now = Date.now()) {
   const reason = charge(player, treasure ? [[treasure.coin, treasure.coins]] : what === "swap" ? [entry.want] : entry.costs);
   if (reason) return reason;
   state.week.bought[treasure ? `t${state.week.roll}:${what}` : what] = 1;
-  give(player, state, [what === "swap" ? entry.give : [entry.id, 1]]);
+  const got = what === "swap" ? entry.give : [entry.id, 1];
+  give(player, state, [got]);
+  log(player, ...got);
+  if (isTreasure(got[0])) state.stats.treasures += 1;
+  progressed(player);
   return null;
 }
 
@@ -378,6 +448,15 @@ function chooseMake(player, key, makes) {
   if (state.machines[key]) Object.assign(state.machines[key], { makes, part: 0 });
 }
 
+/** Whether a task's goal is met (plugins/tasks): `count` of wagon, trips, finds, curios, orders, treasures, or a rank with "tide", "sun", "moon". */
+function reached(player, goal, count) {
+  const state = player.getAttribute(ATTRIBUTE);
+  if (!state) return false;
+  if (KEYS.includes(goal)) return Market.rankOf(stateOf(player), goal) >= count;
+  const have_ = { wagon: state.tier, curios: state.curios?.length, orders: Orders.doneCount(state) }[goal] ?? state.stats?.[goal];
+  return (have_ ?? 0) >= count;
+}
+
 /** The yard's picture of it (plugins/caravanyard): docs/trading.md. */
 function yard(player) {
   const state = stateOf(player);
@@ -396,6 +475,7 @@ function nextDue(player) {
 }
 
 module.exports = {
+  LOG_PAGE, reached, log, progressed, isTreasure, priceOf, weekly, makesOf,
   ATTRIBUTE, COINS, bind, stateOf, settle, takeNews, advance, send, crates, caravanCount, caravanOf, wagon, tripTime, stockOf, nextWagon, buildWagon,
-  shopRow, available, canReplace, buy, stock, deal, movePearls, chooseMake, yard, nextDue, have, banked, itemName, give, charge, weekOf, legendWeek,
+  shopRow, available, canReplace, buy, stock, deal, movePearls, chooseMake, yard, nextDue, have, banked, itemName, theName, give, charge, weekOf, legendWeek,
 };

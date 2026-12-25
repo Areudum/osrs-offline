@@ -1,7 +1,8 @@
 /**
  * Trading with three far kingdoms (Idle World, custom; docs/trading.md): caravans carry goods from your
  * bank and bring back each kingdom's coin, which buys things its stall sells. trading/Kingdoms.Trading.js
- * has the state and rules, Market.Trading.js the prices, Goods.Trading.js the things used once,
+ * has the state and rules, Market.Trading.js the prices, Orders.Trading.js the grand orders,
+ * Road.Trading.js the road and its finds, Goods.Trading.js the things used once,
  * Window.Trading.js the window (::trade), data/trading.json every number.
  *
  * It's settled from the clock when you log in, when a caravan is due, every minute (machines) and
@@ -45,6 +46,15 @@ function tellRanks(player, news) {
   for (const [key, rank] of Object.entries(news.ranks)) player.sendMessage(`<col=2f7a35>${DATA.kingdoms[key].name} now calls you ${DATA.rankNames[rank]}. Their stall has new goods.</col>`);
 }
 
+/** Finds and finished orders, a line each. */
+function tellMore(player, news) {
+  for (const [id, amount] of news.finds) {
+    const curio = DATA.curios.find((entry) => entry.id === id);
+    player.sendMessage(`<col=2f7a35>Found on the road: ${curio ? `${Kingdoms.itemName(id)}! ${curio.does}` : `${amount} x ${Kingdoms.itemName(id)}.`}</col>`);
+  }
+  for (const { key, name, does } of news.orders) player.sendMessage(`<col=2f7a35>Grand order done for ${Kingdoms.theName(key)}: ${name}.${does ? ` ${does}` : ""}</col>`);
+}
+
 /** The Welcome back recap asks what trading brought: { player, trade }. */
 function away(request) {
   Kingdoms.settle(request.player);
@@ -55,10 +65,11 @@ function away(request) {
   request.trade = {
     name: news.trips ? `Trading: ${trips}` : "Trading: your machines",
     about: news.trips ? describe(news) : "They kept working for you.",
-    text: [news.trips && `${trips} with ${describe(news)}`, ...made.map(([id, amount]) => `${amount.toLocaleString("en-US")} x ${Kingdoms.itemName(id)}`)].filter(Boolean).join(", "),
-    icons: [...coinsOf(news), ...made].slice(0, 5),
+    text: [news.trips && `${trips} with ${describe(news)}`, ...news.orders.map(({ name }) => `order done: ${name}`), ...news.finds.map(([id, amount]) => `found ${amount} x ${Kingdoms.itemName(id)}`), ...made.map(([id, amount]) => `${amount.toLocaleString("en-US")} x ${Kingdoms.itemName(id)}`)].filter(Boolean).join(", "),
+    icons: [...news.finds, ...coinsOf(news), ...made].slice(0, 5),
   };
   tellRanks(request.player, news);
+  tellMore(request.player, news);
 }
 
 function process({ player }) {
@@ -78,6 +89,7 @@ function process({ player }) {
     const news = Kingdoms.takeNews(player);
     player.sendMessage(`<col=2f7a35>A caravan is home with ${describe(news)}.</col>`);
     tellRanks(player, news);
+    tellMore(player, news);
   }
   Window.refresh(player);
 }
@@ -110,6 +122,12 @@ const USES = {
   [Goods.ID.bottle]: ["Read", (player) => player.sendMessage(Goods.openBottle(player) ?? "It names a buyer who pays triple. Load a caravan and use the bottle on your best crate.")],
   [Goods.ID.lamp]: ["Rub", (player) => Window.open(player, "lamp")],
   [Goods.ID.marker]: ["Use-marker", (player) => { player.sendMessage(Goods.useMarker(player) ?? "The smuggler has one more treasure for you this week."); Window.open(player, "smuggler"); }],
+  [Goods.ID.feed]: ["Use-feed", (player) => player.sendMessage(Goods.ready(player, "feed") ?? "Your next caravan will be back a quarter sooner.")],
+  [Goods.ID.star]: ["Use-star", (player) => player.sendMessage(Goods.ready(player, "star") ?? "Your next caravan will surely find something on the road.")],
+  ...Object.fromEntries(Object.keys(DATA.lessons.skills).map((id) => [id, ["Study", (player) => {
+    const { reason, xp, skill } = Goods.lesson(api.core, player, Number(id));
+    player.sendMessage(reason ?? `You learn something new: ${xp.toLocaleString("en-US")} ${skill} XP.`);
+  }]])),
   [Goods.ID.mirror]: ["Copy", (player) => Window.open(player, "mirror")],
 };
 function itemAction(event) {
@@ -128,6 +146,7 @@ module.exports = {
     Kingdoms.bind(api);
     api.persistAttribute(Kingdoms.ATTRIBUTE, null);
     api.persistAttribute(Owned.OWNED_ATTRIBUTE, null);
+    require("../achievements/collectionlog/Data.CollectionLog").addPage({ tab: "Other", number: 1, name: Kingdoms.LOG_PAGE, items: DATA.log });
     Window.attach(api);
     Window.onChange(showYard);
     api.registerCommand("trade", ({ player }) => Window.open(player), undefined, "Trade with the far kingdoms: caravans, shops and the smuggler");
@@ -135,6 +154,7 @@ module.exports = {
     api.onPlayerProcess(process);
     api.onItemAction(itemAction);
     api.onCustomEvent("trading:open", ({ player, view, index }) => Window.open(player, view, index));
+    api.onCustomEvent("trading:done", ({ player, goal, count, answer }) => { if (Kingdoms.reached(player, goal, count)) answer.done = true; });
     api.onCustomEvent("idle-world:trade-away", away);
     api.onCustomEvent("agent:advance-time", advanced);
   },

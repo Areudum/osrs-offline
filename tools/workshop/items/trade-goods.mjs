@@ -59,6 +59,17 @@ const ITEMS = {
   "Frozen dragon egg": [56178, "Probably empty. Probably.", { ...TREASURE, value: 20_000_000 }],
   "Heart of the first sun": [56179, "Too bright to look at for long.", { ...TREASURE, value: 50_000_000 }],
   "The Throne Pearl": [56180, "Kings have sunk whole fleets for this.", { ...TREASURE, value: 50_000_000 }],
+  "Fisher's tale": [56185, "The fish was THIS big. Teaches Fishing.", { actions: ["Study"], stackable: true }],
+  "Camel feed": [56186, "Makes any animal walk faster. Your next caravan is back sooner.", { actions: ["Use-feed"], stackable: true }],
+  "Smith's notes": [56187, "Hit it until it's flat. Teaches Smithing.", { actions: ["Study"], stackable: true }],
+  "Apprentice's scroll": [56188, "Mostly doodles. Teaches Runecraft.", { actions: ["Study"], stackable: true }],
+  "Lucky star": [56189, "Your next caravan surely finds something.", { actions: ["Use-star"], stackable: true }],
+  "Old sea chart": [56190, "X marks a shorter way to Tidewarden."],
+  "Captain's spyglass": [56191, "Your drivers see more of the road."],
+  "Sun compass": [56192, "It points to the desert kingdom, and nowhere else."],
+  "Merchant's scales": [56193, "They always tip a little your way."],
+  "Star map": [56194, "The mages travel by night. Now you do too."],
+  "Frozen lantern": [56195, "In its cold light, goods keep their price."],
 };
 
 const tall = (mesh) => Math.max(...[0, 1, 2].map((k) => Math.max(...mesh.vertices.map((v) => v[k])) - Math.min(...mesh.vertices.map((v) => v[k]))));

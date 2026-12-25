@@ -209,6 +209,7 @@ function combine(event) {
   }
   for (const id of flasks) inventory.delete(id, 1);
   inventory.adds(DATA.overloads.all.flask, 1);
+  Common.state.api?.emitCustomEvent("collection-log:obtain", { player, itemId: DATA.overloads.all.flask, amount: 1 });
   Common.Owned.give(player, DATA.overloads.all.owned);
   say(player, "The three flasks run together into one: an Endless overload.");
 }

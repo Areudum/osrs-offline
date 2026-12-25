@@ -67,6 +67,7 @@ api.emitCustomEvent("collection-log:stored-count", { player, category: "Temporos
 | What | Where |
 | --- | --- |
 | Tabs | Structs 471–475: param 682 the name, 683 an enum of category key → category struct, 684 the tab index |
+| A page of our own | `Data.CollectionLog.addPage({ tab, number, name, items })` while registering: struct 990100 + number, enum 990200 + number, sent to the client at login |
 | A category | Struct param 689 the name, 690 an enum of position → item |
 
 Our cache (revision 237) has 5 tabs, 122 categories and 1,703 distinct items. Live OSRS, where the captures come from, has a few more categories (57 boss categories to our 55), so category keys differ between the two. The client uses the same cache as the server, so they always agree with each other.

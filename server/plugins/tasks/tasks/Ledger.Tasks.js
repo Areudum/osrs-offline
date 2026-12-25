@@ -25,7 +25,7 @@ const { DATA } = Common;
 /** More tasks than this at once share one message. */
 const SUMMARY_AFTER = 4;
 /** Every group a full check looks at. */
-const ALL_GROUPS = ["skills", "quests", "bosses", "combat", "collection", "general"];
+const ALL_GROUPS = ["skills", "quests", "bosses", "combat", "collection", "general", "trading"];
 
 const pending = new Map(); // player -> Set of groups to check
 
@@ -47,7 +47,7 @@ function clogPaid(player) {
 }
 
 /** What a slot pays: its rarity's points, 0 for an item the log doesn't hold. */
-const slotPoints = (itemId) => RATES[itemId]?.[0] ?? 0;
+const slotPoints = (itemId) => RATES[itemId]?.[0] ?? DATA.collection.custom[itemId] ?? 0;
 
 /** What a task pays besides points: its tier's items. */
 const rewardsOf = (task) => (task.tier >= 1 && task.tier <= 5 ? DATA.rewards[task.tier] ?? [] : []);
@@ -131,7 +131,7 @@ function paySlot(player, itemId, { silent = false } = {}) {
 /** Every logged slot the player holds (the log's own saved items). */
 function heldSlots(player) {
   const items = player.getAttribute("clog.items") ?? {};
-  return Object.entries(items).filter(([id, amount]) => Number(amount) > 0 && RATES[id]).map(([id]) => Number(id));
+  return Object.entries(items).filter(([id, amount]) => Number(amount) > 0 && slotPoints(id) > 0).map(([id]) => Number(id));
 }
 
 /** Checks the groups now (all of them when none given) and pays what is newly done. */
@@ -256,6 +256,7 @@ function attach(api) {
   api.onCustomEvent("loot-chest:opened", onGroups(["general"]));
   api.onCustomEvent("chest:opened", onGroups(["general"]));
   api.onCustomEvent("idle:paid-out", onGroups(ALL_GROUPS));
+  api.onCustomEvent("trading:progress", onGroups(["trading"]));
   api.onCustomEvent("agility:lap", onGroups(["general"]));
   api.onCustomEvent("tasks:points-earned", pointsQuery);
   api.onCustomEvent("tasks:grant-points", grantPoints);

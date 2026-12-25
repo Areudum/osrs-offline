@@ -8,13 +8,14 @@
  * - Collection: slot milestones (each slot also pays by rarity, Collection.Tasks.js).
  * - General: the achievements left once boss kill counts, talents, prestige and levels go, the feat
  *   tasks that aren't already one of those or another tab's, and the sacrifice ranks.
+ * - Trading (under General): the caravans' ranks, wagons, trips, finds, orders and treasures.
  * Each task is { id, name, description, category, tier, points, group } plus what checks it;
  * `satisfied(player, groups)` says which are done now, whether paid or not.
  */
 const Common = require("./Common.Tasks");
 
 const { DATA } = Common;
-const CATEGORY = { skills: 1, quests: 2, bosses: 3, combat: 4, collection: 5, general: 6 };
+const CATEGORY = { skills: 1, quests: 2, bosses: 3, combat: 4, collection: 5, general: 6, trading: 6 };
 const BOSS_PREFIX = { "DK: ": "Dagannoth ", "CM: ": "", "HM: ": "", "EM: ": "", "XM: ": "" };
 const BOSS_SUFFIX = { "CM: ": " (Challenge Mode)", "HM: ": " (Hard Mode)", "EM: ": " (Entry Mode)", "XM: ": " (Expert Mode)" };
 const TRIAL_ORDER = ["normal", "hard", "master"];
@@ -149,6 +150,17 @@ function general() {
   return list;
 }
 
+function trading() {
+  if (!require("../../idleworld/IdleWorld").active()) return [];
+  const { ranks, names, rankNames, goals } = DATA.trading;
+  return [
+    ...goals.flatMap(({ goal, steps }) => steps.map(([count, tier, name]) => task("trading", { id: `trade-${goal}-${count}`, name, description: `${name} (Trading).`, tier, goal, count }))),
+    ...Object.entries(names).flatMap(([key, name]) => ranks.map((rank) => task("trading", {
+      id: `trade-${key}-${rank}`, name: `${rankNames[rank - 1]} of ${name}`, description: `Reach ${rankNames[rank - 1]} with ${name} (Trading).`, tier: rank, goal: key, count: rank,
+    }))),
+  ];
+}
+
 /** Registered quests by name with the cache quest table's difficulty. */
 function questTasks(player) {
   const request = Common.ask("quests:admin", { player });
@@ -172,10 +184,10 @@ function questTasks(player) {
 
 /** Every task, in list order: Skills, Quests, Bosses, Combat, Collection, General. */
 function tasks(player = null) {
-  base ??= { skills: skills(), bosses: bosses(), combat: combat(), collection: collection(), general: general() };
+  base ??= { skills: skills(), bosses: bosses(), combat: combat(), collection: collection(), general: general(), trading: trading() };
   if (!quests && player) quests = questTasks(player);
   if (!all || (quests && !all.quests)) {
-    all = [...base.skills, ...(quests ?? []), ...base.bosses, ...base.combat, ...base.collection, ...base.general];
+    all = [...base.skills, ...(quests ?? []), ...base.bosses, ...base.combat, ...base.collection, ...base.general, ...base.trading];
     all.quests = Boolean(quests);
     all.byId = new Map(all.map((entry) => [entry.id, entry]));
   }
@@ -245,6 +257,9 @@ function satisfied(player, groups = null) {
         break;
       case "general":
         ok = generalDone(player, entry);
+        break;
+      case "trading":
+        ok = Common.ask("trading:done", { player, goal: entry.goal, count: entry.count, answer: {} }).answer.done === true;
         break;
       default:
         ok = false;

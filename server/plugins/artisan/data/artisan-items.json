@@ -2749,5 +2749,511 @@
     "models": {
       "1560540": "artisan/trade_the_throne_pearl/model.dat"
     }
+  },
+  {
+    "id": 56185,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Fisher's tale",
+      "examine": "The fish was THIS big. Teaches Fishing.",
+      "model": 1560555,
+      "zoom2d": 852,
+      "xan2d": 330,
+      "yan2d": 170,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Study",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560555": "artisan/trade_fishers_tale/model.dat"
+    }
+  },
+  {
+    "id": 56186,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Camel feed",
+      "examine": "Makes any animal walk faster. Your next caravan is back sooner.",
+      "model": 1560558,
+      "zoom2d": 920,
+      "xan2d": 150,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": -1,
+      "offsetY2d": -2,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Use-feed",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560558": "artisan/trade_camel_feed/model.dat"
+    }
+  },
+  {
+    "id": 56187,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Smith's notes",
+      "examine": "Hit it until it's flat. Teaches Smithing.",
+      "model": 1560561,
+      "zoom2d": 852,
+      "xan2d": 330,
+      "yan2d": 170,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Study",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560561": "artisan/trade_smiths_notes/model.dat"
+    }
+  },
+  {
+    "id": 56188,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Apprentice's scroll",
+      "examine": "Mostly doodles. Teaches Runecraft.",
+      "model": 1560564,
+      "zoom2d": 852,
+      "xan2d": 330,
+      "yan2d": 170,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Study",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560564": "artisan/trade_apprentices_scroll/model.dat"
+    }
+  },
+  {
+    "id": 56189,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Lucky star",
+      "examine": "Your next caravan surely finds something.",
+      "model": 1560567,
+      "zoom2d": 821,
+      "xan2d": 40,
+      "yan2d": 150,
+      "zan2d": 0,
+      "offsetX2d": -1,
+      "offsetY2d": 0,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Use-star",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560567": "artisan/trade_lucky_star/model.dat"
+    }
+  },
+  {
+    "id": 56190,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Old sea chart",
+      "examine": "X marks a shorter way to Tidewarden.",
+      "model": 1560570,
+      "zoom2d": 1189,
+      "xan2d": 330,
+      "yan2d": 100,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560570": "artisan/trade_old_sea_chart/model.dat"
+    }
+  },
+  {
+    "id": 56191,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Captain's spyglass",
+      "examine": "Your drivers see more of the road.",
+      "model": 1560573,
+      "zoom2d": 1035,
+      "xan2d": 130,
+      "yan2d": 330,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": 0,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560573": "artisan/trade_captains_spyglass/model.dat"
+    }
+  },
+  {
+    "id": 56192,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Sun compass",
+      "examine": "It points to the desert kingdom, and nowhere else.",
+      "model": 1560576,
+      "zoom2d": 786,
+      "xan2d": 330,
+      "yan2d": 120,
+      "zan2d": 0,
+      "offsetX2d": -2,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560576": "artisan/trade_sun_compass/model.dat"
+    }
+  },
+  {
+    "id": 56193,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Merchant's scales",
+      "examine": "They always tip a little your way.",
+      "model": 1560579,
+      "zoom2d": 1017,
+      "xan2d": 70,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560579": "artisan/trade_merchants_scales/model.dat"
+    }
+  },
+  {
+    "id": 56194,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Star map",
+      "examine": "The mages travel by night. Now you do too.",
+      "model": 1560582,
+      "zoom2d": 918,
+      "xan2d": 70,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560582": "artisan/trade_star_map/model.dat"
+    }
+  },
+  {
+    "id": 56195,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Frozen lantern",
+      "examine": "In its cold light, goods keep their price.",
+      "model": 1560585,
+      "zoom2d": 967,
+      "xan2d": 80,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560585": "artisan/trade_frozen_lantern/model.dat"
+    }
   }
 ]

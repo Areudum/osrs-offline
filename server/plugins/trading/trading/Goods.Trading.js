@@ -1,14 +1,16 @@
 "use strict";
 /**
  * The bought things you use once (Idle World, custom): the Drowned chest, the Message in a bottle, the
- * Djinn lamp's wishes, the Smuggler's marker and the Moon mirror. Each returns a reason, or null.
+ * Djinn lamp's wishes, the Smuggler's marker, the Moon mirror, and the starter goods: Camel feed, the
+ * Lucky star and the three lessons. Each returns a reason, or null.
  */
 const Kingdoms = require("./Kingdoms.Trading");
 const Market = require("./Market.Trading");
 const Values = require("../../economy/Values");
+const RewardScope = require("../../idle/RewardScope.Idle");
 
 const { DATA, KEYS } = Market;
-const ID = { chest: 56112, bottle: 56113, lamp: 56132, marker: 56133, mirror: 56156 };
+const ID = { chest: 56112, bottle: 56113, lamp: 56132, marker: 56133, mirror: 56156, feed: 56186, star: 56189 };
 const MATERIALS = [56114, 56134, 56153];
 const between = ([low, high], random) => low + Math.floor(random() * (high - low + 1));
 const one = (list, random) => list[Math.floor(random() * list.length)];
@@ -28,6 +30,7 @@ function swap(player, id, items) {
   const reason = Kingdoms.charge(player, [[id, 1]]);
   if (reason) return reason;
   Kingdoms.give(player, Kingdoms.stateOf(player), items);
+  for (const [got, amount] of items) Kingdoms.log(player, got, amount);
   return null;
 }
 
@@ -70,6 +73,25 @@ function openBottle(player) {
   return null;
 }
 
+/** Camel feed and the Lucky star wait for the next caravan that leaves. */
+function ready(player, what) {
+  const reason = Kingdoms.charge(player, [[ID[what], 1]]);
+  if (reason) return reason;
+  Kingdoms.stateOf(player)[what] += 1;
+  return null;
+}
+
+/** Reads one lesson: a reward, so idling never counts it. Returns { reason } or { xp, skill }. */
+function lesson(core, player, id) {
+  const skill = core.Skill[DATA.lessons.skills[id]];
+  const manager = player.getSkillManager();
+  const reason = Kingdoms.charge(player, [[id, 1]]);
+  if (reason) return { reason };
+  const xp = manager.getMaxLevel(skill) * DATA.lessons.xpPerLevel;
+  RewardScope.run(player, () => manager.addExperience(skill, xp, true));
+  return { xp, skill: skill.getName() };
+}
+
 /** Whether the mirror copies an item: tradeable, worth up to 5M, and not something from the kingdoms or a coin. */
 function copies(core, item) {
   const definition = core.ItemDefinition.forId(item.getId());
@@ -92,4 +114,4 @@ function copy(core, player, id) {
   return swap(player, ID.mirror, [[id, 1]]);
 }
 
-module.exports = { ID, MATERIALS, KEYS, rollChest, swap, wish, useMarker, openBottle, mirrorChoices, copy };
+module.exports = { ID, MATERIALS, KEYS, rollChest, swap, wish, useMarker, openBottle, ready, lesson, mirrorChoices, copy };
