@@ -6,6 +6,7 @@
 const Items = require("./Items.Forge");
 const IdleWorld = require("../../idleworld/IdleWorld");
 const Values = require("../../economy/Values");
+const TradeForge = require("../../tradegoods/tradegoods/Forge.TradeGoods");
 
 const BOSS_TOKEN = 50014; // custom item: Boss token (data/definitions/custom-items.json)
 const HAMMER_ANIMATION = 898; // smithing at an anvil
@@ -17,9 +18,10 @@ const fmt = (value) => value.toLocaleString("en-US");
 const skillOf = (item) => core.Skill[item.skill];
 const skillName = (item) => skillOf(item).getName();
 const itemName = (id) => core.ItemDefinition.forId(id)?.getName?.() ?? `item ${id}`;
-/** What tier `number` of `item` takes besides coins and tokens: the tier's materials and the item's own, per tier. */
+/** What tier `number` of `item` takes besides coins and tokens: the tier's materials, the caravans' (Idle World) and the item's own, per tier. */
 const materialsOf = (item, number) => [
   ...(Items.TIERS[number - 1].materials ?? []),
+  ...(IdleWorld.active() ? TradeForge.materials(item, number) : []),
   ...(item.materialsPerTier ?? []).map(({ id, amount }) => ({ id, amount: amount * number })),
 ];
 
@@ -32,11 +34,12 @@ function prestigeOf(player, item) {
 
 /**
  * A tier's coins and boss tokens. The Idle World has no tokens: there the tokens' worth in coins
- * (plugins/economy's boss token value) is added to the coins instead.
+ * (plugins/economy's boss token value) is added to the coins instead, and the Forgemaster's contract
+ * takes some off.
  */
-function costOf(tier) {
+function costOf(tier, player = null) {
   if (!IdleWorld.active()) return { coins: tier.coins, bossTokens: tier.bossTokens };
-  return { coins: tier.coins + Values.valueOf(BOSS_TOKEN, tier.bossTokens), bossTokens: 0 };
+  return { coins: Math.ceil((tier.coins + Values.valueOf(BOSS_TOKEN, tier.bossTokens)) * TradeForge.coinShare(player)), bossTokens: 0 };
 }
 
 /** Every id this player holds of the item's family, as [{ container, slot, tier }]. */
@@ -81,7 +84,7 @@ function refusal(player, item) {
   }
   const next = held.tier + 1;
   const tier = Items.TIERS[next - 1];
-  const cost = costOf(tier);
+  const cost = costOf(tier, player);
   const inventory = player.getInventory();
   if (inventory.getAmount(core.ItemIdentifiers.COINS) < cost.coins) return `Tier ${tier.numeral} costs ${fmt(cost.coins)} coins; carry them in your inventory.`;
   if (tokenBalance(player) < cost.bossTokens) return `Tier ${tier.numeral} costs ${fmt(cost.bossTokens)} boss tokens; you have ${fmt(tokenBalance(player))}.`;
@@ -97,12 +100,13 @@ function forge(player, item) {
   if (reason) return reason;
   const held = forgeable(player, item);
   const next = held.tier + 1;
-  const cost = costOf(Items.TIERS[next - 1]);
+  const cost = costOf(Items.TIERS[next - 1], player);
   const inventory = player.getInventory();
   inventory.delete(core.ItemIdentifiers.COINS, cost.coins);
   if (cost.bossTokens > 0) api.emitCustomEvent("rewards:spend-tokens", { player, kind: "boss", amount: cost.bossTokens });
   for (const { id, amount } of materialsOf(item, next)) inventory.delete(id, amount);
-  inventory.setItem(held.slot, new core.Item(Items.itemId(item, next), 1));
+  // Its enchantments stay on it (Item meta; plugins/tradegoods).
+  inventory.setItem(held.slot, new core.Item(Items.itemId(item, next), 1, IdleWorld.active() ? inventory.getItems()[held.slot].getMeta() : null));
   inventory.refreshItems();
   player.performAnimation(new core.Animation(HAMMER_ANIMATION));
   api.emitCustomEvent("forge:forged", { player, itemId: item.id, tier: next });

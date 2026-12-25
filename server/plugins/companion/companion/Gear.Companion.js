@@ -19,6 +19,8 @@ const Power = require("./Power.Companion");
 const GearSwitch = require("../../idleworld/GearSwitch.IdleWorld");
 const SlayerAway = require("../../idleworld/SlayerAway.IdleWorld");
 const RewardScope = require("../../idle/RewardScope.Idle");
+const Drinks = require("../../tradegoods/tradegoods/Drinks.TradeGoods");
+const Enchantments = require("../../tradegoods/tradegoods/Enchantments.TradeGoods");
 
 const { STYLES } = State;
 /** How long a fight against a monster is kept while nothing about it changes. */
@@ -88,7 +90,10 @@ const amountIn = (player, id) => tabs(player).reduce((sum, tab) => sum + tab.get
 /** Takes one of an item out of the bank, as itself (charges kept); returns the Item, or null when it isn't there. */
 function takeOut(player, id) {
   for (const tab of tabs(player)) {
-    const slot = tab.getItems().findIndex((item) => item?.getId?.() === id && item.getAmount() > 0);
+    const has = (item) => item?.getId?.() === id && item.getAmount() > 0;
+    // Of two alike the enchanted one (plugins/tradegoods).
+    const enchanted = tab.getItems().findIndex((item) => has(item) && Enchantments.isEnchanted(item));
+    const slot = enchanted >= 0 ? enchanted : tab.getItems().findIndex(has);
     if (slot < 0) continue;
     const item = tab.getItems()[slot].clone().setAmount(1);
     const before = tab.getAmount(id);
@@ -351,7 +356,8 @@ function dressed(player, companion, style, fn) {
   while (bag.length < carried.length) bag.push(emptyItem());
   inventory.setItems(bag);
   try {
-    return GearSwitch.wearing(player, { slots: set }, fn);
+    // Your overloads (plugins/tradegoods) are yours alone.
+    return Drinks.suspended(() => GearSwitch.wearing(player, { slots: set }, fn));
   } finally {
     inventory.setItems(carried);
   }

@@ -32,6 +32,8 @@ const CONTRACT_ATTRIBUTE = "slayer-away:contract";
 const FOODS = require("../items/data/food.json").foods;
 const CombatTalents = () => require("../talents/talents/Combat.Talents");
 const CombatRelics = () => require("../relics/relics/Combat.Relics");
+const Drinks = () => require("../tradegoods/tradegoods/Drinks.TradeGoods");
+const Enchantments = () => require("../tradegoods/tradegoods/Enchantments.TradeGoods");
 
 let api;
 let core;
@@ -82,10 +84,11 @@ function dummy(npcId, player) {
  * How a fight with this monster goes: { killsPerHour, damagePerHour, xpPerKill: { skill: xp },
  * hitpoints, name, fightTicks, attackTicks, loadout }, or { killsPerHour: 0 } when you can't hurt it. In the worn gear or
  * the fastest switch the inventory holds (GearSwitch.IdleWorld.js: `loadout` says which, and what
- * an attack uses).
+ * an attack uses). With an overload of the style it's fought in, where the player has one (`overload`:
+ * Drinks.TradeGoods.js), and the enchantments on its weapon.
  */
 function estimate(player, npcId, override = null) {
-  return GearSwitch.best(player, () => fightWith(player, npcId, override));
+  return GearSwitch.best(player, () => Drinks().fight(player, GearSwitch.styleOfType(playerType(player)), () => fightWith(player, npcId, override)));
 }
 
 /**
@@ -124,10 +127,12 @@ function fightWith(player, npcId, override = null) {
   // The Idle World's relics (Combat.Relics.js): speed, added damage, minimum hits, Executioner, Xeric's.
   const relics = CombatRelics().expectedEffects(player, type, npc);
   const speed = relics.ticksPerAttack(talents.ticksPerAttack(Math.max(1, Number(player.getBaseAttackSpeed?.()) || 4)));
-  const perHit = maxHit > 0 ? relics.scale(talents.hit(maxHit / 2, chance), speed) * swingFactor(player, npc, maxHit, chance) * lands : 0;
+  const single = maxHit > 0 ? relics.scale(talents.hit(maxHit / 2, chance), speed) * lands : 0;
+  const perHit = single > 0 ? single * swingFactor(player, npc, maxHit, chance) : 0;
   if (!(perHit > 0)) return { killsPerHour: 0, name, hitpoints };
   // Overkill wastes part of the last hit: at least one hit a kill.
-  const fightTicks = Math.max(1, relics.hitpointsToKill(talents.hitpointsToKill(hitpoints)) / perHit) * speed;
+  const toKill = relics.hitpointsToKill(talents.hitpointsToKill(hitpoints));
+  const fightTicks = Math.max(1, Enchantments().attacks(player, { hitpoints: toKill, perHit, chance, single })) * speed;
   const ticksPerKill = fightTicks + settings().killOverheadTicks;
   const killsPerHour = TICKS_PER_HOUR / ticksPerKill;
   // Its attacks, only while the fight lasts.

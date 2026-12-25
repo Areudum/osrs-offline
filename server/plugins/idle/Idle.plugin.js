@@ -42,6 +42,9 @@ const KillCredit = require("./KillCredit.Idle");
 const BossAway = require("../idleworld/BossAway.IdleWorld");
 const FightSupplies = require("../idleworld/FightSupplies.IdleWorld");
 const AwaySupplies = require("../idleworld/AwaySupplies.IdleWorld");
+const Drinks = require("../tradegoods/tradegoods/Drinks.TradeGoods");
+const TradeFishing = require("../tradegoods/tradegoods/Fishing.TradeGoods");
+const Hourglass = require("../tradegoods/tradegoods/Hourglass.TradeGoods");
 const Momentum = require("../idleworld/Momentum.IdleWorld");
 const Medals = require("../idleworld/Medals.IdleWorld");
 const GearSwitch = require("../idleworld/GearSwitch.IdleWorld");
@@ -801,6 +804,8 @@ function checkinOf(player, saved) {
     activity: task.activity,
     logoutAt: task.logoutAt,
     capMs: capHours() * 60 * MINUTE,
+    // A turned hourglass: what it adds to the time away (from `bonusFromMs` on).
+    bonusMs: Hourglass.extraFor(player, Infinity), bonusFromMs: Hourglass.FROM_MS,
     minimumAwayMs: DATA.minimumAwayMinutes * MINUTE,
     lastsMs: Number.isFinite(lastsMs) ? Math.max(0, lastsMs) : null,
     stopReason,
@@ -885,8 +890,14 @@ function payOut(player, task, budget = null) {
   const real = budget ?? Math.min(Date.now() - task.logoutAt, capHours() * 60 * MINUTE);
   // Time Dilation (plugins/relics): each hour away pays as more ("idle-world:away-modifiers" timeFactor).
   const timeFactor = budget === null && IdleWorld.active() ? Math.max(1, Number(SlayerAway.awayModifiers(player).timeFactor) || 1) : 1;
-  const result = payRun(player, task, budget, real * timeFactor);
-  if (result && timeFactor > 1) result.dilated = real * timeFactor - real;
+  // A turned hourglass (Hourglass.TradeGoods.js): four hours more, past the cap too.
+  const extra = budget === null ? Hourglass.extraFor(player, real) : 0;
+  const result = payRun(player, task, budget, (real + extra) * timeFactor);
+  if (result && timeFactor > 1) result.dilated = (real + extra) * (timeFactor - 1);
+  if (result && extra > 0 && result.elapsed > real * timeFactor) {
+    Hourglass.spend(player);
+    result.hourglass = extra;
+  }
   return result;
 }
 
@@ -968,11 +979,16 @@ function payRun(player, task, budget, away) {
   let cannonXpPerKill = 0;
   let cannonXp = 0;
   let killWorth = 0;
-  if (fightRun?.cannon) {
-    killPace = fightRun.cannon.pace;
-    cannonXpPerKill = fightRun.cannon.xpPerKill;
-    taskXp = Object.fromEntries(Object.entries(ownXp).map(([name, gained]) => [name, gained * killPace * (name === "Slayer" ? 1 : fightRun.cannon.ownShare)]));
-  }
+  if (fightRun?.cannon) cannonXpPerKill = fightRun.cannon.xpPerKill;
+  // An overload (Drinks.TradeGoods.js) does the same: `live`, its pace on the measured one (1 when the
+  // run was measured with it); once it's out, what's left of that is the pace without.
+  const setPace = () => {
+    const cannon = fightRun?.cannon ?? null;
+    const boost = fightRun?.boost ? fightRun.boost.live : fightRun?.boostless ?? 1;
+    killPace = (cannon?.pace ?? 1) * boost;
+    taskXp = Object.fromEntries(Object.entries(ownXp).map(([name, gained]) => [name, gained * killPace * (name === "Slayer" ? 1 : cannon?.ownShare ?? 1)]));
+  };
+  if (fightRun) setPace();
   while (elapsed < limit && !stopped) {
     const rate = rateAt(elapsed);
     if (!(rate > 0)) break;
@@ -993,19 +1009,25 @@ function payRun(player, task, budget, away) {
     const worth = step * rate; // active-play ms this step is worth
     let share = 1;
     let cannonOut = false;
+    let boostOut = false;
     if (fightRun) {
       const due = fightRun.owedKills + task.kills * perSpan * worth * killPace;
       const whole = Math.floor(due + 1e-9);
       let covered = FightSupplies.consume(player, fightRun.model, whole, fightRun.state, used);
       // Out of ammo, runes or charges: on with another switch the inventory holds, if any.
-      while (covered < whole && !fightRun.state.cannonOut && refit(player, fightRun)) covered += FightSupplies.consume(player, fightRun.model, whole - covered, fightRun.state, used);
+      while (covered < whole && !fightRun.state.cannonOut && !fightRun.state.boostOut && refit(player, fightRun)) covered += FightSupplies.consume(player, fightRun.model, whole - covered, fightRun.state, used);
       if (covered < whole && fightRun.state.cannonOut && fightRun.cannon && !fightRun.state.stopped) {
         // Out of cannonballs: this step's share at the cannon's pace, then on at your own.
         share = Math.min(share, covered / (task.kills * perSpan * worth * killPace));
         fightRun.owedKills = 0;
         cannonOut = true;
+      } else if (covered < whole && fightRun.state.boostOut && !fightRun.state.stopped) {
+        // Out of an overload: the same, and on at the pace without it.
+        share = Math.min(share, covered / (task.kills * perSpan * worth * killPace));
+        fightRun.owedKills = 0;
+        boostOut = true;
       } else if (covered < whole) {
-        share = Math.min(share, covered / (task.kills * perSpan * worth));
+        share = Math.min(share, covered / (task.kills * perSpan * worth * killPace));
         stopped = fightRun.state.stopped;
         starvedOn = fightRun.state.starvedOn;
       } else fightRun.owedKills = due - whole;
@@ -1051,13 +1073,25 @@ function payRun(player, task, budget, away) {
       // The cannon stops; the fight goes on at the measured pace, in the gear it had.
       fightRun.state.cannonOut = null;
       fightRun.fight = fightRun.fight.cannon?.base ?? fightRun.cannon.base;
-      fightRun.msPerKill = task.span / task.kills;
+      fightRun.msPerKill = task.span / task.kills / (fightRun.boost?.live ?? 1);
       fightRun.withCannon = null;
       fightRun.model = FightSupplies.model(player, fightRun.npcId, fightRun.fight, fightRun.msPerKill);
       fightRun.cannon = null;
       killPace = 1;
       cannonXpPerKill = 0;
-      taskXp = ownXp;
+      setPace();
+      continue;
+    }
+    if (boostOut) {
+      // The overload's part of the pace goes; the cannon, if it fires, keeps its own.
+      const lost = fightRun.boost;
+      refit(player, fightRun);
+      fightRun.boost = fightRun.fight.overload ? lost : null;
+      if (lost && !fightRun.boost) {
+        fightRun.msPerKill *= lost.pace;
+        fightRun.model = FightSupplies.model(player, fightRun.npcId, fightRun.fight, fightRun.msPerKill);
+      }
+      setPace();
       continue;
     }
     if (share < 1) break;
@@ -1155,9 +1189,17 @@ function fightSuppliesRun(player, task) {
   const cannon = fired.cannon
     ? { pace: fired.killsPerHour / fight.killsPerHour, ownShare: fired.cannon.ownShare, xpPerKill: fired.cannon.xpPerKill, base: fight, fight: fired }
     : null;
-  const msPerKill = task.span / task.kills / (cannon?.pace ?? 1);
+  // An overload the run wasn't measured with makes it faster, never past the maths; one it was measured
+  // with is in its pace, and out of them the pace drops.
+  const { overload } = fight;
+  const measuredMs = task.span / task.kills;
+  const running = !!overload && Drinks.left(player, overload.style) > 0;
+  const boost = overload && Number.isFinite(overload.pace)
+    ? { pace: overload.pace, live: running ? 1 : Math.max(1, Math.min(overload.pace, fight.killsPerHour / ((60 * MINUTE) / measuredMs))) } : null;
+  if (boost) boost.pace = running ? overload.pace : boost.live;
+  const msPerKill = measuredMs / (cannon?.pace ?? 1) / (boost?.live ?? 1);
   const withCannon = cannon ? (next) => CannonAway.forTask(player, trip, npcId, next, null) : null;
-  return { npcId, msPerKill, fight: fired, model: FightSupplies.model(player, npcId, fired, msPerKill), state: FightSupplies.newState(), owedKills: 0, cannon, trip, withCannon };
+  return { npcId, msPerKill, fight: fired, model: FightSupplies.model(player, npcId, fired, msPerKill), state: FightSupplies.newState(), owedKills: 0, cannon, trip, withCannon, boost, boostless: boost ? boost.live / boost.pace : 1 };
 }
 
 /**
@@ -1172,6 +1214,17 @@ function refit(player, run) {
     if (!run.fight?.cannon) return false;
     run.fight = run.fight.cannon.base;
     run.model = FightSupplies.model(player, run.npcId, run.fight, (60 * MINUTE) / run.fight.killsPerHour);
+    return true;
+  }
+  // Out of an overload (Drinks.TradeGoods.js `boostOut`): the same fight, worked out without it.
+  if (run.state.boostOut) {
+    run.state.boostOut = null;
+    const alone = SlayerAway.estimate(player, run.npcId);
+    const partnerFight = run.partner ? run.partner(alone) : alone;
+    const next = run.withCannon ? run.withCannon(partnerFight) : partnerFight;
+    if (!(next.killsPerHour > 0)) return false;
+    run.fight = next;
+    run.model = FightSupplies.model(player, run.npcId, next, run.msPerKill ?? (60 * MINUTE) / next.killsPerHour);
     return true;
   }
   const out = run.state.outOf;
@@ -1261,7 +1314,8 @@ function gatherPayOut(player, task, away, limit) {
       if (!rate) { stopped = "Your character couldn't keep gathering there."; break; }
       for (const name of rate.capped ?? []) capped.add(name);
       if (rate.noFood) { stopped = "You had no food left to keep going."; break; }
-      const step = Math.min(STEP, limit - elapsed);
+      // Deepwater bait (plugins/tradegoods): the step ends where it runs out.
+      const step = Math.min(STEP, limit - elapsed, TradeFishing.lasts(player, name));
       const stepHours = step / GatherAway.HOUR;
       let share = 1;
       if (rate.baitUsed > 0) {
@@ -1308,6 +1362,7 @@ function gatherPayOut(player, task, away, limit) {
         skills.addExperience(other, whole, false);
         otherGained.get(otherName).xp += whole;
       }
+      TradeFishing.spend(player, name, step * share, used);
       elapsed += step * share;
       if (share < 1) break;
     }
@@ -1844,6 +1899,7 @@ function loggedIn({ player }) {
   arrive(player, result);
   result.extras = [...KillCredit.lines(result.credited), ...differences(player, before, snapshot(player))];
   if (result.dilated > 0) result.extras.push(`Time Dilation: your time away paid ${hours(result.dilated)} more.`);
+  if (result.hourglass > 0) result.extras.push(`Sun King's hourglass: this trip counted as ${hours(result.hourglass)} longer.`);
   for (const name of new Set(result.capped ?? [])) result.extras.push(AwaySpeeds.cappedLine(name));
   // What the fight's supplies did (AwaySupplies, FightSupplies): charges spent, a switch, prayer running out.
   for (const [label, amount] of AwaySupplies.chargesUsed(result.used)) result.extras.push(`Used: ${Math.round(amount).toLocaleString("en-US")} ${label}.`);

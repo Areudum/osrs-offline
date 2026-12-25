@@ -1,5 +1,6 @@
 import { ItemDefinition } from "../definition/ItemDefinition";
 import { Player } from "../entity/impl/player/Player";
+import type { Item } from "../model/Item";
 
 /** Settings > Chat: "Examine price info - Grand Exchange" (row 234), on by default. */
 export const EXAMINE_PRICE_GE_VARBIT = 13826; // examine_price_ge_enabled
@@ -66,9 +67,14 @@ export function sendExaminePrice(player: Player, itemId: number, amount: number)
     if (line) player.sendMessage(line);
 }
 
-/** Examines an item the player holds, wears, banks or sees: its examine text, then the price line. */
-export function examineItem(player: Player, itemId: number, amount: number): void {
+/**
+ * Examines an item the player holds, wears, banks or sees: its examine text, then the price line.
+ * With the `item` itself (one the player has), "item:examined" { player, item } lets content add what
+ * is kept on it (an enchantment).
+ */
+export function examineItem(player: Player, itemId: number, amount: number, item?: Item): void {
     const definition = ItemDefinition.forId(itemId);
     player.sendMessage(definition.getExamine() || definition.getName());
+    if (item) require("../../plugins/PluginManager").PluginManager.emitCustomEvent("item:examined", { player, item });
     sendExaminePrice(player, itemId, amount);
 }

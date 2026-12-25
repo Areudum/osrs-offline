@@ -30,6 +30,8 @@ const FightMaths = require("./FightMaths.IdleWorld");
 const { hitChance } = FightMaths;
 const SlayerAway = () => require("./SlayerAway.IdleWorld");
 const StyleLimits = require("./StyleLimits.IdleWorld");
+// Tide, Ember and Frost on the weapon (plugins/tradegoods).
+const Enchantments = () => require("../tradegoods/tradegoods/Enchantments.TradeGoods").simulate;
 
 const RESPAWN_TICKS = 8;
 /** However fast the companions loot, the boss needs a moment to come back. */
@@ -72,6 +74,7 @@ function start(player, npc) {
     nextBossHit: 2,
     respawnAt: null,
     kills: 0,
+    enchanted: {},
   };
 }
 
@@ -170,6 +173,7 @@ function tick(player, fight, now) {
     fight.respawnAt = null;
     fight.bossHp = fight.bossMax;
     fight.nextBossHit = now + 2;
+    Enchantments().respawn(fight.enchanted);
     fight.companion?.spawned(now);
     npc.performAnimation(new core.Animation(-1));
   }
@@ -190,10 +194,11 @@ function tick(player, fight, now) {
     if (!(lands > 0)) return `you can't hurt ${nameOf(npc, player)}: ${StyleLimits.why(npc.getId(), nameOf(npc, player))}`;
     player.performAnimation(new core.Animation(player.getAttackAnim(npc)));
     // A powered staff's built-in spell is what the formulas read (GearSwitch.IdleWorld.js).
-    const { accurate, maxHit } = GearSwitch.withBuiltInSpell(player, () => ({ accurate: Math.random() < hitChance(player, npc, type, fight.companion?.defence), maxHit: FightMaths.maxHit(player, npc, type) }));
+    const first = Enchantments().first(player, fight.enchanted); // Frost: this one lands its max hit
+    const { accurate, maxHit } = GearSwitch.withBuiltInSpell(player, () => ({ accurate: first || Math.random() < hitChance(player, npc, type, fight.companion?.defence), maxHit: FightMaths.maxHit(player, npc, type) }));
     // A multi-hit weapon's extra hits (the Scythe of Vitur on a large boss), on average.
     const swing = SlayerAway().swingFactor(player, npc, maxHit, hitChance(player, npc, type, fight.companion?.defence));
-    const rolled = accurate ? Math.floor(random(maxHit) * swing * lands + Math.random()) : 0;
+    const rolled = accurate ? Math.floor((first ? maxHit : random(maxHit)) * swing * lands + Math.random()) : 0;
     // Your PvM talents and relics as in live combat: damage %, Headshot, Consistency, minimum hits, Executioner.
     const style = Talents().styleOf(type);
     const talented = style ? Talents().talentHit(player, style, npc, rolled, accurate, fight.bossHp, fight.bossMax) : rolled;
@@ -205,6 +210,13 @@ function tick(player, fight, now) {
     npc.showHitsplat(dealt, dealt > 0 ? DAMAGE_SPLAT : BLOCK_SPLAT, { current: fight.bossHp, max: fight.bossMax });
     api.emitCustomEvent("idle:fighting", { player, npc }); // before the XP, so idle mode counts it
     payXp(player, type, dealt);
+    for (const extra of Enchantments().more(player, fight.enchanted, dealt)) {
+      const more = Math.min(extra, fight.bossHp);
+      if (!(more > 0)) break;
+      fight.bossHp -= more;
+      npc.showHitsplat(more, DAMAGE_SPLAT, { current: fight.bossHp, max: fight.bossMax });
+      payXp(player, type, more);
+    }
     // Attack speed talents and flurries, as in live combat.
     const base = Math.max(1, player.getBaseAttackSpeed?.() ?? 4);
     fight.nextPlayerHit = now + Relics().speed(player, style, style ? Talents().nextAttackSpeed(player, style, base) : base);
@@ -255,4 +267,4 @@ function kill(player, fight, now) {
   return null;
 }
 
-module.exports = { bind, isBoss, start, tick, kill, stopPraying, _test: { hitChance } };
+module.exports = { bind, isBoss, start, tick, kill, stopPraying, payXp, _test: { hitChance } };

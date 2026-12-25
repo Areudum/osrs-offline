@@ -34,25 +34,35 @@ A caravan that is travelling (`home: false`) leaves its bay empty; a machine or 
 
 | Item | Effect |
 |---|---|
-| Ranged / Melee / Magic overload (56110, 56130, 56150) | One vial, 30 minutes: the style's stats stay at the best boost a real potion gives (super combat, ranging, and for Magic the saturated heart), topped up as they drain |
+| Ranged / Melee / Magic overload (56110, 56130, 56150) | One vial, 30 minutes: the style's stats stay at the best boost a real potion gives (super combat, ranging, and for Magic the saturated heart), topped up every 15 seconds. The autopilot and away trips open them from the bag or bank before ordinary potions (about 2 an hour of fighting). A trip that runs out fights on without |
 | Endless flasks (56120, 56140, 56160), Endless overload (56170) | The same, never used up. The last is all three, made from the three flasks |
-| Prayer overload (56151) | 30 minutes: slowly restores Prayer |
-| Frostfire potion (56152) | Full dragonfire protection and poison/venom immunity: 30 minutes, or a whole away trip |
-| Deepwater bait (56111) | Used while fishing: faster catches |
-| Treasure net | Fishing sometimes brings up a crate of trade goods (Sea glass) |
-| Herb burner (56131) | Turns herbs into Herblore XP |
-| Everburning coal | Smelting uses half the coal |
-| Moonstone lens | Faster Runecraft laps |
-| Sun King's hourglass (56136) | Your next away trip counts as 4 hours longer |
+| Prayer overload (56151) | 30 minutes: 1 Prayer point every 6 seconds, 300 in all (a prayer potion(4) gives 124 at level 99). Away it pays for the prayer before potions do |
+| Frostfire potion (56152) | Full dragonfire protection and poison/venom immunity: 30 minutes, or a whole away trip at a boss that needs antifire or anti-venom |
+| Deepwater bait (56111) | Taken from the bag or bank while you fish: casts 25% faster, one per 30 minutes of fishing |
+| Treasure net | Fishing brings up 10 Sea glass about every 75 minutes: about 80 in 10 hours |
+| Herb burner (56131) | Burns the herbs you pick from bag and bank for 30% of the XP of the first potion each makes |
+| Everburning coal | Smelting uses half the coal: furnace, Superheat Item, Blast Furnace, and away |
+| Moonstone lens | Runecraft laps away are 20% faster. Live, crafting runes refills your run energy |
+| Sun King's hourglass (56136) | Your next away trip of 30 minutes or more counts as 4 hours longer, on top of the 24-hour limit, as far as your supplies last |
 | Core prism (56157) | 5 boss cores of a tier into 1 of the next |
 | Forgemaster's contract | The forge costs 10% less GP |
 | Ember, Tide steel, Frostglass (56134, 56114, 56153) | Forge tier III takes 5 of the item's style, IV takes 9, V takes 4 of each and a Forge heart (56172); the GP and cores stay |
 | Tide enchantment (56117) | Every tenth hit strikes twice |
-| Ember enchantment (56138) | Hits leave a burn that builds up |
+| Ember enchantment (56138) | Every hit on an enemy adds 3% burn damage, up to 9% |
 | Frost enchantment (56158) | The first normal hit on each new enemy is a max hit, once an enemy |
 | Twin-soul gem (56173) | Lets one item hold two enchantments |
 
-Enchantments go on forged weapons of tier III and up, one each, at the forge.
+Enchantments go on forged weapons of tier III and up, one each, at the forge (the Enchant tab).
+
+**How an enchantment is kept.** On the item itself, in its `meta`, the way a blowpipe keeps its darts:
+`trade-goods:enchantments` is the list of kinds and `trade-goods:slots` is 2 with a gem. Bags, the bank,
+the ground, graves and saves already carry `meta` and never stack two items whose `meta` differs. Code
+that moves an item must move the `Item` (or `clone()` it), never build a new one from its id. Shops and
+alchemy refuse an enchanted item. `Enchantments.TradeGoods.js` has the maths, the live hits and the rules;
+`data/trade-goods.json` has every number.
+
+**The forge.** An item's style material follows its skill: Attack, Strength, Defence, Slayer, Mining and
+Woodcutting take Ember, Ranged and Fishing take Tide steel, Magic takes Frostglass.
 
 ## Numbers
 

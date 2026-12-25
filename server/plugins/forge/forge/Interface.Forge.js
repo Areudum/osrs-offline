@@ -1,17 +1,19 @@
 /**
- * The forge window (design kit): a tab per kind (weapons, armour, accessories, tools) and one for
- * imbues, with a card per item, its icon the best tier you hold and its tiers as pips. A tap opens
+ * The forge window (design kit): a tab per kind (weapons, armour, accessories, tools), one for imbues
+ * and one for enchantments (Idle World, Enchant.Forge.js), with a card per item, its icon the best tier you hold and its tiers as pips. A tap opens
  * the item's page: this tier beside the next, what the next one changes and costs, and Forge.
  */
 const { COLOR, createKitWindow, tint } = require("../../interface/designKit");
 const Items = require("./Items.Forge");
 const Upgrade = require("./Upgrade.Forge");
 const Imbue = require("./Imbue.Forge");
+const Enchant = require("./Enchant.Forge");
 const IdleWorld = require("../../idleworld/IdleWorld");
 
 const GROUP_ID = 30044;
-const TABS = [...Items.DATA.tabs, "Imbue"];
-const IMBUE_TAB = TABS.length - 1;
+const TABS = [...Items.DATA.tabs, "Imbue", ...(Enchant.active() ? [Enchant.TAB] : [])];
+const IMBUE_TAB = TABS.indexOf("Imbue");
+const ENCHANT_TAB = TABS.indexOf(Enchant.TAB); // -1 outside the Idle World
 /** Imbue cards' ids: past every forge item's. */
 const IMBUE_ID_BASE = 1000;
 const imbueFamily = (key) => Imbue.FAMILIES[Number(key) - IMBUE_ID_BASE] ?? null;
@@ -109,7 +111,7 @@ function drawForge(pen, ctx, item) {
     });
   }
   if (!maxed) {
-    const cost = Upgrade.costOf(Items.TIERS[at]);
+    const cost = Upgrade.costOf(Items.TIERS[at], player);
     drawCosts(pen, [
       { item: core.ItemIdentifiers.COINS, words: "Coins", have: carried(core.ItemIdentifiers.COINS), need: cost.coins },
       ...(cost.bossTokens > 0 ? [{ item: Upgrade.BOSS_TOKEN, words: "Boss tokens", have: Upgrade.tokenBalance(player), need: cost.bossTokens }] : []),
@@ -149,15 +151,17 @@ const WINDOW = createKitWindow({
   title: "The forge",
   desktop: { maxWidth: 700, maxHeight: 640 },
   secondAction: "Forge",
-  pools: { view: { card: 80, box: 220, item: 42, text: 100, go: 40, hit: 0, sprite: 0, well: 0, model: 0, shade: 0, over: 0 }, fixed: { box: 28, text: 20, item: 1 } },
-  tabs: (player, { view }) => (view.item ? null : TABS.map((label, key) => ({ key, label }))),
+  pools: { view: { card: 80, box: 220, item: 42, text: 100, go: 40, hit: 10, sprite: 0, well: 0, model: 0, shade: 0, over: 0 }, fixed: { box: 28, text: 20, item: 1 } },
+  tabs: (player, { view }) => (view.item || view.weapon ? null : TABS.map((label, key) => ({ key, label }))),
   onTab(player, key, ctx) {
     player.setAttribute(TAB_ATTRIBUTE, key);
     ctx.show({ tab: key });
   },
-  back: (player, { view, show }) => (view.item ? () => show({ tab: selectedTab(player), page: view.page }) : null),
+  back: (player, { view, show }) => (view.item || view.weapon ? () => show({ tab: selectedTab(player), page: view.page }) : null),
   draw(pen, ctx) {
     const { player, view } = ctx;
+    if (view.weapon) return void Enchant.drawWeapon(pen, ctx);
+    if (!view.item && view.tab === ENCHANT_TAB) return void Enchant.drawList(pen, ctx, { ...CARD, height: 68 });
     if (!view.item) {
       const list = (ctx.cards ??= rows(player)).filter((row) => onTab(row, view.tab));
       pen.pages(list, view, { ...CARD, most: 39 }, (cell, row) => drawCard(cell, ctx, row));
@@ -170,6 +174,7 @@ const WINDOW = createKitWindow({
   footHeight: 38,
   foot(pen, ctx) {
     const { player, view } = ctx;
+    if (view.weapon) return void pen.text("The enchantment stays on the weapon when you move, bank or forge it.", 0, 0, pen.width, 38, { lines: 2, color: "muted", align: "centre" });
     if (view.item) {
       const family = imbueFamily(view.item);
       const finished = isFinished(player, view.item);

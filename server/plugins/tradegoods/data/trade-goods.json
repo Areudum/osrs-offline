@@ -1,0 +1,42 @@
+{
+  "$comment": "What the goods the caravans bring do (Idle World, custom; docs/trading.md). Hand-written. ticks: game ticks (0.6 s), 3000 = 30 minutes.",
+  "overloads": {
+    "ticks": 3000,
+    "topUpTicks": 25,
+    "styles": {
+      "ranged": { "vial": 56110, "flask": 56120, "flaskName": "Endless ranged flask", "owned": "endless_ranged_flask", "name": "Ranged overload", "skills": ["RANGED"], "flat": 4, "percent": 0.1 },
+      "melee": { "vial": 56130, "flask": 56140, "flaskName": "Endless melee flask", "owned": "endless_melee_flask", "name": "Melee overload", "skills": ["ATTACK", "STRENGTH", "DEFENCE"], "flat": 5, "percent": 0.15 },
+      "magic": { "vial": 56150, "flask": 56160, "flaskName": "Endless magic flask", "owned": "endless_magic_flask", "name": "Magic overload", "skills": ["MAGIC"], "flat": 4, "percent": 0.1 }
+    },
+    "all": { "flask": 56170, "owned": "endless_overload", "name": "Endless overload" }
+  },
+  "prayer": { "vial": 56151, "name": "Prayer overload", "ticks": 3000, "ticksPerPoint": 10, "autopilotBelow": 0.7 },
+  "frostfire": { "vial": 56152, "name": "Frostfire potion", "ticks": 3000 },
+  "bait": { "item": 56111, "name": "Deepwater bait", "ticks": 3000, "faster": 0.25 },
+  "net": { "owned": "treasure_net", "item": 56103, "name": "Sea glass", "amount": 10, "hoursPerFind": 1.25 },
+  "burner": { "item": 56131, "owned": "herb_burner", "name": "Herb burner", "xpShare": 0.3 },
+  "coal": { "owned": "everburning_coal", "share": 0.5 },
+  "lens": { "owned": "moonstone_lens", "faster": 0.2 },
+  "prism": { "item": 56157, "owned": "core_prism", "name": "Core prism", "takes": 5, "cores": [52000, 52001, 52002] },
+  "hourglass": { "item": 56136, "name": "Sun King's hourglass", "hours": 4, "fromMinutes": 30 },
+  "forge": {
+    "materials": { "melee": 56134, "ranged": 56114, "magic": 56153 },
+    "heart": 56172,
+    "perTier": { "3": 5, "4": 9 },
+    "lastTier": 5,
+    "lastEach": 4,
+    "contract": { "owned": "forgemasters_contract", "share": 0.9 },
+    "styles": { "ATTACK": "melee", "STRENGTH": "melee", "DEFENCE": "melee", "SLAYER": "melee", "MINING": "melee", "WOODCUTTING": "melee", "FISHING": "ranged", "RANGED": "ranged", "MAGIC": "magic" }
+  },
+  "enchantments": {
+    "fromTier": 3,
+    "gem": 56173,
+    "kinds": {
+      "tide": { "item": 56117, "name": "Tide", "effect": "Every tenth hit strikes twice." },
+      "ember": { "item": 56138, "name": "Ember", "effect": "Every hit on an enemy adds 3% burn damage, up to 9%." },
+      "frost": { "item": 56158, "name": "Frost", "effect": "Your first normal hit on each new enemy is a max hit." }
+    },
+    "tideEvery": 10,
+    "ember": { "perHit": 0.03, "most": 0.09, "everyTicks": 4 }
+  }
+}
