@@ -311,5 +311,2121 @@
     "models": {
       "1560009": "artisan/star_salt/model.dat"
     }
+  },
+  {
+    "id": 56100,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Pearls",
+      "examine": "Money, if you live under the sea. Tidewarden's coin.",
+      "model": 1560300,
+      "zoom2d": 746,
+      "xan2d": 150,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": 2,
+      "offsetY2d": -2,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560300": "artisan/trade_pearls/model.dat"
+    }
+  },
+  {
+    "id": 56101,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Cinders",
+      "examine": "Still warm. The desert kingdom's coin.",
+      "model": 1560303,
+      "zoom2d": 875,
+      "xan2d": 220,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": 3,
+      "offsetY2d": -4,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560303": "artisan/trade_cinders/model.dat"
+    }
+  },
+  {
+    "id": 56102,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Moonmarks",
+      "examine": "Stamped by moonlight. The mage kingdom's coin.",
+      "model": 1560306,
+      "zoom2d": 878,
+      "xan2d": 280,
+      "yan2d": 90,
+      "zan2d": 0,
+      "offsetX2d": 1,
+      "offsetY2d": -2,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560306": "artisan/trade_moonmarks/model.dat"
+    }
+  },
+  {
+    "id": 56103,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Sea glass",
+      "examine": "The desert has sand but no sea. They pay well for this.",
+      "model": 1560309,
+      "zoom2d": 783,
+      "xan2d": 150,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": 2,
+      "offsetY2d": -4,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560309": "artisan/trade_sea_glass/model.dat"
+    }
+  },
+  {
+    "id": 56104,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Spices",
+      "examine": "It's cold up north. The mages like it hot.",
+      "model": 1560312,
+      "zoom2d": 797,
+      "xan2d": 210,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": -1,
+      "offsetY2d": -2,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560312": "artisan/trade_spices/model.dat"
+    }
+  },
+  {
+    "id": 56105,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Frost wax",
+      "examine": "Burns under water. Sailors swear by it.",
+      "model": 1560315,
+      "zoom2d": 822,
+      "xan2d": 150,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -6,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560315": "artisan/trade_frost_wax/model.dat"
+    }
+  },
+  {
+    "id": 56110,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Ranged overload",
+      "examine": "Keeps Ranged at its highest boost for half an hour.",
+      "model": 1560330,
+      "zoom2d": 666,
+      "xan2d": 150,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": -1,
+      "offsetY2d": 0,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Drink",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560330": "artisan/trade_ranged_overload/model.dat"
+    }
+  },
+  {
+    "id": 56111,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Deepwater bait",
+      "examine": "Smells terrible. Fish disagree.",
+      "model": 1560333,
+      "zoom2d": 613,
+      "xan2d": 230,
+      "yan2d": 100,
+      "zan2d": 0,
+      "offsetX2d": -1,
+      "offsetY2d": -3,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560333": "artisan/trade_deepwater_bait/model.dat"
+    }
+  },
+  {
+    "id": 56112,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Drowned chest",
+      "examine": "Something shifts inside.",
+      "model": 1560336,
+      "zoom2d": 929,
+      "xan2d": 170,
+      "yan2d": 170,
+      "zan2d": 0,
+      "offsetX2d": -2,
+      "offsetY2d": -2,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Open",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560336": "artisan/trade_drowned_chest/model.dat"
+    }
+  },
+  {
+    "id": 56113,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Message in a bottle",
+      "examine": "A buyer is looking for something.",
+      "model": 1560339,
+      "zoom2d": 882,
+      "xan2d": 250,
+      "yan2d": 1690,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": 2,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Read",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560339": "artisan/trade_message_in_a_bottle/model.dat"
+    }
+  },
+  {
+    "id": 56114,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Tide steel",
+      "examine": "Folded under pressure. The forge can use this on ranged gear.",
+      "model": 1560342,
+      "zoom2d": 857,
+      "xan2d": 200,
+      "yan2d": 200,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -3,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560342": "artisan/trade_tide_steel/model.dat"
+    }
+  },
+  {
+    "id": 56115,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Treasure net",
+      "examine": "Catches more than fish.",
+      "model": 1560345,
+      "zoom2d": 996,
+      "xan2d": 170,
+      "yan2d": 330,
+      "zan2d": 0,
+      "offsetX2d": 1,
+      "offsetY2d": 2,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560345": "artisan/trade_treasure_net/model.dat"
+    }
+  },
+  {
+    "id": 56116,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Crab pots",
+      "examine": "The crabs do the fishing.",
+      "model": 1560348,
+      "zoom2d": 1132,
+      "xan2d": 170,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": -1,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560348": "artisan/trade_crab_pots/model.dat"
+    }
+  },
+  {
+    "id": 56117,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Tide enchantment",
+      "examine": "Every tenth hit strikes twice.",
+      "model": 1560351,
+      "zoom2d": 923,
+      "xan2d": 110,
+      "yan2d": 90,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -2,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560351": "artisan/trade_tide_enchantment/model.dat"
+    }
+  },
+  {
+    "id": 56118,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Harbour seal",
+      "examine": "Harbours open early for this.",
+      "model": 1560354,
+      "zoom2d": 1014,
+      "xan2d": 60,
+      "yan2d": 110,
+      "zan2d": 0,
+      "offsetX2d": -1,
+      "offsetY2d": 0,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560354": "artisan/trade_harbour_seal/model.dat"
+    }
+  },
+  {
+    "id": 56119,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Giant oyster",
+      "examine": "Feed it pearls. It makes more.",
+      "model": 1560357,
+      "zoom2d": 1098,
+      "xan2d": 170,
+      "yan2d": 150,
+      "zan2d": 0,
+      "offsetX2d": -3,
+      "offsetY2d": -2,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560357": "artisan/trade_giant_oyster/model.dat"
+    }
+  },
+  {
+    "id": 56120,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Endless ranged flask",
+      "examine": "It never runs dry.",
+      "model": 1560360,
+      "zoom2d": 1211,
+      "xan2d": 110,
+      "yan2d": 90,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Drink",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560360": "artisan/trade_endless_ranged_flask/model.dat"
+    }
+  },
+  {
+    "id": 56121,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Sea turtle",
+      "examine": "Slow, but it never drops a crate.",
+      "model": 1560363,
+      "zoom2d": 1120,
+      "xan2d": 180,
+      "yan2d": 1830,
+      "zan2d": 0,
+      "offsetX2d": 2,
+      "offsetY2d": -5,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560363": "artisan/trade_sea_turtle/model.dat"
+    }
+  },
+  {
+    "id": 56130,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Melee overload",
+      "examine": "Keeps Attack, Strength and Defence at their highest boost for half an hour.",
+      "model": 1560390,
+      "zoom2d": 666,
+      "xan2d": 150,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": -1,
+      "offsetY2d": 0,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Drink",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560390": "artisan/trade_melee_overload/model.dat"
+    }
+  },
+  {
+    "id": 56131,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Herb burner",
+      "examine": "Herbs in, knowledge out.",
+      "model": 1560393,
+      "zoom2d": 885,
+      "xan2d": 170,
+      "yan2d": 100,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -4,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Burn",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560393": "artisan/trade_herb_burner/model.dat"
+    }
+  },
+  {
+    "id": 56132,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Djinn lamp",
+      "examine": "One wish. Choose well.",
+      "model": 1560396,
+      "zoom2d": 1069,
+      "xan2d": 90,
+      "yan2d": 1960,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Rub",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560396": "artisan/trade_djinn_lamp/model.dat"
+    }
+  },
+  {
+    "id": 56133,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Smuggler's marker",
+      "examine": "He'll know what it means.",
+      "model": 1560399,
+      "zoom2d": 999,
+      "xan2d": 40,
+      "yan2d": 150,
+      "zan2d": 0,
+      "offsetX2d": -1,
+      "offsetY2d": 0,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Use-marker",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560399": "artisan/trade_smugglers_marker/model.dat"
+    }
+  },
+  {
+    "id": 56134,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Ember",
+      "examine": "A bar of fire that won't go out. The forge can use this on melee gear.",
+      "model": 1560402,
+      "zoom2d": 857,
+      "xan2d": 200,
+      "yan2d": 200,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -3,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560402": "artisan/trade_ember/model.dat"
+    }
+  },
+  {
+    "id": 56135,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Everburning coal",
+      "examine": "Half the coal, all the heat.",
+      "model": 1560405,
+      "zoom2d": 807,
+      "xan2d": 130,
+      "yan2d": 100,
+      "zan2d": 0,
+      "offsetX2d": -2,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560405": "artisan/trade_everburning_coal/model.dat"
+    }
+  },
+  {
+    "id": 56136,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Sun King's hourglass",
+      "examine": "The sand falls when you leave.",
+      "model": 1560408,
+      "zoom2d": 1118,
+      "xan2d": 70,
+      "yan2d": 100,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Turn",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560408": "artisan/trade_sun_kings_hourglass/model.dat"
+    }
+  },
+  {
+    "id": 56137,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Scarab miners",
+      "examine": "They dig day and night.",
+      "model": 1560411,
+      "zoom2d": 1218,
+      "xan2d": 190,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": -1,
+      "offsetY2d": 1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560411": "artisan/trade_scarab_miners/model.dat"
+    }
+  },
+  {
+    "id": 56138,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Ember enchantment",
+      "examine": "Every hit leaves a burn that builds up.",
+      "model": 1560414,
+      "zoom2d": 1023,
+      "xan2d": 110,
+      "yan2d": 90,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -2,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560414": "artisan/trade_ember_enchantment/model.dat"
+    }
+  },
+  {
+    "id": 56139,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Forgemaster's contract",
+      "examine": "The forge charges you less. Forever.",
+      "model": 1560417,
+      "zoom2d": 1060,
+      "xan2d": 40,
+      "yan2d": 150,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": 0,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560417": "artisan/trade_forgemasters_contract/model.dat"
+    }
+  },
+  {
+    "id": 56140,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Endless melee flask",
+      "examine": "It never runs dry.",
+      "model": 1560420,
+      "zoom2d": 1211,
+      "xan2d": 110,
+      "yan2d": 90,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Drink",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560420": "artisan/trade_endless_melee_flask/model.dat"
+    }
+  },
+  {
+    "id": 56141,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Fire camel",
+      "examine": "Don't stand behind it.",
+      "model": 1560423,
+      "zoom2d": 932,
+      "xan2d": 180,
+      "yan2d": 1830,
+      "zan2d": 0,
+      "offsetX2d": 1,
+      "offsetY2d": -3,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560423": "artisan/trade_fire_camel/model.dat"
+    }
+  },
+  {
+    "id": 56150,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Magic overload",
+      "examine": "Keeps Magic at its highest boost for half an hour.",
+      "model": 1560450,
+      "zoom2d": 666,
+      "xan2d": 150,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": -1,
+      "offsetY2d": 0,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Drink",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560450": "artisan/trade_magic_overload/model.dat"
+    }
+  },
+  {
+    "id": 56151,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Prayer overload",
+      "examine": "Slowly restores Prayer for half an hour.",
+      "model": 1560453,
+      "zoom2d": 666,
+      "xan2d": 150,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": -1,
+      "offsetY2d": 0,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Drink",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560453": "artisan/trade_prayer_overload/model.dat"
+    }
+  },
+  {
+    "id": 56152,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Frostfire potion",
+      "examine": "Stops dragonfire and poison.",
+      "model": 1560456,
+      "zoom2d": 666,
+      "xan2d": 150,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": -1,
+      "offsetY2d": 0,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Drink",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560456": "artisan/trade_frostfire_potion/model.dat"
+    }
+  },
+  {
+    "id": 56153,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Frostglass",
+      "examine": "Never melts. The forge can use this on magic gear.",
+      "model": 1560459,
+      "zoom2d": 857,
+      "xan2d": 200,
+      "yan2d": 200,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -3,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560459": "artisan/trade_frostglass/model.dat"
+    }
+  },
+  {
+    "id": 56154,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Rune loom",
+      "examine": "It weaves runes out of moonlight.",
+      "model": 1560462,
+      "zoom2d": 1245,
+      "xan2d": 120,
+      "yan2d": 150,
+      "zan2d": 0,
+      "offsetX2d": -2,
+      "offsetY2d": 0,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560462": "artisan/trade_rune_loom/model.dat"
+    }
+  },
+  {
+    "id": 56155,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Moonstone lens",
+      "examine": "Shows the short way to every altar.",
+      "model": 1560465,
+      "zoom2d": 950,
+      "xan2d": 40,
+      "yan2d": 150,
+      "zan2d": 1900,
+      "offsetX2d": -15,
+      "offsetY2d": -4,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560465": "artisan/trade_moonstone_lens/model.dat"
+    }
+  },
+  {
+    "id": 56156,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Moon mirror",
+      "examine": "Whatever looks in, comes out twice.",
+      "model": 1560468,
+      "zoom2d": 1106,
+      "xan2d": 40,
+      "yan2d": 170,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Copy",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560468": "artisan/trade_moon_mirror/model.dat"
+    }
+  },
+  {
+    "id": 56157,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Core prism",
+      "examine": "Five small cores go in, one larger comes out.",
+      "model": 1560471,
+      "zoom2d": 1215,
+      "xan2d": 90,
+      "yan2d": 60,
+      "zan2d": 0,
+      "offsetX2d": -1,
+      "offsetY2d": -2,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Combine",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560471": "artisan/trade_core_prism/model.dat"
+    }
+  },
+  {
+    "id": 56158,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Frost enchantment",
+      "examine": "The first hit on each new enemy is a max hit.",
+      "model": 1560474,
+      "zoom2d": 1063,
+      "xan2d": 110,
+      "yan2d": 90,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -2,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560474": "artisan/trade_frost_enchantment/model.dat"
+    }
+  },
+  {
+    "id": 56159,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Potion still",
+      "examine": "Drips prayer potions while you're away.",
+      "model": 1560477,
+      "zoom2d": 1014,
+      "xan2d": 130,
+      "yan2d": 100,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -3,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560477": "artisan/trade_potion_still/model.dat"
+    }
+  },
+  {
+    "id": 56160,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Endless magic flask",
+      "examine": "It never runs dry.",
+      "model": 1560480,
+      "zoom2d": 1211,
+      "xan2d": 110,
+      "yan2d": 90,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Drink",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560480": "artisan/trade_endless_magic_flask/model.dat"
+    }
+  },
+  {
+    "id": 56161,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Frost elk",
+      "examine": "It leaves no tracks.",
+      "model": 1560483,
+      "zoom2d": 1020,
+      "xan2d": 180,
+      "yan2d": 1830,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560483": "artisan/trade_frost_elk/model.dat"
+    }
+  },
+  {
+    "id": 56170,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Endless overload",
+      "examine": "All three flasks in one.",
+      "model": 1560510,
+      "zoom2d": 1089,
+      "xan2d": 110,
+      "yan2d": 90,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        "Drink",
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": false,
+      "value": 1
+    },
+    "models": {
+      "1560510": "artisan/trade_endless_overload/model.dat"
+    }
+  },
+  {
+    "id": 56171,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Drowned King's crown",
+      "examine": "He won't need it any more. A collector would pay a fortune.",
+      "model": 1560513,
+      "zoom2d": 927,
+      "xan2d": 170,
+      "yan2d": 60,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -2,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": true,
+      "stackable": false,
+      "value": 5000000
+    },
+    "models": {
+      "1560513": "artisan/trade_drowned_kings_crown/model.dat"
+    }
+  },
+  {
+    "id": 56172,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Forge heart",
+      "examine": "It beats when the forge is hot. Needed for the last forge upgrade.",
+      "model": 1560516,
+      "zoom2d": 868,
+      "xan2d": 40,
+      "yan2d": 150,
+      "zan2d": 0,
+      "offsetX2d": -1,
+      "offsetY2d": 0,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560516": "artisan/trade_forge_heart/model.dat"
+    }
+  },
+  {
+    "id": 56173,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Twin-soul gem",
+      "examine": "Lets one item hold two enchantments.",
+      "model": 1560519,
+      "zoom2d": 816,
+      "xan2d": 110,
+      "yan2d": 90,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560519": "artisan/trade_twin_soul_gem/model.dat"
+    }
   }
 ]

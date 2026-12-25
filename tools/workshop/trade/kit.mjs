@@ -1,4 +1,4 @@
-// Parts the caravan drafts share: boxes, wheels, crates, barrels, animals. One tile is 128 units.
+// Parts the caravan shapes share: boxes, wheels, crates, barrels, animals. One tile is 128 units.
 import * as S from "../shapes.mjs";
 export { S };
 

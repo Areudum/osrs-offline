@@ -1,4 +1,4 @@
-// node tools/workshop/drafts/look.mjs <file> <out.png> [names]: drafts side by side.
+// node tools/workshop/trade/look.mjs <file> <out.png> [names]: shapes side by side.
 import { Canvas, standing } from "../draw.mjs";
 const [file, out, names] = process.argv.slice(2), set = await import(`./${file}.mjs`);
 const list = Object.entries(set).filter(([n, f]) => typeof f === "function" && (!names || names.split(",").includes(n))), W = 380, H = 340, N = 2, per = 4;

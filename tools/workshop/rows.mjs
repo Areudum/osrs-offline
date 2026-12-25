@@ -26,7 +26,7 @@ export function rowOf(item, frame, models, files) {
     objType: {
       ...none, name: item.name, examine: item.examine, ...models, ...frame,
       recolorFrom: [], recolorTo: [], retextureFrom: [], retextureTo: [],
-      inventoryActions: [null, item.like ? (item.label ? "Wield" : "Wear") : null, null, null, "Drop"],
+      inventoryActions: item.actions ? [item.actions[0], null, null, null, "Drop"] : [null, item.like ? (item.label ? "Wield" : "Wear") : null, null, null, "Drop"],
     },
     itemDef, models: files,
   };

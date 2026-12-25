@@ -1,4 +1,4 @@
-// node tools/workshop/drafts/icons.mjs <folder>: every good's icon as a PNG, and one sheet to judge them by.
+// node tools/workshop/trade/icons.mjs <folder>: every good's icon as a PNG, and one sheet to judge them by.
 import fs from "node:fs";
 import { Canvas, icon } from "../draw.mjs";
 import { iconOf } from "../rows.mjs";

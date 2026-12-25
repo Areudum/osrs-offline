@@ -18,6 +18,7 @@ Each file in `tools/workshop/items` is a set: a list of items.
 | `like` | a real item worn in the same place. The new shape borrows how it moves with the body and its attack or block animations, never its looks. Leave it out for something that can't be worn |
 | `base` | for something that can't be worn: a plain item whose behaviour it starts from |
 | `label` | one body part for the whole shape: 50 is the right hand, 28 the left |
+| `actions` | the right-click option for something you can't wear, such as `["Drink"]` |
 | `icon` | the angle it's drawn at (2048 to a turn); `flat` lays a blade on its side. The zoom is worked out |
 | `stats` | `bonuses` (14, in the game's order), `requirements`, `value`, `stackable`, `tradeable` (off unless set: the Grand Exchange sells what can be traded) |
 
