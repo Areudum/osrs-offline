@@ -694,7 +694,9 @@ function createKitWindow(options) {
   function open(player, view = null) {
     const st = stateOf(player);
     st.view = view ?? {};
-    st.sent = new Map();
+    // Opened again while it's open, the client keeps the parts it shows: each is told anew to show or hide.
+    const kept = isOpen(player) ? [...st.sent].filter(([key, value]) => value === true && /^s\d+$/.test(key)) : [];
+    st.sent = new Map(kept.map(([key]) => [key, "kept"]));
     player.setInterfaceId(groupId);
     player.getPacketSender().sendSubInterface(MAIN_MODAL_UID, groupId, 0);
     options.onOpen?.(player, st.view);

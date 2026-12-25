@@ -390,3 +390,20 @@ test("by hand: build a cart, fill it for me, send it, buy at the stall", (t) => 
   press(kit, p, /^Buy 1$/);
   assert.equal(have(p, 56110), 1);
 });
+
+test("opened again on another view while it's open, a window hides what only the first one showed", (t) => {
+  const p = trader(t, { tier: 5, favour: 30_000 });
+  const kit = Window.WINDOW;
+  const shown = new Map();
+  const sender = p.getPacketSender();
+  const send = sender.sendInterfaceDisplayState;
+  sender.sendInterfaceDisplayState = (id, hidden) => { shown.set(id, !hidden); return sender; };
+  t.after(() => { sender.sendInterfaceDisplayState = send; });
+  const right = (where) => {
+    const parts = new Set([...kit.sceneOf(p).parts.keys()].map(kit.uid));
+    assert.deepEqual([...shown].filter(([id, on]) => on !== parts.has(id)), [], where);
+  };
+  kit.open(p, { tab: "caravans", load: 0 }); right("first");
+  kit.open(p, { tab: "news" }); right("opened again");
+  kit.show(p, { tab: "yard" }); right("another tab");
+});

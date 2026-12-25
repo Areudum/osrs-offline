@@ -26,7 +26,7 @@ const short = (value) => (value >= 1e9 ? `${+(value / 1e9).toFixed(1)}B` : value
 function duration(ms) {
   const minutes = Math.max(1, Math.ceil(ms / MINUTE));
   if (minutes < 60) return `${minutes}m`;
-  if (minutes < 1440) return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}m` : ""}`;
   return `${Math.floor(minutes / 1440)}d ${Math.floor((minutes % 1440) / 60)}h`;
 }
 const kingdom = (key) => DATA.kingdoms[key];
@@ -228,7 +228,7 @@ function drawShop(pen, { player, view }) {
   pen.card({ pad: 8 }, (c) => {
     c.item(kingdom(at).coin, 0, 2, { amount: 100, plain: true });
     c.text(`${fmt(Kingdoms.have(player, kingdom(at).coin))} ${kingdom(at).coins}`, 44, 0, c.width - 44, 18, { font: "bold", color: "yellow" });
-    c.bar(44, 20, c.width - 44, 16, next ? (state.favour[at] - DATA.ranks[rank]) / (next - DATA.ranks[rank]) : 1, { words: next ? `${fmt(state.favour[at])} / ${fmt(next)} favour to ${DATA.rankNames[rank + 1]}` : "Royal: the highest rank" });
+    c.bar(44, 20, c.width - 44, 16, next ? state.favour[at] / next : 1, { words: next ? `${fmt(state.favour[at])} / ${fmt(next)} favour to ${DATA.rankNames[rank + 1]}` : "Royal: the highest rank" });
     return 36;
   });
   const now = Date.now();
@@ -329,7 +329,7 @@ function drawNews(pen, { player }) {
     const [today, soon] = [0, 1].map((ahead) => Market.newsOf(state, route, now, ahead));
     const good = Market.goodOf(state, route.to, route.item);
     const pays = Market.crate(state, route.to, good, now).coins;
-    const fill = (entry) => entry.words.replace("{to}", kingdom(route.to).name).replace("{item}", name(route.item).toLowerCase()).replace(": the ", ": the ").replace(/: The /, ": the ");
+    const fill = (entry) => entry.words.replace("{to}", kingdom(route.to).name).replace("{item}", name(route.item).toLowerCase()).replace(/: The /, ": the ");
     pen.card({ pad: 8, gap: 5 }, (c) => {
       c.item(route.item, 0, 4, { amount: 100, plain: true });
       const words = c.at(46, 0, c.width - 46);
@@ -354,7 +354,7 @@ function drawYard(pen, { player }) {
       c.item(machine.icon, 0, 3, { faint: !own });
       const button = own && machine.makes.length > 1 ? 104 : 0;
       c.text(machine.name, 46, 0, c.width - 46 - button, 18, { font: "bold", color: own ? "orange" : "muted" });
-      c.text(own ? `${fmt(daily)} ${name(id).toLowerCase()}s a day`.replace("sharks", "sharks").replace(/potion\(4\)s/, "potions") : `Buy it from ${machine.from === "tide" ? "Tidewarden" : machine.from === "sun" ? "the desert" : "the mages"} at Friend`, 46, 19, c.width - 46 - button, 15, { font: "small", color: "muted" });
+      c.text(own ? `${fmt(daily)} ${name(id).toLowerCase()}s a day`.replace(/potion\(4\)s/, "potions") : `Buy it from ${machine.from === "tide" ? "Tidewarden" : machine.from === "sun" ? "the desert" : "the mages"} at Friend`, 46, 19, c.width - 46 - button, 15, { font: "small", color: "muted" });
       if (button) c.button("Change", c.width - 96, 2, 96, 34, () => Kingdoms.chooseMake(player, machine.key, (at + 1) % machine.makes.length));
       return 38;
     });
