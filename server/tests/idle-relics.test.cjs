@@ -163,12 +163,12 @@ test("relics grow with the points earned, not spent; attacks reach double speed 
   assert.equal(Growth.nextText(p, "Trickster"), "Level 3 at 8,000 points earned: 20%");
   const speeds = () => [7, 6, 5, 4, 3, 2].map((base) => Combat.speed(p, "MELEE", base));
   assert.deepEqual(speeds(), [6, 5, 4, 3, 2, 2]);
-  at(15000);
+  at(10000);
   assert.deepEqual(speeds(), [5, 4, 3, 2, 2, 2]);
-  assert.equal(Common.effect("Brawler's Resolve", p).accuracy, 0.25);
-  at(30000);
-  assert.deepEqual(speeds(), [3, 3, 2, 2, 2, 1], "double speed");
   assert.equal(Common.effect("Brawler's Resolve", p).accuracy, 0.35);
+  at(20000);
+  assert.deepEqual(speeds(), [3, 3, 2, 2, 2, 1], "double speed");
+  assert.equal(Common.effect("Brawler's Resolve", p).accuracy, 0.5);
   assert.equal(Growth.nextText(p, "Brawler's Resolve"), "Highest level");
   assert.equal(p.messages.filter((line) => /Brawler's Resolve is now level/.test(line)).length, 2, "told once a level");
   assert.equal(Common.effect("Brawler's Resolve").faster, 1, "without a player: the first numbers");

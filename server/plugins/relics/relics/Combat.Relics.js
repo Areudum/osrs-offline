@@ -4,8 +4,8 @@
  *
  * - Speed: Archer's Embrace, Brawler's Resolve and Superior Sorcerer take a tick off their style's
  *   attack delay, two at level 2 (never below 2 ticks), and halve it at level 3.
- * - Accuracy (the accuracy modifiers, which the formula fights read too): +15% for the style
- *   relic, growing to +35%, +5% Konar's Blessing.
+ * - Accuracy (the accuracy modifiers, which the formula fights read too): +25% for the style
+ *   relic, growing to +50%, +5% Konar's Blessing.
  * - Damage, all ADDED together with the other damage bonuses that answer "combat:damage-bonus"
  *   { player, target, style, bonuses: [{ name, percent }] } (pet perks), then applied once: Konar's
  *   Blessing (+5%, +15% on a Slayer task), Giant Slayer (+10% on targets bigger than one tile),
