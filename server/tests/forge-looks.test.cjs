@@ -62,3 +62,11 @@ test("what is worn can be forged: the item has a worn model unless it's a ring",
     assert.ok(CacheDefinitions.getItem(item.id).maleModel >= 0, `${item.name} (${item.id})`);
   }
 });
+
+test("the Fire cape's lava has a colour for each tier, which the client knows", () => {
+  const cape = Items.ITEMS.find((item) => item.id === 6570);
+  const client = fs.readFileSync(path.resolve(__dirname, "../../client/custom/items/TintedTextures.ts"), "utf8");
+  const used = TIERS.map((tier) => Look.lookOf(cape, tier).retextureTo[0]);
+  assert.equal(new Set(used).size, 5);
+  for (const id of used) assert.ok(client.includes(`id: ${id},`), String(id));
+});

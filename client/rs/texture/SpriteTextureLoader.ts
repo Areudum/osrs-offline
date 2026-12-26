@@ -1,3 +1,4 @@
+import { TINTED_TEXTURES, tintPalette } from "../../custom/items/TintedTextures";
 import { clamp } from "../../common/utils/MathUtil";
 import { CacheIndex } from "../cache/CacheIndex";
 import { ByteBuffer } from "../io/ByteBuffer";
@@ -39,13 +40,23 @@ export class SpriteTextureLoader implements TextureLoader {
             }
         }
 
-        return new SpriteTextureLoader(spriteIndex, textureIds, definitions);
+        const ramps = new Map<number, number[]>();
+        for (const { id, base, ramp } of TINTED_TEXTURES) {
+            const definition = definitions.get(base);
+            if (!definition || definitions.has(id)) continue;
+            definitions.set(id, definition);
+            textureIds.push(id);
+            ramps.set(id, ramp);
+        }
+
+        return new SpriteTextureLoader(spriteIndex, textureIds, definitions, ramps);
     }
 
     constructor(
         readonly spriteIndex: CacheIndex,
         readonly textureIds: number[],
         readonly definitions: Map<number, TextureDefinition>,
+        readonly ramps: Map<number, number[]> = new Map(),
     ) {
         this.idIndexMap = new Map();
         for (let i = 0; i < textureIds.length; i++) {
@@ -200,6 +211,9 @@ export class SpriteTextureLoader implements TextureLoader {
                 }
             }
         }
+
+        const ramp = this.ramps.get(id);
+        if (ramp) tintPalette(palette, ramp);
 
         for (let pi = 0; pi < palette.length; pi++) {
             let alpha = 0xff;

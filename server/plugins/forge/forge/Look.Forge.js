@@ -20,6 +20,12 @@ const DARK = [1.1, 0.72, 0.5];
 // What the player's own clothes and skin are recoloured from: a colour of ours must never be one of these.
 const PLAYER_COLOURS = [6798, 8741, 25238, 4626, 4550, 55232, 9104];
 
+// The Fire cape's lava is a moving texture, which recolours don't reach: each tier has its own copy of it
+// (client/custom/items/TintedTextures.ts).
+const LAVA_TEXTURE = 40;
+const FIRST_FORGED_LAVA = 29000;
+const FIRE_CAPE = 6570;
+
 const clamp = (value, low, high) => Math.max(low, Math.min(high, Math.round(value)));
 const pack = ([hue, saturation, light]) => (clamp(hue, 0, 63) << 10) | (clamp(saturation, 0, 7) << 7) | clamp(light, 3, 124);
 const lightOf = (colour) => colour & 127;
@@ -65,7 +71,8 @@ function lookOf(item, tier) {
   const look = LOOKS[item.id];
   if (!look) return {};
   const own = { ...look.models, ...(tier === 5 ? look.burning : {}) };
-  return { ...recolour(look, styleOf(item.skill), tier), ...Object.fromEntries(Object.entries(own).map(([field, [id]]) => [field, id])) };
+  const lava = item.id === FIRE_CAPE ? { retextureFrom: [LAVA_TEXTURE], retextureTo: [FIRST_FORGED_LAVA + tier - 1] } : {};
+  return { ...recolour(look, styleOf(item.skill), tier), ...lava, ...Object.fromEntries(Object.entries(own).map(([field, [id]]) => [field, id])) };
 }
 
 /** Every model of our own, as a "custom-models" row. */

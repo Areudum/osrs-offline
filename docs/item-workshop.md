@@ -62,3 +62,6 @@ in `forge.json` into body and trim (`plugins/forge/data/forge-looks.json`) and w
 (`data/models/forge`): tier V weapons, which have small flames or crystals, and items that had only one
 colour. Run it after adding an item to `forge.json`. When an item's trim comes out wrong, name its trim
 colours or edge in `HAND` in `tools/workshop/forge/looks.ts`.
+
+The Fire cape's lava is a moving texture, which recolours can't reach. Its tiers use copies of that texture in
+other colours: `client/custom/items/TintedTextures.ts`.

@@ -83,7 +83,7 @@ const HAND: Record<number, { raw?: number[]; edge?: Partial<Record<'worn' | 'bag
   11791: { raw: [61, 17467] }, // Staff of the dead
   4708: { edge: { worn: ([, , z]) => z < 0.16, bag: ([, , z]) => z < 0.16 } }, // Ahrim's hood: around the face
   6922: { edge: { worn: ([, y]) => y < 0.35, bag: ([x]) => x < 0.2 || x > 0.8 } }, // Infinity gloves: cuffs
-  6570: { edge: { worn: ([, y]) => y > 0.84 || y < 0.1, bag: ([, , z]) => z > 0.8 || z < 0.2 } }, // Fire cape: hem and collar
+  6570: { edge: { worn: ([, y]) => y < 0.1, bag: ([, , z]) => z > 0.8 } }, // Fire cape: collar (its lava has its own colours)
 };
 
 export function buildLooks(cache: any, root: string) {
