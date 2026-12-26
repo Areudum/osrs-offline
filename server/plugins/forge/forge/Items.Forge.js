@@ -2,12 +2,13 @@
  * The forge's items (data/forge.json): every forgeable OSRS item and its five forged tiers, as
  * custom items the item loader registers ("custom-items" definition source, read once the base
  * items' stats are loaded). A forged item copies its base (model, animations, requirements,
- * weapon interface) with raised bonuses, a coloured icon outline and its numeral in the name.
+ * weapon interface) with raised bonuses, the metal of its tier (Look.Forge.js) and its numeral in the name.
  * It stands in for its base wherever the game keys behaviour by item id (ItemAliases: weapon
  * profiles, specials, ammunition, autocasting), and a forged Barrows piece is a variant of its
  * base whose every stage is itself, so it counts for set effects and never degrades.
  */
 const DATA = require("../data/forge.json");
+const Look = require("./Look.Forge");
 
 const TIERS = DATA.tiers;
 const MAX_TIER = TIERS.length;
@@ -63,7 +64,7 @@ function customRows() {
       rows.push({
         id: idOf(item, i + 1),
         baseItemId: item.id,
-        objType: { name: nameOf(item, i + 1), iconOutline: tier.glow },
+        objType: { name: nameOf(item, i + 1), ...Look.lookOf(item, i + 1) },
         itemDef: { bonuses: bonusesAt(item, i + 1), tradeable: false },
         ...(special ? { specialAttack: { from: item.id } } : {}),
       });
@@ -95,6 +96,7 @@ function answerTierOf(request) {
 function attach(api) {
   core = api.core;
   api.registerDefinitionSource("custom-items", { name: "forge", load: customRows });
+  api.registerDefinitionSource("custom-models", { name: "forge", load: Look.modelRows });
   registerStandIns();
   api.onCustomEvent("forge:tier-of", answerTierOf);
 }

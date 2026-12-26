@@ -50,3 +50,15 @@ piece with its size in tiles, name and options, `motions.mjs` what moves. The bu
 never edit those by hand. Where a piece stands is hand-written in the plugin's `data/layout.json`,
 the ground in `data/ground.json` (a map in letters) and the people in `data/people.json`.
 Ids follow the order of the list and nothing saves them, so a piece may be added anywhere.
+
+## How forged gear looks
+
+Forged gear turns into the metal of a trading kingdom: ember (melee), tide steel (ranged) or
+frostglass (magic). The rule for the five tiers is `server/plugins/forge/forge/Look.Forge.js`: change a
+colour there and every item follows, no build needed.
+
+`node client/node_modules/tsx/dist/cli.mjs tools/workshop/workshop.ts forge` sorts the colours of each item
+in `forge.json` into body and trim (`plugins/forge/data/forge-looks.json`) and writes our own models
+(`data/models/forge`): tier V weapons, which have small flames or crystals, and items that had only one
+colour. Run it after adding an item to `forge.json`. When an item's trim comes out wrong, name its trim
+colours or edge in `HAND` in `tools/workshop/forge/looks.ts`.

@@ -1,6 +1,7 @@
 // yarn workshop preview <set> [picture.png]   a picture of a set, without the game
 // yarn workshop build                         every set into the game's data
 // yarn workshop scenery                       the caravan yard's pieces, motions and sky into the game's data
+// yarn workshop forge                         the looks of forged gear into the game's data
 import fs from 'node:fs';
 import path from 'node:path';
 import { BuilderCache } from '../content-builders/cache.ts';
@@ -8,6 +9,7 @@ import { encodeModel } from '../content-builders/shared/model-codec.mjs';
 import { validateMesh } from '../content-builders/shared/mesh.mjs';
 import { sheet } from './preview.ts';
 import { fit, lying } from './fit.ts';
+import { buildLooks } from './forge/looks.ts';
 import { iconOf, rowOf } from './rows.mjs';
 
 const root = process.cwd(), sets = path.join(root, 'tools/workshop/items');
@@ -65,8 +67,9 @@ async function main() {
   try {
     if (command === 'build') await build(cache);
     else if (command === 'scenery') await scenery(cache);
+    else if (command === 'forge') buildLooks(cache, root);
     else if (command === 'preview' && set) sheet(cache, await load(set), path.resolve(picture ?? `${set}.png`));
-    else throw new Error('Use: preview <set> [picture.png], build, or scenery');
+    else throw new Error('Use: preview <set> [picture.png], build, scenery, or forge');
   } finally { cache.close(); }
 }
 main().catch((error) => { console.error(error.message); process.exit(1); });
