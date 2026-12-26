@@ -196,11 +196,29 @@ function teamAlone(player, companion, boss = null, level = State.levelOf(compani
   };
 }
 
+/** Why it can't join when this boss is idled, whatever the switch says: "weapon", "first" (not beaten yet), or null. */
+const cantIdle = (player, boss) => (!ready(player) ? "weapon" : !State.isBeaten(player, boss) ? "first" : null);
+/** Whether it comes along when the player idles this boss: able to, and switched on (the Boss log, ::companion). */
+const joinsIdle = (player, boss) => !!boss && State.isReal(player) && State.hasOne(player) && State.stateOf(player).idles && !cantIdle(player, boss);
+
 /** "idle-boss:companion" (BossAway's estimate): whether it fights this boss beside the player while idling. */
 function answerTeam(request) {
   const { player, boss, without } = request;
-  if (!State.isReal(player) || !State.hasOne(player) || !boss || without?.size || !State.isBeaten(player, boss)) return;
+  if (without?.size || !joinsIdle(player, boss)) return;
   request.team = teamBeside(player, State.companionOf(player), boss);
+}
+
+/**
+ * "companion:idle-side" { player, boss, set } -> side: the Boss log's view of it, null without a companion:
+ * { name, joins, why (cantIdle), team (it beside the player there, whatever the switch) }. `set`: turns the switch.
+ */
+function idleSide(request) {
+  const { player, boss, set } = request;
+  if (!State.isReal(player) || !State.hasOne(player)) return;
+  if (typeof set === "boolean") State.stateOf(player).idles = set;
+  const companion = State.companionOf(player);
+  const why = cantIdle(player, boss);
+  request.side = { name: companion.name, joins: joinsIdle(player, boss), why, team: why ? null : teamBeside(player, companion, boss) };
 }
 
 // ---------------------------------------------------------------- Slayer tasks
@@ -369,11 +387,12 @@ const inTrial = (player) => State.ask("boss-trial:in-attempt", { player, npc: nu
 
 /**
  * Why the player fights this boss alone, or null: "first" (never beaten), "medal" (a medal still to win
- * while "Fight alone" is on), "trial". The autopilot's kills earn no medals: it always brings the companion.
+ * while "Fight alone" is on), "trial", "home" (idled, with the switch for that off). The autopilot's kills earn no medals: it always brings the companion.
  */
 function aloneFor(player, boss) {
   if (inTrial(player)) return "trial";
   if (!State.isBeaten(player, boss)) return "first";
+  if (running(player) && !State.stateOf(player).idles) return "home";
   if (!State.stateOf(player).alone || running(player) || !Medals.timesOf(boss)) return null;
   const order = Medals.MEDALS;
   return order.indexOf(Medals.medalOf(player, boss)) < order.indexOf(DATA.soloMedal) ? "medal" : null;
@@ -634,7 +653,7 @@ function simulated(request) {
     spawned() {
       Solo().fought(player);
       const companion = ready(player);
-      plan = companion && State.isBeaten(player, boss) ? simulate(player, npcId, null, mastery, companion, boss) : null;
+      plan = companion && joinsIdle(player, boss) ? simulate(player, npcId, null, mastery, companion, boss) : null;
       const sunder = moveIn(plan?.moves, "sunder");
       side.defence = sunder ? rollLeft(npc, sunder.defence) : 1;
       side.hits = 1 + (moveIn(plan?.moves, "hex")?.hits ?? 0);
@@ -670,10 +689,30 @@ function fightingAt(player) {
   return side?.names.length ? side.boss : null;
 }
 
+/**
+ * The autopilot's fight it should be seen in, or null: a boss's, a set boss's (Barrows), or the one it
+ * was just sent to (`landed`: the player has arrived, nothing to hit yet).
+ */
+function sceneNow(player) {
+  const side = simulatedNow(player);
+  if (side?.names.length) return { ...side, landed: true };
+  const { boss: heading } = State.ask("autopilot:heading-for", { player, boss: null });
+  if (heading) {
+    const boss = bossFor(player, heading.npcId);
+    const style = () => setsFor(player, State.companionOf(player), boss).at(0) ?? null;
+    return joinsIdle(player, boss) ? { names: [State.companionOf(player).key], npc: null, speed: () => 0, style, landed: heading.landed } : null;
+  }
+  const { run } = State.ask("autopilot:running", { player, run: null });
+  if (!run?.boss || !joinsIdle(player, run.boss)) return null;
+  const fight = active.get(player);
+  const part = fight?.plan?.parts?.[0] ?? null;
+  return { names: [State.companionOf(player).key], npc: fight?.target ?? null, speed: () => part?.attackTicks ?? 0, style: () => part?.style ?? null, landed: true };
+}
+
 const forget = (player) => { active.delete(player); fightsOf.delete(player); awayNews.delete(player); shown.delete(player); huntedAway.delete(player); lootTogether.delete(player); };
 
 module.exports = {
-  bind, moveOf, movesFor, sundered, lasting, together, setsFor, teamBeside, teamAlone, answerTeam, slayerPartner, slayerFight, slayerCovers, slayerPaid, slayerXp, covers, spend, paid, takeAwayNews,
+  bind, moveOf, movesFor, sundered, lasting, together, setsFor, teamBeside, teamAlone, answerTeam, joinsIdle, idleSide, sceneNow, slayerPartner, slayerFight, slayerCovers, slayerPaid, slayerXp, covers, spend, paid, takeAwayNews,
   aloneFor, decide, helping, bossOf, hitQueued, process, defenceRoll, hitDamage, killAdded, runCompleted, roomEntered, taskKill, superiorChance, awaySuperiors, lootShare, clueChance,
   simulated, simulatedNow, fighting, fightingAt, active, decisions, forget,
 };

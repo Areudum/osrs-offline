@@ -1,6 +1,7 @@
 /**
  * The companion in the world: in its gear by the Guildmaster while the player is in the hub, and
- * beside the player in the autopilot's boss fights. Those are the fights with nobody else's rules in
+ * beside the player in the autopilot's boss fights: from the Boss log's Idle button it teleports along,
+ * leaving the hub as the player does and landing beside them. Those are the fights with nobody else's rules in
  * them: a boss fought for real picks its targets among the players there, so the companion's hits
  * show on it but it doesn't stand in its room.
  *
@@ -22,7 +23,8 @@ const GUILDMASTER = HUB.npcs.find((npc) => npc.role === "open:companion");
 const PLACES = [[-1, 0]];
 /** Beside a fighting player, the first free tiles. */
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0]];
-/** Attack, Ranging and Magic capes (t). */
+/** Its teleport, as the player's own; and the Attack, Ranging and Magic capes (t). */
+const TELEPORT = { animation: 714, graphic: 111, height: 92 };
 const CAPES = { melee: 9748, ranged: 9757, magic: 9763 };
 
 let api;
@@ -33,9 +35,10 @@ const cycle = () => core.World.getProcessCycle();
 /** Where it should be seen now: "hub", an autopilot fight, or null. */
 function sceneOf(player) {
   const location = player.getLocation?.();
-  if (!location || player.getPrivateArea?.()) return null;
-  const fight = Fight.simulatedNow(player);
-  if (fight?.names.length) return { fight, keys: fight.names };
+  if (!location) return null;
+  const fight = Fight.sceneNow(player);
+  if (fight?.landed) return { fight, keys: fight.names };
+  if (player.getPrivateArea?.()) return null;
   const hub = GUILDMASTER;
   if (!hub || location.getZ() !== 0 || Math.max(Math.abs(location.getX() - hub.x), Math.abs(location.getY() - hub.y)) > NEAR_TILES) return null;
   const companion = State.companionOf(player);
@@ -59,11 +62,12 @@ function outfit(companion, style = styleOf(companion)) {
 function spotFor(player, scene, index) {
   if (!scene.fight) return new core.Location(GUILDMASTER.x + PLACES[index][0], GUILDMASTER.y + PLACES[index][1], 0);
   const at = player.getLocation();
-  const free = AROUND.map(([x, y]) => new core.Location(at.getX() + x, at.getY() + y, at.getZ())).filter((tile) => !blocked(tile));
+  const area = player.getPrivateArea?.() ?? null;
+  const free = AROUND.map(([x, y]) => new core.Location(at.getX() + x, at.getY() + y, at.getZ())).filter((tile) => !blocked(tile, area) && steps(at, tile, area));
   return free[index] ?? null;
 }
-function blocked(tile) {
-  try { return core.RegionManager.blocked(tile, null) === true; } catch { return false; }
+function blocked(tile, area) {
+  try { return core.RegionManager.blocked(tile, area) === true; } catch { return false; }
 }
 
 function spawn(player, member, look, spot) {
@@ -93,7 +97,21 @@ function spawn(player, member, look, spot) {
   return { bot, spot, placed: false, animateAt: 0 };
 }
 
+/** Whether nothing (a wall, a closed door) stands between two tiles. */
+function steps(from, to, area) {
+  try { return core.RegionManager.canMovestart(from, to, 1, 1, area) !== false; } catch { return true; }
+}
+/** A normal teleport's cast. */
+function teleports(bot) {
+  try {
+    bot.performAnimation(new core.Animation(TELEPORT.animation));
+    bot.performGraphic(new core.Graphic(TELEPORT.graphic, 0, TELEPORT.height));
+  } catch { /* a bot without a client */ }
+}
+
 function dismiss(copy) {
+  // It only stood in the player's instance to be seen there: the instance never counted it in.
+  if (copy.area && copy.bot.getArea?.() === copy.area) copy.bot.setArea(null);
   const queue = api.getWorld().getAddPlayerQueue();
   const queued = queue.indexOf(copy.bot);
   if (queued >= 0) {
@@ -120,12 +138,14 @@ function refresh(player) {
     return;
   }
   const now = shown ?? new Map();
+  const area = player.getPrivateArea?.() ?? null;
+  const arrives = ![...now.values()].some((copy) => copy.place === "fight");
   const wanted = scene.keys.map((key) => State.companionOf(player)).filter(Boolean);
   const place = scene.fight ? "fight" : "hub";
   for (const [key, copy] of now) {
     const member = wanted.find((one) => one.key === key);
     const look = member ? JSON.stringify([member.name, outfit(member, styleOf(member, scene))]) : null;
-    if (look === copy.look && copy.place === place && (!scene.fight || near(copy.spot, player.getLocation(), 3))) continue;
+    if (look === copy.look && copy.place === place && copy.area === area && (!scene.fight || near(copy.spot, player.getLocation(), 3))) continue;
     dismiss(copy);
     now.delete(key);
   }
@@ -136,7 +156,7 @@ function refresh(player) {
     if (!spot) return;
     const look = outfit(member, styleOf(member, scene));
     const copy = spawn(player, member, look, spot);
-    if (copy) now.set(member.key, { ...copy, place, look: JSON.stringify([member.name, look]) });
+    if (copy) now.set(member.key, { ...copy, place, area, arrives: scene.fight && arrives, look: JSON.stringify([member.name, look]) });
   });
   if (now.size) copies.set(player, now);
   else copies.delete(player);
@@ -144,21 +164,33 @@ function refresh(player) {
 
 /** Each tick of a player's. */
 function process(player) {
-  if (cycle() % CHECK_TICKS === 0 && (copies.has(player) || State.hasOne(player))) refresh(player);
+  if (!copies.has(player) && !State.hasOne(player)) return;
+  const fight = Fight.sceneNow(player);
+  // At once when a fight begins, ends or moves into another instance; else now and then.
+  const [first] = copies.get(player)?.values() ?? [];
+  const beside = first?.place === "fight";
+  if (cycle() % CHECK_TICKS === 0 || beside !== !!fight?.landed || (beside && first.area !== (player.getPrivateArea?.() ?? null))) refresh(player);
   const shown = copies.get(player);
   if (!shown) return;
-  const fight = Fight.simulatedNow(player);
   for (const [key, copy] of shown) {
     const { bot } = copy;
     if (bot.isRegistered?.() !== true) continue;
     if (!copy.placed) {
       copy.placed = true;
       bot.moveTo(copy.spot);
+      if (copy.arrives) teleports(bot);
+    }
+    if (copy.area && bot.getArea?.() !== copy.area) bot.setArea(copy.area);
+    // The player is on their way: it teleports off beside them.
+    if (copy.place === "hub" && fight && !copy.leaves) {
+      copy.leaves = true;
+      teleports(bot);
     }
     if (copy.place !== "fight" || !fight) {
       if (copy.place === "hub") bot.setPositionToFace?.(new core.Location(GUILDMASTER.x, GUILDMASTER.y - 3, 0));
       continue;
     }
+    if (!fight.npc) continue;
     bot.setMobileInteraction?.(fight.npc);
     const speed = fight.speed(key);
     if (!(speed > 0) || cycle() < copy.animateAt || fight.npc.isRegistered?.() !== true) continue;

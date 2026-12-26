@@ -137,6 +137,7 @@ function vorkathSetup(t) {
   equipment.setItem(core.Equipment.WEAPON_SLOT, new core.Item(DHCB, 1));
   equipment.setItem(core.Equipment.AMMUNITION_SLOT, new core.Item(RUBY_BOLTS_E, 5000));
   equipment.setItem(core.Equipment.CAPE_SLOT, new core.Item(ASSEMBLER, 1));
+  p.setAttribute("prayer:rigour-unlocked", true);
   p.getInventory().adds(DIVINE_RANGING, 2);
   p.getInventory().adds(PRAYER_POTION, 4);
   p.getInventory().adds(EXT_SUPER_ANTIFIRE, 1);
@@ -178,16 +179,49 @@ test("Vorkath's supplies: Rigour, food for the splash damage, antifire and divin
   const s = plan.supplies;
   assert.deepEqual(s.prayers, ["Rigour"], "no protection prayer at Vorkath, Rigour while it's alive");
   const bonus = Number(p.getBonusManager().getOtherBonus()[3]) || 0;
-  assert.ok(Math.abs(s.prayerPoints - (24 * plan.fight.fightTicks) / (60 + 2 * bonus)) < 1e-6);
+  assert.ok(Math.abs(s.prayerPoints - (24 * plan.fight.fightTicks) / 0.6 / (60 + 2 * bonus)) < 1e-6, "no medal: 60% speed");
   const regen = plan.fight.ticksPerKill / 100;
   assert.ok(Math.abs(s.hitpoints - (45 - regen)) < 1e-6, `hp ${s.hitpoints}`);
-  const minutes = (plan.fight.fightTicks * 0.6) / 60;
+  const minutes = (plan.fight.fightTicks * 0.6) / 60 / 0.6; // at 60% speed
   assert.ok(Math.abs(s.doses["Extended super antifire"] - minutes / 6) < 1e-9);
   assert.ok(Math.abs(s.doses["Divine ranging potion"] - minutes / 5) < 1e-9);
   const bolts = s.items[RUBY_BOLTS_E];
   assert.ok(Math.abs(bolts.amount - (plan.fight.fightTicks / p.getBaseAttackSpeed()) * 0.2) < 1e-6, `bolts ${bolts.amount}`);
   // Sharks heal 20: food for 10 sharks is what runs out first here.
   assert.ok(plan.lastsMs > 0 && plan.runsOut, `${plan.runsOut}`);
+});
+
+test("a trip pays for the prayer and potion its damage counts: only learnt prayers, only with something to restore them", (t) => {
+  const p = vorkathSetup(t);
+  const learnt = BossAway.plan(p, VORKATH);
+  p.setAttribute("prayer:rigour-unlocked", null);
+  const without = BossAway.plan(p, VORKATH);
+  assert.deepEqual(without.supplies.prayers, ["Eagle Eye"], "Rigour isn't learnt");
+  assert.ok(without.fight.fightTicks > learnt.fight.fightTicks, "Rigour's damage counts");
+  // What happens to be on or boosted at that moment doesn't matter.
+  p.setAttribute("prayer:rigour-unlocked", true);
+  p.getSkillManager().setCurrentLevel(core.Skill.RANGED, 30, true);
+  assert.ok(Math.abs(BossAway.plan(p, VORKATH).fight.fightTicks - learnt.fight.fightTicks) < 1e-9);
+  assert.equal(p.getSkillManager().getCurrentLevel(core.Skill.RANGED), 30, "and is left alone");
+  p.getInventory().delete(DIVINE_RANGING, 28);
+  const unboosted = BossAway.plan(p, VORKATH);
+  assert.equal(unboosted.supplies.doses["Divine ranging potion"], undefined);
+  assert.ok(unboosted.fight.fightTicks > learnt.fight.fightTicks, "the potion's boost counts");
+  for (const tab of [p.getInventory(), ...p.getBanks()]) if (tab) for (const id of [2434, 139, 141, 143, 3024, 3026, 3028, 3030]) tab.delete(id, tab.getAmount(id));
+  const dry = BossAway.plan(p, VORKATH);
+  assert.deepEqual(dry.supplies.prayers, []);
+  assert.ok(dry.fight.fightTicks > unboosted.fight.fightTicks);
+});
+
+test("an hour of fighting drinks the same prayer whatever the medal: a slower kill is a longer one", (t) => {
+  const Medals = require("../plugins/idleworld/Medals.IdleWorld");
+  const p = vorkathSetup(t);
+  const hour = () => { const plan = BossAway.plan(p, VORKATH); return [plan.fight.killsPerHour, ...["prayer", "Divine ranging potion"].map((key) => plan.perHour.find((entry) => entry.key === key).perHour)]; };
+  const none = hour();
+  Medals._test.record(p, "Vorkath", Medals.timesOf("Vorkath").gold);
+  const gold = hour();
+  assert.ok(Math.abs(gold[0] / none[0] - 2) < 1e-9, "120% against 60%");
+  assert.ok(Math.abs(gold[1] - none[1]) < 1e-6 && Math.abs(gold[2] - none[2]) < 1e-9, `${none} ${gold}`);
 });
 
 test("without antifire Vorkath can't be idled, and the card says so", (t) => {

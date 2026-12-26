@@ -139,14 +139,55 @@ function switchTextsOf(fight) {
 }
 
 /** What idling the boss is worth now (BossAway.IdleWorld.js), or null when there's no NPC to work it out on. */
-function planOf(player, boss) {
+function planOf(player, boss, options = {}) {
   const npcId = idleNpcOf(boss);
   if (!Number.isInteger(npcId)) return null;
   try {
-    return require("../../idleworld/BossAway.IdleWorld").plan(player, npcId);
+    return require("../../idleworld/BossAway.IdleWorld").plan(player, npcId, options);
   } catch {
     return null;
   }
+}
+
+/**
+ * The companion's part in idling this boss ("companion:idle-side", plugins/companion), or null without one:
+ * { name, joins, why, alone, together } with `alone` and `together` the plans without and with it.
+ */
+function besideOf(player, boss, plan) {
+  const { side } = ask("companion:idle-side", { player, boss, side: null });
+  if (!side) return null;
+  if (!side.team) return { ...side, alone: plan, together: null };
+  return { ...side, alone: side.joins ? planOf(player, boss, { team: null }) : plan, together: side.joins ? plan : planOf(player, boss, { team: side.team }) };
+}
+
+const amount = (value) => (value >= 10 ? fmt(value) : value > 0 && value < 0.1 ? "<0.1" : value.toFixed(1).replace(/\.0$/, ""));
+const POTION = /potion|restore|antifire|anti-?venom|antidote|brew/i;
+/**
+ * The comparison table's rows: [{ name, cells, best }], a cell per plan. Supplies by the item: whole
+ * potions (4 doses) and the best food in the bank. The companion's own ammo and runes come last.
+ */
+function tableOf(plans, name) {
+  const rows = [
+    { name: plans[0].fight.set ? "Sets" : "Kills", cells: plans.map((plan) => plan.fight.killsPerHour.toFixed(1)), strong: true },
+  ];
+  const keys = [...new Set(plans.flatMap((plan) => plan.perHour.map((entry) => entry.key)))];
+  for (const key of keys) {
+    const entries = plans.map((plan) => plan.perHour.find((entry) => entry.key === key) ?? null);
+    const one = entries.find(Boolean);
+    const words = key === "food" ? (one.itemId ? itemName(one.itemId) : "Food (hitpoints)") : one.label.split(" and ")[0];
+    rows.push({ name: POTION.test(words) && one.itemId ? `${words.replace(/ potion$/i, "")} potions` : words, cells: entries.map((entry) => (entry ? amount(entry.perHour / entry.each) : "0")) });
+  }
+  const theirs = new Map();
+  plans.forEach((plan, index) => {
+    for (const part of plan.fight.companion?.parts ?? []) for (const entry of part.use.values()) {
+      const words = entry.label ?? (entry.id > 0 ? itemName(entry.id) : "charges");
+      if (!theirs.has(words)) theirs.set(words, plans.map(() => 0));
+      theirs.get(words)[index] += (entry.perKill * plan.fight.killsPerHour) / (entry.unit ?? 1);
+    }
+  });
+  for (const [words, cells] of theirs) rows.push({ name: `${name}: ${words}`, cells: cells.map((cell) => (cell > 0 ? amount(cell) : "-")) });
+  rows.push({ name: "Bank lasts", cells: plans.map((plan) => (plan.lastsMs === null ? "for good" : hoursText(plan.lastsMs))) });
+  return rows;
 }
 
 /** The supplies an hour, short, in the unit each pool counts. */
@@ -205,6 +246,7 @@ function panelOf(player, boss, withPlan = true) {
   ];
   if (momentum > 0) status.push(`${label("Momentum:")} ${colour(COLOR.green, hoursText(momentum))} of +25% idle kill speed`);
   const plan = withPlan && unlocked ? planOf(player, boss.name) : null;
+  const beside = plan?.canIdle ? besideOf(player, boss.name, plan) : null;
   const idling = [];
   // The kill-time medal's share of the idle speed (Medals.IdleWorld.js), null for a boss with no medals.
   const speed = unlocked ? Medals()?.speedOf(player, boss.name) ?? null : null;
@@ -236,6 +278,7 @@ function panelOf(player, boss, withPlan = true) {
     status, idling, medals,
     description: [...status, ...(medals ? [medals] : []), ...idling].join("<br>"),
     plan,
+    beside,
     unlocked,
   };
 }
@@ -360,20 +403,58 @@ function drawHero(pen, player, boss, panel) {
   });
 }
 
-function drawIdling(pen, panel) {
+/** Why the companion doesn't come, or that it does. */
+function besideText({ name, joins, why }) {
+  if (why === "first") return `${name} joins once you've killed it yourself.`;
+  if (why) return `${name} needs a weapon first (::companion).`;
+  return joins ? `${name} teleports there with you.` : `${name} stays home.`;
+}
+
+/** The companion's switch, then what an hour gives and uses: alone, and with it when it could come. */
+function drawHour(pen, player, boss, panel) {
+  const { beside, plan } = panel;
+  if (beside) {
+    const wide = 96;
+    const top = pen.y;
+    if (!beside.why) {
+      pen.button(`Joins: ${beside.joins ? "on" : "off"}`, pen.width - wide, top, wide, 30, () => ask("companion:idle-side", { player, boss, set: !beside.joins, side: null }), { go: true, font: "body", tone: beside.joins ? "primary" : "normal" });
+    }
+    pen.text(besideText(beside), 0, top, pen.width - (beside.why ? 0 : wide + 8), 30, { color: beside.joins ? "lime" : "muted", lines: 2 });
+    pen.space(36);
+  }
+  const both = beside?.alone?.canIdle && beside.together?.canIdle;
+  const plans = both ? [beside.alone, beside.together] : [plan];
+  const column = both ? 74 : 90;
+  const left = pen.width - column * plans.length;
+  pen.text("Every hour", 0, pen.y, left - 4, 15, { font: "small", color: "muted" });
+  if (both) {
+    const now = beside.joins ? 1 : 0;
+    ["Alone", "Together"].forEach((words, index) => pen.text(words, left + index * column, pen.y, column, 15, { font: "small", align: "right", color: index === now ? "orange" : "muted" }));
+  }
+  pen.space(16);
+  for (const { name, cells, strong } of tableOf(plans, beside?.name)) {
+    pen.text(name, 0, pen.y, left - 4, 16, { color: "muted", cut: true });
+    cells.forEach((cell, index) => pen.text(cell, left + index * column, pen.y, column, 16, {
+      align: "right", font: strong ? "bold" : "body", color: both && index !== (beside.joins ? 1 : 0) ? "muted" : strong ? "yellow" : "text",
+    }));
+    pen.space(17);
+  }
+  pen.space(3);
+}
+
+function drawIdling(pen, player, boss, panel) {
   if (!panel.idling.length) return;
   pen.card({ look: panel.plan?.canIdle ? "card" : "off" }, (c) => {
     c.heading("Idling", panel.speed ? `${panel.speed.percent}% speed` : null, { rightColor: (panel.speed?.percent ?? 100) >= 100 ? "lime" : "muted" });
+    if (panel.plan?.canIdle) drawHour(c, player, boss, panel);
     for (const line of panel.idling) {
       if (/Idle speed:/.test(line)) continue;
-      const rate = /(Sets|Kills) an hour:<\/col> ([\d.]+)(.*)/.exec(line);
-      if (rate) {
-        const room = textWidth(rate[2], 496) + 5;
-        c.text(rate[2], 0, c.y, room, 16, { font: "bold", color: "yellow", valign: "top" });
-        c.text(`${rate[1].toLowerCase()} an hour${rate[3]}`, room, c.y, c.width - room, 16, { valign: "top" });
-        c.space(20);
-      } else rowOf(c, line);
+      // In the table.
+      if (panel.plan?.canIdle && /(Supplies an hour|Sets an hour|Kills an hour|Bank lasts):/.test(line)) continue;
+      rowOf(c, line);
     }
+    if (panel.plan?.canIdle && panel.plan.runsOut) c.line(`${panel.plan.runsOut} runs out first.`, { color: "muted", lines: 2 });
+    if (panel.plan?.canIdle && panel.momentum > 0) c.line("Momentum adds 25% to kills while it lasts.", { color: "muted", lines: 2 });
   });
 }
 
@@ -435,7 +516,7 @@ function gearOf(player, boss) {
 function drawBoss(pen, ctx, boss) {
   const panel = ctx.panel = panelOf(ctx.player, boss);
   drawHero(pen, ctx.player, boss, panel);
-  drawIdling(pen, panel);
+  drawIdling(pen, ctx.player, boss.name, panel);
   drawLoot(pen, ctx, Loot.lootOf(api, boss.name, npcOf(boss.name)), gearOf(ctx.player, boss.name));
   return pen.y - 4;
 }

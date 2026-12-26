@@ -417,3 +417,22 @@ test("the autopilot's fights go as fast as the away estimate says", (t) => {
   });
   near(times[1].ticks / times[0].ticks, times[1].wanted / times[0].wanted, 0.12, "how much shorter with it");
 });
+
+test("the Boss log's switch: with it, without it, and why it can't come", (t) => {
+  const p = ready(t);
+  companion(p, 60);
+  const side = (set) => { const request = { player: p, boss: BOSS, set, side: null }; at.PM.emitCustomEvent("companion:idle-side", request); return request.side; };
+  const rate = () => BossAway.estimate(p, GRAARDOR).killsPerHour;
+  assert.equal(side().joins, true, "on from the start");
+  const together = rate();
+  assert.equal(side(false).joins, false);
+  const alone = rate();
+  assert.ok(together > alone);
+  assert.ok(Math.abs(BossAway.estimate(p, GRAARDOR, { team: side().team }).killsPerHour - together) < 1e-9, "the log still shows what it would add");
+  const sim = { player: p, npc: new core.NPC(GRAARDOR, new core.Location(3233, 3296, 0)), companion: null };
+  at.PM.emitCustomEvent("idle-boss:sim-companion", sim);
+  assert.deepEqual(sim.companion.names, [], "nor in the autopilot's fight");
+  side(true);
+  p.setAttribute("gear-locks:beaten", {});
+  assert.deepEqual([side().joins, side().why, side().team], [false, "first", null]);
+});

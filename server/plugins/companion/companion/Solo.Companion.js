@@ -21,6 +21,7 @@ const State = require("./State.Companion");
 const Gear = require("./Gear.Companion");
 const Fight = require("./Fight.Companion");
 const BossAway = require("../../idleworld/BossAway.IdleWorld");
+const FightBoosts = require("../../idleworld/FightBoosts.IdleWorld");
 const SlayerAway = require("../../idleworld/SlayerAway.IdleWorld");
 const AwaySupplies = require("../../idleworld/AwaySupplies.IdleWorld");
 const Medals = require("../../idleworld/Medals.IdleWorld");
@@ -74,8 +75,7 @@ function closed(player, boss) {
 function prayersOf(player) {
   const counts = BossAway.held(player);
   if (!Object.keys(BossAway.DATA.restores).some((family) => BossAway.familyDoses(counts, family) > 0)) return [];
-  const level = player.getSkillManager().getMaxLevel(core.Skill.PRAYER);
-  return Object.values(BossAway.DATA.prayers.offensive).map((list) => list.find(([needed]) => level >= needed)?.[1]).filter(Boolean);
+  return Object.keys(BossAway.DATA.prayers.offensive).map((style) => FightBoosts.offensive(player, style)?.name).filter(Boolean);
 }
 
 /**

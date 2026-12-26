@@ -38,7 +38,7 @@
   "bosses": {
     "Chambers of Xeric": {
       "respawnSeconds": 60, "killsPerTrip": 1, "bankTripSeconds": 60,
-      "set": { "membersEvent": "raid-runs:members", "rollEvent": "raid-runs:roll", "countEvent": "raid-runs:count", "walkSeconds": 30, "walks": 4 }
+      "set": { "membersEvent": "raid-runs:members", "rollEvent": "raid-runs:roll", "countEvent": "raid-runs:count", "walkSeconds": 105, "walks": 4 }
     },
     "Theatre of Blood": {
       "respawnSeconds": 60, "killsPerTrip": 1, "bankTripSeconds": 60,
@@ -46,11 +46,11 @@
     },
     "Tombs of Amascut": {
       "respawnSeconds": 300, "killsPerTrip": 1, "bankTripSeconds": 60,
-      "set": { "membersEvent": "raid-runs:members", "rollEvent": "raid-runs:roll", "countEvent": "raid-runs:count", "walkSeconds": 45, "walks": 4 }
+      "set": { "membersEvent": "raid-runs:members", "rollEvent": "raid-runs:roll", "countEvent": "raid-runs:count", "walkSeconds": 95, "walks": 4 }
     },
     "Fractured Archive, The": {
       "respawnSeconds": 60, "killsPerTrip": 1, "bankTripSeconds": 60,
-      "set": { "membersEvent": "raid-runs:members", "rollEvent": "raid-runs:roll", "countEvent": "raid-runs:count", "walkSeconds": 30, "walks": 4 }
+      "set": { "membersEvent": "raid-runs:members", "rollEvent": "raid-runs:roll", "countEvent": "raid-runs:count", "walkSeconds": 100, "walks": 4 }
     },
     "TzTok-Jad": {
       "protect": ["ranged", "magic"],

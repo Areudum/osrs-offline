@@ -87,8 +87,11 @@ function dummy(npcId, player) {
  * an attack uses). With an overload of the style it's fought in, where the player has one (`overload`:
  * Drinks.TradeGoods.js), and the enchantments on its weapon.
  */
-function estimate(player, npcId, override = null) {
-  return GearSwitch.best(player, () => Drinks().fight(player, GearSwitch.styleOfType(playerType(player)), () => fightWith(player, npcId, override)));
+function estimate(player, npcId, override = null, around = (_style, run) => run()) {
+  return GearSwitch.best(player, () => {
+    const style = GearSwitch.styleOfType(playerType(player));
+    return around(style, () => Drinks().fight(player, style, () => fightWith(player, npcId, override)));
+  });
 }
 
 /**

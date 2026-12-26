@@ -16,7 +16,7 @@ const Mastery = require("../../bossmastery/mastery/Data.BossMastery");
 /**
  * { companion: { key, name, xp, items: { id: stored }, sets: { melee: { slot: id }, ranged, magic }, debt, trip, news, last } | null,
  *   leaving: [the same, of an old squad], owed: [stored items the bank had no room for], farewell: [{ name, news }],
- *   alone, target (the boss it farms alone, null: it chooses), job: "boss" | "slayer" | null, raid: { day, count }, moved, seenAt }
+ *   alone, idles (it joins the bosses you idle), target (the boss it farms alone, null: it chooses), job: "boss" | "slayer" | null, raid: { day, count }, moved, seenAt }
  */
 const STATE_ATTRIBUTE = "companion:state";
 /** The Squad's own saved object, of saves from before the companion. */
@@ -51,6 +51,7 @@ function stateOf(player) {
   state.owed ??= [];
   state.farewell ??= [];
   state.alone ??= true;
+  state.idles ??= true;
   state.target ??= null;
   if (state.job === undefined) state.job = "boss";
   state.raid ??= { day: "", count: 0 };

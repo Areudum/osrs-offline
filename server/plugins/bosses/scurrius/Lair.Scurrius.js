@@ -319,7 +319,10 @@ function climbThrough(player, mode) {
     player.sendMessage(exhaustedText(ticksLeft));
     return;
   }
-  if (skipsWarning(player)) {
+  // Sent here to idle him (Idle World): they've chosen to go in.
+  const heading = { player, boss: null };
+  api.emitCustomEvent("autopilot:heading-for", heading);
+  if (skipsWarning(player) || heading.boss) {
     enter(player, mode);
     return;
   }

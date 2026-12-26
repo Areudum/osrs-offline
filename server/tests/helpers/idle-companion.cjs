@@ -21,6 +21,12 @@ at.start = async () => {
   PM.loadFromDirectory(PLUGINS);
   at.core = PM.getCoreApi();
   PM.emitServerStartup({});
+  // Piety, Rigour and Augury are learnt.
+  const emit = PM.emitCustomEvent;
+  PM.emitCustomEvent = function (name, payload) {
+    if (name === "prayer:unlocks-bypass") payload.bypass = true;
+    return emit.apply(this, arguments);
+  };
   new NpcDefinitionLoader().load();
   for (const unit of ["State", "Power", "Gear", "Fight", "Solo", "Raid", "Migration", "Visible", "Window"]) at[unit] = require(`${PLUGINS}/companion/companion/${unit}.Companion`);
   // Every quest counts as done, unless a test asks for the real answer.

@@ -148,9 +148,11 @@ function home(pen, ctx) {
   pen.card({}, (c) => {
     c.buttons([
       { words: `Fight alone: ${state.alone ? "on" : "off"}`, fn: () => { state.alone = !state.alone; }, tone: state.alone ? "primary" : "normal" },
-      { words: "Change name", fn: () => rename(player) },
+      { words: `Join idling: ${state.idles ? "on" : "off"}`, fn: () => { state.idles = !state.idles; }, tone: state.idles ? "primary" : "normal" },
     ]);
     c.line(state.alone ? "They stay out of boss fights you do yourself until you hold the gold medal there." : "They join every boss fight. Kills together can't earn a medal.", { color: "muted", lines: 2 });
+    c.line(state.idles ? "They come along when you idle a boss." : "They stay home when you idle a boss.", { color: "muted" });
+    c.space(4).buttons([{ words: "Change name", fn: () => rename(player) }]);
   });
 }
 

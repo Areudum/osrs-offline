@@ -177,6 +177,7 @@ module.exports = {
     api.onCustomEvent("collection-log:new-item", heard(Comments.newItem));
     api.onCustomEvent("boss:personal-best", heard(Comments.personalBest));
     api.onCustomEvent("idle-boss:companion", Fight.answerTeam);
+    api.onCustomEvent("companion:idle-side", Fight.idleSide);
     api.onCustomEvent("idle-boss:companion-covers", Fight.covers);
     api.onCustomEvent("idle-boss:companion-paid", Fight.paid);
     api.onCustomEvent("idle-boss:companion-loot", Fight.lootShare);

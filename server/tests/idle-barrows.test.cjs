@@ -32,6 +32,12 @@ before(async () => {
   PM.loadFromDirectory(path.resolve(__dirname, "../plugins"));
   core = PM.getCoreApi();
   PM.emitServerStartup({});
+  // Piety is learnt.
+  const emit = PM.emitCustomEvent;
+  PM.emitCustomEvent = function (name, payload) {
+    if (name === "prayer:unlocks-bypass") payload.bypass = true;
+    return emit.apply(this, arguments);
+  };
 });
 after(() => PM.emitServerShutdown({}));
 

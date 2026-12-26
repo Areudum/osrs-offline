@@ -30,6 +30,7 @@ const FightMaths = require("./FightMaths.IdleWorld");
 const { hitChance } = FightMaths;
 const SlayerAway = () => require("./SlayerAway.IdleWorld");
 const StyleLimits = require("./StyleLimits.IdleWorld");
+const FightBoosts = require("./FightBoosts.IdleWorld");
 // Tide, Ember and Frost on the weapon (plugins/tradegoods).
 const Enchantments = () => require("../tradegoods/tradegoods/Enchantments.TradeGoods").simulate;
 
@@ -155,9 +156,27 @@ function autoPray(player, fight, type) {
   return core.PrayerHandler.isActivated(player, wanted);
 }
 
+/**
+ * The best offensive prayer for your style too, while there's something to restore prayer with, as the
+ * away maths have it (FightBoosts.IdleWorld.js). Worked out once a kill.
+ */
+function autoBoost(player, fight) {
+  const style = GearSwitch.styleOfType(playerType(player));
+  if (fight.offensive?.style !== style) fight.offensive = { style, prayer: FightBoosts.restores(player) ? FightBoosts.offensive(player, style) : null };
+  if (!(player.getSkillManager().getCurrentLevel(core.Skill.PRAYER) > 0)) return;
+  for (const id of fight.offensive.prayer?.ids ?? []) {
+    if (core.PrayerHandler.isActivated(player, id)) continue;
+    core.PrayerHandler.activatePrayerPrayerId(player, id);
+    if (core.PrayerHandler.isActivated(player, id)) (fight.boosted ??= new Set()).add(id);
+  }
+}
+
 /** Turns off the prayers the fight turned on. */
 function stopPraying(player, fight) {
   autoPray(player, fight, null);
+  for (const id of fight.boosted ?? []) if (core.PrayerHandler.isActivated(player, id)) core.PrayerHandler.deactivatePrayer(player, id, false);
+  fight.boosted?.clear();
+  fight.offensive = null;
 }
 
 /** One tick of the fight; returns a stop reason, or null while it goes on. */
@@ -178,6 +197,7 @@ function tick(player, fight, now) {
     npc.performAnimation(new core.Animation(-1));
   }
   autoPray(player, fight, bossType(npc, player));
+  autoBoost(player, fight);
   // Momentum: a tick of it used while the boss is up, your hits 25% harder meanwhile.
   const momentum = Momentum.liveTick(player, fight.bossName);
   // The companion's attacks and moves (plugins/companion).

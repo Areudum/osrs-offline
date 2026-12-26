@@ -419,7 +419,7 @@ function fightBoss(request) {
   const name = set?.boss ?? core.NpcDefinition.forId(npcId)?.getName?.();
   if (!name) return;
   stop(player, null, { pickUpCannon: true });
-  seeking.set(player, { npcId, name, until: tick + SEEK_TICKS, set });
+  seeking.set(player, { npcId, name, until: tick + SEEK_TICKS, set, from: player.getLocation().clone() });
   request.started = true;
 }
 
@@ -1204,6 +1204,13 @@ function attach(pluginApi) {
     if (run) cannonSetUp(player, run);
   });
   api.onCustomEvent("autopilot:fight-boss", fightBoss);
+  // "autopilot:heading-for" { player } -> boss: { npcId, landed } the Idle button sent it to, until its fight starts.
+  api.onCustomEvent("autopilot:heading-for", (request) => {
+    const wanted = request?.player ? seeking.get(request.player) : null;
+    if (!wanted) return;
+    const landed = !request.player.isTeleportingReturn?.() && !near(request.player.getLocation(), wanted.from, RADIUS);
+    request.boss = { npcId: wanted.npcId, landed };
+  });
   api.onPlayerLogout(({ player }) => { runs.delete(player); resumeDue.delete(player); seeking.delete(player); });
   // "autopilot:gather-target" { player, target }: the tree, rock or spot option the autopilot was
   // last gathering ({ kind: "object", objectName } or { kind: "spot", npcId, clickType }), for idle mode.
