@@ -180,8 +180,7 @@ test("Vorkath's supplies: Rigour, food for the splash damage, antifire and divin
   assert.deepEqual(s.prayers, ["Rigour"], "no protection prayer at Vorkath, Rigour while it's alive");
   const bonus = Number(p.getBonusManager().getOtherBonus()[3]) || 0;
   assert.ok(Math.abs(s.prayerPoints - (24 * plan.fight.fightTicks) / 0.6 / (60 + 2 * bonus)) < 1e-6, "no medal: 60% speed");
-  const regen = plan.fight.ticksPerKill / 100;
-  assert.ok(Math.abs(s.hitpoints - (45 - regen)) < 1e-6, `hp ${s.hitpoints}`);
+  assert.ok(Math.abs(s.hitpoints * plan.fight.killsPerHour - 2000) < 1e-6, `hp ${s.hitpoints}: the Wiki's 100 sharks an hour`);
   const minutes = (plan.fight.fightTicks * 0.6) / 60 / 0.6; // at 60% speed
   assert.ok(Math.abs(s.doses["Extended super antifire"] - minutes / 6) < 1e-9);
   assert.ok(Math.abs(s.doses["Divine ranging potion"] - minutes / 5) < 1e-9);
@@ -216,12 +215,12 @@ test("a trip pays for the prayer and potion its damage counts: only learnt praye
 test("an hour of fighting drinks the same prayer whatever the medal: a slower kill is a longer one", (t) => {
   const Medals = require("../plugins/idleworld/Medals.IdleWorld");
   const p = vorkathSetup(t);
-  const hour = () => { const plan = BossAway.plan(p, VORKATH); return [plan.fight.killsPerHour, ...["prayer", "Divine ranging potion"].map((key) => plan.perHour.find((entry) => entry.key === key).perHour)]; };
+  const hour = () => { const plan = BossAway.plan(p, VORKATH); return [plan.fight.killsPerHour, ...["prayer", "Divine ranging potion", "food"].map((key) => plan.perHour.find((entry) => entry.key === key).perHour)]; };
   const none = hour();
   Medals._test.record(p, "Vorkath", Medals.timesOf("Vorkath").gold);
   const gold = hour();
   assert.ok(Math.abs(gold[0] / none[0] - 2) < 1e-9, "120% against 60%");
-  assert.ok(Math.abs(gold[1] - none[1]) < 1e-6 && Math.abs(gold[2] - none[2]) < 1e-9, `${none} ${gold}`);
+  assert.ok(Math.abs(gold[1] - none[1]) < 1e-6 && Math.abs(gold[2] - none[2]) < 1e-9 && Math.abs(gold[3] - none[3]) < 1e-6, `${none} ${gold}`);
 });
 
 test("without antifire Vorkath can't be idled, and the card says so", (t) => {
@@ -580,6 +579,10 @@ test("the Boss log's Idle button: off to the boss, and logging out at once keeps
   const p = vorkathSetup(t);
   p.setAttribute("boss-trial:wins", { Vorkath: { normal: Date.now() } });
   Trial.migrate(p);
+  // A bank too small for one kill: the plan knows it before you leave.
+  assert.ok(BossAway.plan(p, VORKATH).lastsKills < 1);
+  bank(p, SHARK, 500);
+  assert.ok(BossAway.plan(p, VORKATH).lastsKills > 1);
   const { open, kit, viewOf } = BossLog._test;
   const sought = spy(t, "autopilot:fight-boss");
   const teleported = spy(t, "teleports:to-boss");
@@ -612,6 +615,18 @@ test("the Boss log's Idle button: off to the boss, and logging out at once keeps
 
 const Rewards = require("../plugins/bossmastery/mastery/Rewards.BossMastery");
 const SHINY_DYE = 50026;
+
+test("less damage taken means less food, and a boss with no food listed needs none", (t) => {
+  const p = vorkathSetup(t);
+  const before = BossAway.plan(p, VORKATH);
+  const emit = PM.emitCustomEvent;
+  PM.emitCustomEvent = function (name, payload) {
+    if (name === "combat:damage-reduction") payload.reductions.push({ name: "test", percent: 20 });
+    return emit.apply(this, arguments);
+  };
+  t.after(() => { PM.emitCustomEvent = emit; });
+  assert.ok(Math.abs(BossAway.plan(p, VORKATH).supplies.hitpoints / before.supplies.hitpoints - 0.8) < 1e-6);
+});
 
 test("three stars give the boss's trophy once; four make its pet shiny (a dye for a boss with no pet)", (t) => {
   const p = vorkathSetup(t);

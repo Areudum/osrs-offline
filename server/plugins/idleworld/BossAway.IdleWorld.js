@@ -193,14 +193,14 @@ function estimate(player, npcId, options = {}) {
   // instance, a third of the public lair's hitpoints): `fightNpc` in data/boss-supplies.json.
   const fightNpc = Number(settingsOf(mastery?.boss ?? npcName(npcId)).fightNpc);
   const foe = Number.isInteger(fightNpc) && npcName(fightNpc) ? fightNpc : npcId;
-  const { fight, fightTicks, damagePerKill, ownShare, companion, attackTicks } = memberFight(player, foe, null, mastery, team, boostsOf(player, team));
+  const { fight, fightTicks, damagePerKill, takenFactor, ownShare, companion, attackTicks } = memberFight(player, foe, null, mastery, team, boostsOf(player, team));
   const boss = mastery?.boss ?? fight.name;
   if (!(fight.killsPerHour > 0)) return { killsPerHour: 0, name: fight.name, boss, mastery, cannot: fight.loadout?.cannot ?? fight.cannot ?? null };
   const ticksPerKill = fightTicks + overheadTicks(player, settingsOf(boss), 0, team);
   const xpPerKill = Object.fromEntries(Object.entries(fight.xpPerKill).filter(([skill]) => skill !== "Slayer").map(([skill, xp]) => [skill, xp * ownShare]));
   const speed = team?.trip ? null : Medals.speedOf(player, boss);
   const killsPerHour = (TICKS_PER_HOUR / ticksPerKill) * (speed?.factor ?? 1);
-  return { npcId, name: fight.name, boss, mastery, killsPerHour, fightTicks, ticksPerKill, damagePerKill, xpPerKill, speed, attackTicks, loadout: fight.loadout ?? null, overload: fight.overload ?? null, prayer: fight.prayer ?? null, boost: fight.boost ?? null, companion };
+  return { npcId, name: fight.name, boss, mastery, killsPerHour, fightTicks, ticksPerKill, damagePerKill, takenFactor, xpPerKill, speed, attackTicks, loadout: fight.loadout ?? null, overload: fight.overload ?? null, prayer: fight.prayer ?? null, boost: fight.boost ?? null, companion };
 }
 
 /** Who fights beside the player there: `options.team` when given (null: nobody), else the companion plugin's answer. */
@@ -230,7 +230,7 @@ function memberFight(player, npcId, override, mastery, team, boosts) {
   const fightTicks = joint?.ticks ?? Math.max(1, baseFight / damage);
   return {
     fight, fightTicks, ownShare: joint?.ownShare ?? 1, companion: joint?.companion ?? null, attackTicks: joint?.attackTicks ?? fight.attackTicks,
-    damagePerKill: (fight.damagePerHour / fight.killsPerHour) * (fightTicks / baseFight) * taken,
+    damagePerKill: (fight.damagePerHour / fight.killsPerHour) * (fightTicks / baseFight) * taken, takenFactor: taken * (fight.takenFactor ?? 1),
   };
 }
 
@@ -260,7 +260,7 @@ function setEstimate(player, set, options = {}) {
     if (!(fight.killsPerHour > 0)) return { killsPerHour: 0, name: fight.name, boss, mastery, cannot: fight.loadout?.cannot ?? fight.cannot ?? null };
     // A member a set fights `weight` times on average (a raid run's room drawn from a pool) counts that share.
     const fightTicks = one.fightTicks * member.weight;
-    fights.push({ name: member.name, npcId: member.npcId, protect: member.protect ?? bossStyle(member.npcId), unavoidableShare: member.unavoidableShare, fightTicks, damagePerKill: one.damagePerKill * member.weight, weight: member.weight, attackTicks: one.attackTicks, loadout: fight.loadout ?? null, overload: fight.overload ?? null, prayer: fight.prayer ?? null, boost: fight.boost ?? null });
+    fights.push({ name: member.name, npcId: member.npcId, protect: member.protect ?? bossStyle(member.npcId), unavoidableShare: member.unavoidableShare, fightTicks, damagePerKill: one.damagePerKill * member.weight, takenFactor: one.takenFactor, weight: member.weight, attackTicks: one.attackTicks, loadout: fight.loadout ?? null, overload: fight.overload ?? null, prayer: fight.prayer ?? null, boost: fight.boost ?? null });
     for (const [skill, xp] of Object.entries(fight.xpPerKill)) if (skill !== "Slayer") xpPerKill[skill] = (xpPerKill[skill] ?? 0) + xp * member.weight * ownShare;
     if (one.companion) companion = one.companion.add(companion, member.weight);
   }
@@ -272,7 +272,7 @@ function setEstimate(player, set, options = {}) {
   const damagePerKill = fights.reduce((sum, fight) => sum + fight.damagePerKill, 0);
   const speed = team?.trip ? null : Medals.speedOf(player, boss);
   const killsPerHour = (TICKS_PER_HOUR / ticksPerKill) * (speed?.factor ?? 1);
-  return { npcId: set.npcId, name: boss, boss, mastery, killsPerHour, fightTicks, ticksPerKill, damagePerKill, xpPerKill, speed, members: fights, set: true, companion };
+  return { npcId: set.npcId, name: boss, boss, mastery, killsPerHour, fightTicks, ticksPerKill, damagePerKill, takenFactor: fights[0]?.takenFactor ?? 1, xpPerKill, speed, members: fights, set: true, companion };
 }
 
 /** A potion family's doses held, by item: [{ id, dose, amount }], from data/boss-supplies.json. */
@@ -304,7 +304,10 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId), { trip 
   // Prayer, when there's anything to restore it with.
   supplies.restores = Object.keys(DATA.restores).filter((family) => familyDoses(counts, family) > 0);
   // What a kill fights: the boss, or a set boss's members in turn, each with its own protection prayer.
-  const fixed = Number.isFinite(settings.unavoidable) ? settings.unavoidable : null;
+  // With `foodPerHour` what an hour there takes is known (the Wiki's), however fast the kills go.
+  const takenFactor = fight.takenFactor ?? 1;
+  const hourly = Number.isFinite(settings.foodPerHour) ? settings.foodPerHour * takenFactor : null;
+  const fixed = hourly !== null ? 0 : Number.isFinite(settings.unavoidable) ? settings.unavoidable * takenFactor : null;
   // Each fought in its own loadout (GearSwitch.IdleWorld.js: the worn gear or a switch from the inventory).
   const members = (fight.members ?? [{ name: fight.name, fightTicks: fight.fightTicks, damagePerKill: fight.damagePerKill, protect: settings.protect ?? bossStyle(npcId), attackTicks: fight.attackTicks, loadout: fight.loadout, overload: fight.overload, prayer: fight.prayer, boost: fight.boost }])
     .map((member) => ({ ...member, unavoidable: fixed ?? member.damagePerKill * (member.unavoidableShare ?? settings.unavoidableShare), prayed: false }));
@@ -346,10 +349,11 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId), { trip 
   // anti-dragon shield), with no potion of that kind held: no potion, but its extra damage.
   const fallbacks = Object.entries(settings.instead ?? {})
     .filter(([kind, alt]) => wears(player, alt.worn ?? []) && !wears(player, DATA.immune[kind] ?? []) && !Object.keys(DATA.families).some((name) => DATA.families[name].kind === kind && familyDoses(counts, name) > 0));
-  const extra = fallbacks.reduce((sum, [, alt]) => sum + (Number(alt.unavoidable) || 0), 0);
+  const extra = fallbacks.reduce((sum, [, alt]) => sum + (Number(alt.unavoidable) || 0) * takenFactor, 0);
   const hits = extra + members.reduce((sum, member) => sum + member.unavoidable
     + (member.prayed || member.protect === "none" ? 0 : member.damagePerKill), 0);
-  supplies.hitpoints = Math.max(0, hits - fight.ticksPerKill / REGEN_TICKS);
+  // (The Wiki's food is what's eaten: regeneration is off it already. Damage goes by the clock, like prayer.)
+  supplies.hitpoints = Math.max(0, hits * pace - ticksPerKill / REGEN_TICKS) + (hourly ?? 0) / fight.killsPerHour;
   // Potions, by how long a dose lasts while the boss is alive.
   const fightMinutes = (fight.fightTicks * pace * TICK_SECONDS) / 60;
   for (const kind of settings.needs ?? []) {
@@ -564,7 +568,7 @@ function plan(player, npcId, options = {}) {
     const item = pool.entry ? null : restockItem(player, pool, supplies, counts);
     return { key: pool.key, label: pool.label, perKill: pool.perKill / unit, perHour: (pool.perKill * fight.killsPerHour) / unit, each: item?.perUnit ?? 1, itemId: item?.itemId ?? null };
   });
-  return { fight, supplies, perHour, lastsMs: Number.isFinite(lastsKills) ? (lastsKills / fight.killsPerHour) * HOUR : null, runsOut, canIdle: true, reason: null };
+  return { fight, supplies, perHour, lastsMs: Number.isFinite(lastsKills) ? (lastsKills / fight.killsPerHour) * HOUR : null, runsOut, lastsKills, canIdle: true, reason: null };
 }
 
 const needName = (kind) => ({ antifire: "antifire potions", antivenom: "anti-venom" }[kind] ?? kind);

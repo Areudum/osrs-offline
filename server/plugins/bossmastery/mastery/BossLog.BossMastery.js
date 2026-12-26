@@ -453,7 +453,8 @@ function drawIdling(pen, player, boss, panel) {
       if (panel.plan?.canIdle && /(Supplies an hour|Sets an hour|Kills an hour|Bank lasts):/.test(line)) continue;
       rowOf(c, line);
     }
-    if (panel.plan?.canIdle && panel.plan.runsOut) c.line(`${panel.plan.runsOut} runs out first.`, { color: "muted", lines: 2 });
+    if (panel.plan?.canIdle && panel.plan.lastsKills < 1) c.line(`Not enough ${panel.plan.runsOut} for one kill yet. Bank more first.`, { color: "red", lines: 2 });
+    else if (panel.plan?.canIdle && panel.plan.runsOut) c.line(`${panel.plan.runsOut} runs out first.`, { color: "muted", lines: 2 });
     if (panel.plan?.canIdle && panel.momentum > 0) c.line("Momentum adds 25% to kills while it lasts.", { color: "muted", lines: 2 });
   });
 }

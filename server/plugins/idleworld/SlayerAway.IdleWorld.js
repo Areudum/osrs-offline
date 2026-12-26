@@ -162,7 +162,7 @@ function fightWith(player, npcId, override = null) {
   xpPerKill.Hitpoints = (xpPerKill.Hitpoints ?? 0) + (hitpoints * 4) / 3;
   xpPerKill.Slayer = hitpoints;
   // `fightTicks`, `attackTicks`: how long the monster is alive and an attack takes (the supplies count attacks).
-  return { killsPerHour, damagePerHour, xpPerKill, hitpoints, name, fightTicks, attackTicks: speed };
+  return { killsPerHour, damagePerHour, takenFactor: talents.damageTakenFactor * relics.damageTakenFactor, xpPerKill, hitpoints, name, fightTicks, attackTicks: speed };
 }
 
 /**
