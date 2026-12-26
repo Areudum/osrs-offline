@@ -11,10 +11,11 @@ const LeagueCommon = require("../../modes/leaguerelics/Common.LeagueRelics");
 
 /** League effect key -> the Idle World relic that has it (data effects[relic].league.key). */
 const KEYS = Object.fromEntries(Object.entries(Common.DATA.effects).filter(([, effect]) => effect?.league?.key).map(([name, effect]) => [effect.league.key, name]));
-/** League effect key -> the Idle World's numbers over the Leagues effect. */
-const FIELDS = Object.fromEntries(Object.values(Common.DATA.effects).filter((effect) => effect?.league?.fields).map((effect) => [effect.league.key, effect.league.fields]));
+/** League effect key -> the Idle World's numbers over the Leagues effect, for a player (as the relic has grown). */
+const FIELDS = Object.fromEntries(Object.entries(Common.DATA.effects).filter(([, effect]) => effect?.league?.fields)
+  .map(([name, effect]) => [effect.league.key, (player) => Common.effect(name, player).league.fields]));
 
-const superiorOneIn = () => Common.effect("Superior Tracking").oneIn;
+const superiorOneIn = (player) => Common.effect("Superior Tracking", player).oneIn;
 
 let api;
 
@@ -31,7 +32,7 @@ function leagueEffect(request) {
 function superiorChance(request) {
   if (!Common.has(request.player, "Superior Tracking")) return;
   request.unlocked = true;
-  request.chance = Math.min(request.chance, superiorOneIn());
+  request.chance = Math.min(request.chance, superiorOneIn(request.player));
 }
 
 /** Away Slayer kills on task bring their superiors 1 time in 50 (data): their kills (and drops) join the run's. */
@@ -48,7 +49,7 @@ function awaySuperiors({ player, onTask, killed }) {
     const name = api.core.CacheDefinitions.getNpc(Number(npcId))?.name?.toLowerCase();
     const superiorId = name ? ids.get(name) : null;
     if (superiorId == null) continue;
-    const expected = kills / superiorOneIn();
+    const expected = kills / superiorOneIn(player);
     const superiors = Math.floor(expected) + (Math.random() < expected % 1 ? 1 : 0);
     if (superiors > 0) killed[superiorId] = (killed[superiorId] ?? 0) + superiors;
   }

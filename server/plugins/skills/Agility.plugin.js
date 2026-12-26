@@ -248,6 +248,12 @@ function rollSuccess(player, obstacle, requirement) {
   return chance >= 1 || Math.random() < chance;
 }
 
+/** A failed roll whose chance content raises ("agility:roll" `factor`, a relic's x1.10): whether the raise saves it. */
+function savedByFactor(chance, factor) {
+  if (!(factor > 1) || chance >= 1) return false;
+  return Math.random() < (Math.min(1, chance * factor) - chance) / (1 - chance);
+}
+
 /** The chance (0-1) the obstacle succeeds for the player (rollSuccess). */
 function successChance(player, obstacle, requirement) {
   const fail = obstacle.fail;
@@ -745,7 +751,7 @@ function attemptObstacle(player, context, entry) {
   const safe = !forced && obstacle.canFail?.(context) === false;
   const roll = { player, objectId, success: !forced && (safe || rollSuccess(player, obstacle, level)) };
   if (!forced) pluginApi.emitCustomEvent("agility:roll", roll);
-  const success = roll.success;
+  const success = roll.success || (!forced && savedByFactor(successChance(player, obstacle, level), roll.factor));
   const resolved = resolve(success ? obstacle.steps : fail.steps, context);
   if (!resolved) return;
   const actionStart = obstacle.method ? [context.pos.x, context.pos.y, context.pos.z] : null;
@@ -954,7 +960,7 @@ buildIndex();
  * Lapping a course while away (Idle World, custom; plugins/idleworld/GatherAway): the course the
  * autopilot was lapping (its first obstacle), at the course's OSRS lap time (AwaySpeeds.IdleWorld.js
  * `lapTicks`), never the lap time measured. Falls by level: a lap takes 1 / (the chance every
- * obstacle succeeds) as long, unless nothing fails away ("agility:roll": Trickster). Each
+ * obstacle succeeds) as long, unless nothing fails away ("agility:roll", whose `factor` raises each chance: Trickster). Each
  * obstacle's XP for the player as they are now (the AFK zone track pays by level), plus the lap
  * bonus. Null for an object that isn't a course obstacle, or a course above the level. A target
  * saved with a measured `lapTicks` keeps only its course.
@@ -978,9 +984,10 @@ function awayRate(player, { objectId, location }) {
     success.set(obstacle.index, Math.max(success.get(obstacle.index) ?? 0, successChance(player, obstacle, requirement)));
   }
   const cleanLap = AwaySpeeds().lapTicks(course, byIndex.size);
-  const clean = [...success.values()].reduce((product, chance) => product * chance, 1);
   const sure = { player, objectId, success: false, away: true };
-  if (clean < 1) pluginApi.emitCustomEvent("agility:roll", sure);
+  if ([...success.values()].some((chance) => chance < 1)) pluginApi.emitCustomEvent("agility:roll", sure);
+  const factor = sure.factor > 1 ? sure.factor : 1;
+  const clean = [...success.values()].reduce((product, chance) => product * Math.min(1, chance * factor), 1);
   if (!sure.success && !(clean > 0)) return null;
   const lapTicks = sure.success ? cleanLap : cleanLap / clean;
   const lapXp = [...byIndex.values()].reduce((sum, xp) => sum + xp, 0) + (course.lapBonus ?? 0);

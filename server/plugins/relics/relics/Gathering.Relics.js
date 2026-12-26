@@ -11,7 +11,7 @@
  */
 const Common = require("./Common.Relics");
 
-const E = (name) => Common.effect(name);
+const E = (name, player) => Common.effect(name, player);
 const GATHERING = new Set(["Fishing", "Woodcutting", "Mining", "Hunter", "Thieving"]);
 const MINUTE_MS = 60_000;
 
@@ -40,7 +40,7 @@ function deliver(player, itemId, amount) {
 
 /** One find from the weighted list. */
 function pickFind() {
-  const finds = E("Treasure Hunter").finds;
+  const finds = Common.effect("Treasure Hunter").finds;
   const total = finds.reduce((sum, [, weight]) => sum + weight, 0);
   let roll = Math.random() * total;
   for (const [itemId, weight] of finds) {
@@ -52,7 +52,7 @@ function pickFind() {
 
 /** Flow State's chance now (whole percent) for this gather, keeping the streak. */
 function flowPercent(player, itemId) {
-  const { stepPercent, stepMinutes, maxPercent, gapMinutes } = E("Flow State");
+  const { stepPercent, stepMinutes, maxPercent, gapMinutes } = E("Flow State", player);
   const now = Date.now();
   let streak = streaks.get(player);
   if (!streak || streak.itemId !== itemId || now - streak.last > gapMinutes * MINUTE_MS) {
@@ -77,7 +77,7 @@ function gathered(request) {
     const percent = flowPercent(player, itemId);
     if (percent > 0 && Math.random() * 100 < percent) queueMicrotask(() => deliver(player, itemId, amount));
   }
-  if (Common.has(player, "Treasure Hunter") && Math.random() * E("Treasure Hunter").oneIn < 1) {
+  if (Common.has(player, "Treasure Hunter") && Math.random() * E("Treasure Hunter", player).oneIn < 1) {
     const find = pickFind();
     queueMicrotask(() => {
       deliver(player, find, 1);
@@ -91,9 +91,9 @@ function gathered(request) {
 function gatherModifiers(request) {
   const player = request.player;
   if (!Common.owned(player)?.size || !GATHERING.has(request.skillName)) return;
-  if (Common.has(player, "Flow State")) request.extra.push({ name: "Flow State", percent: E("Flow State").awayPercent });
+  if (Common.has(player, "Flow State")) request.extra.push({ name: "Flow State", percent: E("Flow State", player).awayPercent });
   if (Common.has(player, "Treasure Hunter") && Array.isArray(request.finds)) {
-    const { finds, awayEveryTicks } = E("Treasure Hunter");
+    const { finds, awayEveryTicks } = E("Treasure Hunter", player);
     const total = finds.reduce((sum, [, weight]) => sum + weight, 0);
     request.finds.push({ name: "Treasure Hunter", everyTicks: awayEveryTicks, items: finds.map(([id, weight]) => [id, weight / total]), xp: [] });
   }
@@ -101,7 +101,7 @@ function gatherModifiers(request) {
 
 function petChance(request) {
   if (Common.has(request.player, "Pet Whisperer") && request.chance > 1) {
-    request.chance = Math.max(1, request.chance / (1 + E("Pet Whisperer").petChance / 100));
+    request.chance = Math.max(1, request.chance / (1 + E("Pet Whisperer", request.player).petChance / 100));
   }
 }
 

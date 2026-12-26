@@ -656,9 +656,9 @@ function findTool(player, tool) {
   return request.variant;
 }
 
-/** Ticks to the next catch roll: the tool's, as content adjusts it ("fishing:interval", a league relic's faster harpoon). */
-function catchInterval(player, tool) {
-  const request = { player, ticks: rollInterval(tool) };
+/** Ticks to the next catch roll: the tool's, as content adjusts it ("fishing:interval", a league relic's faster harpoon); `away` in the away formula. */
+function catchInterval(player, tool, away = false) {
+  const request = { player, ticks: rollInterval(tool), away };
   pluginApi?.emitCustomEvent("fishing:interval", request);
   return Math.max(1, request.ticks | 0);
 }
@@ -849,7 +849,7 @@ function awayRate(player, { npcId, clickType }) {
   let catches = 0;
   let ticks = 0;
   sampled(SAMPLES, (random) => {
-    ticks += catchInterval(player, tool);
+    ticks += catchInterval(player, tool, true);
     const caught = rollCatch(player, tool, random, variant.bonus);
     if (caught.length > 0) catches++;
     for (const kind of caught) {

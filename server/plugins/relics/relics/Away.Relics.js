@@ -1,18 +1,16 @@
 /**
  * The relics that change time away (plugins/idleworld, plugins/idle), and their live halves. Every
- * number is the relic's own (data effects):
+ * number is the relic's own (data effects), at the level it has grown to (Growth.Relics.js):
  *
  *   "idle-world:away-modifiers"   Time Dilation (70 minutes an hour), Packrat (bank trips x0.5),
- *                                 Tireless (bank trips free), Contract Killer (+2 tasks a chain),
- *                                 Endless Expedition (chains never stop), Slay 'n' Pay (+50% points),
- *                                 Hearty Meals (food heals 25% more)
- *   "idle-world:gather-modifiers" Endless Harvest (+100% logs, ore, fish), Trickster (+100% pickpocket
- *                                 loot), Infernal Gathering (a tick off each roll; logs burnt, ore
- *                                 smelted and fish cooked as gathered, with that XP), Packrat,
- *                                 Tireless, Hearty Meals (Treasure Hunter and Flow State: Gathering.Relics.js)
- *   "skills:action-interval", "fishing:interval"  Infernal Gathering live (a tick faster)
- *   "thieving:stall-roll"         Trickster live and away: every theft from a stall lands (its
- *                                 pickpockets, Agility and Hunter go through the Leagues code)
+ *                                 Contract Killer (+2 tasks a chain), Endless Expedition (chains
+ *                                 never stop), Slay 'n' Pay (+50% points), Hearty Meals (food heals
+ *                                 25% more)
+ *   "idle-world:gather-modifiers" Endless Harvest (+10% logs, ore, fish), Specialist's Eye (10%
+ *                                 faster: Eye.Relics.js), Packrat, Hearty Meals (Treasure Hunter
+ *                                 and Flow State: Gathering.Relics.js)
+ *   "thieving:stall-roll", "thieving:pickpocket-target", "agility:roll", "hunter:catch-chance"
+ *                                 Trickster, live and away: the success chance x1.10
  *   "idle-boss:supplies"          Quartermaster (-30% potions), Arcane Conduit (-35% ammo and runes),
  *                                 Hearty Meals (-20% food), Devotion (-30% prayer), Iron Will (no
  *                                 antifire or antivenom needed); Divine Restoration (a prayer point
@@ -26,74 +24,65 @@
 const Common = require("./Common.Relics");
 const SUPPLIES = require("../../idleworld/data/boss-supplies.json");
 
-const E = (name) => Common.effect(name);
+const Eye = require("./Eye.Relics");
+
+const E = (name, player) => Common.effect(name, player);
 const GATHER_DOUBLED = new Set(["Fishing", "Woodcutting", "Mining"]);
-const INFERNAL = new Set(["Fishing", "Woodcutting", "Mining"]);
-const INFERNAL_KINDS = new Set(["mine", "chop"]);
-/** Each supply relic's cut of a pool, as a share (data effects[relic].supplyCuts). */
+/** The relics that cut each supply pool, with their first cut as a share (data effects[relic].supplyCuts). */
 const SUPPLY_CUTS = {};
 for (const [name, effect] of Object.entries(Common.DATA.effects)) {
   for (const [pool, cut] of Object.entries(effect?.supplyCuts ?? {})) (SUPPLY_CUTS[pool] ??= []).push([name, cut]);
 }
 /** Every hour away pays as this much. */
-const timeDilation = () => (Number(E("Time Dilation").minutesPerHour) || 60) / 60;
+const timeDilation = () => (Number(Common.effect("Time Dilation").minutesPerHour) || 60) / 60;
 
 let api;
 
-/** The bank trips' share of their time: Tireless none, Packrat half. */
-const bankTrips = (player) => (Common.has(player, "Tireless") ? E("Tireless").bankTrips : Common.has(player, "Packrat") ? E("Packrat").bankTrips : 1);
+/** The bank trips' share of their time: Packrat half, less as it grows. */
+const bankTrips = (player) => (Common.has(player, "Packrat") ? E("Packrat", player).bankTrips : 1);
 
 function awayModifiers(request) {
   const player = request.player;
   if (!Common.owned(player).size) return;
   if (Common.has(player, "Time Dilation")) request.timeFactor *= timeDilation();
   request.bankTripFactor *= bankTrips(player);
-  if (Common.has(player, "Contract Killer")) request.chainExtra += E("Contract Killer").tasks;
+  if (Common.has(player, "Contract Killer")) request.chainExtra += E("Contract Killer", player).tasks;
   if (Common.has(player, "Endless Expedition")) request.endlessChain = true;
-  if (Common.has(player, "Slay 'n' Pay")) request.slayerPointsFactor += E("Slay 'n' Pay").points;
-  if (Common.has(player, "Hearty Meals")) request.healFactor += E("Hearty Meals").heal;
-}
-
-/** Infernal Gathering's processing as gathered (the Leagues code's own lookups). */
-function processor(player, skill) {
-  if (!skill || !Common.has(player, "Infernal Gathering")) return null;
-  let Hotfoot;
-  try {
-    Hotfoot = require("../../modes/leaguerelics/Hotfoot.LeagueRelics");
-  } catch {
-    return null;
-  }
-  if (typeof Hotfoot.processing !== "function") return null;
-  return (itemId) => {
-    const done = Hotfoot.processing(player, skill, itemId);
-    return done ? { itemId: done.itemId, skillName: done.skill?.getName?.() ?? null, xp: done.xp, keepsExtra: done.keepsExtra } : null;
-  };
+  if (Common.has(player, "Slay 'n' Pay")) request.slayerPointsFactor += E("Slay 'n' Pay", player).points;
+  if (Common.has(player, "Hearty Meals")) request.healFactor += E("Hearty Meals", player).heal;
 }
 
 function gatherModifiers(request) {
   const player = request.player;
   if (!Common.owned(player).size) return;
-  if (Common.has(player, "Endless Harvest") && GATHER_DOUBLED.has(request.skillName)) request.extra.push({ name: "Endless Harvest", percent: E("Endless Harvest").extraPercent });
-  // Trickster's doubled pickpocket loot (its sure success is in the skills' own away formulas).
-  if (Common.has(player, "Trickster") && request.skillName === "Thieving" && request.target?.kind === "spot") request.extra.push({ name: "Trickster", percent: E("Trickster").lootPercent });
-  if (Common.has(player, "Infernal Gathering") && INFERNAL.has(request.skillName)) request.tickCut += E("Infernal Gathering").tickCut;
+  if (Common.has(player, "Endless Harvest") && GATHER_DOUBLED.has(request.skillName)) request.extra.push({ name: "Endless Harvest", percent: E("Endless Harvest", player).extraPercent });
+  request.pace *= Eye.paceOf(player, request.skillName, request.at);
   request.bankTripFactor *= bankTrips(player);
-  if (Common.has(player, "Hearty Meals")) request.healFactor += E("Hearty Meals").heal;
-  const process = processor(player, request.skill);
-  if (process) request.process = process;
+  if (Common.has(player, "Hearty Meals")) request.healFactor += E("Hearty Meals", player).heal;
 }
 
 /** The production relics' shares away (ProductionAway.IdleWorld.js): none since Production Prodigy was retired. */
 function productionModifiers() {}
 
-/** Trickster: a theft from a stall always lands, live and in the away formula. */
-function stallRoll(request) {
-  if (Common.has(request.player, "Trickster")) request.success = true;
+/** Trickster: a success chance times 1.10 (`better`), live and in the away formulas. */
+const trick = (player) => (Common.has(player, "Trickster") ? 1 + E("Trickster", player).better / 100 : 1);
+
+/** "thieving:stall-roll", "agility:roll": `factor` is what the chance is multiplied by (never past certain). */
+function betterRoll(request) {
+  request.factor = (Number(request.factor) || 1) * trick(request.player);
+}
+
+function catchChance(request) {
+  request.chance = Math.min(1, request.chance * trick(request.player));
+}
+
+function pickpocket(request) {
+  if (Common.has(request.player, "Trickster")) request.chanceBonus = (Number(request.chanceBonus) || 0) + E("Trickster", request.player).better;
 }
 
 /** The relics' cuts of one supply pool (shares, added together). */
 function supplyCut(player, pool) {
-  return (SUPPLY_CUTS[pool] ?? []).reduce((sum, [name, cut]) => sum + (Common.has(player, name) ? cut : 0), 0);
+  return (SUPPLY_CUTS[pool] ?? []).reduce((sum, [name]) => sum + (Common.has(player, name) ? E(name, player).supplyCuts[pool] : 0), 0);
 }
 
 /**
@@ -102,7 +91,7 @@ function supplyCut(player, pool) {
  */
 function relicSupplyModifiers(player) {
   const cuts = Object.fromEntries(Object.keys(SUPPLY_CUTS).map((pool) => [pool, supplyCut(player, pool)]));
-  const dropped = Common.has(player, "Iron Will") ? [...E("Iron Will").immune] : [];
+  const dropped = Common.has(player, "Iron Will") ? [...E("Iron Will", player).immune] : [];
   return { cuts, dropped };
 }
 
@@ -114,7 +103,7 @@ function bossSupplies({ player, fight, supplies }) {
   }
   // Divine Restoration: a prayer point back every 15 ticks, all through the kill (fight and respawn).
   if (Common.has(player, "Divine Restoration") && fight?.ticksPerKill > 0) {
-    supplies.prayerRestore = (Number(supplies.prayerRestore) || 0) + fight.ticksPerKill / E("Divine Restoration").ticks;
+    supplies.prayerRestore = (Number(supplies.prayerRestore) || 0) + fight.ticksPerKill / E("Divine Restoration", player).ticks;
   }
   if (!dropped.length) return;
   supplies.missing = supplies.missing.filter((kind) => !dropped.includes(kind));
@@ -161,24 +150,15 @@ function restock(request) {
   player.sendMessage(`Auto-Restock bought ${Common.fmt(amount)} x ${name} for ${Common.fmt(amount * each)} coins.`);
 }
 
-/** Infernal Gathering live: chopping, mining and fishing a tick faster. */
-function actionInterval(request) {
-  if (INFERNAL_KINDS.has(request.kind) && Common.has(request.player, "Infernal Gathering")) request.ticks = Math.max(1, request.ticks - E("Infernal Gathering").tickCut);
-}
-
-function fishingInterval(request) {
-  if (Common.has(request.player, "Infernal Gathering")) request.ticks = Math.max(1, request.ticks - E("Infernal Gathering").tickCut);
-}
-
 function taskReward(request) {
-  if (Common.has(request.player, "Slay 'n' Pay")) request.multiplier = (Number(request.multiplier) || 1) + E("Slay 'n' Pay").points;
+  if (Common.has(request.player, "Slay 'n' Pay")) request.multiplier = (Number(request.multiplier) || 1) + E("Slay 'n' Pay", request.player).points;
 }
 
 /** Hearty Meals live: 25% more of what the food restores (as the talents' seasoning did). */
 function eaten(event) {
   const player = event.player;
   if (!Common.has(player, "Hearty Meals")) return;
-  const extra = Math.floor((Number(event.restores) || 0) * E("Hearty Meals").heal);
+  const extra = Math.floor((Number(event.restores) || 0) * E("Hearty Meals", player).heal);
   if (extra > 0) player.heal(extra);
 }
 
@@ -187,22 +167,24 @@ function attach(pluginApi) {
   pluginApi.onCustomEvent("idle-world:away-modifiers", awayModifiers);
   pluginApi.onCustomEvent("idle-world:gather-modifiers", gatherModifiers);
   pluginApi.onCustomEvent("idle-world:production-modifiers", productionModifiers);
-  pluginApi.onCustomEvent("thieving:stall-roll", stallRoll);
+  Eye.attach(pluginApi);
+  pluginApi.onCustomEvent("thieving:stall-roll", betterRoll);
+  pluginApi.onCustomEvent("agility:roll", betterRoll);
+  pluginApi.onCustomEvent("hunter:catch-chance", catchChance);
+  pluginApi.onCustomEvent("thieving:pickpocket-target", pickpocket);
   pluginApi.onCustomEvent("idle-boss:supplies", bossSupplies);
   pluginApi.onCustomEvent("idle-boss:restock", restock);
   pluginApi.onCustomEvent("slayer:task-reward", taskReward);
   pluginApi.onCustomEvent("food:eaten", eaten);
-  pluginApi.onCustomEvent("skills:action-interval", actionInterval);
-  pluginApi.onCustomEvent("fishing:interval", fishingInterval);
   // The Bonuses window's Combat tab: each relic's supply cut.
   pluginApi.onCustomEvent("bonuses:supplies", (request) => {
     for (const [pool, cuts] of Object.entries(SUPPLY_CUTS)) {
-      for (const [name, cut] of cuts) if (Common.has(request.player, name)) request.entries.push({ name, percent: cut * 100, pool });
+      for (const [name] of cuts) if (Common.has(request.player, name)) request.entries.push({ name, percent: Math.round(E(name, request.player).supplyCuts[pool] * 100), pool });
     }
   });
 }
 
 module.exports = {
-  attach, awayModifiers, gatherModifiers, productionModifiers, stallRoll, relicSupplyModifiers, bossSupplies, restock, SUPPLY_CUTS,
+  attach, awayModifiers, gatherModifiers, productionModifiers, betterRoll, catchChance, pickpocket, relicSupplyModifiers, bossSupplies, restock, SUPPLY_CUTS,
   get TIME_DILATION() { return timeDilation(); },
 };

@@ -40,7 +40,9 @@ function gather(request) {
   const { player, itemId, amount, skill, xp } = request;
   if (!harvested(skill) || !active(player)) return;
   const left = Math.max(0, amount - request.stored);
-  const extra = amount * (effect.multiplier - 1);
+  // (The Idle World's relic gives a tenth more: a part of one is a chance of one.)
+  const more = amount * (Common.effectFor(player, effect).multiplier - 1);
+  const extra = Common.wholeOf(more);
   let placed = 0;
   if (banks(player) && Common.bank(player, itemId, left + extra)) {
     request.stored = amount;

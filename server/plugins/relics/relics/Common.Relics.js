@@ -9,6 +9,7 @@
  */
 const DATA = require("../data/relics.json");
 const IdleWorld = require("../../idleworld/IdleWorld");
+const Growth = require("./Growth.Relics");
 
 /** The relics owned, by name. */
 const OWNED_ATTRIBUTE = "relics:owned";
@@ -20,6 +21,8 @@ const TALENT_CREDIT_ATTRIBUTE = "relics:talent-credit";
 const TALENT_REFUNDED_ATTRIBUTE = "relics:talent-refunded";
 /** The tier the window last showed (1-12). */
 const TIER_ATTRIBUTE = "relics:tier";
+/** Relics owned when they were toned down (data `weakened`), each to be returned once for its price; null until that login. */
+const RETURNABLE_ATTRIBUTE = "relics:returnable";
 
 const TIERS = DATA.tiers;
 const RELICS = TIERS.flatMap((tier) => tier.relics.map((relic, slot) => ({ ...relic, tier: tier.tier, slot, price: tier.price })));
@@ -138,15 +141,41 @@ function buy(player, name) {
   return null;
 }
 
+const returnables = (player) => {
+  const saved = player.getAttribute(RETURNABLE_ATTRIBUTE);
+  return Array.isArray(saved) ? saved : [];
+};
+/** Whether the relic can be handed back for its full price: owned since before it was toned down, and not returned yet. */
+const canReturn = (player, name) => owned(player).has(name) && returnables(player).includes(name);
+
+/** The first login after the relics were toned down: whichever of them the player owns can be returned. */
+function noteReturnable(player) {
+  if (Array.isArray(player.getAttribute(RETURNABLE_ATTRIBUTE))) return;
+  const list = DATA.weakened.filter((name) => owned(player).has(name));
+  player.setAttribute(RETURNABLE_ATTRIBUTE, list);
+  if (list.length) player.sendMessage(`<col=8a6400>Relics were rebalanced. You can return ${list.join(", ")} for a full refund in the Relics window, once each.</col>`);
+}
+
+/** Hands a toned-down relic back; returns the points refunded (0 when it can't be). */
+function giveBack(player, name) {
+  if (!isRealPlayer(player) || !canReturn(player, name)) return 0;
+  const { price } = BY_NAME.get(name);
+  player.setAttribute(OWNED_ATTRIBUTE, [...owned(player)].filter((relic) => relic !== name));
+  player.setAttribute(RETURNABLE_ATTRIBUTE, returnables(player).filter((relic) => relic !== name));
+  player.setAttribute(SPENT_ATTRIBUTE, Math.max(0, spent(player) - price));
+  return price;
+}
+
 /** The legendary tier's relics all owned. */
 const legend = (player) => tierRow(LAST_TIER).relics.every((relic) => owned(player).has(relic.name));
 
-/** A relic's numbers (data `effects[name]`): the one place they are set. */
-const effect = (name) => DATA.effects?.[name] ?? {};
+/** A relic's numbers (data `effects[name]`), at the level the player has grown it to (Growth.Relics.js); without a player, its first ones. */
+const effect = (name, player = null) => Growth.effectOf(name, player);
 
 module.exports = {
   DATA, TIERS, RELICS, BY_NAME, LAST_TIER, init, isRealPlayer, fmt, owned, has, ask, earned, hardTrialWins, spent,
-  talentCredit, unspent, tierRow, tierRefusal, tierOpen, openTiers, nextTier, buyRefusal, buy, legend, effect,
-  OWNED_ATTRIBUTE, SPENT_ATTRIBUTE, TALENT_CREDIT_ATTRIBUTE, TALENT_REFUNDED_ATTRIBUTE, TIER_ATTRIBUTE,
+  talentCredit, unspent, tierRow, tierRefusal, tierOpen, openTiers, nextTier, buyRefusal, buy, legend, effect, canReturn, noteReturnable, giveBack,
+  OWNED_ATTRIBUTE, SPENT_ATTRIBUTE, TALENT_CREDIT_ATTRIBUTE, TALENT_REFUNDED_ATTRIBUTE, TIER_ATTRIBUTE, RETURNABLE_ATTRIBUTE,
   get api() { return state.api; },
 };
+Growth.bind(module.exports);

@@ -51,7 +51,7 @@ function chainSize(player) {
 /**
  * What other systems change about time away: "idle-world:away-modifiers" { player, timeFactor,
  * bankTripFactor, chainExtra, endlessChain, slayerPointsFactor, healFactor } (relics: Time Dilation,
- * Packrat, Tireless, Contract Killer, Endless Expedition, Slay 'n' Pay, Hearty Meals).
+ * Packrat, Contract Killer, Endless Expedition, Slay 'n' Pay, Hearty Meals).
  */
 function awayModifiers(player) {
   const request = { player, timeFactor: 1, bankTripFactor: 1, chainExtra: 0, endlessChain: false, slayerPointsFactor: 1, healFactor: 1 };

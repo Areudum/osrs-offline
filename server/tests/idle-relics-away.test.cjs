@@ -112,7 +112,7 @@ test("every relic's numbers are in data/relics.json; the Leagues data is never w
   assert.equal(harvest.extraXp, undefined, "the Leagues data is untouched");
   const p = player(t);
   assert.equal(LeagueCommon.effectFor(p, harvest).extraXp, false, "the Idle World's");
-  assert.equal(LeagueCommon.effectFor(p, harvest).multiplier, harvest.multiplier, "the rest is the Leagues'");
+  assert.equal(LeagueCommon.effectFor(p, harvest).multiplier, 1.1);
 });
 
 // ---------------------------------------------------------------- production away
@@ -139,34 +139,34 @@ test("the measured run keeps the skill's own products: a relic's luck is taken b
 
 // ---------------------------------------------------------------- Trickster away
 
-test("Trickster away: stall thefts, pickpockets and laps never fail", (t) => {
+test("Trickster: stall thefts, pickpockets, laps and catches succeed 10% more often, with their normal loot", (t) => {
   const p = player(t);
   p.getInventory().adds(315, 50);
   setLevel(p, core.Skill.THIEVING, 5);
-  const stall = { kind: "object", objectName: "Food Stall" };
   const Stalls = require("../plugins/skills/thieving/Stalls.Thieving");
-  const plainStall = Stalls.awayRate(p, stall);
-  const man = { kind: "spot", npcId: 3106, clickType: 3 };
-  const plainMan = GatherAway.perHour(p, man, true);
-  // Canifis at 40: its one gap that fails succeeds 175/256-ish of the time (the Wiki's chart).
+  const Pickpocket = require("../plugins/skills/thieving/Pickpocket.Thieving");
+  const stall = { objectName: "Food Stall" };
+  const man = { npcId: 3106 };
   setLevel(p, core.Skill.AGILITY, 40);
-  const canifis = { kind: "course", objectId: 14843, location: { x: 3507, y: 3488, z: 0 } };
-  const plainLap = GatherAway.perHour(p, canifis, true);
+  const canifis = { objectId: 14843, location: { x: 3507, y: 3488, z: 0 } };
+  const Agility = require("../plugins/skills/Agility.plugin");
+  const before = { stall: Stalls.awayRate(p, stall), man: Pickpocket.awayRate(p, man), lap: Agility.awayRate(p, canifis) };
   own(p, "Trickster");
-  const sureStall = Stalls.awayRate(p, stall);
-  assert.ok(sureStall.xpPerRoll > plainStall.xpPerRoll, `${sureStall.xpPerRoll} > ${plainStall.xpPerRoll}`);
-  assert.equal(sureStall.xpPerRoll, Stalls._test.STALLS.get("Food Stall").xp, "every theft lands");
-  const sureMan = GatherAway.perHour(p, man, true);
-  assert.ok(sureMan.xp > plainMan.xp, "every pickpocket lands");
-  assert.equal(sureMan.bait.length ? sureMan.baitUsed : 0, 0, "no stuns, no food");
-  const sureLap = GatherAway.perHour(p, canifis, true);
-  assert.ok(sureLap.xp > plainLap.xp * 1.1, `the clean lap's pace: ${sureLap.xp} vs ${plainLap.xp}`);
-  // The clean lap is the Wiki's 43.8 s: 240 XP a lap, ~82 laps an hour.
-  assert.ok(near(sureLap.xp, 240 * 3600 / 43.8, 1), `${sureLap.xp} XP an hour`);
-  // Live: a stall roll lands.
-  const roll = { player: p, success: false };
-  Away.stallRoll(roll);
-  assert.equal(roll.success, true);
+  const after_ = { stall: Stalls.awayRate(p, stall), man: Pickpocket.awayRate(p, man), lap: Agility.awayRate(p, canifis) };
+  const full = Stalls._test.STALLS.get("Food Stall").xp;
+  assert.ok(after_.stall.xpPerRoll > before.stall.xpPerRoll || before.stall.xpPerRoll === full);
+  const ratio = after_.man.xpPerRoll / before.man.xpPerRoll;
+  assert.ok(ratio > 1.07 && ratio < 1.13, `pickpocket chance x${ratio}`);
+  const faster = before.lap.intervalTicks / after_.lap.intervalTicks;
+  assert.ok(faster > 1.05 && faster <= 1.1 + 1e-9, `lap x${faster}`);
+  // Hunter: the chance only, not what a catch gives.
+  const catching = { player: p, chance: 0.5 };
+  Common.api.emitCustomEvent("hunter:catch-chance", catching);
+  assert.ok(near(catching.chance, 0.55));
+  const loot = { player: p, kind: "box", items: [{ id: 10033, amount: 1 }], experience: 198, xp: 198 };
+  const same = JSON.stringify({ ...loot, player: null });
+  Common.api.emitCustomEvent("hunter:rewards", loot);
+  assert.equal(JSON.stringify({ ...loot, player: null }), same, "one chinchompa a trap");
 });
 
 // ---------------------------------------------------------------- gathering away
@@ -219,37 +219,6 @@ test("a retired relic's points come back once", (t) => {
   assert.equal(Common.spent(p), 600 - 450 - 75);
   Relics.refundRetired(p);
   assert.equal(Common.spent(p), 75, "only once");
-});
-
-test("Infernal Gathering away: fish cooked, logs burnt, with the processing XP", (t) => {
-  const p = player(t);
-  p.getInventory().adds(303, 1);
-  p.getInventory().adds(1351, 1); // bronze axe
-  setLevel(p, core.Skill.FISHING, 40);
-  setLevel(p, core.Skill.WOODCUTTING, 40);
-  const spot = { kind: "spot", npcId: 1530, clickType: 1 };
-  const tree = { kind: "object", objectName: "Tree" };
-  const rawShrimp = GatherAway.perHour(p, spot, true);
-  const logs = GatherAway.perHour(p, tree, true);
-  own(p, "Infernal Gathering");
-  const cooked = GatherAway.perHour(p, spot, true);
-  assert.equal(at(cooked, 317), 0, "no raw shrimps");
-  assert.ok(at(cooked, 315) > at(rawShrimp, 317), "cooked shrimps, a tick faster");
-  assert.ok(xpOf(cooked, "Cooking") > 0, "Cooking XP");
-  const burnt = GatherAway.perHour(p, tree, true);
-  assert.equal(at(burnt, 1511), 0, "the logs are burnt");
-  assert.ok(xpOf(burnt, "Firemaking") > 0, "Firemaking XP");
-  assert.ok(burnt.xp > logs.xp, "and the Woodcutting XP itself, faster");
-  // With Endless Harvest the extra logs stay logs (as live).
-  own(p, "Endless Harvest");
-  const both = GatherAway.perHour(p, tree, true);
-  assert.ok(at(both, 1511) > 0, "the extra logs are kept");
-  // The away pay hands the other XP over.
-  const fm = p.getSkillManager().getExperience(core.Skill.FIREMAKING);
-  const task = { id: "g", logoutAt: Date.now() - HOUR, span: HOUR, xp: {}, items: {}, activity: "chopping", kills: 0, taskKills: 0, gather: { target: tree, toBank: true, skill: "Woodcutting" } };
-  const result = Idle._test.payOut(p, task, HOUR);
-  assert.ok(p.getSkillManager().getExperience(core.Skill.FIREMAKING) > fm, "Firemaking XP paid away");
-  assert.ok(result.levels.some(([name]) => name === "Firemaking"), "and in the recap");
 });
 
 // ---------------------------------------------------------------- fights away

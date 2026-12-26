@@ -1305,10 +1305,12 @@ function gatherPayOut(player, task, away, limit) {
   const otherGained = new Map();
   let elapsed = 0;
   let stopped = null;
+  let caught = 0;
+  const began = Number(task.logoutAt) || Date.now() - away;
   paying.add(player);
   try {
     while (elapsed < limit && !stopped) {
-      const rate = GatherAway.perHour(player, target, toBank);
+      const rate = GatherAway.perHour(player, target, toBank, began + elapsed);
       // Sacrifice boons (plugins/sacrifice) may change what it gathers (Tier Up, Lucky Nests).
       if (rate) api.emitCustomEvent("idle:away-gather-rate", { player, rate });
       if (!rate) { stopped = "Your character couldn't keep gathering there."; break; }
@@ -1362,6 +1364,7 @@ function gatherPayOut(player, task, away, limit) {
         skills.addExperience(other, whole, false);
         otherGained.get(otherName).xp += whole;
       }
+      caught += (rate.caught ?? 0) * stepHours * share;
       TradeFishing.spend(player, name, step * share, used);
       elapsed += step * share;
       if (share < 1) break;
@@ -1369,6 +1372,7 @@ function gatherPayOut(player, task, away, limit) {
   } finally {
     paying.delete(player);
   }
+  api.emitCustomEvent("idle:gathered", { player, skill: name, caught: Math.floor(caught) });
   const levels = gainedXp > 0 ? [[name, gainedXp, before, skills.getMaxLevel(skill)]] : [];
   for (const [otherName, { xp: amount, before: from }] of otherGained) levels.push([otherName, amount, from, skills.getMaxLevel(skillByName(otherName))]);
   player.setAttribute(LAST_ATTRIBUTE, { at: Date.now(), xp: Object.fromEntries(levels.map(([n, amount]) => [n, amount])) });

@@ -23,11 +23,12 @@ function active(player) {
 function alchemy(policy) {
   if (!active(policy.player)) return;
   policy.requiredLevel = 0;
-  policy.freeRunes = true;
+  const numbers = Common.effectFor(policy.player, effect);
+  policy.freeRunes = numbers.freeRunes !== false; // (the Idle World's casts cost their runes)
   if (!policy.allowed || !(policy.coins > 0)) return;
   // In hundredths, so 100 coins give 115 (1.15 itself is not exact in floating point).
-  policy.coins = Math.floor((policy.coins * Math.round(effect.coinMultiplier * 100)) / 100);
-  policy.keepItem = Math.random() < Common.effectFor(policy.player, effect).keepChance;
+  policy.coins = Math.floor((policy.coins * Math.round(numbers.coinMultiplier * 100)) / 100);
+  policy.keepItem = Math.random() < numbers.keepChance;
   policy.recast = true;
 }
 

@@ -31,7 +31,8 @@ function planting(rules) {
 function picked(pick) {
   if (!active(pick.player)) return;
   const { yieldMultiplier } = Common.effectFor(pick.player, effect);
-  pick.amount *= yieldMultiplier;
+  // (The Idle World's relic gives half as much again: a part of one is a chance of one.)
+  pick.amount = Common.wholeOf(pick.amount * yieldMultiplier);
   pick.itemId = Common.noted(pick.itemId);
   if (Number.isFinite(pick.experience)) pick.experience *= yieldMultiplier;
 }

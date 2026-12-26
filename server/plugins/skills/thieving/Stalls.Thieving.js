@@ -409,9 +409,12 @@ function finishTheft(event, stall) {
   // Another item can fill the final slot during the attempt tick.
   if (player.getInventory().isFull()) { player.getInventory().full(); return; }
   if (stall.success) {
-    const roll = { player, object, success: Math.random() < successChance(stall.success, player.getSkillManager().getCurrentLevel(core.Skill.THIEVING)) };
+    const chance = successChance(stall.success, player.getSkillManager().getCurrentLevel(core.Skill.THIEVING));
+    // Content may make it land (`success`) or raise its chance (`factor`, a relic's x1.10).
+    const roll = { player, object, success: Math.random() < chance, factor: 1 };
     pluginApi.emitCustomEvent("thieving:stall-roll", roll);
-    if (!roll.success) {
+    const saved = !roll.success && roll.factor > 1 && chance < 1 && Math.random() < (Math.min(1, chance * roll.factor) - chance) / (1 - chance);
+    if (!roll.success && !saved) {
       player.sendMessage(MISSED_THEFT_MESSAGE);
       // A miss can be tried again too ("thieving:done" with succeeded false).
       repeatIfAsked(event, { player, kind: "stall", object, succeeded: false, again: false });
@@ -556,9 +559,9 @@ function awayRate(player, { objectName, count, respawnTicks }) {
   const level = player.getSkillManager().getCurrentLevel(core.Skill.THIEVING);
   if (!stall || !stall.rewards || level < (stall.level ?? 1)) return null;
   // Content may make every theft land, away as live ("thieving:stall-roll", a relic).
-  const sure = { player, object: null, success: false, away: true };
+  const sure = { player, object: null, success: false, factor: 1, away: true };
   if (stall.success) pluginApi.emitCustomEvent("thieving:stall-roll", sure);
-  const chance = stall.success && !sure.success ? successChance(stall.success, level) : 1;
+  const chance = stall.success && !sure.success ? Math.min(1, successChance(stall.success, level) * sure.factor) : 1;
   const { sampled, SAMPLES } = require("../../idleworld/Sampling.IdleWorld");
   const loot = new Map();
   sampled(SAMPLES, () => {

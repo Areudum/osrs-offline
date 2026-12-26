@@ -118,41 +118,142 @@ test("tier 12 also needs 10 Hard trial wins", (t) => {
   assert.ok(!Common.tierOpen(p, 12), "and the points");
 });
 
-test("Endless Harvest doubles fish away, adding to the other bonuses", (t) => {
+test("Endless Harvest gives 10% more fish away, adding to the other bonuses", (t) => {
   const p = player(t);
   p.getInventory().adds(303, 1); // small fishing net
   setLevel(p, core.Skill.FISHING, 40);
   const spot = { kind: "spot", npcId: 1530, clickType: 1 };
   const plain = GatherAway.perHour(p, spot, true);
   own(p, "Endless Harvest");
-  const doubled = GatherAway.perHour(p, spot, true);
+  const more = GatherAway.perHour(p, spot, true);
   const total = (rate) => rate.items.reduce((sum, [, amount]) => sum + amount, 0);
-  assert.ok(Math.abs(total(doubled) - 2 * total(plain)) < 1e-6, `${total(doubled)} vs ${total(plain)}`);
-  assert.ok(Math.abs(doubled.xp - plain.xp) < 1e-6, "XP for one");
-  assert.deepEqual(doubled.extra.map((entry) => entry.name), ["Endless Harvest"]);
-  // Packrat halves the hub bank trips outside the AFK zone; Tireless makes them free.
+  assert.ok(Math.abs(total(more) - 1.1 * total(plain)) < 1e-6, `${total(more)} vs ${total(plain)}`);
+  assert.ok(Math.abs(more.xp - plain.xp) < 1e-6, "XP for one");
+  assert.deepEqual(more.extra.map((entry) => entry.name), ["Endless Harvest"]);
+  // Packrat halves the hub bank trips outside the AFK zone.
   const outside = GatherAway.perHour(p, spot, false).xp;
   own(p, "Packrat");
   const packrat = GatherAway.perHour(p, spot, false).xp;
-  own(p, "Tireless");
-  const tireless = GatherAway.perHour(p, spot, false).xp;
-  assert.ok(outside < packrat && packrat < tireless, `${outside} < ${packrat} < ${tireless}`);
-  assert.ok(Math.abs(tireless - doubled.xp) < 1e-6, "no bank trips at all");
+  assert.ok(outside < packrat && packrat < more.xp, `${outside} < ${packrat} < ${more.xp}`);
 });
 
-test("Archer's Embrace halves ranged attack speed; Superior Sorcerer 40% faster; others unchanged", (t) => {
+test("the style relics: one tick faster in their own style, never under 2 ticks", (t) => {
   const p = player(t);
   assert.equal(Combat.speed(p, "RANGED", 5), 5);
   own(p, "Archer's Embrace");
-  assert.equal(Combat.speed(p, "RANGED", 5), 2);
-  assert.equal(Combat.speed(p, "RANGED", 3), 2);
-  assert.equal(Combat.speed(p, "RANGED", 6), 3);
+  assert.deepEqual([6, 5, 4, 3, 2].map((base) => Combat.speed(p, "RANGED", base)), [5, 4, 3, 2, 2]);
   assert.equal(Combat.speed(p, "MELEE", 4), 4);
   own(p, "Superior Sorcerer");
-  assert.equal(Combat.speed(p, "MAGIC", 5), 3);
+  assert.equal(Combat.speed(p, "MAGIC", 5), 4);
   // Away fights use it too.
   const fx = Combat.expectedEffects(p, core.CombatType?.RANGED ?? "RANGED", null);
-  assert.equal(fx.ticksPerAttack(4), 2);
+  assert.equal(fx.ticksPerAttack(4), 3);
+});
+
+const Growth = require("../plugins/relics/relics/Growth.Relics");
+const boss = () => require("../plugins/bossmastery/mastery/Data.BossMastery").TIERS[0].bosses[0];
+
+test("a relic grows by its goal: past progress counts, and only its own numbers change", (t) => {
+  const p = player(t);
+  own(p, "Trickster", "Nature's Accord");
+  assert.equal(Common.effect("Trickster", p).better, 10);
+  Common.api.emitCustomEvent("idle:gathered", { player: p, skill: "Fishing", caught: 9000 });
+  Common.api.emitCustomEvent("idle:gathered", { player: p, skill: "Hunter", caught: 4999 });
+  Growth.check(p);
+  assert.equal(Common.effect("Trickster", p).better, 10, "4,999 creatures");
+  Common.api.emitCustomEvent("hunter:success", { player: p, skill: core.Skill.HUNTER, method: "box", npcId: 1, xp: 1 });
+  Growth.check(p);
+  assert.equal(Common.effect("Trickster", p).better, 15);
+  assert.ok(p.messages.some((line) => /Trickster grew to level 2: 15% better/.test(line)), p.messages.join(" | "));
+  assert.match(Growth.nextText(p, "Trickster"), /^Level 3: catch 20,000 creatures with Hunter \(5,000\/20,000\)$/);
+  assert.equal(Common.effect("Trickster").better, 10, "without a player: the first numbers");
+  // A league number grows for the player alone.
+  const L = require("../plugins/modes/leaguerelics/Common.LeagueRelics");
+  require("../plugins/relics/relics/League.Relics").applyOverrides();
+  assert.equal(L.effectFor(p, L.data.effects.naturesAccord).yieldMultiplier, 1.5);
+  setLevel(p, core.Skill.FARMING, 92);
+  Growth.check(p);
+  assert.equal(L.effectFor(p, L.data.effects.naturesAccord).yieldMultiplier, 1.75, "both levels at once");
+  assert.equal(L.effectFor(player(t), L.data.effects.naturesAccord).yieldMultiplier, 1.5);
+});
+
+test("Hard trials won in a style grow that style's relic only", (t) => {
+  const p = player(t);
+  own(p, "Brawler's Resolve", "Archer's Embrace");
+  const win = (difficulty) => Common.api.emitCustomEvent("bosstrial:won", { player: p, boss: boss(), difficulty, first: false });
+  for (let n = 0; n < 5; n++) { win("normal"); win("master"); }
+  Growth.check(p);
+  assert.equal(Common.effect("Brawler's Resolve", p).accuracy, 0.15, "a win counts once, by its Hard");
+  for (let n = 0; n < 5; n++) win("hard");
+  Growth.check(p);
+  assert.equal(Common.effect("Brawler's Resolve", p).accuracy, 0.25);
+  assert.equal(Common.effect("Archer's Embrace", p).accuracy, 0.15);
+});
+
+test("every goal can be read, and every text fits its level's numbers", (t) => {
+  const p = player(t);
+  for (const relic of Common.RELICS) {
+    const grows = Growth.growsOf(relic.name);
+    assert.ok([0, 2].includes(grows.length), relic.name);
+    assert.ok(grows.every(({ goal, text }) => Number.isFinite(Growth.progress(p, goal)) && goal.count > 0 && text), relic.name);
+    if (grows.length) assert.ok(grows[1].goal.count > grows[0].goal.count, relic.name);
+    assert.doesNotMatch(Growth.nextText(p, relic.name) ?? "", /undefined|NaN|Level 2: \(/, relic.name);
+  }
+});
+
+test("Trophy Hunter: half a percent for each gold medal, to 10%", (t) => {
+  const p = player(t);
+  const Medals = require("../plugins/idleworld/Medals.IdleWorld");
+  const bosses = Object.keys(Medals.DATA.times);
+  own(p, "Trophy Hunter");
+  const percent = () => {
+    Growth.refresh(p);
+    const rule = NpcDrops.__internals.chanceRules(p, null, null).find((entry) => entry.bonus === "Trophy Hunter");
+    return rule ? Math.round((rule.multiplier - 1) * 1000) / 10 : 0;
+  };
+  assert.equal(percent(), 0);
+  const gold = (count) => p.setAttribute(Medals.BEST_ATTRIBUTE, Object.fromEntries(bosses.slice(0, count).map((name) => [name, 1])));
+  gold(3);
+  assert.equal(percent(), 1.5);
+  gold(bosses.length);
+  assert.equal(percent(), Math.min(10, bosses.length / 2));
+});
+
+test("Specialist's Eye: a level or skill task makes that gathering skill 10% faster for a day, away only while it lasts", (t) => {
+  const Eye = require("../plugins/relics/relics/Eye.Relics");
+  const p = player(t);
+  p.getInventory().adds(303, 1);
+  setLevel(p, core.Skill.FISHING, 40);
+  Common.api.emitCustomEvent("tasks:completed", { player: p, task: "skill-fishing-40", points: 1 });
+  own(p, "Specialist's Eye");
+  assert.equal(Eye.paceOf(p, "Fishing"), 1, "nothing kept from before it was owned");
+  Common.api.emitCustomEvent("tasks:completed", { player: p, task: "skill-cooking-40", points: 1 });
+  assert.equal(Eye.runningText(p), null);
+  const spot = { kind: "spot", npcId: 1530, clickType: 1 };
+  const plain = GatherAway.perHour(p, spot, true).xp;
+  Common.api.emitCustomEvent("tasks:completed", { player: p, task: "skill-fishing-40", points: 1 });
+  assert.equal(Eye.runningText(p), "Fishing 24 h");
+  assert.ok(Math.abs(GatherAway.perHour(p, spot, true).xp / plain - 1.1) < 1e-6);
+  assert.ok(Math.abs(GatherAway.perHour(p, spot, true, Date.now() + 25 * 3600_000).xp / plain - 1) < 1e-6, "after the day");
+  let ticks = 0;
+  for (let n = 0; n < 4000; n++) { const request = { player: p, ticks: 5 }; Common.api.emitCustomEvent("fishing:interval", request); ticks += request.ticks; }
+  assert.ok(Math.abs(ticks / 4000 - 5 / 1.1) < 0.06, `${ticks / 4000}`);
+});
+
+test("a relic toned down can be returned once; one bought afterwards can't", (t) => {
+  const p = player(t);
+  earn(p, 8000);
+  own(p, "Trickster", "Lucky Find");
+  p.setAttribute(Common.SPENT_ATTRIBUTE, 1000);
+  Common.noteReturnable(p);
+  assert.equal(Common.giveBack(p, "Lucky Find"), 0, "not toned down");
+  const price = Common.BY_NAME.get("Trickster").price;
+  assert.equal(Common.giveBack(p, "Trickster"), price);
+  assert.equal(Common.spent(p), 1000 - price);
+  assert.ok(!Common.has(p, "Trickster"));
+  assert.equal(Common.buy(p, "Trickster"), null);
+  Common.noteReturnable(p);
+  assert.equal(Common.giveBack(p, "Trickster"), 0, "once");
 });
 
 test("Time Dilation: every hour away pays 7/6", (t) => {

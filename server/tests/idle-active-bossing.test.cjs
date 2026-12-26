@@ -173,9 +173,10 @@ function awayRun(p) {
 
 test("the away payout runs its stored Momentum at +25% kill speed and uses it up; no bonus without it", (t) => {
   const plain = vorkathSetup(t);
-  const base = Idle._test.payOut(plain, awayRun(plain), 2 * HOUR);
   const BossAway = require("../plugins/idleworld/BossAway.IdleWorld");
-  const msPerKill = HOUR / BossAway.estimate(plain, VORKATH).killsPerHour;
+  const task = awayRun(plain);
+  const msPerKill = HOUR / BossAway.estimate(plain, VORKATH).killsPerHour; // before the trip drinks the potions carried
+  const base = Idle._test.payOut(plain, task, 2 * HOUR);
   assert.equal(base.kills, Math.floor((2 * HOUR) / msPerKill + 1e-9), "no Momentum, no bonus");
   assert.equal(base.momentum, null);
   const boosted = vorkathSetup(t);

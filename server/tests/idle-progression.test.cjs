@@ -620,7 +620,7 @@ test("away Slayer counts the relics (talents are gone here): faster kills, less 
   const before = SlayerAway().estimate(p, 2098);
   p.setAttribute("relics:owned", ["Brawler's Resolve", "Konar's Blessing", "Xeric's Resilience"]);
   const after = SlayerAway().estimate(p, 2098);
-  assert.ok(after.killsPerHour > before.killsPerHour * 1.4, `${after.killsPerHour} vs ${before.killsPerHour}`);
+  assert.ok(after.killsPerHour > before.killsPerHour * 1.25, `${after.killsPerHour} vs ${before.killsPerHour}`);
   assert.ok(after.damagePerHour / after.killsPerHour < before.damagePerHour / before.killsPerHour, "less damage a kill");
 });
 

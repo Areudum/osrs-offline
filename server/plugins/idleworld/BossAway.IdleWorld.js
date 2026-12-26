@@ -37,7 +37,7 @@
  * from the stars', so cuts add), add to supplies.prayerRestore (prayer points a kill restores
  * without potions: Divine Restoration) and drop `missing` needs. Before a supply would run out,
  * "idle-boss:restock" { player, pool: { key, label, itemId, perUnit }, missing, bought } may buy more
- * into the bank (Auto-Restock); bank trips take `bankTripFactor` of their time (Packrat, Tireless).
+ * into the bank (Auto-Restock); bank trips take `bankTripFactor` of their time (Packrat).
  *
  * A team (the companion, plugins/companion): "idle-boss:companion" { player, npcId, boss, without }
  * -> team asks who fights beside you; `estimate`'s `team` option gives one (null: nobody).

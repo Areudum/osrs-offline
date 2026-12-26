@@ -1,17 +1,20 @@
 /**
  * The Relics window (design kit): ::relics and the hub menu open it. What you have to spend and the
  * way to the next tier on top, then the twelve tiers, then the picked tier's relics with their league
- * icons and what they do. A relic tapped is the one the button below unlocks. Owned relics glow gold;
+ * icons, what they do and what makes each grow. A relic tapped is the one the button below unlocks
+ * (or, for one toned down since you bought it, returns once for its price). Owned relics glow gold;
  * relics of a shut tier are faded.
  */
 const Common = require("./Common.Relics");
+const Eye = require("./Eye.Relics");
+const Growth = require("./Growth.Relics");
 const { createKitWindow } = require("../../interface/designKit");
 const { celebrate } = require("../../interface/celebrate");
 
 const GROUP_ID = 30091;
 /** From the league's own relic window: a tier open or shut, and the gold behind an owned relic. */
 const SPRITE = { tierOpen: 5335, tierShut: 5362, glow: 6301 };
-const ROW = { height: 92, icon: 64 };
+const ROW = { height: 108, icon: 64 };
 const secondSelf = () => require("./SecondSelf.Relics");
 
 function savedTier(player) {
@@ -78,8 +81,11 @@ function drawRelic(pen, ctx, relic) {
     const words = c.at(ROW.icon + 16, 2);
     const status = mine ? "Owned" : `${Common.fmt(relic.price)} points`;
     words.line(relic.name, { font: "bold", color: open || mine ? "orange" : "muted", right: status, rightColor: mine ? "lime" : open && Common.unspent(player) >= relic.price ? "yellow" : "muted", gap: 5 });
-    const said = mine && relic.name === secondSelf().NAME ? `${relic.text}. ${secondSelf().statusText(player)}` : `${relic.text}.`;
-    words.line(said, { color: open || mine ? "text" : "muted", lines: 3 });
+    const running = !mine ? null : relic.name === secondSelf().NAME ? secondSelf().statusText(player)
+      : relic.name === Eye.NAME && Eye.runningText(player) ? `Now: ${Eye.runningText(player)}.` : null;
+    words.line(`${Growth.textOf(player, relic)}.${running ? ` ${running}` : ""}`, { color: open || mine ? "text" : "muted", lines: 3, gap: 4 });
+    const next = relic.name === "Trophy Hunter" ? `You have ${Growth.progress(player, { kind: "gold" })} gold medals` : Growth.nextText(player, relic.name);
+    if (next) words.line(next, { font: "small", color: next === "Fully grown" ? "lime" : mine ? "yellow" : "muted", lines: 2 });
   });
 }
 
@@ -111,6 +117,7 @@ const WINDOW = createKitWindow({
     }
     const mine = Common.owned(player).has(relic);
     if (mine && relic === secondSelf().NAME) pen.button("Choose activity", 0, 0, pen.width, 38, () => secondSelf().choose(player), { tone: "primary" });
+    else if (Common.canReturn(player, relic)) pen.button(`Return ${relic} for ${Common.fmt(Common.BY_NAME.get(relic).price)} points`, 0, 0, pen.width, 38, () => giveBack(player, relic), { tone: "danger" });
     else if (mine) pen.button("Owned", 0, 0, pen.width, 38, null);
     else pen.button(`Unlock ${relic} for ${Common.fmt(Common.BY_NAME.get(relic).price)} points`, 0, 0, pen.width, 38, () => unlock(player, relic), { tone: "primary", dim: Boolean(Common.buyRefusal(player, relic)) });
   },
@@ -123,8 +130,14 @@ function unlock(player, name) {
     player.sendMessage(why);
     return;
   }
-  player.sendMessage(`<col=a35400>Relic unlocked: ${name}. ${Common.BY_NAME.get(name).text}.</col>`);
+  player.sendMessage(`<col=a35400>Relic unlocked: ${name}. ${Growth.textOf(player, Common.BY_NAME.get(name))}.</col>`);
   celebrate(Common.api, player, { title: "Relic unlocked!", text: name });
+}
+
+/** Hands back a relic toned down since it was bought. */
+function giveBack(player, name) {
+  const points = Common.giveBack(player, name);
+  if (points > 0) player.sendMessage(`<col=8a6400>${name} returned: ${Common.fmt(points)} relic points are back to spend.</col>`);
 }
 
 function open({ player }) {
@@ -145,6 +158,7 @@ function attach(api) {
   api.onCustomEvent("relics:unlocked", changed);
   api.onCustomEvent("tasks:points-changed", changed);
   api.onCustomEvent("relics:redraw", changed);
+  api.onCustomEvent("relics:grew", changed);
 }
 
 module.exports = { attach, open, WINDOW, headerLines };

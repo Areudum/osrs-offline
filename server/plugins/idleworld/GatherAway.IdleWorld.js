@@ -49,18 +49,19 @@ function bind(pluginApi) {
 /**
  * What other systems change about gathering away: "idle-world:gather-modifiers" { player, skill
  * (core Skill), skillName, target, extra: [{ name, percent }], bankTripFactor, healFactor, tickCut,
- * successRate, finds, process }. Extra resources ADD together (Endless Harvest +100%, a golden tool
- * +50%, a skilling pet +25%: x2.75); bank trips take `bankTripFactor` of their time (Packrat,
- * Tireless); food heals `healFactor` more; each roll comes `tickCut` ticks sooner.
+ * pace, at, finds, process }. Extra resources ADD together (Endless Harvest +10%, a golden tool
+ * +50%, a skilling pet +25%: x1.85); bank trips take `bankTripFactor` of their time (Packrat);
+ * food heals `healFactor` more; each roll comes `tickCut` ticks sooner and `pace` times as fast at
+ * the moment `at` of the trip (Specialist's Eye).
  * - finds: [{ name, everyTicks, items: [[itemId, share]], xp: [[skillName, xp]] }]: something found
  *   on a successful gather, at most once every `everyTicks` (Friendly Forager's herbs), each find
  *   one item split by `share`, with its XP.
  * - process(itemId) -> { itemId (null: used up), skillName, xp } | null: what a gathered item is
- *   turned into as it's gathered (Infernal Gathering, Hotfoot), XP for the gather itself, not the
+ *   turned into as it's gathered (Hotfoot), XP for the gather itself, not the
  *   extra resources; `keepsExtra`: the extra resources stay as they came (logs burnt, extras banked).
  */
-function modifiers(player, skillName, target = null) {
-  const request = { player, skill: null, skillName, target, extra: [], bankTripFactor: 1, healFactor: 1, tickCut: 0, finds: [], process: null };
+function modifiers(player, skillName, target = null, at = Date.now()) {
+  const request = { player, skill: null, skillName, target, at, extra: [], bankTripFactor: 1, healFactor: 1, tickCut: 0, pace: 1, finds: [], process: null };
   if (!api) return request;
   request.skill = api.core.Skill.values().find((skill) => skill.getName() === skillName) ?? null;
   api.emitCustomEvent("idle-world:gather-modifiers", request);
@@ -186,14 +187,14 @@ function foodFor(player, healFactor = 1) {
 
 /**
  * The rate per hour of being away: { skill, xp, items: [[itemId, amount]], bait, baitUsed }.
- * `toBank`: gathering goes to the bank (the AFK zone), so no bank trips.
+ * `toBank`: gathering goes to the bank (the AFK zone), so no bank trips. `at`: the moment of the trip.
  */
-function perHour(player, target, toBank = false) {
+function perHour(player, target, toBank = false, at = Date.now()) {
   const roll = perRoll(player, target);
   if (!roll || !(roll.intervalTicks > 0)) return null;
-  const mods = modifiers(player, roll.skill, target);
-  // A faster pace (Infernal Gathering: a tick off each roll), never under one tick.
-  const rolls = TICKS_PER_HOUR / Math.max(1, roll.intervalTicks - Math.max(0, Number(mods.tickCut) || 0));
+  const mods = modifiers(player, roll.skill, target, at);
+  // A faster pace, never under one tick a roll.
+  const rolls = TICKS_PER_HOUR / Math.max(1, (roll.intervalTicks - Math.max(0, Number(mods.tickCut) || 0)) / Math.max(1, Number(mods.pace) || 1));
   const extra = 1 + mods.extra.reduce((sum, entry) => sum + (Number(entry.percent) || 0), 0) / 100;
   const gathered = roll.perRoll.reduce((sum, [, amount]) => sum + amount, 0) * rolls;
   // Inputs used up (cooking): a bank trip in place every inventory of them. Gathering: one per
@@ -253,6 +254,7 @@ function perHour(player, target, toBank = false) {
     baitUsed: baitUsed * factor,
     noFood,
     capped,
+    caught: successes * working * factor,
   };
 }
 

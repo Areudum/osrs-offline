@@ -4,6 +4,8 @@
  * wins); any relic of an open tier is bought with the points left to spend, one at a time, and
  * all of them can be owned. Relics replace talents here: talent points spent were refunded once
  * as relic points. Owning the four Legendary relics makes you "the Legend".
+ * Most relics grow, by goals of their own (relics/Growth.Relics.js); one toned down after it was
+ * bought can be returned once for its price.
  * Data: data/relics.json. ::relics and the hub menu open the window (our own, in the Leagues
  * relic window's sprites).
  *
@@ -48,6 +50,7 @@ module.exports = {
     api.persistAttribute(Common.OWNED_ATTRIBUTE, []);
     api.persistAttribute(Common.SPENT_ATTRIBUTE, 0);
     api.persistAttribute(Common.TALENT_CREDIT_ATTRIBUTE, 0);
+    api.persistAttribute(Common.RETURNABLE_ATTRIBUTE, null);
     api.persistAttribute(Common.TALENT_REFUNDED_ATTRIBUTE, false);
     api.onCustomEvent("relics:owned", (request) => {
       if (request?.player) request.owned = new Set(Common.owned(request.player));
@@ -63,7 +66,12 @@ module.exports = {
       request.alert = true;
     });
     api.onCustomEvent("relics:unlocked", legendUnlocked);
-    api.onPlayerLogin(({ player }) => refundRetired(player));
+    api.onPlayerLogin(({ player }) => {
+      if (!Common.isRealPlayer(player)) return;
+      refundRetired(player);
+      Common.noteReturnable(player);
+    });
+    require("./relics/Growth.Relics").attach(api, Common);
     require("./relics/Talents.Relics").attach(api);
     require("./relics/Interface.Relics").attach(api);
     require("./relics/Combat.Relics").attach(api);

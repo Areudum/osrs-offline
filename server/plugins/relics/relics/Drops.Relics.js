@@ -6,17 +6,24 @@
  *   Task Treasure   +15% drop rate on a Slayer task
  *   The Collector   +50% on a collection log item not yet in your log
  *   Pet Chaser      +25% pet chance (drops and skilling)
+ *   Trophy Hunter   +0.5% drop rate for each boss with a gold kill-time medal, up to +10%
  *   Sharp Eye       5% chance a kill's loot comes twice (away: 5% more loot)
  */
 const Common = require("./Common.Relics");
+const Growth = require("./Growth.Relics");
 
-/** The relics' percents (data effects). */
+/** The relics' percents for a player (data effects, as grown). */
 const NUMBERS = {
-  get luckyFind() { return Common.effect("Lucky Find").dropRate; },
-  get taskTreasure() { return Common.effect("Task Treasure").dropRate; },
-  get collector() { return Common.effect("The Collector").dropRate; },
-  get petChaser() { return Common.effect("Pet Chaser").petChance; },
-  get sharpEye() { return Common.effect("Sharp Eye").chance; },
+  luckyFind: (player) => Common.effect("Lucky Find", player).dropRate,
+  taskTreasure: (player) => Common.effect("Task Treasure", player).dropRate,
+  collector: (player) => Common.effect("The Collector", player).dropRate,
+  petChaser: (player) => Common.effect("Pet Chaser", player).petChance,
+  sharpEye: (player) => Common.effect("Sharp Eye", player).chance,
+  /** Trophy Hunter: half a percent for each boss with a gold kill-time medal, up to its most. */
+  trophies(player) {
+    const { perGold, max } = Common.effect("Trophy Hunter", player);
+    return Math.min(max, perGold * Growth.progress(player, { kind: "gold" }));
+  },
 };
 
 let api;
@@ -88,31 +95,34 @@ function dropChance(request) {
   const player = request.player;
   if (!Array.isArray(request.rules) || !Common.owned(player)?.size || !Common.isRealPlayer(player)) return;
   const npcId = Number.isInteger(request.npcId) ? request.npcId : request.npc?.getId?.();
-  if (Common.has(player, "Lucky Find")) request.rules.push({ pattern: /./, multiplier: 1 + NUMBERS.luckyFind / 100, bonus: "Lucky Find" });
+  if (Common.has(player, "Lucky Find")) request.rules.push({ pattern: /./, multiplier: 1 + NUMBERS.luckyFind(player) / 100, bonus: "Lucky Find" });
+  const trophies = Common.has(player, "Trophy Hunter") ? NUMBERS.trophies(player) : 0;
+  if (trophies > 0) request.rules.push({ pattern: /./, multiplier: 1 + trophies / 100, bonus: "Trophy Hunter" });
   if (Common.has(player, "Task Treasure") && onTask(player, request.npc, npcId)) {
-    request.rules.push({ pattern: /./, multiplier: 1 + NUMBERS.taskTreasure / 100, bonus: "Task Treasure" });
+    request.rules.push({ pattern: /./, multiplier: 1 + NUMBERS.taskTreasure(player) / 100, bonus: "Task Treasure" });
   }
-  if (Common.has(player, "The Collector")) request.rules.push({ pattern: missingSlots(player), multiplier: 1 + NUMBERS.collector / 100, bonus: "The Collector" });
-  if (Common.has(player, "Pet Chaser")) request.rules.push({ pattern: pets(), multiplier: 1 + NUMBERS.petChaser / 100, bonus: "Pet Chaser" });
+  if (Common.has(player, "The Collector")) request.rules.push({ pattern: missingSlots(player), multiplier: 1 + NUMBERS.collector(player) / 100, bonus: "The Collector" });
+  if (Common.has(player, "Pet Chaser")) request.rules.push({ pattern: pets(), multiplier: 1 + NUMBERS.petChaser(player) / 100, bonus: "Pet Chaser" });
 }
 
 /** The Bonuses window's conditional lines. */
 function luckReport(request) {
   const player = request.player;
-  if (Common.has(player, "Lucky Find")) request.sources.push({ name: "Lucky Find", percent: NUMBERS.luckyFind, when: "all drops" });
-  if (Common.has(player, "Task Treasure")) request.sources.push({ name: "Task Treasure", percent: NUMBERS.taskTreasure, when: "on a Slayer task" });
-  if (Common.has(player, "The Collector")) request.sources.push({ name: "The Collector", percent: NUMBERS.collector, when: "on items not in your log" });
-  if (Common.has(player, "Pet Chaser")) request.sources.push({ name: "Pet Chaser", percent: NUMBERS.petChaser, when: "on pets" });
+  if (Common.has(player, "Lucky Find")) request.sources.push({ name: "Lucky Find", percent: NUMBERS.luckyFind(player), when: "all drops" });
+  if (Common.has(player, "Trophy Hunter")) request.sources.push({ name: "Trophy Hunter", percent: NUMBERS.trophies(player), when: "all drops" });
+  if (Common.has(player, "Task Treasure")) request.sources.push({ name: "Task Treasure", percent: NUMBERS.taskTreasure(player), when: "on a Slayer task" });
+  if (Common.has(player, "The Collector")) request.sources.push({ name: "The Collector", percent: NUMBERS.collector(player), when: "on items not in your log" });
+  if (Common.has(player, "Pet Chaser")) request.sources.push({ name: "Pet Chaser", percent: NUMBERS.petChaser(player), when: "on pets" });
 }
 
 function skillingPet(request) {
-  if (Common.has(request.player, "Pet Chaser") && request.chance > 1) request.chance = Math.max(1, request.chance / (1 + NUMBERS.petChaser / 100));
+  if (Common.has(request.player, "Pet Chaser") && request.chance > 1) request.chance = Math.max(1, request.chance / (1 + NUMBERS.petChaser(request.player) / 100));
 }
 
 function doubleLoot(event) {
   const { player, drops } = event;
   if (!Array.isArray(drops) || !drops.length || !Common.has(player, "Sharp Eye")) return;
-  if (Math.random() * 100 >= NUMBERS.sharpEye) return;
+  if (Math.random() * 100 >= NUMBERS.sharpEye(player)) return;
   drops.push(...drops.map((drop) => ({ ...drop })));
   player.sendMessage("<col=a35400>Sharp Eye: this kill's loot comes twice.</col>");
 }
@@ -120,7 +130,7 @@ function doubleLoot(event) {
 /** Away: 5% of kills come twice, as 5% more of everything rolled. */
 function awayLoot({ player, loot }) {
   if (!Common.has(player, "Sharp Eye") || !(loot instanceof Map)) return;
-  for (const [id, amount] of loot) loot.set(id, amount * (1 + NUMBERS.sharpEye / 100));
+  for (const [id, amount] of loot) loot.set(id, amount * (1 + NUMBERS.sharpEye(player) / 100));
 }
 
 function attach(pluginApi) {
@@ -131,7 +141,7 @@ function attach(pluginApi) {
   pluginApi.onCustomEvent("npc-drops:generated", doubleLoot);
   pluginApi.onCustomEvent("idle:away-loot", awayLoot);
   pluginApi.onCustomEvent("bonuses:double-drop", (request) => {
-    if (Common.has(request.player, "Sharp Eye")) request.entries.push({ name: "Sharp Eye", percent: NUMBERS.sharpEye });
+    if (Common.has(request.player, "Sharp Eye")) request.entries.push({ name: "Sharp Eye", percent: NUMBERS.sharpEye(request.player) });
   });
 }
 
