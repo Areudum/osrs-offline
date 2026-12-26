@@ -151,53 +151,47 @@ test("the style relics: one tick faster in their own style, never under 2 ticks"
 });
 
 const Growth = require("../plugins/relics/relics/Growth.Relics");
-const boss = () => require("../plugins/bossmastery/mastery/Data.BossMastery").TIERS[0].bosses[0];
 
-test("a relic grows by its goal: past progress counts, and only its own numbers change", (t) => {
+test("relics grow with the points earned, not spent; attacks reach double speed at the last level", (t) => {
   const p = player(t);
-  own(p, "Trickster", "Nature's Accord");
-  assert.equal(Common.effect("Trickster", p).better, 10);
-  Common.api.emitCustomEvent("idle:gathered", { player: p, skill: "Fishing", caught: 9000 });
-  Common.api.emitCustomEvent("idle:gathered", { player: p, skill: "Hunter", caught: 4999 });
-  Growth.check(p);
-  assert.equal(Common.effect("Trickster", p).better, 10, "4,999 creatures");
-  Common.api.emitCustomEvent("hunter:success", { player: p, skill: core.Skill.HUNTER, method: "box", npcId: 1, xp: 1 });
-  Growth.check(p);
-  assert.equal(Common.effect("Trickster", p).better, 15);
-  assert.ok(p.messages.some((line) => /Trickster grew to level 2: 15% better/.test(line)), p.messages.join(" | "));
-  assert.match(Growth.nextText(p, "Trickster"), /^Level 3: catch 20,000 creatures with Hunter \(5,000\/20,000\)$/);
-  assert.equal(Common.effect("Trickster").better, 10, "without a player: the first numbers");
+  own(p, "Trickster", "Brawler's Resolve");
+  const at = (points) => { earn(p, points); Growth.check(p); };
+  at(5000);
+  p.setAttribute(Common.SPENT_ATTRIBUTE, 5000);
+  assert.equal(Common.effect("Trickster", p).better, 15, "level 2 at 2,000");
+  assert.ok(p.messages.some((line) => /Trickster is now level 2: 15% better/.test(line)), p.messages.join(" | "));
+  assert.equal(Growth.nextText(p, "Trickster"), "Level 3 at 8,000 points earned: 20%");
+  const speeds = () => [7, 6, 5, 4, 3, 2].map((base) => Combat.speed(p, "MELEE", base));
+  assert.deepEqual(speeds(), [6, 5, 4, 3, 2, 2]);
+  at(15000);
+  assert.deepEqual(speeds(), [5, 4, 3, 2, 2, 2]);
+  assert.equal(Common.effect("Brawler's Resolve", p).accuracy, 0.25);
+  at(30000);
+  assert.deepEqual(speeds(), [3, 3, 2, 2, 2, 1], "double speed");
+  assert.equal(Common.effect("Brawler's Resolve", p).accuracy, 0.35);
+  assert.equal(Growth.nextText(p, "Brawler's Resolve"), "Highest level");
+  assert.equal(p.messages.filter((line) => /Brawler's Resolve is now level/.test(line)).length, 2, "told once a level");
+  assert.equal(Common.effect("Brawler's Resolve").faster, 1, "without a player: the first numbers");
   // A league number grows for the player alone.
   const L = require("../plugins/modes/leaguerelics/Common.LeagueRelics");
   require("../plugins/relics/relics/League.Relics").applyOverrides();
-  assert.equal(L.effectFor(p, L.data.effects.naturesAccord).yieldMultiplier, 1.5);
-  setLevel(p, core.Skill.FARMING, 92);
-  Growth.check(p);
-  assert.equal(L.effectFor(p, L.data.effects.naturesAccord).yieldMultiplier, 1.75, "both levels at once");
+  assert.equal(L.effectFor(p, L.data.effects.naturesAccord).yieldMultiplier, 1.75);
   assert.equal(L.effectFor(player(t), L.data.effects.naturesAccord).yieldMultiplier, 1.5);
 });
 
-test("Hard trials won in a style grow that style's relic only", (t) => {
+test("levels come after their tier opens, in order, within the points Tasks can pay", (t) => {
   const p = player(t);
-  own(p, "Brawler's Resolve", "Archer's Embrace");
-  const win = (difficulty) => Common.api.emitCustomEvent("bosstrial:won", { player: p, boss: boss(), difficulty, first: false });
-  for (let n = 0; n < 5; n++) { win("normal"); win("master"); }
-  Growth.check(p);
-  assert.equal(Common.effect("Brawler's Resolve", p).accuracy, 0.15, "a win counts once, by its Hard");
-  for (let n = 0; n < 5; n++) win("hard");
-  Growth.check(p);
-  assert.equal(Common.effect("Brawler's Resolve", p).accuracy, 0.25);
-  assert.equal(Common.effect("Archer's Embrace", p).accuracy, 0.15);
-});
-
-test("every goal can be read, and every text fits its level's numbers", (t) => {
-  const p = player(t);
+  const most = require("../plugins/tasks/tasks/Catalog.Tasks").tasks().reduce((sum, task) => sum + task.points, 0);
+  let last = [0, 0];
+  for (const row of Common.TIERS.filter((tier) => tier.grows)) {
+    assert.ok(row.opens < row.grows[0] && row.grows[0] < row.grows[1] && row.grows[1] < most, `tier ${row.tier}`);
+    assert.ok(row.grows[0] > last[0] && row.grows[1] > last[1], `tier ${row.tier} after the one before`);
+    last = row.grows;
+  }
   for (const relic of Common.RELICS) {
     const grows = Growth.growsOf(relic.name);
-    assert.ok([0, 2].includes(grows.length), relic.name);
-    assert.ok(grows.every(({ goal, text }) => Number.isFinite(Growth.progress(p, goal)) && goal.count > 0 && text), relic.name);
-    if (grows.length) assert.ok(grows[1].goal.count > grows[0].goal.count, relic.name);
-    assert.doesNotMatch(Growth.nextText(p, relic.name) ?? "", /undefined|NaN|Level 2: \(/, relic.name);
+    assert.ok([0, 2].includes(grows.length) && grows.every(({ set, text, gain }) => set && text && gain), relic.name);
+    assert.doesNotMatch(Growth.nextText(p, relic.name) ?? "", /undefined|NaN/, relic.name);
   }
 });
 
@@ -206,8 +200,9 @@ test("Trophy Hunter: half a percent for each gold medal, to 10%", (t) => {
   const Medals = require("../plugins/idleworld/Medals.IdleWorld");
   const bosses = Object.keys(Medals.DATA.times);
   own(p, "Trophy Hunter");
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
   const percent = () => {
-    Growth.refresh(p);
+    t.mock.timers.tick(6000);
     const rule = NpcDrops.__internals.chanceRules(p, null, null).find((entry) => entry.bonus === "Trophy Hunter");
     return rule ? Math.round((rule.multiplier - 1) * 1000) / 10 : 0;
   };

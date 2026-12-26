@@ -22,7 +22,7 @@ const NUMBERS = {
   /** Trophy Hunter: half a percent for each boss with a gold kill-time medal, up to its most. */
   trophies(player) {
     const { perGold, max } = Common.effect("Trophy Hunter", player);
-    return Math.min(max, perGold * Growth.progress(player, { kind: "gold" }));
+    return Math.min(max, perGold * Growth.goldMedals(player));
   },
 };
 

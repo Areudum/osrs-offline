@@ -254,7 +254,6 @@ function perHour(player, target, toBank = false, at = Date.now()) {
     baitUsed: baitUsed * factor,
     noFood,
     capped,
-    caught: successes * working * factor,
   };
 }
 

@@ -84,8 +84,8 @@ function drawRelic(pen, ctx, relic) {
     const running = !mine ? null : relic.name === secondSelf().NAME ? secondSelf().statusText(player)
       : relic.name === Eye.NAME && Eye.runningText(player) ? `Now: ${Eye.runningText(player)}.` : null;
     words.line(`${Growth.textOf(player, relic)}.${running ? ` ${running}` : ""}`, { color: open || mine ? "text" : "muted", lines: 3, gap: 4 });
-    const next = relic.name === "Trophy Hunter" ? `You have ${Growth.progress(player, { kind: "gold" })} gold medals` : Growth.nextText(player, relic.name);
-    if (next) words.line(next, { font: "small", color: next === "Fully grown" ? "lime" : mine ? "yellow" : "muted", lines: 2 });
+    const next = relic.name === "Trophy Hunter" ? `You have ${Growth.goldMedals(player)} gold medals` : Growth.nextText(player, relic.name);
+    if (next) words.line(next, { font: "small", color: next === "Highest level" ? "lime" : mine ? "yellow" : "muted", lines: 2 });
   });
 }
 

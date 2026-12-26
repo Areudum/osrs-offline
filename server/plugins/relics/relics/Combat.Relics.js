@@ -3,9 +3,9 @@
  * simulated boss fights, Slayer and bosses while away). Numbers: data/relics.json `effects`.
  *
  * - Speed: Archer's Embrace, Brawler's Resolve and Superior Sorcerer take a tick off their style's
- *   attack delay, never below 2 ticks.
+ *   attack delay, two at level 2 (never below 2 ticks), and halve it at level 3.
  * - Accuracy (the accuracy modifiers, which the formula fights read too): +15% for the style
- *   relic, growing with Hard trials won in it, +5% Konar's Blessing.
+ *   relic, growing to +35%, +5% Konar's Blessing.
  * - Damage, all ADDED together with the other damage bonuses that answer "combat:damage-bonus"
  *   { player, target, style, bonuses: [{ name, percent }] } (pet perks), then applied once: Konar's
  *   Blessing (+5%, +15% on a Slayer task), Giant Slayer (+10% on targets bigger than one tile),
@@ -39,13 +39,16 @@ function styleOf(combatType) {
   return null;
 }
 
-/** The fastest the style relics make an attack (a 2-tick weapon keeps its speed). */
+/** The Leagues halving, the style relics' last level: above 4 rounds down, below 3 up (3, 4 and 5 become 2). */
+const halved = (speed) => Math.max(1, speed > 4 ? Math.floor(speed / 2) : Math.ceil(speed / 2));
+/** The fastest an attack gets before that (a 2-tick weapon keeps its speed). */
 const FASTEST = 2;
 
 /** The attack delay after the style relics. */
 function speed(player, style, base) {
   if (!style || !has(player, STYLE_RELIC[style])) return base;
-  return Math.min(base, Math.max(FASTEST, base - E(STYLE_RELIC[style], player).faster));
+  const { faster, double } = E(STYLE_RELIC[style], player);
+  return double ? halved(base) : Math.min(base, Math.max(FASTEST, halved(base), base - faster));
 }
 
 function attackSpeed(event) {

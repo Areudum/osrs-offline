@@ -4,7 +4,7 @@
  * wins); any relic of an open tier is bought with the points left to spend, one at a time, and
  * all of them can be owned. Relics replace talents here: talent points spent were refunded once
  * as relic points. Owning the four Legendary relics makes you "the Legend".
- * Most relics grow, by goals of their own (relics/Growth.Relics.js); one toned down after it was
+ * Most relics grow with the points earned (relics/Growth.Relics.js); one toned down after it was
  * bought can be returned once for its price.
  * Data: data/relics.json. ::relics and the hub menu open the window (our own, in the Leagues
  * relic window's sprites).
