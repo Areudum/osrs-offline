@@ -592,6 +592,53 @@
       paused = false;
       try { options.onStatus?.(describe({})); } catch { /* the page's display */ }
     }
+    // ---- A new device: "Get my save" on the first screen ----
+    /** The characters in the repo, newest first: [{ key, username, totalLevel, savedAt, device }]. Throws with what to tell the player. */
+    async function saves() {
+      const gh = client();
+      if (!gh) return [];
+      const names = (await gh.list(FOLDER)).filter((n) => n.endsWith(".json") && !n.endsWith(".active.json"));
+      const found = await Promise.all(names.map(async (n) => {
+        const key = decodeURIComponent(n.slice(0, -5));
+        const remote = await readRemote(gh, key);
+        if (!remote?.doc?.save) return null;
+        const { username, totalLevel, savedAt, device: from } = remote.doc;
+        return { key, username: username ?? key, totalLevel, savedAt, device: from };
+      }));
+      return found.filter(Boolean).sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0));
+    }
+    /** Turns sync on with this repo and key and lists its characters; a repo or key that fails is not kept. */
+    async function connect({ repo, token }) {
+      configure({ repo, token });
+      try {
+        await client().check();
+        return await saves();
+      } catch (error) {
+        forget();
+        throw error;
+      }
+    }
+    /** The character this device plays from now on: the next open() brings it in. */
+    const pick = (key) => setState({ character: key });
+    /**
+     * Keeps this device signed in to the character it just got, as a login with its password would
+     * (server LoginTokens.ts: the save keeps the SHA-256 of a random token, the device the token).
+     * Returns { username, token } for the client, or null.
+     */
+    async function signIn(key) {
+      const file = await local.read(key);
+      const webCrypto = globalThis.crypto;
+      if (!file?.text || !webCrypto?.subtle) return null;
+      const save = JSON.parse(file.text);
+      const token = btoa(String.fromCharCode(...webCrypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+      const digest = await webCrypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+      const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+      const kept = Array.isArray(save.attributes?.[TOKENS]) ? save.attributes[TOKENS] : [];
+      save.attributes = { ...(save.attributes ?? {}), [TOKENS]: [{ hash, lastUsed: now() }, ...kept].slice(0, 5) };
+      await local.write(key, JSON.stringify(save));
+      return { username: save.username ?? key, token };
+    }
+
     /** The Save sync window's Test: the repo, the key's rights, and what's in it. */
     async function test() {
       const gh = client();
@@ -637,6 +684,7 @@
 
     return {
       open, choose, tick, hidden, visible, loggedOut, push: (o) => serial(() => push(o)), checkLease: (o) => serial(() => checkLease(o)),
+      connect, saves, pick, signIn, character: () => state().character ?? null,
       configure, forget, test, describe: () => describe(), configured: () => !!config(),
       repo: () => config()?.repo ?? null,
       get paused() { return paused; }, get holding() { return holding; }, deviceId, label,
@@ -720,6 +768,8 @@ ${lookOf("#idle-boot .card")}
       #idle-boot .checkin .state.going{background:#1f2a1a;border-color:#3f6d35;color:#58d158}
       #idle-boot .checkin .state.stopped{background:#332a19;border-color:#c4902c;color:#ffe45c}
       #idle-boot .sync{text-align:center}
+      #idle-boot .sync label{display:block;margin-top:10px;color:#ffd98a;text-align:left}
+      #idle-boot .sync input{display:block;width:100%;min-height:40px;box-sizing:border-box;margin-top:4px;padding:8px 10px;background:#0f0d0a;color:#fff;border:1px solid #5b5141;border-radius:0;font:16px ui-monospace,monospace}
     </style>
     <div class="card checkin"></div>
     <div class="card sync"></div>
@@ -1795,11 +1845,23 @@ ${lookOf("#idle-sync-stop .panel")}${lookOf("#idle-sync .panel")}
       $(".choose").style.display = status.kind === "conflict" ? "block" : "none";
     };
 
+    /** What the other device calls this one ("You're playing on Windows PC now"). */
+    const deviceName = () => {
+      const agent = navigator.userAgent;
+      if (window.__IDLE_APP__ || /iPhone|iPod/.test(agent)) return "iPhone";
+      // An iPad says it's a Mac, but with a touch screen.
+      if (/iPad/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)) return "iPad";
+      if (/Android/.test(agent)) return "Android";
+      if (/Windows/.test(agent)) return "Windows PC";
+      if (/Macintosh/.test(agent)) return "Mac";
+      return /Linux/.test(agent) ? "Linux PC" : "Browser";
+    };
+
     const sync = Lib.createSaveSync({
       storage,
       local,
       fetch: (...args) => nativeFetch(...args),
-      device: { label: window.__IDLE_APP__ ? "iPhone" : "Browser" },
+      device: { label: deviceName() },
       flush: (suspend) => (ready && !paused ? flush(suspend) : Promise.resolve()),
       imported: () => Checkin.drop(),
       onStatus: show,
@@ -1836,7 +1898,97 @@ ${lookOf("#idle-sync-stop .panel")}${lookOf("#idle-sync .panel")}
     });
     const escape = (text) => String(text ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     const when = (t) => (t ? new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "unknown time");
+    /**
+     * A device with no character yet: start a new one, or get the one played elsewhere. Only the
+     * repo and key are asked: the save comes in and the device stays signed in to it, so the game
+     * opens straight on that character. "new" | "got" | "none" (this device has a character).
+     */
+    async function firstScreen() {
+      if (new URLSearchParams(location.search).get("username")) return "none"; // signing in by link
+      if ((await local.characters()).length) return "none";
+      let saves = null;
+      if (sync.configured()) {
+        // Connected before, closed before a save was picked.
+        if (sync.character()) return "none";
+        try { saves = await sync.saves(); } catch { return "none"; }
+        if (!saves.length) return "none";
+      }
+      label.textContent = "Waiting for you";
+      for (;;) {
+        if (!saves) {
+          const first = await ask("<h2>Welcome</h2><p>Do you already play on another device?</p>", [["Get my save", "get", true], ["Start a new character", "new"]]);
+          if (first === "new") { card.classList.remove("on"); return "new"; }
+          saves = await askKey();
+          if (!saves) continue;
+        }
+        let key = saves[0].key;
+        if (saves.length > 1) {
+          key = await ask("<h2>Which character?</h2>", [
+            ...saves.map((s, i) => [`${s.username}: total level ${s.totalLevel}, saved ${when(s.savedAt)}`, s.key, i === 0]),
+            ["Back", ""],
+          ]);
+          if (!key) { sync.forget(); saves = null; continue; }
+        }
+        if (await bringIn(saves.find((s) => s.key === key))) return "got";
+      }
+    }
+    /** The repo and key, until they work: the characters found, or null (Back). */
+    function askKey() {
+      return new Promise((resolve) => {
+        card.innerHTML = `
+          <h2>Get my save</h2>
+          <form>
+            <label>Repo (owner/name)<input class="repo" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+            <label>Access key<input class="key" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_..."></label>
+            <p class="muted">The same repo and key as in Save sync on your other device. The key stays on this device.</p>
+            <p class="msg"></p>
+            <button type="submit" class="primary">Get my save</button>
+            <button type="button" class="back">Back</button>
+          </form>`;
+        card.classList.add("on");
+        const field = (sel) => card.querySelector(sel);
+        const tell = (text, bad) => { field(".msg").textContent = text; field(".msg").className = bad ? "msg bad" : "msg"; };
+        field(".repo").value = Lib.DEFAULT_REPO;
+        field(".back").onclick = () => resolve(null);
+        field("form").onsubmit = async (event) => {
+          event.preventDefault();
+          const buttons = card.querySelectorAll("button");
+          for (const button of buttons) button.disabled = true;
+          tell("Looking for your save...", false);
+          try {
+            const saves = await sync.connect({ repo: field(".repo").value, token: field(".key").value });
+            if (saves.length) return resolve(saves);
+            sync.forget();
+            tell("That works, but there's no save in the repo yet. Open the game on your other device and use Sync now there first.", true);
+          } catch (error) {
+            const why = error?.offline ? "Can't reach GitHub. Check your internet and try again." : String(error?.message ?? error);
+            tell(why.charAt(0).toUpperCase() + why.slice(1), true);
+          }
+          for (const button of buttons) button.disabled = false;
+        };
+      });
+    }
+    /** The chosen save onto this device, signed in to. Tries again until it's here; false: back to the start. */
+    async function bringIn(save) {
+      sync.pick(save.key);
+      for (;;) {
+        card.innerHTML = `<h2>Getting ${escape(save.username)}</h2><p>Total level ${escape(save.totalLevel)}, saved ${escape(when(save.savedAt))}</p>`;
+        card.classList.add("on");
+        const opened = await sync.open({ waiting: (device) => ask(`<h2>Taking over from ${escape(device)}</h2><p>Asking ${escape(device)} to save and stop (up to a minute)...</p>`, [["Play now without waiting", "now"]]) });
+        console.info(`[idle-sync] first screen: ${opened.result}`);
+        if (opened.result === "downloaded") {
+          window.__IDLE_SIGN_IN__ = await sync.signIn(save.key).catch(() => null);
+          card.classList.remove("on");
+          return true;
+        }
+        const next = await ask(`<h2>Your save didn't arrive</h2><p>${escape(opened.result === "offline" ? "Can't reach GitHub. Check your internet." : opened.message ?? "Try again in a moment.")}</p>`, [["Try again", "again", true], ["Back", "back"]]);
+        if (next === "back") { sync.forget(); return false; }
+      }
+    }
+
     async function beforeBoot() {
+      const first = await firstScreen();
+      if (first === "got") { booted = true; return; }
       if (!sync.configured()) return;
       setProgress(0, "Checking your save sync");
       // A slow connection: after a few seconds the player may start with this device's save.
