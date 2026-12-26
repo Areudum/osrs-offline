@@ -22,8 +22,9 @@
   },
 
   "hunterAttemptTicks": {
-    "$comment": "Ticks between creatures trying one trap, a catch reset included (Traps.Hunter.js awayRate; the trap count, catch chance and loot are the live rolls at your level). Box traps: OSRS chinchompa rates (Wiki, Chinchompa hunting: ~600-700 red chinchompas an hour from 5 traps at high level, ~75-85% caught) come to one attempt a trap about every 24 ticks. Net traps and deadfalls/pitfalls are slower to reset and their creatures sparser (Wiki salamander and kebbit rates), so 36; anything else 24.",
+    "$comment": "Ticks between creatures trying one trap, a catch reset included (Traps.Hunter.js awayRate; the trap count, catch chance and loot are the live rolls at your level). Box traps: 30, for the Wiki's chinchompa XP an hour (Hunter training): with 24 carnivorous chinchompas gave 260,000 XP an hour at 99 where the Wiki's best is 220,000 (155,000 without tick manipulation), and black ones 362,000 where its cap is 300,000; 30 lands between its two carnivorous columns. Net traps and deadfalls/pitfalls are slower to reset and their creatures sparser (Wiki salamander and kebbit rates), so 36; anything else 24.",
     "default": 24,
+    "box": 30,
     "orange": 36,
     "red": 36,
     "black": 36,

@@ -6821,6 +6821,10 @@ export class OsrsClient {
     private tryIdleWorldResume(): void {
         if (this.idleWorldResumed || !(window as any).__IDLE_FILES__) return;
         this.idleWorldResumed = true;
+        // A save just brought to this device (web/idle/host/idle-host.js, "Get my save"): signed in to it.
+        const signIn = (window as any).__IDLE_SIGN_IN__;
+        delete (window as any).__IDLE_SIGN_IN__;
+        if (signIn?.username && signIn?.token) this.loginState.rememberLogin(signIn.username, signIn.token);
         if (!this.loginState.getRememberedLogin()) return;
         if (this.processLoginAction(LoginActions.PLAY) === "connect") this.sendLoginRequest();
     }

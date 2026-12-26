@@ -14,6 +14,13 @@ the worker, never logged. Files in the repo: `idle-world/<name>.json` (one commi
 history keeps every older save) and `idle-world/<name>.active.json`, the lease saying which device
 plays now.
 
+- A device with no character yet starts on a first screen: **Get my save** or **Start a new
+  character** (skipped with `?username=` in the address). Get my save asks only for the repo and
+  key, lists the characters when there are several, brings the save in and keeps the device signed
+  in to it (`signIn`: a login token, as after a login with the password), so the game opens on that
+  character. A key or repo that fails isn't kept, and a save that doesn't arrive never turns into a
+  new character.
+- Devices are named for what they are (iPhone, iPad, Android, Windows PC, Mac, Linux PC).
 - Opening the game pulls the newest save before the world loads the character, when this device's
   hasn't changed since the last sync, and takes the lease. If the other device is playing right now,
   it is asked to hand over (it uploads, then stops) and this one waits up to 75 s for that save.

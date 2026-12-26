@@ -289,3 +289,54 @@ test("a wrong key or repo says what's wrong; a key about to expire is flagged", 
   assert.equal(phone.sync.configured(), false);
   assert.equal(phone.storage.get("idle-world:sync-config"), null, "the key is gone from the device");
 });
+
+test("a new device: the repo and key bring the save in, signed in, without the device's own character", async () => {
+  const { github, phone, clock } = setup();
+  await phone.sync.open();
+  await phone.sync.hidden();
+  const fresh = createDevice({ label: "Mac", github, clock });
+  fresh.start();
+  const saves = await fresh.sync.connect({ repo: github.repo, token: FAKE_KEY });
+  assert.deepEqual(saves.map((s) => [s.key, s.username, s.totalLevel, s.device]), [[NAME, NAME, 100, "iPhone"]]);
+  fresh.sync.pick(saves[0].key);
+  assert.equal((await fresh.sync.open()).result, "downloaded");
+  const login = await fresh.sync.signIn(NAME);
+  const kept = fresh.save(NAME).attributes["login:tokens"];
+  assert.equal(login.username, NAME);
+  assert.equal(kept.length, 1, "only this device's login");
+  assert.equal(kept[0].hash, require("node:crypto").createHash("sha256").update(login.token, "latin1").digest("hex"));
+  assert.match(login.token, /^[\w-]{43}$/);
+  assert.equal(lease(github).deviceLabel, "Mac");
+  // Signing in is no progress: nothing to upload, nothing to ask.
+  assert.equal(await fresh.sync.push(), "unchanged");
+});
+
+test("a new device with several characters in the repo gets the one picked, newest listed first", async () => {
+  const { github, phone, clock } = setup();
+  await phone.sync.open();
+  clock.advance(MINUTE);
+  const other = createDevice({ label: "Browser", github, clock, saves: { "old alt": { ...save(3), username: "Old alt" } } });
+  other.start().configure({ repo: github.repo, token: FAKE_KEY });
+  await other.sync.open();
+  clock.advance(10 * MINUTE);
+  const fresh = createDevice({ label: "Mac", github, clock });
+  const saves = await fresh.start().connect({ repo: github.repo, token: FAKE_KEY });
+  assert.deepEqual(saves.map((s) => s.username), ["Old alt", NAME]);
+  fresh.sync.pick(NAME);
+  assert.equal((await fresh.sync.open()).result, "downloaded");
+  assert.deepEqual([...fresh.characters.keys()], [NAME]);
+});
+
+test("a new device with a wrong key, repo or no internet is told why and keeps nothing", async () => {
+  const { github, clock } = setup();
+  const fresh = createDevice({ label: "Mac", github, clock });
+  const sync = fresh.start();
+  await assert.rejects(sync.connect({ repo: github.repo, token: "github_pat_WRONG_WRONG_WRONG" }), /refused the access key/);
+  await assert.rejects(sync.connect({ repo: "someone/else", token: FAKE_KEY }), /repo not found/);
+  await assert.rejects(sync.connect({ repo: github.repo, token: "short" }), /looks incomplete/);
+  github.offline = true;
+  await assert.rejects(sync.connect({ repo: github.repo, token: FAKE_KEY }), (e) => e.offline === true);
+  github.offline = false;
+  assert.equal(sync.configured(), false);
+  assert.deepEqual(await sync.connect({ repo: github.repo, token: FAKE_KEY }), [], "an empty repo: no saves");
+});

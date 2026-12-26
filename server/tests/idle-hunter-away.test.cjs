@@ -79,6 +79,22 @@ test("black chinchompas in the Wilderness keep going while you're away, at an OS
   assert.ok(Math.abs(xp - caught * black.xp) <= black.xp * 2, `${xp} Hunter XP for ${caught} catches`);
 });
 
+test("chinchompas away stay at OSRS rates: no more than the Wiki's best, no less than playing without tick manipulation", (t) => {
+  const { perHour } = require("../plugins/idleworld/GatherAway.IdleWorld");
+  // Wiki (Hunter training): XP an hour without and with tick manipulation. Black: solo, and its 300,000 cap.
+  const wiki = [
+    ["Carnivorous chinchompa", [2557, 2915, 0], 80, 115_000, 163_000],
+    ["Carnivorous chinchompa", [2557, 2915, 0], 90, 136_000, 193_000],
+    ["Carnivorous chinchompa", [2557, 2915, 0], 99, 155_000, 220_000],
+    ["Black chinchompa", BLACK_CHINS, 99, 197_000, 300_000],
+  ];
+  for (const [name, spot, level, low, high] of wiki) {
+    const creature = H.creatures.find((c) => npcName(c.npc) === name);
+    const { xp } = perHour(player(t, level, spot), { kind: "hunt", trapKind: "box", creatureNpc: creature.npc }, false);
+    assert.ok(xp >= low && xp <= high * 1.03, `${name} at ${level}: ${Math.round(xp)} XP an hour, the Wiki has ${low} to ${high}`);
+  }
+});
+
 test("a fight in the Wilderness still doesn't continue while you're away", (t) => {
   const p = player(t, 80, BLACK_CHINS);
   const now = Date.now();

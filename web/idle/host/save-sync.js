@@ -592,6 +592,53 @@
       paused = false;
       try { options.onStatus?.(describe({})); } catch { /* the page's display */ }
     }
+    // ---- A new device: "Get my save" on the first screen ----
+    /** The characters in the repo, newest first: [{ key, username, totalLevel, savedAt, device }]. Throws with what to tell the player. */
+    async function saves() {
+      const gh = client();
+      if (!gh) return [];
+      const names = (await gh.list(FOLDER)).filter((n) => n.endsWith(".json") && !n.endsWith(".active.json"));
+      const found = await Promise.all(names.map(async (n) => {
+        const key = decodeURIComponent(n.slice(0, -5));
+        const remote = await readRemote(gh, key);
+        if (!remote?.doc?.save) return null;
+        const { username, totalLevel, savedAt, device: from } = remote.doc;
+        return { key, username: username ?? key, totalLevel, savedAt, device: from };
+      }));
+      return found.filter(Boolean).sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0));
+    }
+    /** Turns sync on with this repo and key and lists its characters; a repo or key that fails is not kept. */
+    async function connect({ repo, token }) {
+      configure({ repo, token });
+      try {
+        await client().check();
+        return await saves();
+      } catch (error) {
+        forget();
+        throw error;
+      }
+    }
+    /** The character this device plays from now on: the next open() brings it in. */
+    const pick = (key) => setState({ character: key });
+    /**
+     * Keeps this device signed in to the character it just got, as a login with its password would
+     * (server LoginTokens.ts: the save keeps the SHA-256 of a random token, the device the token).
+     * Returns { username, token } for the client, or null.
+     */
+    async function signIn(key) {
+      const file = await local.read(key);
+      const webCrypto = globalThis.crypto;
+      if (!file?.text || !webCrypto?.subtle) return null;
+      const save = JSON.parse(file.text);
+      const token = btoa(String.fromCharCode(...webCrypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+      const digest = await webCrypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+      const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+      const kept = Array.isArray(save.attributes?.[TOKENS]) ? save.attributes[TOKENS] : [];
+      save.attributes = { ...(save.attributes ?? {}), [TOKENS]: [{ hash, lastUsed: now() }, ...kept].slice(0, 5) };
+      await local.write(key, JSON.stringify(save));
+      return { username: save.username ?? key, token };
+    }
+
     /** The Save sync window's Test: the repo, the key's rights, and what's in it. */
     async function test() {
       const gh = client();
@@ -637,6 +684,7 @@
 
     return {
       open, choose, tick, hidden, visible, loggedOut, push: (o) => serial(() => push(o)), checkLease: (o) => serial(() => checkLease(o)),
+      connect, saves, pick, signIn, character: () => state().character ?? null,
       configure, forget, test, describe: () => describe(), configured: () => !!config(),
       repo: () => config()?.repo ?? null,
       get paused() { return paused; }, get holding() { return holding; }, deviceId, label,
