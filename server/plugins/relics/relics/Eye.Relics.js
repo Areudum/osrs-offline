@@ -18,7 +18,7 @@ const saved = (player) => {
 
 function start(player, skillName) {
   if (!Common.isRealPlayer(player) || !Common.has(player, NAME)) return;
-  const { skills, hours, faster } = Common.effect(NAME, player);
+  const { skills, hours, faster } = Common.effect(NAME);
   if (!skills.includes(skillName)) return;
   const until = saved(player);
   const running = Number(until[skillName]) > Date.now();
@@ -29,7 +29,7 @@ function start(player, skillName) {
 /** How much faster the skill goes at `at` (now): 1.1, or 1. */
 function paceOf(player, skillName, at = Date.now()) {
   if (!Common.has(player, NAME) || !(Number(saved(player)[skillName]) > (at ?? Date.now()))) return 1;
-  return 1 + Common.effect(NAME, player).faster;
+  return 1 + Common.effect(NAME).faster;
 }
 
 /** A part of a tick is a chance of one. Away, the trip's own time decides (gather-modifiers `pace`), not now. */

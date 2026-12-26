@@ -9,7 +9,6 @@
  */
 const DATA = require("../data/relics.json");
 const IdleWorld = require("../../idleworld/IdleWorld");
-const Growth = require("./Growth.Relics");
 
 /** The relics owned, by name. */
 const OWNED_ATTRIBUTE = "relics:owned";
@@ -40,13 +39,16 @@ function init(api) {
   state.api = api;
 }
 
+/** A saved list of relic names, by the names they have now (data `renamed`). */
+const names = (saved) => (Array.isArray(saved) ? saved : []).map((name) => DATA.renamed[name] ?? name);
+
 /** The relic names a player owns. */
 function owned(player) {
   const saved = player?.getAttribute?.(OWNED_ATTRIBUTE);
   const list = Array.isArray(saved) ? saved : [];
   const cached = ownedCache.get(player);
   if (cached && cached.list === list) return cached.set;
-  const set = new Set(list.filter((name) => BY_NAME.has(name)));
+  const set = new Set(names(list).filter((name) => BY_NAME.has(name)));
   if (player && typeof player === "object") ownedCache.set(player, { list, set });
   return set;
 }
@@ -119,6 +121,7 @@ function buyRefusal(player, name) {
   if (owned(player).has(name)) return `You already own ${name}.`;
   const shut = tierRefusal(player, relic.tier);
   if (shut) return shut;
+  if (relic.after && !owned(player).has(relic.after)) return `${name} needs ${relic.after} first.`;
   const left = unspent(player);
   if (left < relic.price) return `${name} costs ${fmt(relic.price)} relic points; you have ${fmt(left)} to spend.`;
   return null;
@@ -141,12 +144,10 @@ function buy(player, name) {
   return null;
 }
 
-const returnables = (player) => {
-  const saved = player.getAttribute(RETURNABLE_ATTRIBUTE);
-  return Array.isArray(saved) ? saved : [];
-};
-/** Whether the relic can be handed back for its full price: owned since before it was toned down, and not returned yet. */
-const canReturn = (player, name) => owned(player).has(name) && returnables(player).includes(name);
+const returnables = (player) => names(player.getAttribute(RETURNABLE_ATTRIBUTE));
+/** Whether the relic can be handed back for its full price: owned since before it was toned down, not returned yet, and no owned relic needs it. */
+const canReturn = (player, name) => owned(player).has(name) && returnables(player).includes(name)
+  && !RELICS.some((relic) => relic.after === name && owned(player).has(relic.name));
 
 /** The first login after the relics were toned down: whichever of them the player owns can be returned. */
 function noteReturnable(player) {
@@ -169,8 +170,8 @@ function giveBack(player, name) {
 /** The legendary tier's relics all owned. */
 const legend = (player) => tierRow(LAST_TIER).relics.every((relic) => owned(player).has(relic.name));
 
-/** A relic's numbers (data `effects[name]`), at the level the player has grown it to (Growth.Relics.js); without a player, its first ones. */
-const effect = (name, player = null) => Growth.effectOf(name, player);
+/** A relic's numbers (data `effects[name]`). */
+const effect = (name) => DATA.effects[name] ?? {};
 
 module.exports = {
   DATA, TIERS, RELICS, BY_NAME, LAST_TIER, init, isRealPlayer, fmt, owned, has, ask, earned, hardTrialWins, spent,
@@ -178,4 +179,3 @@ module.exports = {
   OWNED_ATTRIBUTE, SPENT_ATTRIBUTE, TALENT_CREDIT_ATTRIBUTE, TALENT_REFUNDED_ATTRIBUTE, TIER_ATTRIBUTE, RETURNABLE_ATTRIBUTE,
   get api() { return state.api; },
 };
-Growth.bind(module.exports);

@@ -253,7 +253,7 @@ test("a simulated boss fight counts the relics (talents are gone here): more dam
     return { dealt, taken, kills: fight.kills };
   };
   const plain = run(null);
-  const strong = run(["Brawler's Resolve", "Konar's Blessing", "Giant Slayer", "Soul Stealer", "Xeric's Resilience"]);
+  const strong = run(["Brawler's Resolve I", "Konar's Blessing", "Giant Slayer", "Soul Stealer", "Xeric's Resilience"]);
   assert.ok(strong.dealt > plain.dealt * 1.5, `damage ${strong.dealt} vs ${plain.dealt}`);
   assert.ok(strong.kills >= plain.kills, `kills ${strong.kills} vs ${plain.kills}`);
 });

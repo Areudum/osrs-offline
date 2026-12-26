@@ -1,6 +1,6 @@
 /**
  * The relics that change time away (plugins/idleworld, plugins/idle), and their live halves. Every
- * number is the relic's own (data effects), at the level it has grown to (Growth.Relics.js):
+ * number is the relic's own (data effects):
  *
  *   "idle-world:away-modifiers"   Time Dilation (70 minutes an hour), Packrat (bank trips x0.5),
  *                                 Contract Killer (+2 tasks a chain), Endless Expedition (chains
@@ -26,7 +26,7 @@ const SUPPLIES = require("../../idleworld/data/boss-supplies.json");
 
 const Eye = require("./Eye.Relics");
 
-const E = (name, player) => Common.effect(name, player);
+const E = (name) => Common.effect(name);
 const GATHER_DOUBLED = new Set(["Fishing", "Woodcutting", "Mining"]);
 /** The relics that cut each supply pool, with their first cut as a share (data effects[relic].supplyCuts). */
 const SUPPLY_CUTS = {};
@@ -38,34 +38,34 @@ const timeDilation = () => (Number(Common.effect("Time Dilation").minutesPerHour
 
 let api;
 
-/** The bank trips' share of their time: Packrat half, less as it grows. */
-const bankTrips = (player) => (Common.has(player, "Packrat") ? E("Packrat", player).bankTrips : 1);
+/** The bank trips' share of their time: Packrat half. */
+const bankTrips = (player) => (Common.has(player, "Packrat") ? E("Packrat").bankTrips : 1);
 
 function awayModifiers(request) {
   const player = request.player;
   if (!Common.owned(player).size) return;
   if (Common.has(player, "Time Dilation")) request.timeFactor *= timeDilation();
   request.bankTripFactor *= bankTrips(player);
-  if (Common.has(player, "Contract Killer")) request.chainExtra += E("Contract Killer", player).tasks;
+  if (Common.has(player, "Contract Killer")) request.chainExtra += E("Contract Killer").tasks;
   if (Common.has(player, "Endless Expedition")) request.endlessChain = true;
-  if (Common.has(player, "Slay 'n' Pay")) request.slayerPointsFactor += E("Slay 'n' Pay", player).points;
-  if (Common.has(player, "Hearty Meals")) request.healFactor += E("Hearty Meals", player).heal;
+  if (Common.has(player, "Slay 'n' Pay")) request.slayerPointsFactor += E("Slay 'n' Pay").points;
+  if (Common.has(player, "Hearty Meals")) request.healFactor += E("Hearty Meals").heal;
 }
 
 function gatherModifiers(request) {
   const player = request.player;
   if (!Common.owned(player).size) return;
-  if (Common.has(player, "Endless Harvest") && GATHER_DOUBLED.has(request.skillName)) request.extra.push({ name: "Endless Harvest", percent: E("Endless Harvest", player).extraPercent });
+  if (Common.has(player, "Endless Harvest") && GATHER_DOUBLED.has(request.skillName)) request.extra.push({ name: "Endless Harvest", percent: E("Endless Harvest").extraPercent });
   request.pace *= Eye.paceOf(player, request.skillName, request.at);
   request.bankTripFactor *= bankTrips(player);
-  if (Common.has(player, "Hearty Meals")) request.healFactor += E("Hearty Meals", player).heal;
+  if (Common.has(player, "Hearty Meals")) request.healFactor += E("Hearty Meals").heal;
 }
 
 /** The production relics' shares away (ProductionAway.IdleWorld.js): none since Production Prodigy was retired. */
 function productionModifiers() {}
 
 /** Trickster: a success chance times 1.10 (`better`), live and in the away formulas. */
-const trick = (player) => (Common.has(player, "Trickster") ? 1 + E("Trickster", player).better / 100 : 1);
+const trick = (player) => (Common.has(player, "Trickster") ? 1 + E("Trickster").better / 100 : 1);
 
 /** "thieving:stall-roll", "agility:roll": `factor` is what the chance is multiplied by (never past certain). */
 function betterRoll(request) {
@@ -77,12 +77,12 @@ function catchChance(request) {
 }
 
 function pickpocket(request) {
-  if (Common.has(request.player, "Trickster")) request.chanceBonus = (Number(request.chanceBonus) || 0) + E("Trickster", request.player).better;
+  if (Common.has(request.player, "Trickster")) request.chanceBonus = (Number(request.chanceBonus) || 0) + E("Trickster").better;
 }
 
 /** The relics' cuts of one supply pool (shares, added together). */
 function supplyCut(player, pool) {
-  return (SUPPLY_CUTS[pool] ?? []).reduce((sum, [name]) => sum + (Common.has(player, name) ? E(name, player).supplyCuts[pool] : 0), 0);
+  return (SUPPLY_CUTS[pool] ?? []).reduce((sum, [name]) => sum + (Common.has(player, name) ? E(name).supplyCuts[pool] : 0), 0);
 }
 
 /**
@@ -91,7 +91,7 @@ function supplyCut(player, pool) {
  */
 function relicSupplyModifiers(player) {
   const cuts = Object.fromEntries(Object.keys(SUPPLY_CUTS).map((pool) => [pool, supplyCut(player, pool)]));
-  const dropped = Common.has(player, "Iron Will") ? [...E("Iron Will", player).immune] : [];
+  const dropped = Common.has(player, "Iron Will") ? [...E("Iron Will").immune] : [];
   return { cuts, dropped };
 }
 
@@ -103,7 +103,7 @@ function bossSupplies({ player, fight, supplies }) {
   }
   // Divine Restoration: a prayer point back every 15 ticks, all through the kill (fight and respawn).
   if (Common.has(player, "Divine Restoration") && fight?.ticksPerKill > 0) {
-    supplies.prayerRestore = (Number(supplies.prayerRestore) || 0) + fight.ticksPerKill / E("Divine Restoration", player).ticks;
+    supplies.prayerRestore = (Number(supplies.prayerRestore) || 0) + fight.ticksPerKill / E("Divine Restoration").ticks;
   }
   if (!dropped.length) return;
   supplies.missing = supplies.missing.filter((kind) => !dropped.includes(kind));
@@ -151,14 +151,14 @@ function restock(request) {
 }
 
 function taskReward(request) {
-  if (Common.has(request.player, "Slay 'n' Pay")) request.multiplier = (Number(request.multiplier) || 1) + E("Slay 'n' Pay", request.player).points;
+  if (Common.has(request.player, "Slay 'n' Pay")) request.multiplier = (Number(request.multiplier) || 1) + E("Slay 'n' Pay").points;
 }
 
 /** Hearty Meals live: 25% more of what the food restores (as the talents' seasoning did). */
 function eaten(event) {
   const player = event.player;
   if (!Common.has(player, "Hearty Meals")) return;
-  const extra = Math.floor((Number(event.restores) || 0) * E("Hearty Meals", player).heal);
+  const extra = Math.floor((Number(event.restores) || 0) * E("Hearty Meals").heal);
   if (extra > 0) player.heal(extra);
 }
 
@@ -179,7 +179,7 @@ function attach(pluginApi) {
   // The Bonuses window's Combat tab: each relic's supply cut.
   pluginApi.onCustomEvent("bonuses:supplies", (request) => {
     for (const [pool, cuts] of Object.entries(SUPPLY_CUTS)) {
-      for (const [name] of cuts) if (Common.has(request.player, name)) request.entries.push({ name, percent: Math.round(E(name, request.player).supplyCuts[pool] * 100), pool });
+      for (const [name] of cuts) if (Common.has(request.player, name)) request.entries.push({ name, percent: Math.round(E(name).supplyCuts[pool] * 100), pool });
     }
   });
 }

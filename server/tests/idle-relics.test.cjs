@@ -54,9 +54,9 @@ function setLevel(p, skill, level) {
   p.getSkillManager().setCurrentLevel(skill, level, false).setMaxLevels(skill, level, false).setExperience(skill, xp);
 }
 
-test("the spec: 12 tiers, 46 relics, the window builds", () => {
+test("the spec: 12 tiers, 52 relics, the window builds", () => {
   assert.equal(Common.TIERS.length, 12);
-  assert.equal(Common.RELICS.length, 46);
+  assert.equal(Common.RELICS.length, 52);
   assert.deepEqual(Common.TIERS.map((row) => row.opens), [0, 500, 1500, 3000, 5000, 7500, 12000, 17000, 24000, 33000, 44000, 58000]);
   assert.equal(Common.tierRow(12).relics.filter((relic) => relic.legendary).length, 4);
   assert.equal(typeof Relics.has, "function", "Relics.has is a module export");
@@ -99,7 +99,7 @@ test("buying: one at a time, never twice, never a shut tier, never past the poin
   earn(p, 1e9);
   p.setAttribute("tasks:trials", Object.fromEntries(require("../plugins/bossmastery/mastery/Data.BossMastery").TIERS.flatMap((tier) => tier.bosses).slice(0, 10).map((boss) => [boss, "hard"])));
   for (const relic of Common.RELICS) if (!Common.owned(p).has(relic.name)) assert.equal(Common.buy(p, relic.name), null, relic.name);
-  assert.equal(Common.owned(p).size, 46);
+  assert.equal(Common.owned(p).size, 52);
   assert.equal(Common.legend(p), true, "the four Legendary relics: the Legend");
   assert.match(Interface.headerLines(p).right, /the Legend/);
 });
@@ -140,58 +140,54 @@ test("Endless Harvest gives 10% more fish away, adding to the other bonuses", (t
 test("the style relics: one tick faster in their own style, never under 2 ticks", (t) => {
   const p = player(t);
   assert.equal(Combat.speed(p, "RANGED", 5), 5);
-  own(p, "Archer's Embrace");
+  own(p, "Archer's Embrace I");
   assert.deepEqual([6, 5, 4, 3, 2].map((base) => Combat.speed(p, "RANGED", base)), [5, 4, 3, 2, 2]);
   assert.equal(Combat.speed(p, "MELEE", 4), 4);
-  own(p, "Superior Sorcerer");
+  own(p, "Superior Sorcerer I");
   assert.equal(Combat.speed(p, "MAGIC", 5), 4);
   // Away fights use it too.
   const fx = Combat.expectedEffects(p, core.CombatType?.RANGED ?? "RANGED", null);
   assert.equal(fx.ticksPerAttack(4), 3);
 });
 
-const Growth = require("../plugins/relics/relics/Growth.Relics");
-
-test("relics grow with the points earned, not spent; attacks reach double speed at the last level", (t) => {
+test("attack speed is bought in three relics: one tick, two ticks, double speed; each needs the one before", (t) => {
   const p = player(t);
-  own(p, "Trickster", "Brawler's Resolve");
-  const at = (points) => { earn(p, points); Growth.check(p); };
-  at(5000);
-  p.setAttribute(Common.SPENT_ATTRIBUTE, 5000);
-  assert.equal(Common.effect("Trickster", p).better, 15, "level 2 at 2,000");
-  assert.ok(p.messages.some((line) => /Trickster is now level 2: 15% better/.test(line)), p.messages.join(" | "));
-  assert.equal(Growth.nextText(p, "Trickster"), "Level 3 at 8,000 points earned: 20%");
+  earn(p, 24000);
   const speeds = () => [7, 6, 5, 4, 3, 2].map((base) => Combat.speed(p, "MELEE", base));
+  assert.match(Common.buy(p, "Brawler's Resolve II"), /needs Brawler's Resolve I first/);
+  assert.deepEqual(speeds(), [7, 6, 5, 4, 3, 2], "points alone give nothing");
+  assert.equal(Common.buy(p, "Brawler's Resolve I"), null);
   assert.deepEqual(speeds(), [6, 5, 4, 3, 2, 2]);
-  at(10000);
+  assert.match(Common.buy(p, "Brawler's Resolve III"), /needs Brawler's Resolve II first/);
+  assert.equal(Common.buy(p, "Brawler's Resolve II"), null);
   assert.deepEqual(speeds(), [5, 4, 3, 2, 2, 2]);
-  assert.equal(Common.effect("Brawler's Resolve", p).accuracy, 0.35);
-  at(20000);
+  assert.equal(Common.buy(p, "Brawler's Resolve III"), null);
   assert.deepEqual(speeds(), [3, 3, 2, 2, 2, 1], "double speed");
-  assert.equal(Common.effect("Brawler's Resolve", p).accuracy, 0.5);
-  assert.equal(Growth.nextText(p, "Brawler's Resolve"), "Highest level");
-  assert.equal(p.messages.filter((line) => /Brawler's Resolve is now level/.test(line)).length, 2, "told once a level");
-  assert.equal(Common.effect("Brawler's Resolve").faster, 1, "without a player: the first numbers");
-  // A league number grows for the player alone.
-  const L = require("../plugins/modes/leaguerelics/Common.LeagueRelics");
-  require("../plugins/relics/relics/League.Relics").applyOverrides();
-  assert.equal(L.effectFor(p, L.data.effects.naturesAccord).yieldMultiplier, 1.75);
-  assert.equal(L.effectFor(player(t), L.data.effects.naturesAccord).yieldMultiplier, 1.5);
+  assert.equal(Common.spent(p), 600 + 1050 + 1650);
+  assert.equal(Combat.speed(p, "RANGED", 5), 5, "its own style only");
 });
 
-test("levels come after their tier opens, in order, within the points Tasks can pay", (t) => {
+test("a style relic bought before they were split is the first of its three, in every save", (t) => {
   const p = player(t);
+  earn(p, 12000);
+  p.setAttribute(Common.OWNED_ATTRIBUTE, ["Brawler's Resolve", "Trickster"]);
+  p.setAttribute(Common.RETURNABLE_ATTRIBUTE, ["Brawler's Resolve"]);
+  p.setAttribute(Common.SPENT_ATTRIBUTE, 675);
+  assert.ok(Common.has(p, "Brawler's Resolve I"));
+  assert.ok(Common.canReturn(p, "Brawler's Resolve I"));
+  assert.equal(Common.buy(p, "Brawler's Resolve II"), null);
+  assert.equal(Common.canReturn(p, "Brawler's Resolve I"), false, "II needs it");
+  assert.equal(Common.giveBack(p, "Brawler's Resolve I"), 0);
+  assert.deepEqual([...Common.owned(p)], ["Brawler's Resolve I", "Trickster", "Brawler's Resolve II"]);
+});
+
+test("every relic can be bought with the points Tasks pay, after the one it needs", () => {
   const most = require("../plugins/tasks/tasks/Catalog.Tasks").tasks().reduce((sum, task) => sum + task.points, 0);
-  let last = [0, 0];
-  for (const row of Common.TIERS.filter((tier) => tier.grows)) {
-    assert.ok(row.opens < row.grows[0] && row.grows[0] < row.grows[1] && row.grows[1] < most, `tier ${row.tier}`);
-    assert.ok(row.grows[0] > last[0] && row.grows[1] > last[1], `tier ${row.tier} after the one before`);
-    last = row.grows;
-  }
+  const cost = Common.RELICS.reduce((sum, relic) => sum + relic.price, 0);
+  assert.ok(cost <= most, `${cost} of ${most}`);
   for (const relic of Common.RELICS) {
-    const grows = Growth.growsOf(relic.name);
-    assert.ok([0, 2].includes(grows.length) && grows.every(({ set, text, gain }) => set && text && gain), relic.name);
-    assert.doesNotMatch(Growth.nextText(p, relic.name) ?? "", /undefined|NaN/, relic.name);
+    assert.ok(Common.effect(relic.name) && relic.text, relic.name);
+    if (relic.after) assert.ok(Common.BY_NAME.get(relic.after).tier < relic.tier, relic.name);
   }
 });
 

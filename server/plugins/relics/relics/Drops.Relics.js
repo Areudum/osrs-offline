@@ -10,19 +10,31 @@
  *   Sharp Eye       5% chance a kill's loot comes twice (away: 5% more loot)
  */
 const Common = require("./Common.Relics");
-const Growth = require("./Growth.Relics");
 
-/** The relics' percents for a player (data effects, as grown). */
+const GOLD_MS = 5000;
+/** player -> { at, count }: read at most every few seconds (drop rolls ask it one by one). */
+const gold = new WeakMap();
+/** The bosses with a gold kill-time medal (Trophy Hunter). */
+function goldMedals(player) {
+  const last = gold.get(player);
+  if (last && Date.now() - last.at < GOLD_MS) return last.count;
+  const Medals = require("../../idleworld/Medals.IdleWorld");
+  const count = Object.keys(Medals.DATA.times).filter((boss) => Medals.medalOf(player, boss) === "gold").length;
+  gold.set(player, { at: Date.now(), count });
+  return count;
+}
+
+/** The relics' percents for a player (data effects). */
 const NUMBERS = {
-  luckyFind: (player) => Common.effect("Lucky Find", player).dropRate,
-  taskTreasure: (player) => Common.effect("Task Treasure", player).dropRate,
-  collector: (player) => Common.effect("The Collector", player).dropRate,
-  petChaser: (player) => Common.effect("Pet Chaser", player).petChance,
-  sharpEye: (player) => Common.effect("Sharp Eye", player).chance,
+  luckyFind: () => Common.effect("Lucky Find").dropRate,
+  taskTreasure: () => Common.effect("Task Treasure").dropRate,
+  collector: () => Common.effect("The Collector").dropRate,
+  petChaser: () => Common.effect("Pet Chaser").petChance,
+  sharpEye: () => Common.effect("Sharp Eye").chance,
   /** Trophy Hunter: half a percent for each boss with a gold kill-time medal, up to its most. */
   trophies(player) {
-    const { perGold, max } = Common.effect("Trophy Hunter", player);
-    return Math.min(max, perGold * Growth.goldMedals(player));
+    const { perGold, max } = Common.effect("Trophy Hunter");
+    return Math.min(max, perGold * goldMedals(player));
   },
 };
 
@@ -145,4 +157,4 @@ function attach(pluginApi) {
   });
 }
 
-module.exports = { attach, NUMBERS, dropChance, missingSlots, skillingPet, doubleLoot, awayLoot };
+module.exports = { attach, NUMBERS, goldMedals, dropChance, missingSlots, skillingPet, doubleLoot, awayLoot };

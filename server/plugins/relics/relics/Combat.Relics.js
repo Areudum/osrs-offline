@@ -2,22 +2,21 @@
  * The combat relics, in live combat and in the fights worked out by formula (the Idle World's
  * simulated boss fights, Slayer and bosses while away). Numbers: data/relics.json `effects`.
  *
- * - Speed: Archer's Embrace, Brawler's Resolve and Superior Sorcerer take a tick off their style's
- *   attack delay, two at level 2 (never below 2 ticks), and halve it at level 3.
- * - Accuracy (the accuracy modifiers, which the formula fights read too): +25% for the style
- *   relic, growing to +50%, +5% Konar's Blessing.
+ * - Speed: Archer's Embrace, Brawler's Resolve and Superior Sorcerer come as I, II and III, and the
+ *   best one owned counts: one tick off their style's attack delay, two (never below 2 ticks), half.
+ * - Accuracy (the accuracy modifiers, which the formula fights read too): +25%, +35% or +50% for
+ *   the style relic, +5% Konar's Blessing.
  * - Damage, all ADDED together with the other damage bonuses that answer "combat:damage-bonus"
  *   { player, target, style, bonuses: [{ name, percent }] } (pet perks), then applied once: Konar's
- *   Blessing (+5%, +15% on a Slayer task), Giant Slayer (+10% on targets bigger than one tile),
- *   Berserker (up to +10% as your hitpoints drop).
- * - A hit after that: Soul Stealer (never below 10% of the max), Ranged floor (ranged never below
- *   30%), Magic surge (a roll in the top quarter deals +50%), Melee echoes (10%: an extra hit at
- *   half damage), Executioner (a target under 10% dies).
+ *   Blessing (+5%, +15% on a Slayer task), Giant Slayer (+20% on targets bigger than one tile),
+ *   Berserker (up to +20% as your hitpoints drop).
+ * - A hit after that: Soul Stealer (never below 25% of the max), Ranged floor (ranged never below
+ *   50%), Magic surge (a roll in the top quarter deals +100%), Melee echoes (30%: an extra hit at
+ *   half damage), Executioner (a target under 20% dies).
  * - Taken: Xeric's Resilience (-15%). Drakan's Touch heals 5% of damage dealt. Iron Will: no
  *   dragonfire, poison or venom. Devotion: prayer drains 30% slower; Divine Restoration +1 prayer
  *   point every 9 seconds. Arcane Conduit saves 35% of runes and ammo. Exploding Attacks splash in
- *   multicombat. Guardian: a thrall hits your target every 8 ticks for up to 3.
- * The numbers here are the first ones; most grow (Growth.Relics.js).
+ *   multicombat. Guardian: a thrall hits your target every 4 ticks for up to 3.
  */
 const Common = require("./Common.Relics");
 
@@ -26,8 +25,13 @@ let core;
 
 const has = (player, name) => Common.has(player, name);
 /** A relic's numbers (data effects). */
-const E = (name, player) => Common.effect(name, player);
+const E = (name) => Common.effect(name);
 const STYLE_RELIC = { MELEE: "Brawler's Resolve", RANGED: "Archer's Embrace", MAGIC: "Superior Sorcerer" };
+/** The numbers of the best relic owned for the style, or null. */
+function styleRelic(player, style) {
+  const best = ["III", "II", "I"].map((step) => `${STYLE_RELIC[style]} ${step}`).find((name) => has(player, name));
+  return best ? E(best) : null;
+}
 const extraHits = new WeakSet();
 const guardianAt = new WeakMap(); // player -> process cycle of the thrall's last hit
 
@@ -39,16 +43,16 @@ function styleOf(combatType) {
   return null;
 }
 
-/** The Leagues halving, the style relics' last level: above 4 rounds down, below 3 up (3, 4 and 5 become 2). */
+/** The Leagues halving, the last style relics (III): above 4 rounds down, below 3 up (3, 4 and 5 become 2). */
 const halved = (speed) => Math.max(1, speed > 4 ? Math.floor(speed / 2) : Math.ceil(speed / 2));
 /** The fastest an attack gets before that (a 2-tick weapon keeps its speed). */
 const FASTEST = 2;
 
 /** The attack delay after the style relics. */
 function speed(player, style, base) {
-  if (!style || !has(player, STYLE_RELIC[style])) return base;
-  const { faster, double } = E(STYLE_RELIC[style], player);
-  return double ? halved(base) : Math.min(base, Math.max(FASTEST, halved(base), base - faster));
+  const relic = style ? styleRelic(player, style) : null;
+  if (!relic) return base;
+  return relic.double ? halved(base) : Math.min(base, Math.max(FASTEST, halved(base), base - relic.faster));
 }
 
 function attackSpeed(event) {
@@ -61,8 +65,8 @@ function accuracy(style) {
   return (entity, roll) => {
     if (entity?.isPlayer?.() !== true) return roll;
     let factor = 1;
-    if (has(entity, STYLE_RELIC[style])) factor += E(STYLE_RELIC[style], entity).accuracy;
-    if (has(entity, "Konar's Blessing")) factor += E("Konar's Blessing", entity).accuracy;
+    factor += styleRelic(entity, style)?.accuracy ?? 0;
+    if (has(entity, "Konar's Blessing")) factor += E("Konar's Blessing").accuracy;
     return factor === 1 ? roll : roll * factor;
   };
 }
@@ -90,12 +94,12 @@ function missingFraction(player) {
 function relicDamageBonuses(player, target, style, { away = false } = {}) {
   const list = [];
   if (has(player, "Konar's Blessing")) {
-    const konar = E("Konar's Blessing", player);
+    const konar = E("Konar's Blessing");
     list.push({ name: "Konar's Blessing", percent: onTask(player, target) ? konar.onTask : konar.damage });
   }
-  if (has(player, "Giant Slayer") && (target?.size?.() ?? 1) > 1) list.push({ name: "Giant Slayer", percent: E("Giant Slayer", player).damage });
+  if (has(player, "Giant Slayer") && (target?.size?.() ?? 1) > 1) list.push({ name: "Giant Slayer", percent: E("Giant Slayer").damage });
   if (!away && has(player, "Berserker")) {
-    const percent = Math.round(E("Berserker", player).damage * missingFraction(player) * 10) / 10;
+    const percent = Math.round(E("Berserker").damage * missingFraction(player) * 10) / 10;
     if (percent > 0) list.push({ name: "Berserker", percent });
   }
   return list;
@@ -125,16 +129,16 @@ function relicHit(player, style, target, damage, accurate, maxHit, hitpoints, ma
   let hit = damage;
   if (accurate && maxHit > 0) {
     let floor = 0;
-    if (has(player, "Soul Stealer")) floor = Math.max(floor, E("Soul Stealer", player).minimum);
-    if (style === "RANGED" && has(player, "Ranged floor")) floor = Math.max(floor, E("Ranged floor", player).minimum);
+    if (has(player, "Soul Stealer")) floor = Math.max(floor, E("Soul Stealer").minimum);
+    if (style === "RANGED" && has(player, "Ranged floor")) floor = Math.max(floor, E("Ranged floor").minimum);
     hit = Math.max(hit, Math.floor(maxHit * floor));
-    if (style === "MAGIC" && has(player, "Magic surge") && damage >= maxHit * (1 - E("Magic surge", player).top)) {
-      hit = Math.floor(hit * (1 + E("Magic surge", player).damage));
+    if (style === "MAGIC" && has(player, "Magic surge") && damage >= maxHit * (1 - E("Magic surge").top)) {
+      hit = Math.floor(hit * (1 + E("Magic surge").damage));
     }
   }
   const bonus = percent ?? totalPercent(damageBonuses(player, target, style));
   if (bonus !== 0 && hit > 0) hit = Math.max(1, Math.floor(hit * (1 + bonus / 100)));
-  if (has(player, "Executioner") && target?.isNpc?.() && hitpoints > 0 && hitpoints < maxHitpoints * E("Executioner", player).below) {
+  if (has(player, "Executioner") && target?.isNpc?.() && hitpoints > 0 && hitpoints < maxHitpoints * E("Executioner").below) {
     hit = Math.max(hit, hitpoints);
   }
   return hit;
@@ -175,7 +179,7 @@ function damageReductions(player) {
 
 function answerReduction(request) {
   if (has(request?.player, "Xeric's Resilience") && Array.isArray(request.reductions)) {
-    request.reductions.push({ name: "Xeric's Resilience", percent: E("Xeric's Resilience", request.player).reduction });
+    request.reductions.push({ name: "Xeric's Resilience", percent: E("Xeric's Resilience").reduction });
   }
 }
 
@@ -203,16 +207,16 @@ function dealt({ player, target, hit: queued }) {
   const damage = queued.getTotalDamage?.() ?? 0;
   if (damage <= 0) return;
   if (has(player, "Drakan's Touch")) {
-    const heal = Math.floor(damage * E("Drakan's Touch", player).heal);
+    const heal = Math.floor(damage * E("Drakan's Touch").heal);
     if (heal > 0) player.heal(heal);
   }
   if (!target?.isNpc?.()) return;
   const type = queued.getCombatType?.();
-  if (styleOf(type) === "MELEE" && has(player, "Melee echoes") && Math.random() < E("Melee echoes", player).chance) {
-    splat(target, Math.max(1, Math.floor(damage * E("Melee echoes", player).damage)), player);
+  if (styleOf(type) === "MELEE" && has(player, "Melee echoes") && Math.random() < E("Melee echoes").chance) {
+    splat(target, Math.max(1, Math.floor(damage * E("Melee echoes").damage)), player);
   }
   if (has(player, "Exploding Attacks") && api.getAreaManager?.()?.inMulti?.(target)) {
-    const { radius, targets, share } = E("Exploding Attacks", player);
+    const { radius, targets, share } = E("Exploding Attacks");
     let struck = 0;
     for (const npc of core.World.getNpcsNear(target.getLocation(), radius) ?? []) {
       if (struck >= targets) break;
@@ -229,14 +233,14 @@ function dealt({ player, target, hit: queued }) {
  */
 function conduit(request) {
   if (request.expected) return;
-  if (!request.saved && has(request.player, "Arcane Conduit") && Math.random() < E("Arcane Conduit", request.player).save) request.saved = true;
+  if (!request.saved && has(request.player, "Arcane Conduit") && Math.random() < E("Arcane Conduit").save) request.saved = true;
 }
 
 /** `ranged:ammo-saving` counts a volley's shots. */
 function conduitAmmo(request) {
   if (!has(request.player, "Arcane Conduit")) return;
   if (request.expected) return;
-  const save = E("Arcane Conduit", request.player).save;
+  const save = E("Arcane Conduit").save;
   for (let shot = request.saved ?? 0; shot < (request.amount ?? 0); shot++) if (Math.random() < save) request.saved++;
 }
 
@@ -253,20 +257,20 @@ function ironWillDragonfire(request) {
 }
 
 function devotion(entity, drainEffect) {
-  return has(entity, "Devotion") ? drainEffect * (1 - E("Devotion", entity).slower) : drainEffect;
+  return has(entity, "Devotion") ? drainEffect * (1 - E("Devotion").slower) : drainEffect;
 }
 
 /** Each tick: Divine Restoration's prayer point, Guardian's thrall. */
 function process({ player }) {
   if (!Common.isRealPlayer(player) || Common.owned(player).size === 0) return;
   const cycle = core.World.getProcessCycle();
-  if (has(player, "Divine Restoration") && cycle % E("Divine Restoration", player).ticks === 0) {
+  if (has(player, "Divine Restoration") && cycle % E("Divine Restoration").ticks === 0) {
     const skills = player.getSkillManager();
     const level = skills.getCurrentLevel(core.Skill.PRAYER);
     if (level < skills.getMaxLevel(core.Skill.PRAYER)) skills.setCurrentLevel(core.Skill.PRAYER, level + 1, true);
   }
   if (has(player, "Guardian")) {
-    const { ticks, maxHit } = E("Guardian", player);
+    const { ticks, maxHit } = E("Guardian");
     const target = player.getCombat?.()?.getTarget?.();
     if (!target?.isNpc?.() || target.getHitpoints() <= 0 || cycle - (guardianAt.get(player) ?? -Infinity) < ticks) return;
     guardianAt.set(player, cycle);
@@ -285,16 +289,16 @@ function expectedEffects(player, combatType, target) {
   const style = styleOf(combatType);
   const percent = totalPercent(damageBonuses(player, target, style, { away: true }));
   let floor = 0;
-  if (has(player, "Soul Stealer")) floor = Math.max(floor, E("Soul Stealer", player).minimum);
-  if (style === "RANGED" && has(player, "Ranged floor")) floor = Math.max(floor, E("Ranged floor", player).minimum);
+  if (has(player, "Soul Stealer")) floor = Math.max(floor, E("Soul Stealer").minimum);
+  if (style === "RANGED" && has(player, "Ranged floor")) floor = Math.max(floor, E("Ranged floor").minimum);
   // A landed hit is uniform on 0..max: the floor lifts the low ones (avg x (1 + f^2)), Magic surge
   // adds half of the top quarter's rolls (avg x 2 x 0.5 x 0.25 x 0.875).
   const surge = style === "MAGIC" && has(player, "Magic surge");
-  const top = E("Magic surge", player);
+  const top = E("Magic surge");
   const landed = 1 + floor * floor + (surge ? 2 * top.damage * top.top * (1 - top.top / 2) : 0);
-  const echo = style === "MELEE" && has(player, "Melee echoes") ? 1 + E("Melee echoes", player).chance * E("Melee echoes", player).damage : 1;
-  const guardian = has(player, "Guardian") ? E("Guardian", player) : null;
-  const execute = has(player, "Executioner") ? E("Executioner", player).below : 0;
+  const echo = style === "MELEE" && has(player, "Melee echoes") ? 1 + E("Melee echoes").chance * E("Melee echoes").damage : 1;
+  const guardian = has(player, "Guardian") ? E("Guardian") : null;
+  const execute = has(player, "Executioner") ? E("Executioner").below : 0;
   return {
     percent,
     ticksPerAttack: (base) => speed(player, style, base),

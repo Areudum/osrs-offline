@@ -1,20 +1,20 @@
 /**
  * The Relics window (design kit): ::relics and the hub menu open it. What you have to spend and the
  * way to the next tier on top, then the twelve tiers, then the picked tier's relics with their league
- * icons, what they do and what makes each grow. A relic tapped is the one the button below unlocks
+ * icons and what they do. A relic tapped is the one the button below unlocks
  * (or, for one toned down since you bought it, returns once for its price). Owned relics glow gold;
  * relics of a shut tier are faded.
  */
 const Common = require("./Common.Relics");
 const Eye = require("./Eye.Relics");
-const Growth = require("./Growth.Relics");
+const { goldMedals } = require("./Drops.Relics");
 const { createKitWindow } = require("../../interface/designKit");
 const { celebrate } = require("../../interface/celebrate");
 
 const GROUP_ID = 30091;
 /** From the league's own relic window: a tier open or shut, and the gold behind an owned relic. */
 const SPRITE = { tierOpen: 5335, tierShut: 5362, glow: 6301 };
-const ROW = { height: 108, icon: 64 };
+const ROW = { height: 90, icon: 64 };
 const secondSelf = () => require("./SecondSelf.Relics");
 
 function savedTier(player) {
@@ -83,9 +83,10 @@ function drawRelic(pen, ctx, relic) {
     words.line(relic.name, { font: "bold", color: open || mine ? "orange" : "muted", right: status, rightColor: mine ? "lime" : open && Common.unspent(player) >= relic.price ? "yellow" : "muted", gap: 5 });
     const running = !mine ? null : relic.name === secondSelf().NAME ? secondSelf().statusText(player)
       : relic.name === Eye.NAME && Eye.runningText(player) ? `Now: ${Eye.runningText(player)}.` : null;
-    words.line(`${Growth.textOf(player, relic)}.${running ? ` ${running}` : ""}`, { color: open || mine ? "text" : "muted", lines: 3, gap: 4 });
-    const next = relic.name === "Trophy Hunter" ? `You have ${Growth.goldMedals(player)} gold medals` : Growth.nextText(player, relic.name);
-    if (next) words.line(next, { font: "small", color: next === "Highest level" ? "lime" : mine ? "yellow" : "muted", lines: 2 });
+    words.line(`${relic.text}.${running ? ` ${running}` : ""}`, { color: open || mine ? "text" : "muted", lines: 3, gap: 4 });
+    const note = relic.name === "Trophy Hunter" ? `You have ${goldMedals(player)} gold medals`
+      : relic.after && !Common.owned(player).has(relic.after) ? `Needs ${relic.after} first` : null;
+    if (note) words.line(note, { font: "small", color: mine ? "yellow" : "muted" });
   });
 }
 
@@ -130,7 +131,7 @@ function unlock(player, name) {
     player.sendMessage(why);
     return;
   }
-  player.sendMessage(`<col=a35400>Relic unlocked: ${name}. ${Growth.textOf(player, Common.BY_NAME.get(name))}.</col>`);
+  player.sendMessage(`<col=a35400>Relic unlocked: ${name}. ${Common.BY_NAME.get(name).text}.</col>`);
   celebrate(Common.api, player, { title: "Relic unlocked!", text: name });
 }
 
@@ -158,7 +159,6 @@ function attach(api) {
   api.onCustomEvent("relics:unlocked", changed);
   api.onCustomEvent("tasks:points-changed", changed);
   api.onCustomEvent("relics:redraw", changed);
-  api.onCustomEvent("relics:grew", changed);
 }
 
 module.exports = { attach, open, WINDOW, headerLines };
