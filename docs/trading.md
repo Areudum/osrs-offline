@@ -69,11 +69,18 @@ Woodcutting take Ember, Ranged and Fishing take Tide steel, Magic takes Frostgla
 
 - **Road** (`Road.Trading.js`, `road` in the data): each trip passes five places, the third being the kingdom. A full caravan finds something on 20% (Tidewarden), 35% (desert) or 55% (mages) of its trips, a part-full one that much less. What and where is settled when it leaves, and it comes home with the caravan: trade goods (52%), overload vials (30%), a forge material (10%), a treasure of 5M or 10M (4%), or a curio (4%).
 - **Curios** (56190-56195): six, on the road only, each once; they aren't items in the bank but work for good (`curios`) and show under Yard.
-- **Grand orders** (`Orders.Trading.js`): four for each kingdom, from the rank of their place in the list, then a standing one every 7 days. A crate of a wanted good pays full price, doesn't lower it, and counts when it arrives. The order pays half its worth again, forge material, and a perk for good. **Fill for me** puts its crates in first.
+- **Grand orders** (`Orders.Trading.js`): four for each kingdom, from the rank of their place in the list, then a standing one every 7 days. A crate of a wanted good pays full price, doesn't lower it, and counts when it arrives. The order pays half its worth again, forge material, and a perk for good. **Fill for me** puts its crates in first. The data counts crates; the window says items ("2,000 / 6,000", "3 crates of 2,000") and what is loaded, on the road or in the bank.
 - **Starter goods** (rank 0): Fisher's tale, Smith's notes and Apprentice's scroll (50 XP a level, 10 a week each), Camel feed (the next caravan is back a quarter sooner), Lucky star (the next caravan surely finds something), and Deepwater bait.
 - **Tasks:** `general` tasks of the group `trading` (`plugins/tasks/data/tasks.json`), checked on `trading:progress`; they ask `trading:done { player, goal, count, answer }`.
 - **Collection log:** the page Caravan Trading under Other, added with `Data.CollectionLog.addPage` (the client gets it with content data at login). Its slots pay relic points from `collection.custom` in tasks.json.
 - **Balance:** simulated over six months, orders and finds raise the coins a day by 5 to 15%: about 2,000, 3,600 and 6,300 at 1M, 2M and 4M GP of goods a day.
+
+## Loading
+
+Tapping a good fills a crate with it. "-" on the good, a tap on the crate or **Empty all** takes it out again; nothing
+leaves the bank before **Send**. A good's card shows what one crate pays, "for" how many items, and what the bank has.
+A caravan at home on Repeat waits five minutes after each change, and Repeat off counts at once. How full a caravan is,
+for road finds, goes by what's in the crates, not by how many hold something.
 
 ## Numbers
 

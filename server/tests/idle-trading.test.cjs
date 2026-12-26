@@ -537,6 +537,7 @@ test("every view fits at every size, for a new trader and a royal one", (t) => {
     look(royal, { tab: "caravans", load: Market.KEYS.indexOf(key) }, `on the road ${key}`);
   }
   look(royal, { tab: "caravans" }, "three on the road");
+  for (const key of Market.KEYS) look(mid, { tab: "caravans", load: 0, to: key, plan: Market.goodsOf(Kingdoms.stateOf(mid), key).slice(0, 6).map(({ id }) => ({ id })) }, `nothing in the bank ${key}`);
   // Orders at every step, everything found, and a find on board at each place.
   const state = Kingdoms.stateOf(royal);
   state.curios = Market.DATA.curios.map(({ key }) => key);
@@ -575,6 +576,87 @@ test("by hand: build a cart, fill it for me, send it, buy at the stall", (t) => 
   press(kit, p, /^Ranged overload$/);
   press(kit, p, /^Buy 1$/);
   assert.equal(have(p, 56110), 1);
+});
+
+test("by hand: goods come out again with -, a tap on the crate or Empty all, and full crates say so", (t) => {
+  const p = trader(t, { tier: 2 });
+  stock(p, IRON, 30_000); stock(p, COAL, 500);
+  const kit = Window.WINDOW;
+  kit.open(p, { tab: "caravans", load: 0, to: "tide" });
+  const plan = () => kit.stateOf(p).view.plan.map(({ id }) => id);
+  for (const good of [/^Iron ore$/, /^Coal$/, /^Iron ore$/]) press(kit, p, good);
+  assert.deepEqual(plan(), [IRON, COAL, IRON]);
+  press(kit, p, /^Coal$/);
+  assert.match(p.said.at(-1), /no more coal/);
+  press(kit, p, /^-$/); // iron's comes first
+  assert.deepEqual(plan(), [IRON, COAL]);
+  press(kit, p, /^x 500$/); // the crate with 500 coal
+  assert.deepEqual(plan(), [IRON]);
+  for (let i = 0; i < 3; i++) press(kit, p, /^Iron ore$/);
+  press(kit, p, /^Iron ore$/);
+  assert.equal(plan().length, 4);
+  assert.match(p.said.at(-1), /Every crate is full/);
+  press(kit, p, /^Empty all$/);
+  assert.deepEqual(plan(), []);
+  assert.ok(have(p, IRON) === 30_000 && !Kingdoms.stateOf(p).caravans[0].load, "nothing left the bank");
+});
+
+test("an order says how many items it wants, what's loaded, on the road and there", (t) => {
+  const now = Date.now();
+  const p = trader(t, { now, tier: 2, orders: true });
+  stock(p, 561, 7000);
+  const kit = Window.WINDOW;
+  const says = (words) => assert.ok(textsOf(kit, p).includes(words), `${words} in ${JSON.stringify(textsOf(kit, p))}`);
+  kit.open(p, { tab: "news" });
+  says("0 / 6,000"); says("3 crates of 2,000"); says("In your bank: 7,000");
+  kit.open(p, { tab: "caravans", load: 0, to: "moon" });
+  press(kit, p, /^Nature rune$/); // the order's own row isn't a button, the good is
+  says("2,000 loaded"); says("for 2,000");
+  Kingdoms.send(p, 0, "moon", [{ id: 561 }], now);
+  kit.open(p, { tab: "news" });
+  says("2,000 on the road");
+  Kingdoms.settle(p, now + 25 * HOUR);
+  kit.open(p, { tab: "news" });
+  says("2,000 / 6,000");
+});
+
+test("Repeat turned off at home stops a waiting caravan, and loading holds it back", (t) => {
+  const now = Date.now();
+  const p = trader(t, { now });
+  const state = Kingdoms.stateOf(p);
+  state.caravans[0] = { to: "tide", plan: [{ id: IRON }], repeat: true, load: null, waits: "goods", backAt: 0, leftAt: 0, tryAt: 0 };
+  const kit = Window.WINDOW;
+  stock(p, COAL, 4000);
+  kit.open(p, { tab: "caravans", load: 0 });
+  press(kit, p, /^Coal$/);
+  stock(p, IRON, 5000);
+  Kingdoms.settle(p, now + 1000);
+  assert.equal(state.caravans[0].load, null, "it waits while you load");
+  press(kit, p, /^Repeat: on$/);
+  Kingdoms.settle(p, now + DAY);
+  assert.equal(state.caravans[0].load, null);
+  assert.equal(have(p, IRON), 5000);
+});
+
+test("Fill for me replaces crates the bank has nothing for, and a few items aren't a full caravan", (t) => {
+  const now = Date.now();
+  const p = trader(t, { now, finds: true });
+  loud(t);
+  stock(p, IRON, 30_000);
+  const kit = Window.WINDOW;
+  kit.open(p, { tab: "caravans", load: 0, to: "tide", plan: [{ id: COAL }, { id: COAL }] });
+  press(kit, p, /^Fill for me$/);
+  assert.deepEqual(kit.stateOf(p).view.plan.map(({ id }) => id), [IRON, IRON]);
+  setOdds({ tide: 1 });
+  let finds = 0;
+  for (let trip = 0; trip < 60; trip++) {
+    const one = trader(t, { now, finds: true });
+    Kingdoms.stateOf(one).left = trip;
+    stock(one, IRON, 1); stock(one, COAL, 1);
+    Kingdoms.send(one, 0, "tide", [{ id: IRON }, { id: COAL }], now);
+    if (Kingdoms.stateOf(one).caravans[0].find) finds++;
+  }
+  assert.ok(finds <= 2, `${finds} finds with two items`);
 });
 
 test("opened again on another view while it's open, a window hides what only the first one showed", (t) => {

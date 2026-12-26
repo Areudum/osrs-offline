@@ -107,12 +107,14 @@ function send(player, index, key, plan, at = Date.now(), { repeat = false, least
   const load = all.filter((entry) => entry.share >= least - 1e-9);
   if (!load.length) return { reason: all.length ? "Prices are too low right now." : "Your bank has nothing to fill those crates with.", low: all.length > 0 };
   const taken = [];
+  let full = 0;
   RewardScope.run(player, () => {
     for (const entry of load) {
       const got = Farm.take(player, entry.id, entry.amount);
       if (!got) continue;
       const pays = got === entry.amount ? 1 : got / entry.amount;
       taken.push({ id: entry.id, amount: got, coins: Math.round(entry.coins * pays), favour: Math.round(entry.favour * pays) });
+      full += entry.part * pays;
       if (entry.order) Object.assign(taken.at(-1), { order: Orders.leave(state, key, entry.id, entry.part * pays), part: entry.part * pays });
       else state.sold[key][entry.id] = (state.sold[key][entry.id] ?? 0) + entry.part * pays;
       if (entry.triple) state.bottles -= 1;
@@ -125,7 +127,7 @@ function send(player, index, key, plan, at = Date.now(), { repeat = false, least
   if (sure) state.star -= 1;
   state.left = (state.left ?? 0) + 1;
   const coming = state.caravans.map((other) => other?.load && other.find?.curio).filter(Boolean);
-  const find = Road.find(state, key, state.left, taken.length / crates(player, state), { sure, coming });
+  const find = Road.find(state, key, state.left, Math.min(1, full / crates(player, state)), { sure, coming });
   Object.assign(caravan, { find, to: key, plan: list.map(({ id }) => ({ id })), repeat, load: taken, leftAt: at, backAt: at + time, tryAt: 0, waits: null });
   return { crates: taken.length };
 }
