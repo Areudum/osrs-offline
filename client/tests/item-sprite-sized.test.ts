@@ -62,3 +62,26 @@ test("a size at or below 36x32 is the standard icon", () => {
     icons.renderToCanvas(4151, 1, { quantityMode: 0, width: 18, height: 16 });
     assert.deepEqual([shots[0].width, shots[0].height], [36, 32]);
 });
+
+test("a larger icon of the same shape keeps each item's own size and place, with its outline", () => {
+    const icons = new ItemIconRenderer(loaders.getObjTypeLoader(), loaders.getModelLoader(), loaders.getTextureLoader(), cache);
+    const box = (id: number, width: number, height: number, outline: number) => {
+        shots.length = 0;
+        icons.renderToCanvas(id, 1, { quantityMode: 0, outline, width, height });
+        const shot = shots[0];
+        let minX = width, maxX = -1, minY = height, maxY = -1, black = 0;
+        for (let i = 0; i < width * height; i++) {
+            if (shot.rgba[i * 4 + 3] === 0) continue;
+            if (shot.rgba[i * 4] + shot.rgba[i * 4 + 1] + shot.rgba[i * 4 + 2] <= 1) black++;
+            const x = i % width, y = Math.floor(i / width);
+            minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+        }
+        return { edges: [minX, maxX + 1, minY, maxY + 1], black };
+    };
+    // A whip, a rune, half a key and a dragon med helm: very different sizes.
+    for (const id of [4151, 565, 985, 1149]) {
+        const small = box(id, 36, 32, 0), big = box(id, 72, 64, 0);
+        small.edges.forEach((edge, i) => assert.ok(Math.abs(big.edges[i] - edge * 2) <= 3, `item ${id}: ${big.edges} is twice ${small.edges}`));
+        assert.ok(box(id, 72, 64, 1).black > big.black + 40, `item ${id} has its black outline`);
+    }
+});

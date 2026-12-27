@@ -332,7 +332,9 @@ export class ItemIconRenderer {
         // A custom item's glow (a forged tier) hugs the model, inside the black outline.
         const glow = obj.iconOutline;
         if (typeof glow === "number" && glow > 0) spr.outline(glow);
-        if (outline >= 1) spr.outline(0x0000001);
+        // As thick, for its size, as on the 36x32 icon.
+        const rings = sw * 32 === sh * 36 ? Math.max(1, Math.round(sw / 36)) : 1;
+        if (outline >= 1) for (let ring = 0; ring < rings; ring++) spr.outline(0x0000001);
         if (outline >= 2) spr.outline(0xffffff);
         if (shadow !== 0) spr.shadow(shadow | 0);
 
@@ -396,12 +398,15 @@ export class ItemIconRenderer {
         Rasterizer3D.setClip();
         Rasterizer3D.rasterGouraudLowRes = false;
         // Center viewport: for OSRS 36x32 icons, the original client uses (16,16)
-        const osrsExact = sw === 36 && sh === 32;
+        // A larger sprite of the same shape (54x48, 72x64) is that same icon, drawn with more pixels:
+        // every item keeps the size and place it has in the inventory.
+        const iconScale = sw * 32 === sh * 36 ? sw / 36 : 0;
+        const osrsExact = iconScale > 0;
         // No extra vertical scaling
         const yScaleFix = 1.0;
         // OSRS centres the model at half the sprite's height on both axes, whatever its size.
-        const centerX = osrsExact ? 16 : sh >> 1;
-        const centerY = osrsExact ? 16 : sh >> 1;
+        const centerX = osrsExact ? Math.round(16 * iconScale) : sh >> 1;
+        const centerY = osrsExact ? Math.round(16 * iconScale) : sh >> 1;
         Rasterizer3D.setViewport(centerX, centerY);
         for (let i = 0; i < zbuf.length; i++) zbuf[i] = 1e30;
 
@@ -413,7 +418,7 @@ export class ItemIconRenderer {
         const var4 = (it.xan2d | 0) & 2047;
         const var5 = it.offsetX2d | 0;
         // A sprite wider than 36 brings the model closer in proportion (zoom * 32 / width).
-        const zoom2dRaw = (sw !== 36 ? (((it.zoom2d | 0) * 32) / sw) | 0 : it.zoom2d | 0) as number;
+        const zoom2dRaw = (!osrsExact ? (((it.zoom2d | 0) * 32) / sw) | 0 : it.zoom2d | 0) as number;
         const zoomMult = typeof opts?.zoomMultiplier === "number" ? opts.zoomMultiplier : 1;
         const zoom2d = Math.max(1, Math.floor(zoom2dRaw * zoomMult));
         const var6 =
@@ -440,7 +445,7 @@ export class ItemIconRenderer {
         const cxv = new Int32Array(vc);
         const cyv = new Int32Array(vc);
         // Use OSRS projection scaling for exact 36x32, else scale with output size
-        const zoom3d = opts?.projectionScale ?? 512;
+        const zoom3d = (opts?.projectionScale ?? 512) * (osrsExact ? iconScale : 1);
 
         for (let i = 0; i < vc; i++) {
             let vx = model.verticesX[i] | 0;

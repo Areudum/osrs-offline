@@ -81,6 +81,11 @@ import { CanvasTextureCache } from "@runelite/client/ui/overlay/CanvasTextureCac
 import { overlayFont } from "@runelite/client/ui/overlay/OverlayFonts";
 import { scrollingTextOffset } from "../../components/textOverflow";
 
+/** Interface groups of our own start here; the cache's are all below. */
+const CUSTOM_GROUP_START = 30000;
+/** The soft shadow the inventory and bank give an item's picture. */
+const ITEM_SHADOW = 0x302020;
+
 /** Textures for RuneLite world map point images, one per canvas, bounded. */
 const worldMapPointTextures = new CanvasTextureCache(64);
 
@@ -3256,14 +3261,18 @@ export function renderWidgetTreeGL(glr: GLRenderer, root: Widget, opts: GLRender
             if (renderItemSprite) {
                 const qty = (w.itemQuantity ?? 1) | 0;
                 const qtyMode = (w.itemQuantityMode ?? 2) | 0;
+                // The game's own screens ask for the black outline and shadow in their scripts; ours
+                // (groups from 30000) get them unless they say otherwise.
+                const ours = (w.uid >>> 16) >= CUSTOM_GROUP_START;
+                const edge = (ours ? (w as any).borderType ?? 1 : borderType) | 0;
+                const itemShadow = ours && (w as any).graphicShadow === undefined && (w as any).shadowColor === undefined ? ITEM_SHADOW : spriteShadow;
                 // selected items render with outline=2 (white).
-                const itemOutline =
-                    (isSelectedHere ? Math.max(2, borderType | 0) : borderType | 0) | 0;
+                const itemOutline = (isSelectedHere ? Math.max(2, edge) : edge) | 0;
                 const itemTex = tc.getItemIconById(
                     itemId,
                     qty,
                     itemOutline,
-                    spriteShadow,
+                    itemShadow,
                     qtyMode,
                     (w.width ?? 36) | 0,
                     (w.height ?? 32) | 0,

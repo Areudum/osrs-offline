@@ -16,7 +16,7 @@
  * with Close or its X: the payout is worked out as you log in, taps made meanwhile wait, and they
  * used to walk the player the moment the recap opened, which closed it straight away.
  */
-const { createKitWindow, skillSprite, tint, COLOR } = require("../interface/designKit");
+const { createKitWindow, skillSprite, tint } = require("../interface/designKit");
 const { drawRow } = require("../interface/progressWindow");
 const Loot = require("./Loot.Idle");
 const Values = require("../economy/Values");
@@ -305,7 +305,16 @@ function drawSkills(pen, player, data) {
   });
 }
 
-const LOOT_CELL = { minWidth: 74, height: 44 };
+/** Square cells: five across on a phone. */
+const LOOT_CELL = { minWidth: 88 };
+/** How large a picture (36 by 32) a cell takes, in quarters: drawn for that size, so sharp, but without an amount of its own. */
+const lootIcon = (cell) => Math.max(1.25, Math.floor((cell / 46) * 4) / 4);
+/** Near black behind the pictures, as in a loot tracker, for them to stand out. */
+const LOOT_COLOR = { bar: 0x12100e, slot: 0x1d1b19, line: 0x2e2b27, picked: 0x4a3a18, amount: 0xffff00, thousands: 0xffffff, millions: 0x00ff80 };
+/** An amount as an item stack writes it: 4618, 308K, 12M, each in its colour. */
+const stackText = (amount) => (amount >= 1e7 ? [`${Math.floor(amount / 1e6)}M`, LOOT_COLOR.millions] : amount >= 1e5 ? [`${Math.floor(amount / 1e3)}K`, LOOT_COLOR.thousands] : [String(amount), LOOT_COLOR.amount]);
+/** 57.8M gp, 574K gp. */
+const worthText = (value) => `${value >= 1e9 ? `${(value / 1e9).toFixed(2)}B` : value >= 1e6 ? `${(value / 1e6).toFixed(1)}M` : value >= 1e4 ? `${Math.floor(value / 1e3)}K` : fmt(value)} gp`;
 /** Pictures on a page of the Loot tab, at most (the window's item pool). */
 const LOOT_PAGE = 96;
 
@@ -332,14 +341,15 @@ function drawLoot(pen, data, view) {
   const groups = lootGroups(data);
   if (!groups.length) return pen.empty("Nothing was banked or used.");
   const columns = Math.max(4, Math.min(10, Math.floor(pen.width / LOOT_CELL.minWidth)));
+  const side = Math.floor((pen.width - (columns - 1)) / columns), size = lootIcon(side);
   const pages = lootPages(groups, columns);
   view.pages = pages.length;
   view.page = Math.min(view.page ?? 0, pages.length - 1);
   for (const group of pages[view.page]) {
     const { name, kills, items, worth, used, more } = group;
-    const height = 26;
-    pen.box(0, pen.y, pen.width, height, 0x1b1712, "card");
-    const right = worth > 0 ? `${used ? "-" : ""}${short(worth)} gp` : "";
+    const height = 30;
+    pen.box(0, pen.y, pen.width, height, LOOT_COLOR.bar, "card");
+    const right = worth > 0 ? `${used ? "-" : ""}${worthText(worth)}` : "";
     const about = more ? "(more)" : kills ? `x ${fmt(kills)}` : "";
     const room = pen.width - 16 - (right ? 86 : 0);
     pen.text(`${name}${about ? ` ${tint("muted", about)}` : ""}`, 8, pen.y, room, height, { font: "bold", color: used ? "muted" : "white", cut: true });
@@ -348,13 +358,16 @@ function drawLoot(pen, data, view) {
     // One dark back under the pictures, with thin lines between them.
     const rows = Math.ceil(items.length / columns);
     if (rows) {
-      pen.box(0, pen.y, pen.width, rows * (LOOT_CELL.height + 1) - 1, 0x352f26, "card");
-      pen.grid(Array.from({ length: rows * columns }, (_, index) => items[index] ?? null), { columns, height: LOOT_CELL.height, gap: 1 }, (cell, item) => {
+      pen.box(0, pen.y, pen.width, rows * (side + 1) - 1, LOOT_COLOR.line, "card");
+      pen.grid(Array.from({ length: rows * columns }, (_, index) => items[index] ?? null), { columns, height: side, gap: 1 }, (cell, item) => {
         const on = item && view.pick?.group === name && view.pick.id === item[0] && view.pick.used === used;
-        cell.box(0, 0, cell.width, cell.height, on ? COLOR.on : COLOR.slot);
+        cell.box(0, 0, cell.width, cell.height, on ? LOOT_COLOR.picked : LOOT_COLOR.slot);
         if (!item) return;
         const [id, amount] = item;
-        cell.item(id, Math.round((cell.width - 36) / 2), Math.round((cell.height - 32) / 2), { amount });
+        // OSRS puts an item in the middle of the first 32 of its 36 wide.
+        cell.item(id, Math.round((cell.width - 32 * size) / 2), Math.round((cell.height - 32 * size) / 2) + 3, { amount, size });
+        const [words, color] = stackText(amount);
+        if (amount > 1) cell.text(words, 5, 3, cell.width - 8, 14, { color, valign: "top" });
         cell.hit(0, 0, cell.width, cell.height, () => { view.pick = { group: name, id, amount, used }; });
       });
     }
@@ -367,19 +380,20 @@ function drawLoot(pen, data, view) {
 function lootLine(data, pick) {
   if (pick) {
     const worth = worthOf(pick.id, pick.amount);
-    return `${fmt(pick.amount)} x ${tint("orange", deps.itemName(pick.id))}${worth > 0 ? ` - ${short(worth)} gp` : ""}`;
+    return `${fmt(pick.amount)} x ${tint("orange", deps.itemName(pick.id))}${worth > 0 ? ` - ${worthText(worth)}` : ""}`;
   }
   const total = lootGroups(data).reduce((sum, group) => sum + (group.used ? 0 : group.worth), 0);
-  return `Loot worth ${tint("yellow", `${short(total)} gp`)}, in your bank. Tap an item for its name.`;
+  return `Loot worth ${tint("yellow", `${worthText(total)}`)}, in your bank. Tap an item for its name.`;
 }
 
 const WINDOW = createKitWindow({
+  action: "Name",
   groupId: GROUP_ID,
   title: (player) => (reports.get(player)?.inbox ? "Your last payout" : "Welcome back"),
   desktop: { maxWidth: 600, maxHeight: 640 },
   // A monster hitting you, or your character fighting on, doesn't close it: only Play, Close or the X.
   lifecycle: { persistOnWorldInteraction: true, blocksGameplay: false },
-  pools: { view: { card: 100, box: 130, sprite: 24, item: 100, text: 150, hit: 100, go: 14, well: 0, model: 0, shade: 0, over: 0 }, fixed: { item: 0, sprite: 2 } },
+  pools: { view: { card: 100, box: 130, sprite: 24, item: 100, text: 170, hit: 100, go: 14, well: 0, model: 0, shade: 0, over: 0 }, fixed: { item: 0, sprite: 2 } },
   tabs: () => TABS.map((label, key) => ({ key, label })),
   draw(pen, ctx) {
     const { player, view } = ctx;
