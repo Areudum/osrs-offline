@@ -5,6 +5,7 @@
  *
  * - The cards: the boss's model (dimmed, with a padlock, while locked), its name, four stars and its
  *   kills; green with every star, its momentum on the model. As many as fit a page, with arrows. A
+ *   symbols on the model are the combat styles to bring (Styles.BossMastery.js, a box in the details). A
  *   bar on top counts the bosses you can idle; under the cards a "?" explains the log (stars,
  *   momentum, drop rates) and a button turns the attack hints on or off (a card's second option too).
  * - The details: the model with its stars, kills, kill-time medals (Medals.IdleWorld.js: the earned
@@ -23,6 +24,7 @@
  */
 const { createKitWindow, tint, fmt, fit, wrap, textWidth, SPRITE } = require("../../interface/designKit");
 const Data = require("./Data.BossMastery");
+const Styles = require("./Styles.BossMastery");
 const Kills = require("./Kills.BossMastery");
 const Loot = require("./Loot.BossMastery");
 const IdleWorld = require("../../idleworld/IdleWorld");
@@ -332,6 +334,7 @@ function drawCard(cell, player, boss) {
   const { width, height } = cell;
   cell.panel(0, 0, width, height, card.maxed ? "done" : "card");
   cell.npc(card.npcId, 4, 4, width - 8, height - CARD.foot, { locked: card.locked });
+  Styles.drawSymbols(cell, boss.name, width - 5, height - CARD.foot + 1);
   if (card.momentum > 0) cell.badge(`+${Math.ceil(card.momentum / HOUR)}h`, 6, 6);
   cell.text(card.name, 3, height - CARD.foot + 5, width - 6, 28, { font: "small", color: "orange", align: "centre", lines: 2 });
   cell.stars(card.stars, STARS, 6, height - 18, 13);
@@ -522,6 +525,7 @@ function gearOf(player, boss) {
 function drawBoss(pen, ctx, boss) {
   const panel = ctx.panel = panelOf(ctx.player, boss);
   drawHero(pen, ctx.player, boss, panel);
+  Styles.drawBring(pen, boss.name);
   drawIdling(pen, ctx.player, boss.name, panel);
   drawLoot(pen, ctx, Loot.lootOf(api, boss.name, npcOf(boss.name)), gearOf(ctx.player, boss.name));
   return pen.y - 4;
@@ -535,6 +539,7 @@ function helpLines() {
     `${label("Stars:")} they come with kills. ${rewardsLine()} Past the last, Veteran's Mark adds to its drop rates.`,
     `${label("Momentum:")} each kill you make yourself stores 1h of +25% idle kill speed for that boss (up to 24h).`,
     ...(Medals() ? [`${label("Medals:")} ${Medals().helpLine()}`] : []),
+    `${label("Symbols:")} the sword, bow and hat on a boss are the styles to bring: melee, Ranged, Magic. More than one: bring them all.`,
     `${label("Drop rates:")} these are base rates per kill, before drop-rate bonuses; a chest's or reward roll's vary.`,
     `${label("Attack hints:")} turn them on or off under the cards, or hold (right-click) a card.`,
   ];
@@ -555,7 +560,7 @@ const kit = createKitWindow({
   desktop: { maxWidth: 760, maxHeight: 700 },
   secondAction: "Attack hints",
   pools: {
-    view: { card: 110, well: CARD_SLOTS, box: 30, model: CARD_SLOTS, shade: CARD_SLOTS, sprite: CARD_SLOTS * (STARS + 1) + GEAR_SLOTS, item: UNIQUE_SLOTS + OTHER_SLOTS + GEAR_SLOTS, over: CARD_SLOTS * 2, text: 120, hit: 0, go: CARD_SLOTS },
+    view: { card: 110, well: CARD_SLOTS, box: 30, model: CARD_SLOTS, shade: CARD_SLOTS, sprite: CARD_SLOTS * (STARS + 4) + GEAR_SLOTS, item: UNIQUE_SLOTS + OTHER_SLOTS + GEAR_SLOTS, over: CARD_SLOTS * 2, text: 120, hit: 0, go: CARD_SLOTS },
     fixed: { sprite: 2, item: 0 },
   },
   tabs(player, { view }) {

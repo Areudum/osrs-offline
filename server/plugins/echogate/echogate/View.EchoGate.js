@@ -7,6 +7,7 @@
 const Gate = require("./Gate.EchoGate");
 const Away = require("./Away.EchoGate");
 const Actors = require("../../modes/echobosses/Actors.EchoBosses");
+const Styles = require("../../bossmastery/mastery/Styles.BossMastery");
 const Loot = require("../../modes/echobosses/Loot.EchoBosses");
 
 const COUNT_BAR = 18;
@@ -37,6 +38,7 @@ function drawCards(pen, ctx, parts) {
     const kills = Gate.killsOf(player, boss);
     cell.panel(0, 0, cell.width, height, kills > 0 ? "done" : "card");
     cell.npc(modelOf(boss), 4, 4, cell.width - 8, height - CARD.foot, { locked });
+    Styles.drawSymbols(cell, boss.name, cell.width - 5, height - CARD.foot + 1);
     if (orbs > 0) cell.badge(orbWords(orbs), 6, 6);
     cell.text(shortOf(boss), 3, height - CARD.foot + 4, cell.width - 6, 28, { font: "small", color: "orange", align: "centre", lines: 2 });
     cell.text(kills > 0 ? `${Gate.fmt(kills)} kc` : locked ? "Locked" : "Not beaten yet", 3, height - 17, cell.width - 6, 14, { font: "small", align: "centre", color: kills > 0 ? "text" : "muted" });
@@ -88,6 +90,7 @@ function drawBoss(pen, ctx, parts) {
   const { player, view } = ctx;
   const boss = picked(view);
   drawHero(pen, player, boss, parts);
+  Styles.drawBring(pen, boss.name);
   pen.card({}, (c) => {
     c.heading("The fight");
     c.line(boss.warn, { lines: 4 });

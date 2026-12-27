@@ -648,3 +648,23 @@ test("three stars give the boss's trophy once; four make its pet shiny (a dye fo
   assert.equal(p.getInventory().getAmount(SHINY_DYE) + inBank(p, SHINY_DYE), 1);
   assert.equal(p.getInventory().getAmount(Rewards.trophyOf("Obor")), 1);
 });
+
+test("every boss and Echo says which styles to bring, and none that can't hurt it", () => {
+  const Styles = require("../plugins/bossmastery/mastery/Styles.BossMastery");
+  const Limits = require("../plugins/idleworld/StyleLimits.IdleWorld");
+  const BossLog = require("../plugins/bossmastery/mastery/BossLog.BossMastery");
+  const echoes = require("../plugins/echogate/echogate/Gate.EchoGate").BOSSES.map((boss) => boss.name);
+  const names = [...BossLog.BOSSES.map((boss) => boss.name), ...echoes];
+  const inside = new Set(["Crystalline Hunllef", "Corrupted Hunllef", "Corrupted Hunllef (Echo)"]);
+  for (const name of names) {
+    const styles = Styles.stylesOf(name);
+    assert.ok(styles, `${name} is listed`);
+    assert.equal(styles.bring.length > 0, !inside.has(name), name);
+    const all = [...styles.bring, ...styles.also];
+    assert.equal(new Set(all).size, all.length, `${name}: a style once`);
+    if (styles.bring.length > 1) continue; // each for its own part of the fight
+    for (const style of all) assert.ok(Limits.share(BossLog.idleNpcOf(name.replace(/ \(Echo\)$/, "")), name, style) > 0.5, `${name}: ${style}`);
+  }
+  assert.deepEqual(Styles.stylesOf("Grotesque Guardians (Echo)").bring, ["melee", "ranged"]);
+  assert.deepEqual(Object.keys(Styles.DATA.bosses).filter((name) => !names.includes(name) && !echoes.includes(`${name} (Echo)`)), []);
+});
