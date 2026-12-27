@@ -110,12 +110,24 @@ function styleShare(player, npcId, name, type = playerType(player)) {
   return StyleLimits.share(npcId, name, GearSwitch.styleOfType(type), weapon?.getDefinition?.()?.getName?.());
 }
 
-/** The fight in the gear worn now (estimate's fields, without `loadout`). */
+/** The XP a cast of the selected spell pays by itself, on average; none for a powered staff's own. */
+function spellXp(player, chance) {
+  if (core.CombatFactory.getMethod(player)?.poweredStaff) return 0;
+  const spell = player.getCombat().getSelectedSpell?.();
+  const hit = Number(spell?.baseExperience?.()) || 0;
+  const splash = Number(spell?.splashExperience?.() ?? hit) || 0;
+  return hit * chance + splash * (1 - chance);
+}
+
+/** A boss's hitpoints over all its forms, by NPC id, where its definition has only one form's. */
+const { fullHitpoints: FULL_HITPOINTS, slayerXp: SLAYER_XP } = require("./data/boss-supplies.json");
+
+/** The fight in the gear worn now (estimate's fields, without `loadout`; `castXp`: the spells' own share of the Magic XP). */
 function fightWith(player, npcId, override = null) {
   const definition = core.NpcDefinition.forId(npcId);
   // `override`: the stats the monster really fights with where its definition's aren't (a raid's
   // scaled monsters): { hitpoints, prepare(npc) } sets them on the stand-in.
-  const hitpoints = Math.max(1, Number(override?.hitpoints ?? definition?.getHitpoints?.()) || 1);
+  const hitpoints = Math.max(1, Number(override?.hitpoints ?? FULL_HITPOINTS[npcId] ?? definition?.getHitpoints?.()) || 1);
   const name = definition?.getName?.() ?? "monster";
   const npc = dummy(npcId, player);
   override?.prepare?.(npc);
@@ -154,15 +166,20 @@ function fightWith(player, npcId, override = null) {
   const styleSkills = type === core.CombatType.MAGIC
     ? (fightStyle === core.FightStyle.DEFENSIVE ? [core.Skill.MAGIC.getIndex(), core.Skill.DEFENCE.getIndex()] : [core.Skill.MAGIC.getIndex()])
     : fightStyle?.skill?.(type) ?? [];
-  const per = type === core.CombatType.MAGIC ? 2 : 4;
-  for (const index of styleSkills) {
+  // As live pays it (CombatFactory.rewardExp): 4 a damage over the style's skills; Magic 2, or 4/3
+  // and 1 Defence on a defensive style.
+  const magicShares = styleSkills.length > 1 ? [4 / 3, 1] : [2];
+  styleSkills.forEach((index, place) => {
     const skill = all.find((entry) => entry.getIndex() === index);
-    if (skill) xpPerKill[skill.getName()] = (xpPerKill[skill.getName()] ?? 0) + (hitpoints * per) / styleSkills.length;
-  }
+    if (skill) xpPerKill[skill.getName()] = (xpPerKill[skill.getName()] ?? 0) + hitpoints * (type === core.CombatType.MAGIC ? magicShares[place] : 4 / styleSkills.length);
+  });
+  // A spell's own XP, paid every cast, less for a splash (MagicCombatMethod.payBaseExperience).
+  const castXp = type === core.CombatType.MAGIC ? spellXp(player, chance) * (fightTicks / speed) : 0;
+  if (castXp > 0) xpPerKill.Magic = (xpPerKill.Magic ?? 0) + castXp;
   xpPerKill.Hitpoints = (xpPerKill.Hitpoints ?? 0) + (hitpoints * 4) / 3;
-  xpPerKill.Slayer = hitpoints;
+  xpPerKill.Slayer = SLAYER_XP[npcId] ?? hitpoints;
   // `fightTicks`, `attackTicks`: how long the monster is alive and an attack takes (the supplies count attacks).
-  return { killsPerHour, damagePerHour, takenFactor: talents.damageTakenFactor * relics.damageTakenFactor, xpPerKill, hitpoints, name, fightTicks, attackTicks: speed };
+  return { killsPerHour, damagePerHour, takenFactor: talents.damageTakenFactor * relics.damageTakenFactor, xpPerKill, castXp, hitpoints, name, fightTicks, attackTicks: speed };
 }
 
 /**
@@ -282,3 +299,4 @@ function attachContracts(pluginApi) {
 module.exports.openContracts = openContracts;
 module.exports.buyContract = buyContract;
 module.exports.attachContracts = attachContracts;
+module.exports._test = { fightWith };

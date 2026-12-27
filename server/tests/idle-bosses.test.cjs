@@ -668,3 +668,72 @@ test("every boss and Echo says which styles to bring, and none that can't hurt i
   assert.deepEqual(Styles.stylesOf("Grotesque Guardians (Echo)").bring, ["melee", "ranged"]);
   assert.deepEqual(Object.keys(Styles.DATA.bosses).filter((name) => !names.includes(name) && !echoes.includes(`${name} (Echo)`)), []);
 });
+
+// ---------------------------------------------------------------- combat XP, as live pays it
+
+/** Level 99s with these worn: [[slot, itemId]]. */
+function dressed(t, worn) {
+  const p = player(t);
+  for (const skill of core.Skill.values()) p.getSkillManager().setMaxLevel(skill, 99).setCurrentLevel(skill, 99, true);
+  for (const [slot, id] of worn) p.getEquipment().setItem(core.Equipment[slot], new core.Item(id, 1));
+  const weapon = p.getEquipment().getItems()[core.Equipment.WEAPON_SLOT];
+  p.setWeapon(weapon.getDefinition().getWeaponInterface());
+  p.setFightType(Object.values(p.getWeapon().getFightType())[0]);
+  core.BonusManager.update(p);
+  return p;
+}
+const styleOf = (p, style) => p.setFightType(Object.values(p.getWeapon().getFightType()).find((type) => type.getStyle?.() === style));
+const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 0.01, `${label}: ${actual}, expected ${expected}`);
+const alone = (p, npcId) => BossAway.estimate(p, npcId, { team: null });
+
+test("a boss with more than one form pays for all its hitpoints: the Kalphite Queen, Vet'ion, Duke Sucellus awake", (t) => {
+  const p = dressed(t, [["WEAPON_SLOT", 4151]]);
+  for (const [npcId, hitpoints] of [[KBD, 240], [963, 510], [6611, 510], [12192, 485]]) {
+    const { xpPerKill } = alone(p, npcId);
+    const { Hitpoints, ...style } = xpPerKill;
+    near(Hitpoints, (hitpoints * 4) / 3, `${npcId} Hitpoints`);
+    near(Object.values(style).reduce((sum, xp) => sum + xp, 0), hitpoints * 4, `${npcId} style`);
+  }
+});
+
+test("magic away pays each cast's own XP, less for a splash, and splits a defensive cast as live does", (t) => {
+  const p = dressed(t, [["WEAPON_SLOT", 1387]]); // staff of fire
+  p.getInventory().adds(560, 5000); p.getInventory().adds(556, 5000); p.getInventory().adds(565, 5000);
+  const spell = Array.from({ length: 60 }, (_, i) => core.Autocasting.autocastSpell(i + 1)).find((entry) => entry?.spellId?.() && entry.getSpellbook?.() === p.getSpellbook() && entry.baseExperience() > 30 && core.Autocasting.canAutocast(p, entry));
+  assert.ok(spell, "a spell to autocast");
+  const SlayerAway = require("../plugins/idleworld/SlayerAway.IdleWorld");
+  const at = (style) => { styleOf(p, style); p.getCombat().setAutocastSpell(spell); return SlayerAway._test.fightWith(p, KBD); };
+  const plain = at(core.FightStyle.ACCURATE);
+  assert.ok(plain.castXp > 0, "the casts pay");
+  assert.ok(plain.castXp <= spell.baseExperience() * (plain.fightTicks / plain.attackTicks) + 1e-9, "never more than every cast landing");
+  near(plain.xpPerKill.Magic, 240 * 2 + plain.castXp, "Magic");
+  const defensive = at(core.FightStyle.DEFENSIVE);
+  near(defensive.xpPerKill.Magic, (240 * 4) / 3 + defensive.castXp, "defensive Magic");
+  near(defensive.xpPerKill.Defence, 240, "defensive Defence");
+});
+
+test("a boss idled from the Boss log while it is your Slayer task counts the task down and pays its Slayer XP", (t) => {
+  const p = dressed(t, [["WEAPON_SLOT", 4151]]);
+  bank(p, SHARK, 5000); bank(p, PRAYER_POTION, 2000);
+  const CERBERUS = 5862;
+  const SlayerAway = require("../plugins/idleworld/SlayerAway.IdleWorld");
+  const emit = PM.emitCustomEvent;
+  const heard = [];
+  PM.emitCustomEvent = function (name, payload) {
+    if (name === "slayer:current-task" && payload.player === p) { payload.task = { taskId: 1, name: "Hellhounds", count: 5, master: 1 }; return undefined; }
+    if (name === "slayer:counts-for-task" && payload.player === p) { payload.counts = payload.npc.getId() === CERBERUS; return undefined; }
+    if (name === "slayer:idle-kills" && payload.player === p) { heard.push(payload); payload.left = 0; payload.completed = true; return undefined; }
+    return emit.apply(this, arguments);
+  };
+  t.after(() => { PM.emitCustomEvent = emit; });
+  p.setAttribute("boss-trial:unlocked", ["Cerberus", "King Black Dragon"]);
+  const run = (npcId, boss) => Idle._test.payOut(p, { logoutAt: Date.now() - 4 * HOUR, span: HOUR, xp: {}, items: {}, tokens: {}, activity: `fighting ${boss}`, kills: 0, taskKills: 0, killed: {}, boss: { npcId, boss } }, 4 * HOUR);
+  const before = p.getSkillManager().getExperience(core.Skill.SLAYER);
+  const result = run(CERBERUS, "Cerberus");
+  assert.ok(result.kills > 5, `${result.kills} kills: ${result.stopped}`);
+  assert.deepEqual([result.slayer.kills, result.slayer.left, result.slayer.completed], [5, 0, true], "only the task's own kills");
+  const expected = Math.floor(5 * 690 * SlayerAway.settings().xpShare);
+  assert.equal(result.levels.find(([name]) => name === "Slayer")?.[1], expected);
+  assert.ok(p.getSkillManager().getExperience(core.Skill.SLAYER) - before >= expected - 1);
+  assert.equal(heard.length, 1);
+});

@@ -193,14 +193,13 @@ function estimate(player, npcId, options = {}) {
   // instance, a third of the public lair's hitpoints): `fightNpc` in data/boss-supplies.json.
   const fightNpc = Number(settingsOf(mastery?.boss ?? npcName(npcId)).fightNpc);
   const foe = Number.isInteger(fightNpc) && npcName(fightNpc) ? fightNpc : npcId;
-  const { fight, fightTicks, damagePerKill, takenFactor, ownShare, companion, attackTicks } = memberFight(player, foe, null, mastery, team, boostsOf(player, team));
+  const { fight, fightTicks, damagePerKill, takenFactor, xp: xpPerKill, companion, attackTicks } = memberFight(player, foe, null, mastery, team, boostsOf(player, team));
   const boss = mastery?.boss ?? fight.name;
   if (!(fight.killsPerHour > 0)) return { killsPerHour: 0, name: fight.name, boss, mastery, cannot: fight.loadout?.cannot ?? fight.cannot ?? null };
   const ticksPerKill = fightTicks + overheadTicks(player, settingsOf(boss), 0, team);
-  const xpPerKill = Object.fromEntries(Object.entries(fight.xpPerKill).filter(([skill]) => skill !== "Slayer").map(([skill, xp]) => [skill, xp * ownShare]));
   const speed = team?.trip ? null : Medals.speedOf(player, boss);
   const killsPerHour = (TICKS_PER_HOUR / ticksPerKill) * (speed?.factor ?? 1);
-  return { npcId, name: fight.name, boss, mastery, killsPerHour, fightTicks, ticksPerKill, damagePerKill, takenFactor, xpPerKill, speed, attackTicks, loadout: fight.loadout ?? null, overload: fight.overload ?? null, prayer: fight.prayer ?? null, boost: fight.boost ?? null, companion };
+  return { slayerXp: fight.xpPerKill.Slayer, npcId, name: fight.name, boss, mastery, killsPerHour, fightTicks, ticksPerKill, damagePerKill, takenFactor, xpPerKill, speed, attackTicks, loadout: fight.loadout ?? null, overload: fight.overload ?? null, prayer: fight.prayer ?? null, boost: fight.boost ?? null, companion };
 }
 
 /** Who fights beside the player there: `options.team` when given (null: nobody), else the companion plugin's answer. */
@@ -229,9 +228,20 @@ function memberFight(player, npcId, override, mastery, team, boosts) {
   const baseFight = TICKS_PER_HOUR / fight.killsPerHour - SlayerAway.settings().killOverheadTicks;
   const fightTicks = joint?.ticks ?? Math.max(1, baseFight / damage);
   return {
-    fight, fightTicks, ownShare: joint?.ownShare ?? 1, companion: joint?.companion ?? null, attackTicks: joint?.attackTicks ?? fight.attackTicks,
+    fight, fightTicks, xp: bossXp(fight, joint?.ownShare ?? 1, fightTicks / baseFight), ownShare: joint?.ownShare ?? 1, companion: joint?.companion ?? null, attackTicks: joint?.attackTicks ?? fight.attackTicks,
     damagePerKill: (fight.damagePerHour / fight.killsPerHour) * (fightTicks / baseFight) * taken, takenFactor: taken * (fight.takenFactor ?? 1),
   };
+}
+
+/**
+ * The combat XP a kill pays you (Slayer's is the task's, payOut): what your share of the damage
+ * pays, and each spell's own for the casts of the fight (`casts`: this fight's length over the plain one's).
+ */
+function bossXp(fight, share, casts) {
+  const xp = {};
+  for (const [skill, amount] of Object.entries(fight.xpPerKill)) if (skill !== "Slayer") xp[skill] = amount * share;
+  if (fight.castXp > 0) xp.Magic += fight.castXp * ((share > 0 ? casts : 0) - share);
+  return xp;
 }
 
 /** Everything of a kill but the fight: the walks, the respawn, looting and a share of a bank trip. */
@@ -256,12 +266,12 @@ function setEstimate(player, set, options = {}) {
   let companion = null;
   for (const member of members) {
     const one = memberFight(player, member.npcId, member.estimateFor?.(player) ?? null, mastery, team, boosts);
-    const { fight, ownShare } = one;
+    const { fight } = one;
     if (!(fight.killsPerHour > 0)) return { killsPerHour: 0, name: fight.name, boss, mastery, cannot: fight.loadout?.cannot ?? fight.cannot ?? null };
     // A member a set fights `weight` times on average (a raid run's room drawn from a pool) counts that share.
     const fightTicks = one.fightTicks * member.weight;
     fights.push({ name: member.name, npcId: member.npcId, protect: member.protect ?? bossStyle(member.npcId), unavoidableShare: member.unavoidableShare, fightTicks, damagePerKill: one.damagePerKill * member.weight, takenFactor: one.takenFactor, weight: member.weight, attackTicks: one.attackTicks, loadout: fight.loadout ?? null, overload: fight.overload ?? null, prayer: fight.prayer ?? null, boost: fight.boost ?? null });
-    for (const [skill, xp] of Object.entries(fight.xpPerKill)) if (skill !== "Slayer") xpPerKill[skill] = (xpPerKill[skill] ?? 0) + xp * member.weight * ownShare;
+    for (const [skill, xp] of Object.entries(one.xp)) xpPerKill[skill] = (xpPerKill[skill] ?? 0) + xp * member.weight;
     if (one.companion) companion = one.companion.add(companion, member.weight);
   }
   const fightTicks = fights.reduce((sum, fight) => sum + fight.fightTicks, 0);
@@ -662,6 +672,8 @@ function payOut(player, task, away, limit, killStop, deps) {
   const unit = fight.set ? "sets" : "kills";
   if (short) stopped = `You ran out of ${short.label} after ${hoursText(elapsed)} (${kills.toLocaleString("en-US")} ${unit}): your character stopped safely.`;
   else if (killStop !== null && kills >= killStop) { stopped = `Plan finished (${killStop.toLocaleString("en-US")} ${unit}).`; planDone = true; }
+  const slayer = onTaskKills(player, npcId, fight, kills);
+  if (slayer.xp > 0) xp.set("Slayer", (xp.get("Slayer") ?? 0) + slayer.xp);
   const levels = deps.addXp(xp);
   const made = new Map();
   const credited = [];
@@ -677,13 +689,33 @@ function payOut(player, task, away, limit, killStop, deps) {
   const timeUp = !stopped && elapsed >= away - 1000;
   return {
     away, elapsed, effective: elapsed, levels, made, used, tokens: 0, bonusKind: "skilling", killTokens, stopped,
-    activity: task.activity, slayer: { left: null, kills: 0, completed: false }, kills, planDone, timeUp, credited,
+    activity: task.activity, slayer, kills, planDone, timeUp, credited,
     momentum: momentumUsed > 0 ? { boss: fight.boss, usedMs: momentumUsed, leftMs: Momentum.of(player, fight.boss) } : null,
     // The kill-time medal's share of the speed (Medals.IdleWorld.js), for the recap.
     speed: fight.speed ? { boss: fight.boss, ...fight.speed } : null,
     notes,
     // No endAt: the autopilot picks its saved boss run back up by itself (a plain fight would be a real one).
   };
+}
+
+/**
+ * A boss that is your Slayer task counts it down and pays its Slayer XP, up to the task's last
+ * kill (a run from the Boss log's Idle button; one begun with a kill on task is Slayer's own run).
+ * At Slayer's away shares of the XP and points. Returns { left (null off task), kills, completed, xp }.
+ */
+function onTaskKills(player, npcId, fight, kills) {
+  const result = { left: null, kills: 0, completed: false, xp: 0 };
+  const current = SlayerAway.currentTask(player);
+  if (fight.set || !(kills > 0) || !(current?.count > 0)) return result;
+  const check = { player, npc: new core.NPC(npcId, player.getLocation().clone()), counts: false };
+  api.emitCustomEvent("slayer:counts-for-task", check);
+  if (!check.counts) return result;
+  const { xpShare, pointsShare } = SlayerAway.settings();
+  const counted = Math.min(kills, current.count);
+  const xp = counted * fight.slayerXp * xpShare;
+  const request = { player, kills: counted, xp, left: current.count - counted, completed: false, pointsMultiplier: pointsShare * SlayerAway.awayModifiers(player).slayerPointsFactor };
+  api.emitCustomEvent("slayer:idle-kills", request);
+  return { left: request.left, kills: counted, completed: request.completed === true, xp };
 }
 
 /**
