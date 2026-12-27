@@ -184,6 +184,10 @@ module.exports = {
     core = api.core;
     pluginApi = api;
     api.onAttackSpeed(attackSpeed);
+    // The Idle World's fight maths (SlayerAway.IdleWorld.js).
+    api.onCustomEvent("combat:expected-cast-ticks", (request) => {
+      if (wieldsStaff(request.player) && request.ticks >= SPELL_SPEED) request.ticks = CAST_SPEED;
+    });
     api.onAttackTiming(swapForWeakness);
     SecondSpell.register(api, wieldsStaff, firesSecondSpell);
     const [staff, fire, ice] = ["Battlestaff", "Fire element staff crown", "Ice element staff crown"];

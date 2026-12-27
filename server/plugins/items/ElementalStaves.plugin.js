@@ -30,7 +30,9 @@ const OFFHAND_GROUPS = [
 let pluginApi = null;
 
 function wornId(player, slot) {
-  return player?.getEquipment?.()?.get?.(slot)?.getId?.() ?? -1;
+  const id = player?.getEquipment?.()?.get?.(slot)?.getId?.() ?? -1;
+  // A forged one supplies what its base does.
+  return pluginApi?.core?.ItemAliases?.baseOf?.(id) ?? id;
 }
 
 function suppliedRunes(player) {

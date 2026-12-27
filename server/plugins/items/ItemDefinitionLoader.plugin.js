@@ -239,6 +239,27 @@ const OVERRIDE_FIELDS = {
 };
 
 /**
+ * Plugins' changes to real items ("item-overrides" definition sources: rows of { id, ...OVERRIDE_FIELDS }),
+ * under the world's own. The client is told their stats and that they trade (sendItemChanges), since its
+ * Exchange search and stat panels read the cache's.
+ */
+let itemChanges = [];
+const RANGED_STRENGTH_PARAM = 189;
+const BONUS_PARAMS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, RANGED_STRENGTH_PARAM, 299, 11];
+
+function applySourceOverrides() {
+  const rows = getDefinitionLoader().loadSourceRows("item-overrides");
+  const loaded = applyItemOverrides(Object.fromEntries(rows.map(({ id, ...fields }) => [id, fields])));
+  itemChanges = rows.map(({ id, tradeable, bonuses }) => ({
+    id,
+    ...(typeof tradeable === "boolean" ? { isTradable: tradeable } : {}),
+    // Magic damage is in tenths there; param 12 is ranged strength's other home.
+    ...(Array.isArray(bonuses) ? { params: [[12, 0], ...BONUS_PARAMS.map((param, index) => [param, param === 299 ? bonuses[index] * 10 : bonuses[index]])] } : {}),
+  }));
+  return loaded;
+}
+
+/**
  * A world's own item changes (item-overrides.json, written by the browser host's Items tab), applied
  * last so they win over the cache, item-gameplay.json, alch and prices. Keyed by item id; unknown
  * items and invalid fields are skipped with a warning rather than stopping the world.
@@ -412,6 +433,8 @@ function buildItemDefinitions(policy) {
   // Plugins may add custom items they generate ("custom-items" definition sources, e.g. the forge's
   // tiers), read here once the base items' gameplay values above are loaded. A source must be
   // registered before this plugin registers (plugins load in path order).
+  // The plugins' changes to real items go in first, for the copies made of them, and again under the prices below.
+  applySourceOverrides();
   customRows = customRows.concat(getDefinitionLoader().loadSourceRows("custom-items"));
   // Real path, as for each model below: data/ can be a link (the iPhone app links it into the app).
   const modelRoot = fs.realpathSync(path.resolve(process.cwd(), getGameConstants().DEFINITIONS_DIRECTORY, "../models"));
@@ -483,6 +506,7 @@ function buildItemDefinitions(policy) {
     prices: loadItemPrices(),
     guidePrices: loadItemGuidePrices(),
     alch: loadItemAlch(),
+    pluginOverrides: applySourceOverrides(),
     overrides: loadItemOverrides(),
   };
 }
@@ -524,6 +548,7 @@ function sendCustomItems({ player }) {
   for (const dataset of CacheDefinitions.getCustomItemPackets()) {
     sender.sendContentData("server", [dataset]);
   }
+  if (itemChanges.length) sender.sendContentData("server", [{ key: "itemChanges", rows: itemChanges }]);
 }
 
 module.exports = {

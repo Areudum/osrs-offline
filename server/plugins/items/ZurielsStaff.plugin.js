@@ -62,6 +62,11 @@ module.exports = {
   register(api) {
     core = api.core;
     api.onAttackSpeed(attackSpeed);
+    // The Idle World's fight maths (SlayerAway.IdleWorld.js).
+    api.onCustomEvent("combat:expected-cast-ticks", (request) => {
+      const book = request.spell.getSpellbook?.();
+      if (wieldsStaff(request.player) && (book === core.MagicSpellbook.NORMAL || book === core.MagicSpellbook.ANCIENT)) request.ticks = Math.min(request.ticks, SPEED);
+    });
     api.registerMagicAccuracyPercentModifier(iceAccuracy);
     api.onCustomEvent("magic:hit-effects", ancientEffect);
   },

@@ -11,6 +11,8 @@ function resolver(core) {
     ids.TORAGS_HAMMERS, ids.TORAGS_HAMMERS_100, ids.TORAGS_HAMMERS_75,
     ids.TORAGS_HAMMERS_50, ids.TORAGS_HAMMERS_25,
   ]);
+  // A forged one hits as its base does.
+  const wields = (id) => weapons.has(id) || weapons.has(core.ItemAliases?.baseOf?.(id));
   const method = new (class extends core.MeleeCombatMethod {
     hits(character, target) {
       return [new core.PendingHit(character, target, this, {
@@ -22,7 +24,7 @@ function resolver(core) {
     if (!attacker?.isPlayer?.()) return null;
     const player = attacker.getAsPlayer();
     if (player.isSpecialActivated() || core.Autocasting.isActive(player)
-      || !weapons.has(player.getEquipment().get(core.Equipment.WEAPON_SLOT)?.getId())) return null;
+      || !wields(player.getEquipment().get(core.Equipment.WEAPON_SLOT)?.getId())) return null;
     return method;
   }
   return { resolve };

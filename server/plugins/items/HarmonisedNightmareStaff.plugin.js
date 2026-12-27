@@ -76,6 +76,11 @@ module.exports = {
   register(api) {
     core = api.core;
     api.onAttackSpeed(attackSpeed);
+    // The Idle World's fight maths (SlayerAway.IdleWorld.js).
+    api.onCustomEvent("combat:expected-cast-ticks", (request) => {
+      if (request.player.getEquipment().get(core.Equipment.WEAPON_SLOT)?.getId?.() !== core.ItemIdentifiers.HARMONISED_NIGHTMARE_STAFF) return;
+      if (request.spell.getSpellbook?.() === core.MagicSpellbook.NORMAL) request.ticks = Math.min(request.ticks, 4);
+    });
     api.onItemAction("Harmonised Nightmare staff", { Dismantle: dismantle });
   },
   _test: { dismantle },

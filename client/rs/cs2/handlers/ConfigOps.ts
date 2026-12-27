@@ -1,6 +1,7 @@
 /**
  * Config operations: ObjType, NpcType, LocType, Struct, Enum parameters
  */
+import { ItemChangeRegistry } from "../../../custom/items/ItemChangeRegistry";
 import {
     getCustomEnumCountOverride,
     getCustomEnumValueOverride,
@@ -37,7 +38,7 @@ function itemNameIndex(ctx: HandlerContext): ItemNameIndexEntry[] {
     const loader = ctx.objTypeLoader!;
     const membersWorld = PostProcessedObjTypeLoader.membersWorld;
     const cached = ctx.itemNameIndex;
-    if (cached && cached.loader === loader && cached.membersWorld === membersWorld) {
+    if (cached && cached.loader === loader && cached.membersWorld === membersWorld && cached.changes === ItemChangeRegistry.revision) {
         return cached.entries;
     }
     const entries: ItemNameIndexEntry[] = [];
@@ -53,7 +54,7 @@ function itemNameIndex(ctx: HandlerContext): ItemNameIndexEntry[] {
             entries.push({ id, name: obj.name.toLowerCase(), displayName: obj.name, tradable: obj.isTradable === true });
         }
     }
-    ctx.itemNameIndex = { loader, membersWorld, entries };
+    ctx.itemNameIndex = { loader, membersWorld, changes: ItemChangeRegistry.revision, entries };
     return entries;
 }
 

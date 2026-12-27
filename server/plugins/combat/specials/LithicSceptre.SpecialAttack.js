@@ -147,7 +147,7 @@ function hitsOn(player, victim, spell) {
 }
 
 /** The press: fires at the target, or does nothing. */
-function explode(player) {
+function explode(player, free = false) {
   const staff = staffOf(player);
   const target = player.getCombat().getTarget();
   if (!staff || staff.charges <= 0 || !canHit(player, target)) return [];
@@ -157,7 +157,7 @@ function explode(player) {
   }
   // No energy, but a special attack performed ("combat-special:performed" rides on drain).
   core.CombatSpecial.drain(player, 0, false);
-  staff.useCharge();
+  if (!free) staff.useCharge();
   sendLook(player, target);
   const combat = player.getCombat();
   const previous = combat.getCastSpell?.() ?? null;
@@ -199,6 +199,7 @@ module.exports = function registerLithicSceptreSpecialAttack(pluginApi) {
   pluginApi.registerCombatSpecial(buildSpecial());
   pluginApi.onSpecialAttackDisabled(specialDisabled);
   pluginApi.onCustomEvent("combat-special:cost", specialCost);
+  pluginApi.onCustomEvent("lithic-sceptre:shatter", ({ player }) => explode(player, true));
 };
 
 module.exports._test = {

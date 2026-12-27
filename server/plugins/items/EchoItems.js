@@ -24,4 +24,15 @@ function inDemonicPacts(api, player) {
   return Number(query.league) === DEMONIC_PACTS;
 }
 
-module.exports = { DEMONIC_PACTS, inDemonicPacts };
+/** Whether `itemId` is `base` or a forged copy of it (plugins/forge: ItemAliases). */
+const isForm = (core, itemId, base) => Number(itemId) === base || (itemId > 0 && core.ItemAliases?.baseOf?.(itemId) === base);
+
+/**
+ * The Idle World's own numbers for the echo items (custom: plugins/echogate/data/echo-gear.json
+ * `effects`), where they are end-game gear for good; `fallback`, the league's, everywhere else.
+ */
+function tuned(name, fallback) {
+  return IdleWorld.active() ? require("../echogate/data/echo-gear.json").effects[name] ?? fallback : fallback;
+}
+
+module.exports = { DEMONIC_PACTS, inDemonicPacts, isForm, tuned };

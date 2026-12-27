@@ -8,6 +8,7 @@
  */
 const IdleWorld = require("../idleworld/IdleWorld");
 const Gate = require("./echogate/Gate.EchoGate");
+const Gear = require("./echogate/Gear.EchoGate");
 
 module.exports = {
   name: "EchoGate",
@@ -15,8 +16,11 @@ module.exports = {
   members: true,
   register(api) {
     if (!IdleWorld.active()) return;
+    // Before the items load: plugins load in path order.
+    api.registerDefinitionSource("item-overrides", { name: "echo-gear", load: Gear.rows });
     Gate.bind(api);
     Gate.attach();
+    Gear.attach(api);
     require("./echogate/Attacks.EchoGate").attach(api);
     require("./echogate/Away.EchoGate").attach(api);
   },

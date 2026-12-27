@@ -217,6 +217,8 @@ export interface ItemNameIndexEntry {
 export interface ItemNameIndex {
     loader: unknown;
     membersWorld: boolean;
+    /** ItemChangeRegistry's revision: what trades can change. */
+    changes: number;
     entries: ItemNameIndexEntry[];
 }
 

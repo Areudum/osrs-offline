@@ -29,6 +29,8 @@ const EARTH_PER_CHARGE = 3;
 const ATTACK_SPEED = 4;
 const ATTACK_RANGE = 7;
 const MIN_MAX_HIT = 10;
+/** The Idle World (custom): this many stacks shatter by themselves, for no charge; 0 leaves it to the special bar. */
+const AUTO_SHATTER = require("./EchoItems").tuned("autoShatterStacks", 0);
 const SPECIAL_ID = "lithic_sceptre";
 
 const STACKS_ATTRIBUTE = "lithic-sceptre:shatter-stacks";
@@ -110,6 +112,14 @@ function gainStack(hit) {
   const player = attacker.getAsPlayer();
   setStacks(player, stacks(player) + 1);
   restartDecay(player);
+  if (AUTO_SHATTER > 0 && stacks(player) >= AUTO_SHATTER) api.emitCustomEvent("lithic-sceptre:shatter", { player });
+}
+
+/** "combat:expected-swing": every fifth cast's Explosive Shatter on average (150% of the max hit rolled, up to 75% that can't miss). */
+function expectedSwing(request) {
+  const { player, maxHit: highest, chance } = request;
+  if (!AUTO_SHATTER || !(highest > 0) || !(chance > 0) || !staff.wields?.(player, true)) return;
+  request.factor *= 1 + (1.5 * chance + 0.75) / (AUTO_SHATTER * chance);
 }
 
 /** `lithic-sceptre:stacks` { player, stacks, consume, consumed }: reads the stacks, and takes `consume` when there are enough. */
@@ -315,6 +325,7 @@ module.exports = {
     pluginApi.onCustomEvent("powered-staff:spell", answerSpell);
     pluginApi.onCustomEvent("item:fill-charges", fillCharges);
     pluginApi.onCustomEvent("lithic-sceptre:stacks", answerStacks);
+    pluginApi.onCustomEvent("combat:expected-swing", expectedSwing);
     pluginApi.onCustomEvent("teleport:landed", loseStacks);
     pluginApi.onCustomEvent("private-area:entered", loseStacks);
     pluginApi.onPlayerLogin(login);

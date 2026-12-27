@@ -1057,6 +1057,54 @@
    "name": "Dragon harpoon",
    "tab": "Tools",
    "skill": "FISHING"
+  },
+  {
+   "id": 33251,
+   "name": "King's barrage",
+   "tab": "Weapons",
+   "skill": "RANGED"
+  },
+  {
+   "id": 33249,
+   "name": "Fang of the hound",
+   "tab": "Weapons",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 33243,
+   "name": "Infernal tecpatl",
+   "tab": "Weapons",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 33245,
+   "name": "Nature's recurve",
+   "tab": "Weapons",
+   "skill": "RANGED"
+  },
+  {
+   "id": 33253,
+   "name": "Shadowflame quadrant",
+   "tab": "Weapons",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 33247,
+   "name": "V's helm",
+   "tab": "Armour",
+   "skill": "STRENGTH"
+  },
+  {
+   "id": 30371,
+   "name": "Devil's element",
+   "tab": "Armour",
+   "skill": "MAGIC"
+  },
+  {
+   "id": 30384,
+   "name": "Crystal blessing",
+   "tab": "Accessories",
+   "skill": "STRENGTH"
   }
  ]
 }

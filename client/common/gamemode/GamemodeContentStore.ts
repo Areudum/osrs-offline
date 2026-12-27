@@ -246,6 +246,7 @@ export function clearWorldOverlays(): void {
     }
     pendingCustomItems = undefined;
     GearVisualRegistry.clear();
+    require("../../custom/items/ItemChangeRegistry").ItemChangeRegistry.replaceAll([]);
     worldLocChanges = [];
     worldLocSpawns = [];
     worldTerrainOverrides = [];
@@ -489,6 +490,11 @@ export function loadFromPayload(payload: {
                     console.log("[GamemodeContentStore] failed to register custom items", err);
                 }
                 break;
+            case "itemChanges": {
+                const { ItemChangeRegistry } = require("../../custom/items/ItemChangeRegistry");
+                ItemChangeRegistry.replaceAll(dataset.rows as unknown[]);
+                break;
+            }
             case "customSampledAnimations": {
                 if (!dataset.rows.length) {
                     const revision = SampledAnimationRegistry.revision;

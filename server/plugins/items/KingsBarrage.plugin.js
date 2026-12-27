@@ -64,7 +64,7 @@ function inLeagueSix(player) {
 
 function wieldsBarrage(player) {
   const weapon = player?.getEquipment?.().get?.(core.Equipment.WEAPON_SLOT);
-  return weapon?.getId?.() === core.ItemIdentifiers.KINGS_BARRAGE;
+  return require("./EchoItems").isForm(core, weapon?.getId?.(), core.ItemIdentifiers.KINGS_BARRAGE);
 }
 
 function freezes(player) {

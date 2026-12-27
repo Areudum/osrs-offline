@@ -22,7 +22,7 @@ let core;
 function wieldsQuadrant(mobile) {
   if (!mobile?.isPlayer?.()) return false;
   const weapon = mobile.getAsPlayer().getEquipment().get(core.Equipment.WEAPON_SLOT);
-  return weapon?.getId?.() === core.ItemIdentifiers.SHADOWFLAME_QUADRANT;
+  return require("./EchoItems").isForm(core, weapon?.getId?.(), core.ItemIdentifiers.SHADOWFLAME_QUADRANT);
 }
 
 /** The spell is treated as the element the target is weakest to. */

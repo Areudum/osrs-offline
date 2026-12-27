@@ -5,6 +5,7 @@
  * Boss log's own pieces (medals, the hourly table, a drop), so both kinds of boss look the same.
  */
 const Gate = require("./Gate.EchoGate");
+const Gear = require("./Gear.EchoGate");
 const Away = require("./Away.EchoGate");
 const Actors = require("../../modes/echobosses/Actors.EchoBosses");
 const Styles = require("../../bossmastery/mastery/Styles.BossMastery");
@@ -107,6 +108,13 @@ function drawBoss(pen, ctx, parts) {
       cell.text(Gate.DATA.shard.name, 46, 4, cell.width - 51, 15, { cut: true });
       cell.text(`${drop.shards} every kill`, 46, 20, cell.width - 51, 13, { font: "small", color: "muted" });
     });
+    for (const { itemId } of drops) {
+      const gear = Gear.gearOf(itemId);
+      if (!gear) continue;
+      c.line(gear.does, { lines: 4 });
+      const worth = gear.price >= 1e9 ? `${gear.price / 1e9}B` : `${gear.price / 1e6}M`;
+      c.line(`Worth ${worth} on the Grand Exchange. ${Gear.received(player, itemId) ? "You can buy more there." : "You can't buy it until it drops for you once."}`, { color: "muted", lines: 3, gap: 4 });
+    }
     c.line(`Also its normal loot, with rare drops ${Gate.DATA.uniqueBoost}x as likely. Shards are for the forge's tier VI.`, { color: "muted", lines: 3 });
   });
 }

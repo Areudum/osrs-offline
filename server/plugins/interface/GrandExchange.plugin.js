@@ -786,7 +786,7 @@ function refresh(player, offer) {
     .sendVarbit(QUANTITY, offer.quantity)
     .sendVarpLong(PRICE_LONG, offer.itemId > 0 ? offerPrice(offer) : 1)
     .sendVarbit(SELECTED_SLOT, offer.slot + 1)
-    .sendInterfaceScript(SET_DESCRIPTION_SCRIPT, [offerExamine(player, offer.itemId), feeLabel(offer), SETUP_DESC, SETUP_FEE_INFO]);
+    .sendInterfaceScript(SET_DESCRIPTION_SCRIPT, [offerExamine(player, offer.itemId, !offer.sell), feeLabel(offer), SETUP_DESC, SETUP_FEE_INFO]);
 }
 
 function feeLabel(offer) {
@@ -800,11 +800,17 @@ function examine(itemId) {
 /**
  * The offer screen's text under the item: its examine, after "Locked until you defeat Vorkath" for
  * boss gear this player can't wear yet (Idle World, plugins/bossmastery GearLock.BossMastery.js).
- * Buying and selling it stay allowed.
+ * Buying and selling it stay allowed. `buying`: a buy being set up says why it would be refused
+ * ("ge:buy-lock" { player, itemId } -> reason: the Echo equipment, plugins/echogate Gear.EchoGate.js).
  */
-function offerExamine(player, itemId) {
+function offerExamine(player, itemId, buying = false) {
   const text = examine(itemId);
   if (!(itemId > 0)) return text;
+  if (buying) {
+    const lock = { player, itemId, reason: null };
+    pluginApi?.emitCustomEvent("ge:buy-lock", lock);
+    if (lock.reason) return `<col=ff5c5c>${lock.reason}</col>`;
+  }
   const request = { player, itemId, locked: false, boss: null };
   pluginApi?.emitCustomEvent("gear-locks:is-locked", request);
   return request.locked ? `<col=ff5c5c>Locked until you defeat ${request.boss}.</col> ${text}` : text;

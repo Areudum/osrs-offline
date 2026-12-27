@@ -27,8 +27,9 @@ const fangHits = new WeakMap();
 let flamesSpell = null;
 let flamesMethod = null;
 
-const CHANCE = 0.05;
-const BASE_MAX_HIT = 10;
+const { tuned } = require("./EchoItems");
+const CHANCE = tuned("flamesChance", 0.05);
+const BASE_MAX_HIT = tuned("flamesMaxHit", 10);
 /** NPC elemental weakness type of fire (wind 1, water 2, earth 3, fire 4). */
 const FIRE_WEAKNESS = 4;
 const SPECIAL_ID = "fang_of_the_hound";
@@ -45,7 +46,7 @@ function inLeagueSix(player) {
 
 function wieldingFang(player) {
   const { Equipment, ItemIdentifiers } = core;
-  return player.getEquipment().get(Equipment.WEAPON_SLOT).getId() === ItemIdentifiers.FANG_OF_THE_HOUND;
+  return require("./EchoItems").isForm(core, player.getEquipment().get(Equipment.WEAPON_SLOT).getId(), ItemIdentifiers.FANG_OF_THE_HOUND);
 }
 
 function flamesGraphic(target) {
@@ -136,6 +137,14 @@ function dealt({ player, target, hit }) {
   castFlames(player, target, hit.getDelay());
 }
 
+/** "combat:expected-swing": the Flames' average behind an accurate swing, for the Idle World's fight maths. */
+function expectedSwing(request) {
+  const { player, target, maxHit } = request;
+  if (!(maxHit > 0) || !wieldingFang(player) || !inLeagueSix(player)) return;
+  const fire = target?.isNpc?.() ? fireWeakness(player, target) : 0;
+  request.factor *= 1 + (CHANCE * Math.floor(BASE_MAX_HIT * (1 + fire / 100))) / maxHit;
+}
+
 function inspect({ player }) {
   const animation = core.CacheDefinitions.getSeqId(INSPECT_SEQUENCE);
   if (animation !== null) player.performAnimation(new core.Animation(animation));
@@ -163,6 +172,7 @@ module.exports = {
     api.onCombatHitDamage(hitDamage);
     api.onPlayerDealtDamage(dealt);
     api.onCustomEvent("combat:magic-max-hit", weakness);
+    api.onCustomEvent("combat:expected-swing", expectedSwing);
     api.onItemAction("Fang of the hound", { Inspect: inspect });
   },
   _test: { inspect, flamesHit, weakness, hitDamage, dealt, spell, method, flamesGraphic, BASE_MAX_HIT },

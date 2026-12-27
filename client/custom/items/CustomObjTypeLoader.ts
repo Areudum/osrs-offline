@@ -2,6 +2,7 @@ import type { CacheInfo } from "../../rs/cache/CacheInfo";
 import { ObjType } from "../../rs/config/objtype/ObjType";
 import type { ObjTypeLoader } from "../../rs/config/objtype/ObjTypeLoader";
 import { CustomItemRegistry } from "./CustomItemRegistry";
+import { ItemChangeRegistry } from "./ItemChangeRegistry";
 import type { CustomObjTypeProps } from "./CustomItemTypes";
 
 /**
@@ -17,6 +18,7 @@ import type { CustomObjTypeProps } from "./CustomItemTypes";
 export class CustomObjTypeLoader implements ObjTypeLoader {
     private readonly customCache = new Map<number, ObjType>();
     private revision = -1;
+    private changesRevision = -1;
 
     constructor(
         private readonly base: ObjTypeLoader,
@@ -24,9 +26,10 @@ export class CustomObjTypeLoader implements ObjTypeLoader {
     ) {}
 
     load(id: number): ObjType {
-        if (this.revision !== CustomItemRegistry.revision) {
+        if (this.revision !== CustomItemRegistry.revision || this.changesRevision !== ItemChangeRegistry.revision) {
             this.customCache.clear();
             this.revision = CustomItemRegistry.revision;
+            this.changesRevision = ItemChangeRegistry.revision;
         }
         // Check custom cache first
         const cached = this.customCache.get(id);
@@ -40,6 +43,17 @@ export class CustomObjTypeLoader implements ObjTypeLoader {
                 customItem.definition.objType,
                 customItem.definition.baseItemId,
             );
+            this.customCache.set(id, objType);
+            return objType;
+        }
+
+        // A real item the world changed: the cache's, with its stats and tradeability replaced
+        const change = ItemChangeRegistry.get(id);
+        if (change) {
+            const base = this.base.load(id);
+            const objType: ObjType = Object.assign(Object.create(Object.getPrototypeOf(base)), base);
+            if (change.isTradable !== undefined) objType.isTradable = change.isTradable;
+            if (change.params) objType.params = new Map([...(base.params ?? []), ...change.params]) as ObjType["params"];
             this.customCache.set(id, objType);
             return objType;
         }

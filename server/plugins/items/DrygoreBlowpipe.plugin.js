@@ -59,6 +59,21 @@ function doubleAccuracy(event) {
   if (Math.random() < (double - single) / (1 - single)) event.forceAccurate = true;
 }
 
+/** A normal burn's damage in full (Burns.plugin.js). */
+const BURN_DAMAGE = 10;
+
+/** "combat:expected-swing": the second accuracy roll and the burns, on average, for the Idle World's fight maths. */
+function expectedSwing(request) {
+  const { player, target, maxHit } = request;
+  if (!(maxHit > 0) || !target || !wieldsDrygore(player)) return;
+  const rolls = core.AccuracyFormulasDpsCalc.specialRolls(player, target, core.CombatType.RANGED, undefined, undefined, undefined, true);
+  if (rolls) {
+    const single = hitChance(rolls.attack, rolls.defence, 1);
+    if (single > 0) request.factor *= Math.min(1 / Math.max(single, request.chance), hitChance(rolls.attack, rolls.defence, 2) / single);
+  }
+  request.factor *= 1 + (BURN_CHANCE * BURN_DAMAGE) / (maxHit / 2);
+}
+
 function isPactEcho(hit) {
   const query = { hit, echo: false };
   pluginApi.emitCustomEvent("league:pact-echo-hit", query);
@@ -99,6 +114,7 @@ module.exports = {
     initialize(api);
     api.onCombatHitRoll(doubleAccuracy);
     api.onCombatHitResolved(burnOnHit);
+    api.onCustomEvent("combat:expected-swing", expectedSwing);
   },
   _test: { hitChance, doubleAccuracy, burnOnHit },
 };

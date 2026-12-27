@@ -14,7 +14,7 @@
  */
 const FREE_SPECIAL_ATTRIBUTE = "vs-helm:free-special-until";
 const ORB_VARBIT_NAME = "league_v_helm_special_active";
-const CHANCE = 0.05;
+const CHANCE = require("./EchoItems").tuned("helmBlockChance", 0.05);
 /** 60 seconds. */
 const FREE_SPECIAL_TICKS = 100;
 const MESSAGE = "V's helmet fills you with energy.";
@@ -29,7 +29,7 @@ function inLeagueSix(player) {
 
 function wearingHelm(player) {
   const { Equipment, ItemIdentifiers } = core;
-  return player.getEquipment?.()?.get?.(Equipment.HEAD_SLOT)?.getId?.() === ItemIdentifiers.VS_HELM && inLeagueSix(player);
+  return require("./EchoItems").isForm(core, player.getEquipment?.()?.get?.(Equipment.HEAD_SLOT)?.getId?.(), ItemIdentifiers.VS_HELM) && inLeagueSix(player);
 }
 
 function cycle() {
@@ -105,6 +105,8 @@ module.exports = {
     api.onPlayerHitModify(hitModify);
     api.onCustomEvent("combat-special:cost", specialCost);
     api.onCustomEvent("slayer:helmet", slayerHelmet);
+    // The Idle World's fights away: the share of hits it blocks.
+    api.onCustomEvent("combat:expected-recovery", (request) => { if (wearingHelm(request.player)) request.taken *= 1 - CHANCE; });
   },
   _test: { hitModify, specialCost, slayerHelmet, freeSpecialStored, FREE_SPECIAL_ATTRIBUTE, FREE_SPECIAL_TICKS },
 };

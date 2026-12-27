@@ -56,9 +56,9 @@ test("the client gets the new look instead of an outline", () => {
   }
 });
 
-test("what is worn can be forged: the item has a worn model unless it's a ring", () => {
+test("what is worn can be forged: the item has a worn model unless it's a ring or a blessing", () => {
   for (const item of Items.ITEMS) {
-    if (/ring\b|Lightbearer/i.test(item.name)) continue;
+    if (/ring\b|Lightbearer|blessing/i.test(item.name)) continue;
     assert.ok(CacheDefinitions.getItem(item.id).maleModel >= 0, `${item.name} (${item.id})`);
   }
 });

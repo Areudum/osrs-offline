@@ -14,9 +14,9 @@
  * Not modelled: the Raging Echoes and Grid Master version, which doubled existing weaknesses.
  */
 
-const { inDemonicPacts } = require("./EchoItems");
+const { inDemonicPacts, tuned } = require("./EchoItems");
 
-const ADDED_WEAKNESS = 30;
+const ADDED_WEAKNESS = tuned("devilWeakness", 30);
 
 let api = null;
 let core = null;
@@ -24,7 +24,7 @@ let core = null;
 function wearsElement(entity) {
   if (!entity?.isPlayer?.()) return false;
   const id = entity.getAsPlayer().getEquipment().get(core.Equipment.SHIELD_SLOT)?.getId?.() ?? -1;
-  return id === core.ItemIdentifiers.DEVILS_ELEMENT && inDemonicPacts(api, entity.getAsPlayer());
+  return require("./EchoItems").isForm(core, id, core.ItemIdentifiers.DEVILS_ELEMENT) && inDemonicPacts(api, entity.getAsPlayer());
 }
 
 /** `elemental-spells:weakness`: +30% to every element. */

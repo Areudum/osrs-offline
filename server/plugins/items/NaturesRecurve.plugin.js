@@ -17,8 +17,9 @@
  * to their base levels (Hitpoints 99 at most) and a level already above them is left alone. The
  * cache's vfx_natures_recurve_spotanim_01 plays on the player when it restores.
  */
-const HEAL_CHANCE = 0.5;
-const HEAL_FRACTION = 0.1;
+const { tuned } = require("./EchoItems");
+const HEAL_CHANCE = tuned("recurveHealChance", 0.5);
+const HEAL_FRACTION = tuned("recurveHealShare", 0.1);
 const HITPOINTS_CAP = 99;
 const HEAL_GRAPHIC = "vfx_natures_recurve_spotanim_01";
 
@@ -45,7 +46,7 @@ function restore(player, skill, amount, cap) {
 
 /** Whether the hit was fired from the recurve (its fired-shot snapshot; unknown is not). */
 function firedFromRecurve(hit) {
-  return hit?.getFiredRangedShot?.()?.weapon?.getId?.() === core.ItemIdentifiers.NATURES_RECURVE;
+  return require("./EchoItems").isForm(core, hit?.getFiredRangedShot?.()?.weapon?.getId?.(), core.ItemIdentifiers.NATURES_RECURVE);
 }
 
 /**
@@ -79,6 +80,16 @@ function restoreFrom(player, damage) {
   if (graphic !== null) player.performGraphic(new core.Graphic(graphic));
 }
 
+const worn = (player) => require("./EchoItems").isForm(core, player?.getEquipment?.().get(core.Equipment.WEAPON_SLOT)?.getId?.(), core.ItemIdentifiers.NATURES_RECURVE);
+
+/** The Idle World's fights away: Hitpoints healed an hour, and prayer points a boss kill gives back. */
+function expectedRecovery(request) {
+  if (worn(request.player) && inLeagueSix(request.player)) request.healed += request.dealt * HEAL_CHANCE * HEAL_FRACTION;
+}
+function awaySupplies({ player, fight, supplies }) {
+  if (worn(player) && inLeagueSix(player)) supplies.prayerRestore += (Number(fight?.xpPerKill?.Hitpoints) || 0) * (3 / 4) * HEAL_CHANCE * HEAL_FRACTION;
+}
+
 function initialize(api) {
   core = api.core;
   pluginApi = api;
@@ -90,6 +101,8 @@ module.exports = {
   register(api) {
     initialize(api);
     api.onCombatHitResolved(hitLanded);
+    api.onCustomEvent("combat:expected-recovery", expectedRecovery);
+    api.onCustomEvent("idle-boss:supplies", awaySupplies);
   },
   _test: { hitLanded },
 };

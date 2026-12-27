@@ -104,6 +104,27 @@ function swingFactor(player, target, maxHit, chance) {
   return Number.isFinite(request.factor) && request.factor > 0 ? request.factor : 1;
 }
 
+/** Ticks between attacks before talents and relics: the weapon's, or an autocast spell's own, as live casts it (MagicCombatMethod). */
+function attackTicks(player, type) {
+  const spell = type === core.CombatType.MAGIC ? player.getCombat().getSelectedSpell?.() : null;
+  // A powered staff's own spell goes by the staff's speed (PoweredStaff.js).
+  if (!spell || spell.poweredStaffSpell === true || core.CombatFactory.getMethod(player)?.poweredStaff) return Math.max(1, Number(player.getBaseAttackSpeed?.()) || 4);
+  const request = { player, spell, ticks: Number(spell.getAttackSpeed?.()) || 5 };
+  api?.emitCustomEvent("combat:expected-cast-ticks", request);
+  return Math.max(1, request.ticks);
+}
+
+/**
+ * What the worn gear blocks and heals of `damage` taken an hour, as a share left of it (0.2 at the
+ * least): "combat:expected-recovery" { player, dealt, taken: 1, healed: 0 }, `dealt` your damage an hour.
+ */
+function recovered(player, damage, dealt) {
+  const request = { player, dealt, taken: 1, healed: 0 };
+  api?.emitCustomEvent("combat:expected-recovery", request);
+  if (!(damage > 0)) return 1;
+  return Math.max(0.2, Math.min(1, request.taken - request.healed / damage));
+}
+
 /** The share of the worn weapon's hits that land on this monster (StyleLimits.IdleWorld.js). */
 function styleShare(player, npcId, name, type = playerType(player)) {
   const weapon = player.getEquipment?.()?.getItems?.()?.[core.Equipment?.WEAPON_SLOT];
@@ -141,7 +162,7 @@ function fightWith(player, npcId, override = null) {
   const talents = CombatTalents().expectedEffects(player, type, npc);
   // The Idle World's relics (Combat.Relics.js): speed, added damage, minimum hits, Executioner, Xeric's.
   const relics = CombatRelics().expectedEffects(player, type, npc);
-  const speed = relics.ticksPerAttack(talents.ticksPerAttack(Math.max(1, Number(player.getBaseAttackSpeed?.()) || 4)));
+  const speed = relics.ticksPerAttack(talents.ticksPerAttack(attackTicks(player, type)));
   const single = maxHit > 0 ? relics.scale(talents.hit(maxHit / 2, chance), speed) * lands : 0;
   const perHit = single > 0 ? single * swingFactor(player, npc, maxHit, chance) : 0;
   if (!(perHit > 0)) return { killsPerHour: 0, name, hitpoints };
@@ -156,7 +177,9 @@ function fightWith(player, npcId, override = null) {
   const npcSpeed = Math.max(1, Number(definition?.getAttackSpeed?.()) || 4);
   let npcChance = 0;
   try { npcChance = hitChance(npc, player, npcType); } catch { npcChance = 0.5; }
-  const damagePerHour = (npcChance * npcMax / 2 / npcSpeed) * fightTicks * killsPerHour * talents.damageTakenFactor * relics.damageTakenFactor;
+  const taken = (npcChance * npcMax / 2 / npcSpeed) * fightTicks * killsPerHour * talents.damageTakenFactor * relics.damageTakenFactor;
+  const left = recovered(player, taken, hitpoints * killsPerHour);
+  const damagePerHour = taken * left;
   // XP a kill pays.
   const xpPerKill = {};
   const all = core.Skill.values();
@@ -179,7 +202,7 @@ function fightWith(player, npcId, override = null) {
   xpPerKill.Hitpoints = (xpPerKill.Hitpoints ?? 0) + (hitpoints * 4) / 3;
   xpPerKill.Slayer = SLAYER_XP[npcId] ?? hitpoints;
   // `fightTicks`, `attackTicks`: how long the monster is alive and an attack takes (the supplies count attacks).
-  return { killsPerHour, damagePerHour, takenFactor: talents.damageTakenFactor * relics.damageTakenFactor, xpPerKill, castXp, hitpoints, name, fightTicks, attackTicks: speed };
+  return { killsPerHour, damagePerHour, takenFactor: talents.damageTakenFactor * relics.damageTakenFactor * left, xpPerKill, castXp, hitpoints, name, fightTicks, attackTicks: speed };
 }
 
 /**

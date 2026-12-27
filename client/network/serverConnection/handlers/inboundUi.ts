@@ -332,7 +332,7 @@ export function handleInboundUi(msg: any): boolean {
                 // Actor poses can refresh without restarting the map load.
                 mv?.renderer?.invalidateAnimationCaches?.();
             }
-            if (datasets?.some((dataset: any) => dataset.key === "customItemNames")) {
+            if (datasets?.some((dataset: any) => dataset.key === "customItemNames" || dataset.key === "itemChanges")) {
                 // Per-player names (XP lamps): only the item definitions' names change, not models.
                 mv?.objTypeLoader?.clearCache();
             }

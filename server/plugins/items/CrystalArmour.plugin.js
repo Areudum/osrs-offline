@@ -104,7 +104,7 @@ function wearingSignet(player) {
 
 function wearsBlessing(player) {
   const ammo = player.getEquipment().getItems()[core.Equipment.AMMUNITION_SLOT];
-  return Number(ammo?.getId?.() ?? -1) === core.ItemIdentifiers.CRYSTAL_BLESSING && !!pluginApi && inDemonicPacts(pluginApi, player);
+  return require("./EchoItems").isForm(core, Number(ammo?.getId?.() ?? -1), core.ItemIdentifiers.CRYSTAL_BLESSING) && !!pluginApi && inDemonicPacts(pluginApi, player);
 }
 
 /** The attack's spell: the one being cast, or the one about to be (a powered staff's built-in spell). */

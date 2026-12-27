@@ -95,11 +95,18 @@ function landSecondSpell({ attacker, target, hit }) {
   core.CombatFactory.addPendingHit(second);
 }
 
+/** "combat:expected-swing": the second spell's share, for the Idle World's fight maths. */
+function expectedSwing(request) {
+  const spell = request.player.getCombat().getSelectedSpell?.();
+  if (spell && isStandardElemental(spell) && firesSecondSpell(request.player, spell)) request.factor *= 1 + SECOND_HIT_PERCENT / 100;
+}
+
 function register(api, wields, fires = () => true) {
   core = api.core;
   if (wielders.length === 0) {
     api.onPlayerDealtDamage(launchSecondSpell);
     api.onCombatHitResolved(landSecondSpell);
+    api.onCustomEvent("combat:expected-swing", expectedSwing);
   }
   wielders.push({ wields, fires });
 }
