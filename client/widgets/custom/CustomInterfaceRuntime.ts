@@ -306,6 +306,8 @@ export type CustomInterfaceRow = {
     terms?: string;
     /** A section title: not clickable, and kept only while a row under it matches. */
     header?: boolean;
+    /** Not usable yet: its name is greyed and its icon faint, but it can still be picked to read why. */
+    locked?: boolean;
     /** Shown only while a query is typed: a search reaches it, browsing does not. */
     searchOnly?: boolean;
     parentId?: number;
@@ -332,6 +334,7 @@ function toRow(row: any): CustomInterfaceRow {
         detail: typeof row.detail === "string" ? row.detail : undefined,
         terms: typeof row.terms === "string" ? row.terms : undefined,
         header: row.header === true,
+        locked: row.locked === true || undefined,
         searchOnly: row.searchOnly === true || undefined,
         parentId: Number.isInteger(row.parentId) && row.parentId > 0 ? row.parentId : undefined,
         expandable: row.expandable === true,
@@ -1942,6 +1945,10 @@ export class CustomInterfaceRuntime {
             icon.itemAmount = icon.itemId >= 0 ? 1 : 0;
             if (text !== icon && row?.npc !== undefined) this.applyRowPreview(icon, row);
             else if (text !== icon && icon.isNpcChathead) this.applyRowPreview(icon, row);
+            if (text !== icon && (row?.locked || icon.lockedFaint)) {
+                icon.lockedFaint = !!row?.locked;
+                icon.opacity = icon.transparency = row?.locked ? 150 : 0;
+            }
             if (text !== icon) {
                 icon.hidden = hidden || (itemId < 0 && sprite === undefined && row?.npc === undefined) || (!!chrome && !!row?.expandable && !isCard);
                 icon.isHidden = icon.hidden;
@@ -1950,7 +1957,7 @@ export class CustomInterfaceRuntime {
                 ? ""
                 : (row.header ? headerLabel : row.expandable ? list.groupLabel ?? label : label)
                       .replace('%toggle', expanded ? '[-]' : '[+]')
-                      .replace("%name", sanitize(row.name))
+                      .replace("%name", row.locked ? `<col=8a8178>${sanitize(row.name)}</col>` : sanitize(row.name))
                       .replace("%id", String(row.id | 0))
                       .replace("%detail", sanitize(row.detail));
             const moved = [

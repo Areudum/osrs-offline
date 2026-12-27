@@ -122,17 +122,20 @@ function wildernessLevel(entry) {
   return wildernessLevels.get(entry.key);
 }
 
-function row(entry, panelOf) {
+function row(entry, panelOf, lockedOf) {
   const level = wildernessLevel(entry);
+  const quest = lockedOf?.(entry);
   return {
-    id: entry.id, name: entry.name, icon: iconId(entry), detail: level > 0 ? ` Lvl ${level}` : "", terms: entry.terms ?? "",
+    id: entry.id, name: entry.name, icon: iconId(entry), detail: quest ? " Quest" : level > 0 ? ` Lvl ${level}` : "", terms: entry.terms ?? "",
+    // A place its quest still blocks is listed greyed out.
+    ...(quest ? { locked: true } : {}),
     ...(panelOf ? { panel: panelOf(entry) } : {}),
   };
 }
 
-/** Every destination's row once; `panelOf(entry)` adds its details-panel text. */
-function catalog(panelOf = undefined) {
-  return DESTINATIONS.map((entry) => row(entry, panelOf));
+/** Every destination's row once; `panelOf(entry)` adds its details-panel text, `lockedOf(entry)` greys out the ones it answers for. */
+function catalog(panelOf = undefined, lockedOf = undefined) {
+  return DESTINATIONS.map((entry) => row(entry, panelOf, lockedOf));
 }
 
 /** Row ids under headers, in the order each header first appears, each section sorted by name. */

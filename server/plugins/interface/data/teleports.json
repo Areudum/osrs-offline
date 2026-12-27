@@ -3541,6 +3541,7 @@
     {
       "key": "black-chinchompas",
       "name": "Black chinchompas",
+      "quest": "Eagles' Peak",
       "tab": "skilling",
       "group": "Skilling",
       "tile": [
@@ -3555,6 +3556,7 @@
     {
       "key": "carnivorous-chinchompas",
       "name": "Carnivorous chinchompas",
+      "quest": "Eagles' Peak",
       "tab": "skilling",
       "group": "Skilling",
       "tile": [

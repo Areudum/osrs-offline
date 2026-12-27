@@ -64,3 +64,55 @@ test("skill cards: one per skill, each opening the Skilling tab filtered to it",
   assert.deepEqual(Teleports._test.onlySection(layout, "Fishing"), [{ header: "Fishing" }, 6]);
   assert.deepEqual(Teleports._test.onlySection(layout, "Nope"), layout);
 });
+
+test("every spot lands on a tile you can walk from", () => {
+  // No NPC is in the world here, as when nobody is near: those spots must land beside their anchor.
+  const core = { ...PluginManager.getCoreApi(), World: { getNpcsNear: () => [] } };
+  Skilling.init({ core, persistAttribute() {} });
+  const stuck = DATA.destinations.filter((spot) => !spot.star).filter((spot) => {
+    const request = { key: Skilling.skillingDestinations().find((entry) => entry.name === spot.name).key };
+    Skilling.landing(request);
+    const [x, y, z] = request.tile;
+    RegionManager.loadMapFiles(x, y);
+    return ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => RegionManager.canMove(x, y, x + dx, y + dy, z, 1, 1, null));
+  }).map((spot) => spot.name);
+  assert.deepEqual(stuck, []);
+});
+
+test("a spot its quest still blocks is listed greyed out, says which quest, and opens once it is done", () => {
+  let complete = false;
+  Skilling.init({ core: PluginManager.getCoreApi(), persistAttribute() {}, emitCustomEvent: (name, request) => { if (name === "quest:is-complete") request.complete = complete; } });
+  const entry = Skilling.skillingDestinations().find(({ name }) => name === "Monkfish - Piscatoris");
+  const Destinations = require("../plugins/interface/teleportinterface/Destinations.TeleportInterface");
+  Destinations.init({ core: PluginManager.getCoreApi() });
+  const row = () => Destinations.catalog(undefined, (each) => Skilling.questLock({}, each)).find(({ name }) => name === entry.name);
+  assert.equal(row().locked, true);
+  assert.match(Skilling.questLine({}, entry), /Swan Song.*Quest Broker/);
+  complete = null;
+  assert.match(Skilling.questLine({}, entry), /isn't in the game yet/);
+  complete = true;
+  assert.equal(row().locked, undefined);
+  assert.equal(Skilling.questLine({}, entry), "");
+  assert.equal(Skilling.questLock({}, { name: "Trees - Lumbridge" }), null, "no quest, no lock");
+});
+
+test("every quest named is one the game has", () => {
+  const fs = require("node:fs");
+  const files = fs.readdirSync(path.resolve(__dirname, "../plugins/quests"), { recursive: true }).filter((file) => file.endsWith(".js"));
+  const source = files.map((file) => fs.readFileSync(path.resolve(__dirname, "../plugins/quests", file), "utf8")).join("\n");
+  const missing = [...new Set(DATA.destinations.map((spot) => spot.quest).filter(Boolean))].filter((quest) => !source.includes(`"${quest}"`));
+  assert.deepEqual(missing, []);
+});
+
+test("a crashed star teleports to the star that is down, and says so when there is none", () => {
+  let tile;
+  Skilling.init({ core: PluginManager.getCoreApi(), persistAttribute() {}, emitCustomEvent: (name, request) => { if (name === "shooting-stars:current") request.tile = tile; } });
+  const { key } = Skilling.skillingDestinations().find(({ name }) => name === "Crashed star");
+  const none = { key };
+  Skilling.landing(none);
+  assert.equal(none.tile, null);
+  tile = [3000, 3000, 0];
+  const down = { key };
+  Skilling.landing(down);
+  assert.deepEqual(down.tile, tile);
+});

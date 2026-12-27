@@ -64,7 +64,7 @@ function splitRows(rows) {
 function sendRows(player, active = undefined) {
   const favouriteKeys = favourites(player);
   const sender = player.getPacketSender();
-  const parts = splitRows(Destinations.catalog((entry) => panelText(player, entry, favouriteKeys)));
+  const parts = splitRows(Destinations.catalog((entry) => panelText(player, entry, favouriteKeys), (entry) => Skilling.questLock(player, entry)));
   Layout.DATA_PART_COMPONENTS.forEach((component, index) => sender.sendString(JSON.stringify(parts[index] ?? []), uid(component)));
   const layout = { tabs: tabsOf(player) };
   if (active !== undefined) layout.active = TAB_ORDER.indexOf(active);
@@ -107,7 +107,7 @@ function wildernessLine(entry) {
  */
 function panelText(player, entry, favouriteKeys) {
   // The Wilderness and kill-count lines fill from the top, so a missing one leaves no gap.
-  const [info = "", info2 = ""] = [Skilling.unlockLine(player, entry), wildernessLine(entry), killCountLine(player, entry)].filter(Boolean);
+  const [info = "", info2 = ""] = [Skilling.questLine(player, entry), Skilling.unlockLine(player, entry), wildernessLine(entry), killCountLine(player, entry)].filter(Boolean);
   // A monster or boss shows its numbers beside its model; its rarest drops take the lower area.
   const monster = Destinations.monsterOf(entry);
   return {
@@ -327,6 +327,11 @@ function confirmWilderness(player, entry, tile, level) {
 
 function teleport(player, entry) {
   player.getPacketSender().sendInterfaceRemoval();
+  const lock = Skilling.questLock(player, entry);
+  if (lock) {
+    player.sendMessage(`<col=ff7070>${entry.name} needs ${lock.quest}.</col> ${lock.sold ? "Buy it at the Quest Broker in the hub." : "That quest isn't in the game yet."}`);
+    return;
+  }
   // A skilling teleport is bought once with coins before its first use.
   if (!Skilling.isUnlocked(player, entry)) {
     Skilling.offerUnlock(player, entry, () => teleport(player, entry));

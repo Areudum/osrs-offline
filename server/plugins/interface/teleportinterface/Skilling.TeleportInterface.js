@@ -35,7 +35,8 @@ function skillingDestinations() {
     key: keyOf(spot), name: spot.name, tab: "skilling", group: spot.skill, sortLevel: spot.level,
     tile: spot.anchor, live: LIVE_EVENT, icon: spot.icon, price: IdleWorld.active() ? 0 : spot.price, skillLevel: spot.level,
     description: `${spot.note} ${spot.skill} level ${spot.level}.`,
-    terms: `${spot.skill} ${spot.target.names.join(" ")} skilling`,
+    terms: `${spot.skill} ${spot.target.names.join(" ")} skilling`, quest: spot.quest,
+    unavailable: spot.star ? "No shooting star has landed at the moment." : undefined,
   }));
 }
 
@@ -46,6 +47,24 @@ function unlocked(player) {
 
 function isUnlocked(player, entry) {
   return !entry.price || unlocked(player).includes(entry.key);
+}
+
+/**
+ * The quest that still blocks a spot for this player, or null. `quest` in the data is only set where the
+ * game itself refuses the training without it. `sold`: the quest exists here, so the Quest Broker has it.
+ */
+function questLock(player, { quest }) {
+  if (!quest) return null;
+  const request = { player, name: quest, complete: null };
+  api?.emitCustomEvent?.("quest:is-complete", request);
+  return request.complete === true ? null : { quest, sold: request.complete === false };
+}
+
+/** The panel line naming the blocking quest. */
+function questLine(player, entry) {
+  const lock = questLock(player, entry);
+  if (!lock) return "";
+  return `<col=ff7070>Needs ${lock.quest}</col><br>${lock.sold ? "Buy it at the Quest Broker." : "This quest isn't in the game yet."}`;
 }
 
 /** The panel line for a skilling teleport: its price, or that it's yours. */
@@ -198,10 +217,27 @@ function besideTarget(target, anchor) {
   return null;
 }
 
+/**
+ * The anchor, or the free tile nearest it: NPCs far from every player aren't in the world yet, and a
+ * fishing spot's own tile is water.
+ */
+function freeAnchor(anchor) {
+  const [x, y, z] = anchor;
+  core.RegionManager.loadMapFiles(x, y);
+  return standable(x, y, z) ? anchor : besideTarget({ x, y, z, sizeX: 1, sizeY: 1 }, anchor) ?? anchor;
+}
+
 /** "teleports:skilling-spot" { player, key }: where a skilling teleport lands right now. */
 function landing(request) {
   const spot = BY_KEY.get(request.key);
   if (!spot || request.tile !== undefined) return;
+  if (spot.star) {
+    // Beside the star that is down now; with none, null: the window says there isn't one.
+    const star = { player: request.player };
+    api.emitCustomEvent("shooting-stars:current", star);
+    request.tile = star.tile ?? null;
+    return;
+  }
   if (!spot.target.names.length) {
     request.tile = spot.anchor;
     return;
@@ -215,7 +251,7 @@ function landing(request) {
   const target = spot.target.type === "npc"
     ? nearestNpc(spot.anchor, spot.target.names, spot.target.option, radius)
     : nearestObject(spot.anchor, spot.target.names, radius);
-  const tile = (target && besideTarget(target, spot.anchor)) ?? spot.anchor;
+  const tile = (target && besideTarget(target, spot.anchor)) ?? freeAnchor(spot.anchor);
   if (spot.target.type === "object" && target) objectTiles.set(key, tile);
   request.tile = tile;
 }
@@ -227,7 +263,7 @@ function init(pluginApi) {
 }
 
 module.exports = {
-  LIVE_EVENT, UNLOCKED_ATTRIBUTE, skillingDestinations, init, landing, isUnlocked, unlockLine, offerUnlock, formatCoins,
+  LIVE_EVENT, UNLOCKED_ATTRIBUTE, skillingDestinations, init, landing, isUnlocked, unlockLine, questLock, questLine, offerUnlock, formatCoins,
   byKey: (key) => BY_KEY.get(key),
   _test: { nearestObject },
 };

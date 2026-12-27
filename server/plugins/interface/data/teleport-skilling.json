@@ -1,5 +1,5 @@
 {
- "$comment": "Skilling teleports (custom, not OSRS): each lands by the nearest named object or NPC within `radius` tiles of its anchor, on a free tile beside it (anchor if none is found). A teleport is bought once with coins; `price` = level squared x 1,000, at least 10,000. Anchors are approximate; the search finds the real spot.",
+ "$comment": "Skilling teleports (custom, not OSRS): each lands by the nearest named object or NPC within `radius` tiles of its anchor, on a free tile beside it (anchor if none is found). A teleport is bought once with coins; `price` = level squared x 1,000, at least 10,000. Anchors are approximate; the search finds the real spot. `quest`: the quest without which the game refuses this training; the spot is listed greyed out until it is done (only set where the game really refuses, not everywhere the Wiki asks for one). `star`: lands by the shooting star that is down now.",
  "radius": 24,
  "destinations": [
   {
@@ -821,7 +821,8 @@
    },
    "icon": "raw_monkfish",
    "note": "Monkfish spots at the Piscatoris Fishing Colony.",
-   "price": 3845000
+   "price": 3845000,
+   "quest": "Swan Song"
   },
   {
    "skill": "Fishing",
@@ -1221,7 +1222,8 @@
    },
    "icon": "deathrune",
    "note": "Lands right at the death altar. Bring essence.",
-   "price": 4225000
+   "price": 4225000,
+   "quest": "Mourning's End Part II"
   },
   {
    "skill": "Runecrafting",
@@ -1868,7 +1870,8 @@
    },
    "icon": "coins",
    "note": "Wealthy citizens in Varlamore's capital.",
-   "price": 2500000
+   "price": 2500000,
+   "quest": "Children of the Sun"
   },
   {
    "skill": "Thieving",
@@ -2025,7 +2028,8 @@
    },
    "icon": "coins",
    "note": "Vyre citizens in Darkmeyer.",
-   "price": 6724000
+   "price": 6724000,
+   "quest": "Sins of the Father"
   },
   {
    "skill": "Thieving",
@@ -2049,7 +2053,8 @@
    },
    "icon": "coins",
    "note": "Elves in Prifddinas.",
-   "price": 7225000
+   "price": 7225000,
+   "quest": "Song of the Elves"
   },
   {
    "skill": "Thieving",
@@ -2954,7 +2959,8 @@
    },
    "icon": "hunting_box_trap",
    "note": "Grey chinchompas. Bring box traps.",
-   "price": 2809000
+   "price": 2809000,
+   "quest": "Eagles' Peak"
   },
   {
    "skill": "Hunter",
@@ -2992,7 +2998,8 @@
    },
    "icon": "hunting_box_trap",
    "note": "Red chinchompas. Bring box traps.",
-   "price": 3969000
+   "price": 3969000,
+   "quest": "Eagles' Peak"
   },
   {
    "skill": "Hunter",
@@ -3011,7 +3018,8 @@
    },
    "icon": "hunting_box_trap",
    "note": "Black chinchompas. Level 32 Wilderness.",
-   "price": 5329000
+   "price": 5329000,
+   "quest": "Eagles' Peak"
   },
   {
    "skill": "Hunter",
@@ -3030,7 +3038,2478 @@
    },
    "icon": "unidentified_ranarr",
    "note": "The Herbiboar trail on Fossil Island.",
+   "price": 6400000,
+   "quest": "Bone Voyage"
+  },
+  {
+   "skill": "Mining",
+   "name": "Blurite rocks - Asgarnian Ice Dungeon",
+   "level": 10,
+   "anchor": [
+    3049,
+    9566,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Blurite rocks"
+    ]
+   },
+   "icon": "blurite_ore",
+   "note": "Blurite, in the ice cave south of Port Sarim.",
+   "price": 100000
+  },
+  {
+   "skill": "Mining",
+   "name": "Barronite rocks - Camdozaal",
+   "level": 14,
+   "anchor": [
+    2910,
+    5806,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Barronite rocks"
+    ]
+   },
+   "icon": "camdozaal_barronite_shard",
+   "note": "Barronite shards and deposits in the dwarven ruins.",
+   "price": 196000
+  },
+  {
+   "skill": "Mining",
+   "name": "Crashed star",
+   "level": 10,
+   "anchor": [
+    3020,
+    3338,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "star_fragment",
+   "note": "Wherever a star has landed right now.",
+   "price": 100000,
+   "star": true
+  },
+  {
+   "skill": "Mining",
+   "name": "Daeyalt rocks - Meiyerditch",
+   "level": 20,
+   "anchor": [
+    2383,
+    4636,
+    2
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Daeyalt rocks"
+    ]
+   },
+   "icon": "sang_jas_ore",
+   "note": "Daeyalt ore in the vampyres' mine.",
+   "price": 400000
+  },
+  {
+   "skill": "Mining",
+   "name": "Lead rocks - Pandemonium Cave",
+   "level": 25,
+   "anchor": [
+    3059,
+    9376,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Lead rocks"
+    ]
+   },
+   "icon": "lead_ore",
+   "note": "Fast-mined rocks, like iron.",
+   "price": 625000
+  },
+  {
+   "skill": "Mining",
+   "name": "Gem rocks - Shilo Village underground",
+   "level": 40,
+   "anchor": [
+    2831,
+    9382,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Gem rocks"
+    ]
+   },
+   "icon": "uncut_opal",
+   "note": "The big gem mine below Shilo Village: far more rocks than above ground.",
+   "price": 1600000
+  },
+  {
+   "skill": "Mining",
+   "name": "Calcified rocks - Cam Torum",
+   "level": 41,
+   "anchor": [
+    1497,
+    9540,
+    1
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Calcified rocks"
+    ]
+   },
+   "icon": "calcified_deposit",
+   "note": "Slow, easy rocks that give blessed bone shards.",
+   "price": 1681000
+  },
+  {
+   "skill": "Mining",
+   "name": "Volcanic sulphur - Lovakengj",
+   "level": 42,
+   "anchor": [
+    1423,
+    3872,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Volcanic sulphur"
+    ]
+   },
+   "icon": "lovakengj_sulphur",
+   "note": "Sulphur by the volcanic vents: wear a gas mask.",
+   "price": 1764000
+  },
+  {
+   "skill": "Mining",
+   "name": "Rubium rocks - Charred Dungeon",
+   "level": 48,
+   "anchor": [
+    2682,
+    8839,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Rubium rocks"
+    ]
+   },
+   "icon": "rubium_splinters",
+   "note": "Rubium splinters. Red and black dragons live nearby.",
+   "price": 2304000
+  },
+  {
+   "skill": "Mining",
+   "name": "Volcanic Mine - Fossil Island",
+   "level": 50,
+   "anchor": [
+    3818,
+    3809,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Petrified Pete"
+    ]
+   },
+   "icon": "fossil_volcanic_ash",
+   "note": "Petrified Pete runs the Volcanic Mine minigame.",
+   "price": 2500000
+  },
+  {
+   "skill": "Mining",
+   "name": "Sunstone rocks - Wyrmscraig",
+   "level": 53,
+   "anchor": [
+    2597,
+    2242,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Sunstone rocks"
+    ]
+   },
+   "icon": "sunstone",
+   "note": "Sunstone for golem crafting.",
+   "price": 2809000
+  },
+  {
+   "skill": "Mining",
+   "name": "Daeyalt essence - Darkmeyer",
+   "level": 60,
+   "anchor": [
+    3674,
+    9750,
+    2
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Daeyalt Essence"
+    ]
+   },
+   "icon": "blankrune_daeyalt",
+   "note": "Essence that gives extra Runecraft experience.",
+   "price": 3600000
+  },
+  {
+   "skill": "Mining",
+   "name": "Zalcano - Prifddinas",
+   "level": 70,
+   "anchor": [
+    3034,
+    6063,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "prif_crystal_shard",
+   "note": "The skilling boss: Mining, Smithing and Runecraft.",
+   "price": 4900000
+  },
+  {
+   "skill": "Mining",
+   "name": "Trahaearn mine - Prifddinas",
+   "level": 70,
+   "anchor": [
+    3291,
+    12447,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Soft clay rocks"
+    ]
+   },
+   "icon": "softclay",
+   "note": "Soft clay, coal, gold, adamantite and runite in one mine.",
+   "price": 4900000
+  },
+  {
+   "skill": "Mining",
+   "name": "Salt and basalt - Weiss",
+   "level": 72,
+   "anchor": [
+    2833,
+    10331,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Basalt rocks"
+    ]
+   },
+   "icon": "basalt",
+   "note": "Te, efh and urt salt, and basalt.",
+   "price": 5184000
+  },
+  {
+   "skill": "Mining",
+   "name": "Nickel rocks - Deepfin Point",
+   "level": 74,
+   "anchor": [
+    1931,
+    2788,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Nickel rocks"
+    ]
+   },
+   "icon": "nickel_ore",
+   "note": "Several ores from one rock.",
+   "price": 5476000
+  },
+  {
+   "skill": "Mining",
+   "name": "Infernal shale - Chasm of Fire",
+   "level": 78,
+   "anchor": [
+    1464,
+    10094,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Infernal shale rocks"
+    ]
+   },
+   "icon": "infernal_shale",
+   "note": "Shale for oathplate armour.",
+   "price": 6084000
+  },
+  {
+   "skill": "Mining",
+   "name": "Runite rocks - Heroes' Guild",
+   "level": 85,
+   "anchor": [
+    2941,
+    9884,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Runite rocks"
+    ]
+   },
+   "icon": "runite_ore",
+   "note": "Two runite rocks under the guild.",
+   "price": 7225000
+  },
+  {
+   "skill": "Woodcutting",
+   "name": "Achey trees - Feldip Hills",
+   "level": 1,
+   "anchor": [
+    2373,
+    3042,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Achey Tree"
+    ]
+   },
+   "icon": "achey_tree_logs",
+   "note": "Achey logs for ogre arrows.",
+   "price": 10000
+  },
+  {
+   "skill": "Woodcutting",
+   "name": "Maple trees - Woodcutting Guild",
+   "level": 60,
+   "anchor": [
+    1609,
+    3493,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Maple tree"
+    ]
+   },
+   "icon": "maple_logs",
+   "note": "Maples with the guild's invisible +7 boost.",
+   "price": 3600000
+  },
+  {
+   "skill": "Woodcutting",
+   "name": "Jatoba trees - The Summer Shore",
+   "level": 40,
+   "anchor": [
+    3112,
+    2412,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Jatoba tree"
+    ]
+   },
+   "icon": "jatoba_logs",
+   "note": "Tropical trees near the town.",
+   "price": 1600000
+  },
+  {
+   "skill": "Woodcutting",
+   "name": "Mature juniper trees - Hosidius",
+   "level": 42,
+   "anchor": [
+    1690,
+    3523,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Mature juniper tree"
+    ]
+   },
+   "icon": "juniper_logs",
+   "note": "Juniper logs for charcoal.",
+   "price": 1764000
+  },
+  {
+   "skill": "Woodcutting",
+   "name": "Hollow trees - Haunted Woods",
+   "level": 45,
+   "anchor": [
+    3588,
+    3466,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Hollow tree"
+    ]
+   },
+   "icon": "hollow_bark",
+   "note": "Bark for splitbark armour.",
+   "price": 2025000
+  },
+  {
+   "skill": "Woodcutting",
+   "name": "Mahogany trees - Prifddinas",
+   "level": 50,
+   "anchor": [
+    3301,
+    6128,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Mahogany tree"
+    ]
+   },
+   "icon": "mahogany_logs",
+   "note": "Mahogany by the city, close to a bank.",
+   "price": 2500000
+  },
+  {
+   "skill": "Woodcutting",
+   "name": "Blisterwood tree - Darkmeyer",
+   "level": 62,
+   "anchor": [
+    3633,
+    3359,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Blisterwood tree"
+    ]
+   },
+   "icon": "blisterwood_logs",
+   "note": "One tree that never falls: very easy to idle.",
+   "price": 3844000
+  },
+  {
+   "skill": "Woodcutting",
+   "name": "Camphor trees - The Summer Shore",
+   "level": 66,
+   "anchor": [
+    3110,
+    2416,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Camphor tree"
+    ]
+   },
+   "icon": "camphor_logs",
+   "note": "Slow-falling hardwood.",
+   "price": 4356000
+  },
+  {
+   "skill": "Woodcutting",
+   "name": "Ironwood trees - Sunbleak Island",
+   "level": 80,
+   "anchor": [
+    2223,
+    2323,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Ironwood tree"
+    ]
+   },
+   "icon": "ironwood_logs",
+   "note": "Trees that take four minutes to fall.",
    "price": 6400000
+  },
+  {
+   "skill": "Woodcutting",
+   "name": "Rosewood trees - Drumstick Isle",
+   "level": 92,
+   "anchor": [
+    2150,
+    3538,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Rosewood tree"
+    ]
+   },
+   "icon": "rosewood_logs",
+   "note": "The slowest-falling trees: great for idling.",
+   "price": 8464000
+  },
+  {
+   "skill": "Fishing",
+   "name": "Sardine and herring - Al Kharid",
+   "level": 5,
+   "anchor": [
+    3267,
+    3148,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Fishing spot"
+    ]
+   },
+   "icon": "raw_sardine",
+   "note": "Net and bait fishing by the bank.",
+   "price": 25000
+  },
+  {
+   "skill": "Fishing",
+   "name": "Fish of Camdozaal",
+   "level": 7,
+   "anchor": [
+    2922,
+    5788,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Fishing spot"
+    ]
+   },
+   "icon": "raw_guppy",
+   "note": "Guppies, cavefish and tetra in the dwarven ruins.",
+   "price": 49000
+  },
+  {
+   "skill": "Fishing",
+   "name": "Fishing Trawler - Port Khazard",
+   "level": 15,
+   "anchor": [
+    2658,
+    3157,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "raw_mantaray",
+   "note": "The minigame that gives the angler outfit.",
+   "price": 225000
+  },
+  {
+   "skill": "Fishing",
+   "name": "Slimy eels - Mort Myre",
+   "level": 28,
+   "anchor": [
+    3479,
+    3434,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Fishing spot",
+     "Rod Fishing spot"
+    ]
+   },
+   "icon": "mort_slimey_eel",
+   "note": "Eels in the swamp river.",
+   "price": 784000
+  },
+  {
+   "skill": "Fishing",
+   "name": "Lobster and swordfish - Karamja",
+   "level": 40,
+   "anchor": [
+    2923,
+    3179,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Fishing spot"
+    ]
+   },
+   "icon": "raw_lobster",
+   "note": "The dock at Musa Point.",
+   "price": 1600000
+  },
+  {
+   "skill": "Fishing",
+   "name": "Tempoross - Ruins of Unkah",
+   "level": 35,
+   "anchor": [
+    3137,
+    2840,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "tome_of_water",
+   "note": "The fishing boss.",
+   "price": 1225000
+  },
+  {
+   "skill": "Fishing",
+   "name": "Cave eels - Dorgesh-Kaan South Dungeon",
+   "level": 38,
+   "anchor": [
+    2746,
+    5230,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Fishing spot"
+    ]
+   },
+   "icon": "raw_cave_eel",
+   "note": "A spot that never moves: easy to idle.",
+   "price": 1444000
+  },
+  {
+   "skill": "Fishing",
+   "name": "Aerial fishing - Molch Island",
+   "level": 43,
+   "anchor": [
+    1369,
+    3639,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Fishing spot"
+    ]
+   },
+   "icon": "aerial_fishing_bluegill",
+   "note": "Fish with a cormorant. Needs Hunter 35 and trains it too.",
+   "price": 1849000
+  },
+  {
+   "skill": "Fishing",
+   "name": "Drift net fishing - Fossil Island",
+   "level": 47,
+   "anchor": [
+    3743,
+    10288,
+    1
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Drift net anchors"
+    ]
+   },
+   "icon": "fossil_drift_net",
+   "note": "Underwater. Needs Hunter 44 and trains it too.",
+   "price": 2209000,
+   "quest": "Bone Voyage"
+  },
+  {
+   "skill": "Fishing",
+   "name": "Lava eels - Taverley Dungeon",
+   "level": 53,
+   "anchor": [
+    2889,
+    9766,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Fishing spot"
+    ]
+   },
+   "icon": "raw_lava_eel",
+   "note": "Needs an oily fishing rod.",
+   "price": 2809000
+  },
+  {
+   "skill": "Fishing",
+   "name": "Infernal eels - Mor Ul Rek",
+   "level": 80,
+   "anchor": [
+    2446,
+    5104,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Rod Fishing spot"
+    ]
+   },
+   "icon": "infernal_eel",
+   "note": "Needs ice gloves and an oily fishing rod.",
+   "price": 6400000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Polar kebbits - Rellekka",
+   "level": 1,
+   "anchor": [
+    2711,
+    3819,
+    1
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Tunnel"
+    ]
+   },
+   "icon": "huntingbeast_polar_fur",
+   "note": "Track them with a noose wand.",
+   "price": 10000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Common kebbits - Piscatoris",
+   "level": 3,
+   "anchor": [
+    2353,
+    3595,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Burrow"
+    ]
+   },
+   "icon": "huntingbeast_woodland_fur",
+   "note": "Track them with a noose wand.",
+   "price": 10000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Golden warblers - Uzer",
+   "level": 5,
+   "anchor": [
+    3400,
+    3149,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Golden warbler"
+    ]
+   },
+   "icon": "hunting_ojibway_bird_snare",
+   "note": "Bird snares.",
+   "price": 25000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Bird houses - Fossil Island",
+   "level": 5,
+   "anchor": [
+    3677,
+    3882,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Birdhouse (empty)"
+    ]
+   },
+   "icon": "birdhouse_normal",
+   "note": "Fill them and come back later, like farming.",
+   "price": 25000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Feldip weasels - Feldip Hills",
+   "level": 7,
+   "anchor": [
+    2525,
+    2889,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Burrow"
+    ]
+   },
+   "icon": "huntingbeast_jungle_fur",
+   "note": "Track them with a noose wand.",
+   "price": 49000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Desert devils - Uzer",
+   "level": 13,
+   "anchor": [
+    3396,
+    3106,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Burrow"
+    ]
+   },
+   "icon": "huntingbeast_desert_fur",
+   "note": "Track them with a noose wand.",
+   "price": 169000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Ruby harvests - Piscatoris",
+   "level": 15,
+   "anchor": [
+    2320,
+    3535,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Ruby harvest"
+    ]
+   },
+   "icon": "butterfly_jar_ruby",
+   "note": "Butterfly net and jars.",
+   "price": 225000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Implings - Puro-Puro",
+   "level": 17,
+   "anchor": [
+    2592,
+    4320,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "ii_captured_impling_1",
+   "note": "Catch implings in the wheat maze.",
+   "price": 289000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Red crabs - The Pandemonium",
+   "level": 21,
+   "anchor": [
+    3035,
+    2975,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Crab trap (empty)",
+     "Crab trap"
+    ]
+   },
+   "icon": "red_crab",
+   "note": "Crab traps baited with fish offcuts.",
+   "price": 441000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Wild kebbits - Piscatoris",
+   "level": 23,
+   "anchor": [
+    2306,
+    3541,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Wild kebbit"
+    ]
+   },
+   "icon": "huntingbeast_claws",
+   "note": "Deadfall traps.",
+   "price": 529000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Sapphire glacialis - Rellekka",
+   "level": 25,
+   "anchor": [
+    2700,
+    3782,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Sapphire glacialis"
+    ]
+   },
+   "icon": "butterfly_jar_glacialis",
+   "note": "Butterfly net and jars.",
+   "price": 625000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Ferrets - Piscatoris",
+   "level": 27,
+   "anchor": [
+    2311,
+    3517,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Ferret"
+    ]
+   },
+   "icon": "hunting_ferret",
+   "note": "Box traps.",
+   "price": 729000,
+   "quest": "Eagles' Peak"
+  },
+  {
+   "skill": "Hunter",
+   "name": "Spined larupias - Feldip Hills",
+   "level": 31,
+   "anchor": [
+    2544,
+    2910,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Spined larupia"
+    ]
+   },
+   "icon": "hunting_fur_jaguar_perfect",
+   "note": "Pitfall traps.",
+   "price": 961000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Barb-tailed kebbits - Feldip Hills",
+   "level": 33,
+   "anchor": [
+    2565,
+    2903,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Barb-tailed kebbit"
+    ]
+   },
+   "icon": "hunting_barbed_harpoon",
+   "note": "Deadfall traps.",
+   "price": 1089000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Snowy knights - Rellekka",
+   "level": 35,
+   "anchor": [
+    2696,
+    3786,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Snowy knight"
+    ]
+   },
+   "icon": "butterfly_jar_snowy",
+   "note": "Butterfly net and jars.",
+   "price": 1225000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Aerial fishing (Hunter) - Molch Island",
+   "level": 35,
+   "anchor": [
+    1369,
+    3639,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Fishing spot"
+    ]
+   },
+   "icon": "aerial_fishing_bluegill",
+   "note": "Needs Fishing 43 and trains it too.",
+   "price": 1225000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Prickly kebbits - Piscatoris",
+   "level": 37,
+   "anchor": [
+    2307,
+    3605,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Prickly kebbit"
+    ]
+   },
+   "icon": "huntingbeast_spike",
+   "note": "Deadfall traps.",
+   "price": 1369000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Embertailed jerboas - Locus Oasis",
+   "level": 39,
+   "anchor": [
+    1664,
+    2998,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Embertailed jerboa"
+    ]
+   },
+   "icon": "hunting_jerboa_tail",
+   "note": "Box traps.",
+   "price": 1521000,
+   "quest": "Eagles' Peak"
+  },
+  {
+   "skill": "Hunter",
+   "name": "Horned graahks - Karamja",
+   "level": 41,
+   "anchor": [
+    2767,
+    3005,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Horned graahk"
+    ]
+   },
+   "icon": "hunting_fur_leopard_perfect",
+   "note": "Pitfall traps.",
+   "price": 1681000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Drift nets (Hunter) - Fossil Island",
+   "level": 44,
+   "anchor": [
+    3743,
+    10288,
+    1
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Drift net anchors"
+    ]
+   },
+   "icon": "fossil_drift_net",
+   "note": "Underwater. Needs Fishing 47 and trains it too.",
+   "price": 1936000,
+   "quest": "Bone Voyage"
+  },
+  {
+   "skill": "Hunter",
+   "name": "Black warlocks - Feldip Hills",
+   "level": 45,
+   "anchor": [
+    2532,
+    2905,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Black warlock"
+    ]
+   },
+   "icon": "butterfly_jar_warlock",
+   "note": "Butterfly net and jars.",
+   "price": 2025000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Hunter Guild rumours",
+   "level": 46,
+   "anchor": [
+    1555,
+    9460,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Guild Hunter Cervus (Adept)",
+     "Guild Hunter Ornus (Adept)"
+    ]
+   },
+   "icon": "hg_quetzalwhistle_basic",
+   "note": "Tasks for a set creature, with loot sacks.",
+   "price": 2116000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Razor-backed kebbits - Piscatoris",
+   "level": 49,
+   "anchor": [
+    2353,
+    3595,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Burrow"
+    ]
+   },
+   "icon": "huntingbeast_bigspike",
+   "note": "Track them with a noose wand. Good experience.",
+   "price": 2401000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Sabre-toothed kebbits - Rellekka",
+   "level": 51,
+   "anchor": [
+    2707,
+    3774,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Sabre-toothed kebbit"
+    ]
+   },
+   "icon": "huntingbeast_sabreteeth",
+   "note": "Deadfall traps.",
+   "price": 2601000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Sabre-toothed kyatts - Rellekka",
+   "level": 55,
+   "anchor": [
+    2696,
+    3790,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Sabre-toothed kyatt"
+    ]
+   },
+   "icon": "hunting_fur_tiger_perfect",
+   "note": "Pitfall traps.",
+   "price": 3025000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Pyre foxes - Avium Savannah",
+   "level": 57,
+   "anchor": [
+    1610,
+    2999,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Pyre fox"
+    ]
+   },
+   "icon": "hunting_fennecfox_fur",
+   "note": "Deadfall traps.",
+   "price": 3249000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Maniacal monkeys - Kruk's Dungeon",
+   "level": 60,
+   "anchor": [
+    2902,
+    9117,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Large boulder"
+    ]
+   },
+   "icon": "ballista_rope",
+   "note": "Bananas as bait: easy to idle.",
+   "price": 3600000,
+   "quest": "Monkey Madness II"
+  },
+  {
+   "skill": "Hunter",
+   "name": "Sunlight moths - Hunter Guild",
+   "level": 65,
+   "anchor": [
+    1550,
+    3016,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Sunlight Moth"
+    ]
+   },
+   "icon": "butterfly_jar_sunmoth",
+   "note": "Butterfly net and jars.",
+   "price": 4225000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Black salamanders - Wilderness",
+   "level": 67,
+   "anchor": [
+    3292,
+    3675,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Black salamander"
+    ]
+   },
+   "icon": "black_salamander",
+   "note": "Net traps. In the Wilderness.",
+   "price": 4489000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Sunlight antelopes - Avium Savannah",
+   "level": 72,
+   "anchor": [
+    1735,
+    3008,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Sunlight antelope"
+    ]
+   },
+   "icon": "hunting_antelopesun_fur",
+   "note": "Pitfall traps.",
+   "price": 5184000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Moonlight moths - Neypotzli",
+   "level": 75,
+   "anchor": [
+    1479,
+    9680,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Moonlight moth"
+    ]
+   },
+   "icon": "butterfly_jar_moonmoth",
+   "note": "Butterfly net and jars.",
+   "price": 5625000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Rainbow crabs - The Crown Jewel",
+   "level": 77,
+   "anchor": [
+    1759,
+    2660,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Crab trap (empty)",
+     "Crab trap"
+    ]
+   },
+   "icon": "rainbow_crab_a",
+   "note": "Crab traps baited with fine fish offcuts.",
+   "price": 5929000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Tecu salamanders - Ralos' Rise",
+   "level": 79,
+   "anchor": [
+    1472,
+    3088,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Tecu salamander"
+    ]
+   },
+   "icon": "immature_mountain_salamander",
+   "note": "Net traps.",
+   "price": 6241000
+  },
+  {
+   "skill": "Hunter",
+   "name": "Red chinchompas - Prifddinas",
+   "level": 80,
+   "anchor": [
+    3289,
+    6164,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Carnivorous chinchompa"
+    ]
+   },
+   "icon": "chinchompa_big_captured",
+   "note": "Box traps, close to a bank.",
+   "price": 6400000,
+   "quest": "Eagles' Peak"
+  },
+  {
+   "skill": "Hunter",
+   "name": "Moonlight antelopes - Hunter Guild",
+   "level": 91,
+   "anchor": [
+    1555,
+    9416,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Moonlight antelope"
+    ]
+   },
+   "icon": "hunting_antelopemoon_fur",
+   "note": "Pitfall traps under the guild.",
+   "price": 8281000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Sorceress's Garden - Al Kharid",
+   "level": 1,
+   "anchor": [
+    3321,
+    3139,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Apprentice"
+    ]
+   },
+   "icon": "osman_squirk_summer",
+   "note": "Sneak past the guards for sq'irks. Trains Farming too.",
+   "price": 10000,
+   "quest": "Prince Ali Rescue"
+  },
+  {
+   "skill": "Thieving",
+   "name": "H.A.M. members - Lumbridge",
+   "level": 15,
+   "anchor": [
+    3144,
+    9619,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "H.A.M. Member"
+    ]
+   },
+   "icon": "ham_shirt",
+   "note": "Easy clue scrolls and H.A.M. clothes.",
+   "price": 225000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Port Roberts stalls",
+   "level": 20,
+   "anchor": [
+    1866,
+    3288,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Silver stall"
+    ]
+   },
+   "icon": "trail_reward_casket_easy",
+   "note": "A whole market of stalls. Watch the guards.",
+   "price": 400000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Underwater Agility and Thieving",
+   "level": 25,
+   "anchor": [
+    3765,
+    10290,
+    1
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "fossil_mermaid_tear",
+   "note": "Swim for chests and clams. Trains Agility too.",
+   "price": 625000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Villa chests - Aldarin",
+   "level": 36,
+   "anchor": [
+    1350,
+    2947,
+    1
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Chest"
+    ]
+   },
+   "icon": "lockpick",
+   "note": "Bring a lockpick.",
+   "price": 1296000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Cave goblins - Dorgesh-Kaan",
+   "level": 36,
+   "anchor": [
+    2698,
+    5264,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Cave goblin"
+    ]
+   },
+   "icon": "cave_goblin_bone_club",
+   "note": "Pickpocket the citizens.",
+   "price": 1296000,
+   "quest": "Death to the Dorgeshuun"
+  },
+  {
+   "skill": "Thieving",
+   "name": "Stealing artefacts - Port Piscarilius",
+   "level": 49,
+   "anchor": [
+    1845,
+    3752,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Captain Khaled"
+    ]
+   },
+   "icon": "lockpick",
+   "note": "Good experience: rob the houses for Khaled.",
+   "price": 2401000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Rich chests - Dorgesh-Kaan",
+   "level": 78,
+   "anchor": [
+    2697,
+    5289,
+    2
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Chest"
+    ]
+   },
+   "icon": "lockpick",
+   "note": "Bring a lockpick.",
+   "price": 6084000
+  },
+  {
+   "skill": "Thieving",
+   "name": "Rogues' Castle chests - Wilderness",
+   "level": 84,
+   "anchor": [
+    3283,
+    3946,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Chest"
+    ]
+   },
+   "icon": "trail_reward_casket_hard",
+   "note": "The best experience, in the deep Wilderness.",
+   "price": 7056000
+  },
+  {
+   "skill": "Agility",
+   "name": "Edgeville Dungeon monkeybars",
+   "level": 15,
+   "anchor": [
+    3119,
+    9964,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Monkeybars"
+    ]
+   },
+   "icon": "rope",
+   "note": "Swing back and forth. In the Wilderness.",
+   "price": 225000
+  },
+  {
+   "skill": "Agility",
+   "name": "Brimhaven Agility Arena",
+   "level": 20,
+   "anchor": [
+    2809,
+    3194,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Cap'n Izzy No-Beard"
+    ]
+   },
+   "icon": "agilityarena_ticket",
+   "note": "Pay 200 coins, then tag the pillars.",
+   "price": 400000
+  },
+  {
+   "skill": "Agility",
+   "name": "Penguin Agility Course - Iceberg",
+   "level": 30,
+   "anchor": [
+    2648,
+    4055,
+    1
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Stepping Stone"
+    ]
+   },
+   "icon": "peng_bongos",
+   "note": "The course in the penguins' base.",
+   "price": 900000
+  },
+  {
+   "skill": "Agility",
+   "name": "Hallowed Sepulchre - Darkmeyer",
+   "level": 52,
+   "anchor": [
+    2400,
+    5969,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "hallowed_mark",
+   "note": "The fastest Agility experience in the game.",
+   "price": 2704000,
+   "quest": "Sins of the Father"
+  },
+  {
+   "skill": "Agility",
+   "name": "Dorgesh-Kaan Agility Course",
+   "level": 70,
+   "anchor": [
+    2723,
+    5219,
+    3
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "dorgesh_construction_bone",
+   "note": "Fetch spare parts for Turgall.",
+   "price": 4900000
+  },
+  {
+   "skill": "Farming",
+   "name": "Herb patch - Farming Guild",
+   "level": 9,
+   "anchor": [
+    1238,
+    3726,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Herb patch",
+     "Herbs"
+    ]
+   },
+   "icon": "unidentified_ranarr",
+   "note": "A herb patch.",
+   "price": 81000
+  },
+  {
+   "skill": "Farming",
+   "name": "Herb patch - Civitas illa Fortis",
+   "level": 9,
+   "anchor": [
+    1581,
+    3094,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Herb patch",
+     "Herbs"
+    ]
+   },
+   "icon": "unidentified_ranarr",
+   "note": "A herb patch.",
+   "price": 81000
+  },
+  {
+   "skill": "Farming",
+   "name": "Herb patch - Troll Stronghold",
+   "level": 9,
+   "anchor": [
+    2826,
+    3694,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Herb patch",
+     "Herbs"
+    ]
+   },
+   "icon": "unidentified_ranarr",
+   "note": "A herb patch.",
+   "price": 81000,
+   "quest": "My Arm's Big Adventure"
+  },
+  {
+   "skill": "Farming",
+   "name": "Herb patch - Weiss",
+   "level": 9,
+   "anchor": [
+    2848,
+    3934,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Herb patch",
+     "Herbs"
+    ]
+   },
+   "icon": "unidentified_ranarr",
+   "note": "A herb patch.",
+   "price": 81000
+  },
+  {
+   "skill": "Farming",
+   "name": "Herb patch - Harmony Island",
+   "level": 9,
+   "anchor": [
+    3789,
+    2837,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Herb patch",
+     "Herbs"
+    ]
+   },
+   "icon": "unidentified_ranarr",
+   "note": "A herb patch.",
+   "price": 81000
+  },
+  {
+   "skill": "Farming",
+   "name": "Hops patch - Lumbridge",
+   "level": 3,
+   "anchor": [
+    3227,
+    3313,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Hops Patch"
+    ]
+   },
+   "icon": "barley",
+   "note": "A hops patch.",
+   "price": 10000
+  },
+  {
+   "skill": "Farming",
+   "name": "Hops patch - Yanille",
+   "level": 3,
+   "anchor": [
+    2574,
+    3103,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Hops Patch"
+    ]
+   },
+   "icon": "barley",
+   "note": "A hops patch.",
+   "price": 10000
+  },
+  {
+   "skill": "Farming",
+   "name": "Hops patch - Seers' Village",
+   "level": 3,
+   "anchor": [
+    2664,
+    3523,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Hops Patch"
+    ]
+   },
+   "icon": "barley",
+   "note": "A hops patch.",
+   "price": 10000
+  },
+  {
+   "skill": "Farming",
+   "name": "Hops patch - Entrana",
+   "level": 3,
+   "anchor": [
+    2809,
+    3335,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Hops Patch"
+    ]
+   },
+   "icon": "barley",
+   "note": "A hops patch.",
+   "price": 10000
+  },
+  {
+   "skill": "Farming",
+   "name": "Hops patch - Aldarin",
+   "level": 3,
+   "anchor": [
+    1363,
+    2937,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Hops Patch"
+    ]
+   },
+   "icon": "barley",
+   "note": "A hops patch.",
+   "price": 10000
+  },
+  {
+   "skill": "Farming",
+   "name": "Bush patch - Champions' Guild",
+   "level": 10,
+   "anchor": [
+    3181,
+    3357,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Bush Patch"
+    ]
+   },
+   "icon": "redberries",
+   "note": "A bush patch.",
+   "price": 100000
+  },
+  {
+   "skill": "Farming",
+   "name": "Bush patch - Rimmington",
+   "level": 10,
+   "anchor": [
+    2940,
+    3221,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Bush Patch"
+    ]
+   },
+   "icon": "redberries",
+   "note": "A bush patch.",
+   "price": 100000
+  },
+  {
+   "skill": "Farming",
+   "name": "Bush patch - Ardougne",
+   "level": 10,
+   "anchor": [
+    2617,
+    3225,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Bush Patch"
+    ]
+   },
+   "icon": "redberries",
+   "note": "A bush patch.",
+   "price": 100000
+  },
+  {
+   "skill": "Farming",
+   "name": "Bush patch - Etceteria",
+   "level": 10,
+   "anchor": [
+    2591,
+    3863,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Bush Patch"
+    ]
+   },
+   "icon": "redberries",
+   "note": "A bush patch.",
+   "price": 100000
+  },
+  {
+   "skill": "Farming",
+   "name": "Tree patch - Auburnvale",
+   "level": 15,
+   "anchor": [
+    1365,
+    3320,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Tree patch"
+    ]
+   },
+   "icon": "plantpot_willow_sapling",
+   "note": "A tree patch.",
+   "price": 225000
+  },
+  {
+   "skill": "Farming",
+   "name": "Fruit tree patch - Lletya",
+   "level": 27,
+   "anchor": [
+    2346,
+    3161,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Fruit Tree Patch"
+    ]
+   },
+   "icon": "papaya",
+   "note": "A fruit tree patch.",
+   "price": 729000,
+   "quest": "Mourning's End Part I"
+  },
+  {
+   "skill": "Farming",
+   "name": "Fruit tree patch - Kastori",
+   "level": 27,
+   "anchor": [
+    1349,
+    3056,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Fruit Tree Patch"
+    ]
+   },
+   "icon": "papaya",
+   "note": "A fruit tree patch.",
+   "price": 729000
+  },
+  {
+   "skill": "Farming",
+   "name": "Seaweed patches - Fossil Island",
+   "level": 23,
+   "anchor": [
+    3733,
+    10267,
+    1
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Seaweed patch"
+    ]
+   },
+   "icon": "giant_seaweed",
+   "note": "Underwater patches: seaweed for glass.",
+   "price": 529000
+  },
+  {
+   "skill": "Farming",
+   "name": "Hardwood patch - Locus Oasis",
+   "level": 35,
+   "anchor": [
+    1686,
+    2971,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Tree patch"
+    ]
+   },
+   "icon": "plantpot_mahogany_sapling",
+   "note": "A teak or mahogany patch.",
+   "price": 1225000
+  },
+  {
+   "skill": "Farming",
+   "name": "Mushroom patch - Canifis",
+   "level": 53,
+   "anchor": [
+    3451,
+    3472,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Mushroom patch"
+    ]
+   },
+   "icon": "bittercap_mushroom",
+   "note": "Bittercap mushrooms.",
+   "price": 2809000
+  },
+  {
+   "skill": "Farming",
+   "name": "Cactus patch - Al Kharid",
+   "level": 55,
+   "anchor": [
+    3315,
+    3202,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Cactus patch"
+    ]
+   },
+   "icon": "cactus_spine",
+   "note": "Cactus or potato cactus.",
+   "price": 3025000
+  },
+  {
+   "skill": "Farming",
+   "name": "Belladonna patch - Draynor Manor",
+   "level": 63,
+   "anchor": [
+    3086,
+    3354,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Belladonna patch"
+    ]
+   },
+   "icon": "nightshade",
+   "note": "Nightshade. Wear gloves.",
+   "price": 3969000
+  },
+  {
+   "skill": "Farming",
+   "name": "Calquat patch - Tai Bwo Wannai",
+   "level": 72,
+   "anchor": [
+    2795,
+    3100,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Calquat patch"
+    ]
+   },
+   "icon": "calquat_fruit",
+   "note": "A calquat tree.",
+   "price": 5184000
+  },
+  {
+   "skill": "Farming",
+   "name": "Crystal tree patch - Prifddinas",
+   "level": 74,
+   "anchor": [
+    3291,
+    6118,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Crystal tree patch"
+    ]
+   },
+   "icon": "prif_crystal_shard",
+   "note": "A crystal tree.",
+   "price": 5476000
+  },
+  {
+   "skill": "Runecrafting",
+   "name": "Arceuus Library",
+   "level": 1,
+   "anchor": [
+    1626,
+    3801,
+    0
+   ],
+   "target": {
+    "type": "npc",
+    "names": [
+     "Professor Gracklebone"
+    ]
+   },
+   "icon": "arceuus_library_reward",
+   "note": "Find books for the customers.",
+   "price": 10000
+  },
+  {
+   "skill": "Runecrafting",
+   "name": "Guardians of the Rift",
+   "level": 27,
+   "anchor": [
+    3615,
+    9480,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "abyssal_pearl",
+   "note": "The Runecraft minigame, with pouches as rewards.",
+   "price": 729000,
+   "quest": "Temple of the Eye"
+  },
+  {
+   "skill": "Smithing",
+   "name": "Port Phasmatys furnace",
+   "level": 1,
+   "anchor": [
+    3687,
+    3479,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Furnace"
+    ]
+   },
+   "icon": "steel_bar",
+   "note": "A furnace near a bank: bars and cannonballs.",
+   "price": 10000
+  },
+  {
+   "skill": "Smithing",
+   "name": "Prifddinas furnace",
+   "level": 1,
+   "anchor": [
+    3271,
+    6050,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Furnace"
+    ]
+   },
+   "icon": "steel_bar",
+   "note": "The elves' furnace.",
+   "price": 10000
+  },
+  {
+   "skill": "Cooking",
+   "name": "The Mess - Hosidius",
+   "level": 20,
+   "anchor": [
+    1640,
+    3627,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "meat_pie",
+   "note": "Cook for the soldiers: ingredients are free.",
+   "price": 400000
+  },
+  {
+   "skill": "Crafting",
+   "name": "Furnace jewellery - Edgeville",
+   "level": 5,
+   "anchor": [
+    3110,
+    3499,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Furnace"
+    ]
+   },
+   "icon": "gold_ring",
+   "note": "Make jewellery and glass by the bank.",
+   "price": 25000
+  },
+  {
+   "skill": "Crafting",
+   "name": "Sandpit - Yanille",
+   "level": 1,
+   "anchor": [
+    2543,
+    3104,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Sandpit",
+     "Sand pit"
+    ]
+   },
+   "icon": "bucket_sand",
+   "note": "Buckets of sand for glass.",
+   "price": 10000
+  },
+  {
+   "skill": "Crafting",
+   "name": "Lamps - Dorgesh-Kaan",
+   "level": 52,
+   "anchor": [
+    2718,
+    5316,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "dorgesh_light_bulb",
+   "note": "Replace the city's broken lamps. Needs Firemaking 52 too.",
+   "price": 2704000
+  },
+  {
+   "skill": "Crafting",
+   "name": "Golem crafting - Wyrmscraig",
+   "level": 60,
+   "anchor": [
+    2592,
+    2220,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "sunstone",
+   "note": "Build sunstone golems.",
+   "price": 3600000,
+   "quest": "Fallen From Grace"
+  },
+  {
+   "skill": "Fletching",
+   "name": "Vale Totems - Auburnvale",
+   "level": 20,
+   "anchor": [
+    1370,
+    3375,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Totem site"
+    ]
+   },
+   "icon": "knife",
+   "note": "Carve and decorate totems.",
+   "price": 400000
+  },
+  {
+   "skill": "Herblore",
+   "name": "Mastering Mixology - Aldarin",
+   "level": 60,
+   "anchor": [
+    1391,
+    9325,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Alembic"
+    ]
+   },
+   "icon": "mm_potion_mmm_finished",
+   "note": "Mix potions for the Alchemical Society.",
+   "price": 3600000
+  },
+  {
+   "skill": "Firemaking",
+   "name": "Barbarian pyres - Ancient Cavern lake",
+   "level": 11,
+   "anchor": [
+    2503,
+    3498,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Pyre site"
+    ]
+   },
+   "icon": "brut_barbarian_bones_bad",
+   "note": "Burn bones on pyre ships.",
+   "price": 121000
+  },
+  {
+   "skill": "Firemaking",
+   "name": "Shade pyres - Mort'ton",
+   "level": 5,
+   "anchor": [
+    3462,
+    3282,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Funeral Pyre"
+    ]
+   },
+   "icon": "shade_bones1",
+   "note": "Burn shade remains for keys and Prayer experience.",
+   "price": 25000,
+   "quest": "Shades of Mort'ton"
+  },
+  {
+   "skill": "Prayer",
+   "name": "Libation bowl - Ralos' Rise",
+   "level": 30,
+   "anchor": [
+    1457,
+    3187,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Libation bowl"
+    ]
+   },
+   "icon": "blessed_bone_shard",
+   "note": "Offer blessed bone shards with wine.",
+   "price": 900000
+  },
+  {
+   "skill": "Prayer",
+   "name": "Dark Altar - Arceuus",
+   "level": 1,
+   "anchor": [
+    1715,
+    3882,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Dark Altar"
+    ]
+   },
+   "icon": "arceuus_corpse_goblin_initial",
+   "note": "Reanimate ensouled heads near here.",
+   "price": 10000
+  },
+  {
+   "skill": "Construction",
+   "name": "Fishing cranes - Port Piscarilius",
+   "level": 30,
+   "anchor": [
+    1817,
+    3723,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Fishing Crane"
+    ]
+   },
+   "icon": "plank_oak",
+   "note": "Repair cranes. Trains Crafting too.",
+   "price": 900000
+  },
+  {
+   "skill": "Construction",
+   "name": "Shipwrights' workbench - Port Khazard",
+   "level": 1,
+   "anchor": [
+    2685,
+    3162,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": [
+     "Shipwrights' Workbench"
+    ]
+   },
+   "icon": "woodplank",
+   "note": "Repair kits and hull parts, near a bank.",
+   "price": 10000
+  },
+  {
+   "skill": "Fishing",
+   "name": "Leechfin - Vampyrium",
+   "level": 78,
+   "anchor": [
+    2710,
+    7818,
+    0
+   ],
+   "target": {
+    "type": "object",
+    "names": []
+   },
+   "icon": "leechfin",
+   "note": "Very fast river fishing. Bring a big fishing net.",
+   "price": 6084000,
+   "quest": "The Blood Moon Rises"
   }
  ]
 }

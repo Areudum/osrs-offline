@@ -4,6 +4,7 @@
  * The hub menu's "Skilling teleports" and the teleports window's Skilling tab both open it.
  */
 const { createKitWindow, skillSprite } = require("./designKit");
+const { questLock } = require("./teleportinterface/Skilling.TeleportInterface");
 const { destinations: SPOTS } = require("./data/teleport-skilling.json");
 
 const GROUP_ID = 30112;
@@ -37,7 +38,7 @@ function levelOf(player, name) {
 function rows(player) {
   return SKILLS.map((skill) => {
     const level = player ? levelOf(player, skill.name) : 0;
-    const usable = player ? SPOTS.filter((spot) => spot.skill === skill.name && spot.level <= level).length : skill.count;
+    const usable = player ? SPOTS.filter((spot) => spot.skill === skill.name && spot.level <= level && !questLock(player, spot)).length : skill.count;
     return { id: skill.key, name: skill.name, sprite: skill.sprite, level, count: skill.count, usable };
   });
 }
