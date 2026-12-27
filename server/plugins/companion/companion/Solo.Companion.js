@@ -381,7 +381,7 @@ function suppliesOf(news) {
 function recapOf({ name, news }) {
   const used = Object.entries(news.used).map(([id, amount]) => [Number(id), amount]);
   return {
-    name, boss: State.shown(news.boss), about: news.kills ? `${fmt(news.kills)} kill${news.kills === 1 ? "" : "s"}` : "No kills yet",
+    name, boss: State.shown(news.boss), kills: news.kills, about: news.kills ? `${fmt(news.kills)} kill${news.kills === 1 ? "" : "s"}` : "No kills yet",
     best: bestOf(news.made, 3), supplies: suppliesOf(news),
     level: levelText(news.from, news.to), stopped: news.stopped, made: Object.entries(news.made).map(([id, amount]) => [Number(id), amount]), used,
   };

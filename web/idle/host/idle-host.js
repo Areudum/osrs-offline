@@ -493,6 +493,7 @@ ${lookOf("#idle-boot .card")}
         else if (m.action === "login") SyncUI.loggedIn();
         break;
       case "idle-status": Badge.show(m.safe, m.activity, m.second, m.note); break;
+      case "recap-button": TripLoot.show(m.on); break;
       case "mem": MemLog.answered(m.id, m.sample); break;
       case "checkin": Checkin.save(m.checkin); break;
       case "http-response": {
@@ -815,6 +816,31 @@ ${lookOf("#idle-boot .card")}
         el.classList.toggle("on", !!safe || !!note);
       },
     };
+  })();
+
+  /**
+   * "Trip loot", under the badge for a few minutes after Welcome back: opens it again (Idle.plugin.js
+   * decides when; gone while a window is open).
+   */
+  const TripLoot = (() => {
+    const style = document.createElement("style");
+    style.textContent = `
+      #trip-loot{position:fixed;left:50%;top:calc(env(safe-area-inset-top, 0px) + 44px);transform:translateX(-50%);z-index:9000;display:none;
+        padding:9px 16px;background:rgba(51,42,25,.94);border:1px solid #c4902c;outline:2px solid rgba(13,11,8,.85);color:#ffe45c;
+        font:700 13px/1.25 ${FONT};white-space:nowrap;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+      #trip-loot.on{display:block}`;
+    document.head.appendChild(style);
+    const el = document.createElement("button");
+    el.id = "trip-loot";
+    el.type = "button";
+    el.textContent = "Trip loot";
+    // The game listens for touches on the page: this one is the button's.
+    for (const name of ["pointerdown", "mousedown", "touchstart", "pointerup", "mouseup", "touchend"]) el.addEventListener(name, (event) => event.stopPropagation());
+    el.addEventListener("click", (event) => { event.stopPropagation(); show(false); worker.postMessage({ type: "recap" }); });
+    const show = (on) => el.classList.toggle("on", !!on);
+    const mount = () => document.body ? document.body.appendChild(el) : requestAnimationFrame(mount);
+    mount();
+    return { show };
   })();
 
   // ---- Keeping the save ------------------------------------------------------------------

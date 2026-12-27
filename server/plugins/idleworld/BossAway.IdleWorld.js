@@ -757,7 +757,7 @@ function setLoot(player, fight, sets, made, credited, deps) {
   const rolls = Math.min(sets, MAX_SET_ROLLS);
   const loot = new Map();
   api.emitCustomEvent(set.rollEvent, { player, boss: fight.boss, sets: rolls, loot });
-  const full = deps.bankLoot(player, loot, sets / rolls, made);
+  const full = deps.bankLoot(player, loot, sets / rolls, made, { name: fight.boss, kills: sets });
   const before = { player, monster: fight.boss, total: null };
   api.emitCustomEvent("combat-achievements:count", before);
   const request = { player, boss: fight.boss, amount: sets, total: null };

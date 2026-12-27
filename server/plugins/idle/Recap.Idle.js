@@ -5,8 +5,9 @@
  * Tabs:
  * - Summary: time away, its XP and what it was worth, and whether it kept going; then a row for each
  *   thing that happened (Slayer, tokens, the farm, companions), the best items and the skills.
+ * - Loot: a section per monster killed, with its kills, what the loot is worth and pictures of it, as a
+ *   loot tracker shows it; then what else was banked and the supplies used. A fight opens on it.
  * - Skills: a card per skill, the XP gained, and a bar to the next level.
- * - Items: what was banked and what was used, as pictures with amounts.
  *
  * While it is open (and 10 seconds after, a minute at most), monsters can't attack you: being hit closes windows, and
  * logging in next to a monster used to close it at once (holdAttacks).
@@ -15,9 +16,10 @@
  * with Close or its X: the payout is worked out as you log in, taps made meanwhile wait, and they
  * used to walk the player the moment the recap opened, which closed it straight away.
  */
-const { createKitWindow, skillSprite } = require("../interface/designKit");
+const { createKitWindow, skillSprite, tint, COLOR } = require("../interface/designKit");
 const { drawRow } = require("../interface/progressWindow");
-const { valueOf } = require("../economy/Values");
+const Loot = require("./Loot.Idle");
+const Values = require("../economy/Values");
 
 const GROUP_ID = 30074;
 const TOKEN_ICONS = { pvm: 50015, boss: 50014, skilling: 50016 };
@@ -39,6 +41,7 @@ function toData(result) {
     away: result.away, elapsed: result.elapsed, effective: result.effective, activity: result.activity,
     levels: result.levels, made: [...(result.made ?? [])], used: [...(result.used ?? [])],
     tokens: result.tokens ?? 0, killTokens: result.killTokens ?? {}, slayer: result.slayer ?? null,
+    loot: result.made ? Loot.of(result.made) : [],
     stopped: result.stopped ?? null, extras: result.extras ?? [], hoard: result.hoard ?? null, second: result.second ?? null,
     farm: result.farm ?? null, trade: result.trade ?? null, companion: result.companion ?? null,
   };
@@ -46,7 +49,7 @@ function toData(result) {
 
 /**
  * Second Self's own section (plugins/relics): its activity, the XP it paid (its skill, then any
- * other: a relic's processing), and why it paused or stopped. Its catch is on the Items tab.
+ * other: a relic's processing), and why it paused or stopped. Its catch is on the Loot tab.
  */
 function secondRows(data) {
   const second = data.second;
@@ -56,14 +59,14 @@ function secondRows(data) {
   const xp = [[second.skill, second.xp], ...(second.otherXp ?? [])].filter(([, amount]) => amount > 0);
   const rows = [{ ...header, about: xp.length ? xp.map(([skill, amount]) => `+${fmt(amount)} ${skill} XP`).join(", ") : "Nothing yet", barText: "Half speed, beside your run" }];
   const made = (second.made ?? []).reduce((sum, [, amount]) => sum + amount, 0);
-  if (made > 0) rows.push({ name: "Second Self: catch", about: `${fmt(made)} items to your bank (see Items)`, have: 1, need: 1, done: true, barText: "In your bank" });
+  if (made > 0) rows.push({ name: "Second Self: catch", about: `${fmt(made)} items to your bank (see Loot)`, have: 1, need: 1, done: true, barText: "In your bank" });
   if (second.stopped) rows.push({ name: "Second Self stopped", about: second.stopped, have: 0, need: 1, done: false, barText: "Choose again in Relics" });
   return rows;
 }
 
 /**
  * The companion (plugins/companion): its own trip (kills, the best drops, supplies used, why it ended),
- * and what it dealt beside you. What a trip banked and used is on the Items tab.
+ * and what it dealt beside you. What a trip banked and used is on the Loot tab.
  */
 function companionRows(data) {
   const rows = [];
@@ -209,7 +212,8 @@ function itemRows(data) {
 
 // ---------------------------------------------------------------- the window
 
-const TABS = ["Summary", "Skills", "Items"];
+const TABS = ["Summary", "Loot", "Skills"];
+const LOOT = 1;
 /** Rows the top of the summary already tells. */
 const TOLD = /^(Away |XP per hour$|Kept going$|Stopped early$)/;
 const dataOf = (player) => reports.get(player)?.data ?? null;
@@ -238,30 +242,43 @@ function drawTop(pen, data) {
   });
 }
 
-/** Every item it made and used, by whose it was: [{ label, id, amount, used }], dearest first. */
-function itemsOf(data) {
-  const items = [];
-  const add = (label, list, used = false) => items.push(...[...(list ?? [])].sort((a, b) => valueOf(b[0], b[1]) - valueOf(a[0], a[1])).map(([id, amount]) => ({ label, id, amount, used })));
-  add("Banked", data.made);
-  add("Used", data.used, true);
-  add("Second Self banked", data.second?.made);
-  add("Second Self used", data.second?.used, true);
-  for (const trip of tripsOf(data)) {
-    add(`${trip.name} banked`, trip.made);
-    add(`${trip.name} used`, trip.used, true);
-  }
-  return items;
+/** What an item is worth: the Exchange's price, or its own (custom and untradeable items). */
+const worthOf = (id, amount) => amount * (Values.DATA.items[String(id)]?.value ?? (Number(deps.core.ItemDefinition.forId(id)?.getGrandExchangeValue?.()) || Values.unitValue(id) || 0));
+
+/**
+ * The Loot tab's sections: [{ name, kills, items: [[id, amount]], worth, used }]. A section per
+ * monster, dearest first, then what else the run made, Second Self's and the companion's, and the
+ * supplies used. Items are dearest first.
+ */
+function lootGroups(data) {
+  const groups = [];
+  const add = (name, list, more = {}) => {
+    const items = [...(list ?? [])].filter(([, amount]) => amount > 0).sort((a, b) => worthOf(...b) - worthOf(...a));
+    if (items.length || more.kills) groups.push({ name, kills: null, used: false, ...more, items, worth: items.reduce((sum, item) => sum + worthOf(...item), 0) });
+  };
+  for (const { name, kills, items } of data.loot ?? []) add(name, items, { kills });
+  groups.sort((a, b) => b.worth - a.worth);
+  const rest = new Map(data.made ?? []);
+  for (const { items } of data.loot ?? []) for (const [id, amount] of items) rest.set(id, (rest.get(id) ?? 0) - amount);
+  const activity = data.activity ?? "";
+  add(groups.length ? "Also banked" : activity ? activity[0].toUpperCase() + activity.slice(1) : "Banked", rest);
+  add(`Second Self: ${data.second?.name}`, data.second?.made);
+  for (const trip of tripsOf(data)) add(`${trip.name}: ${trip.boss}`, trip.made, { kills: trip.kills ?? null });
+  add("Supplies used", data.used, { used: true });
+  add("Second Self's supplies", data.second?.used, { used: true });
+  for (const trip of tripsOf(data)) add(`${trip.name}'s supplies`, trip.used, { used: true });
+  return groups;
 }
 const tripsOf = (data) => data.companion?.trips ?? [];
 
 function drawSummary(pen, player, data, ctx) {
   drawTop(pen, data);
   for (const row of summaryRows(data).filter(({ name }) => !TOLD.test(name))) drawRow(pen, row);
-  const best = itemsOf(data).filter((entry) => !entry.used).sort((a, b) => valueOf(b.id, b.amount) - valueOf(a.id, a.amount));
+  const best = lootGroups(data).filter((group) => !group.used).flatMap(({ items }) => items.map(([id, amount]) => ({ id, amount }))).sort((a, b) => worthOf(b.id, b.amount) - worthOf(a.id, a.amount));
   if (best.length) {
     pen.heading("Best items", best.length > 9 ? `${best.length} kinds` : null);
     const columns = Math.floor((pen.width + 4) / 50);
-    pen.grid(best.slice(0, columns), { columns, height: 42, gap: 4 }, (cell, entry) => cell.slot(0, 0, cell.width, cell.height, { item: entry.id, amount: entry.amount, fn: () => ctx.show({ tab: 2 }), go: true }));
+    pen.grid(best.slice(0, columns), { columns, height: 42, gap: 4 }, (cell, entry) => cell.slot(0, 0, cell.width, cell.height, { item: entry.id, amount: entry.amount, fn: () => ctx.show({ tab: LOOT }), go: true }));
   }
   if (data.levels?.length) {
     pen.heading("Skills");
@@ -288,47 +305,99 @@ function drawSkills(pen, player, data) {
   });
 }
 
-const ITEM_CELL = { minWidth: 145, height: 44, gap: 4 };
-function drawItems(pen, data, view, room) {
-  const items = itemsOf(data);
-  if (!items.length) pen.empty("Nothing was banked or used.");
-  const columns = Math.max(1, Math.floor((pen.width + 4) / (ITEM_CELL.minWidth + 4)));
-  // Room is kept for a few headings.
-  const size = Math.max(3, Math.min(15, Math.floor((room - 80) / 48))) * columns;
-  view.pages = Math.max(1, Math.ceil(items.length / size));
-  view.page = Math.min(view.page ?? 0, view.pages - 1);
-  const shown = items.slice(view.page * size, (view.page + 1) * size);
-  for (const label of new Set(shown.map((entry) => entry.label))) {
-    const list = shown.filter((entry) => entry.label === label);
-    pen.heading(label);
-    pen.grid(list, { columns, height: ITEM_CELL.height, gap: 4 }, (cell, entry) => {
-      cell.panel(0, 0, cell.width, cell.height, entry.used ? "off" : "card");
-      cell.item(entry.id, 3, 6, { amount: entry.amount, plain: true });
-      cell.text(deps.itemName(entry.id), 42, 3, cell.width - 46, 25, { font: "small", lines: 2, cut: true });
-      cell.text(`${entry.used ? "-" : "+"}${short(entry.amount)}`, 42, 29, cell.width - 46, 13, { font: "small", color: entry.used ? "red" : "lime" });
-    });
+const LOOT_CELL = { minWidth: 74, height: 44 };
+/** Pictures on a page of the Loot tab, at most (the window's item pool). */
+const LOOT_PAGE = 96;
+
+/** The sections in pages: [[{ ...group, items, more }]]; a section too long for one goes on over the next. */
+function lootPages(groups, columns) {
+  const size = LOOT_PAGE - (LOOT_PAGE % columns);
+  const pages = [[]];
+  let left = size;
+  for (const group of groups) {
+    let from = 0;
+    do {
+      if (left < columns) { pages.push([]); left = size; }
+      const items = group.items.slice(from, from + left);
+      pages.at(-1).push({ ...group, items, more: from > 0 });
+      from += items.length;
+      left -= Math.ceil(Math.max(1, items.length) / columns) * columns;
+    } while (from < group.items.length);
   }
+  return pages;
+}
+
+/** As a loot tracker shows it: a bar per monster (its kills, what the loot is worth) over a table of pictures. */
+function drawLoot(pen, data, view) {
+  const groups = lootGroups(data);
+  if (!groups.length) return pen.empty("Nothing was banked or used.");
+  const columns = Math.max(4, Math.min(10, Math.floor(pen.width / LOOT_CELL.minWidth)));
+  const pages = lootPages(groups, columns);
+  view.pages = pages.length;
+  view.page = Math.min(view.page ?? 0, pages.length - 1);
+  for (const group of pages[view.page]) {
+    const { name, kills, items, worth, used, more } = group;
+    const height = 26;
+    pen.box(0, pen.y, pen.width, height, 0x1b1712, "card");
+    const right = worth > 0 ? `${used ? "-" : ""}${short(worth)} gp` : "";
+    const about = more ? "(more)" : kills ? `x ${fmt(kills)}` : "";
+    const room = pen.width - 16 - (right ? 86 : 0);
+    pen.text(`${name}${about ? ` ${tint("muted", about)}` : ""}`, 8, pen.y, room, height, { font: "bold", color: used ? "muted" : "white", cut: true });
+    if (right) pen.text(right, pen.width - 94, pen.y, 86, height, { align: "right", color: used ? "red" : "muted" });
+    pen._down(height, 1);
+    // One dark back under the pictures, with thin lines between them.
+    const rows = Math.ceil(items.length / columns);
+    if (rows) {
+      pen.box(0, pen.y, pen.width, rows * (LOOT_CELL.height + 1) - 1, 0x352f26, "card");
+      pen.grid(Array.from({ length: rows * columns }, (_, index) => items[index] ?? null), { columns, height: LOOT_CELL.height, gap: 1 }, (cell, item) => {
+        const on = item && view.pick?.group === name && view.pick.id === item[0] && view.pick.used === used;
+        cell.box(0, 0, cell.width, cell.height, on ? COLOR.on : COLOR.slot);
+        if (!item) return;
+        const [id, amount] = item;
+        cell.item(id, Math.round((cell.width - 36) / 2), Math.round((cell.height - 32) / 2), { amount });
+        cell.hit(0, 0, cell.width, cell.height, () => { view.pick = { group: name, id, amount, used }; });
+      });
+    }
+    pen._down(0, 8);
+  }
+  return pen;
+}
+
+/** The line under the Loot tab: the item tapped, else what the whole trip's loot is worth. */
+function lootLine(data, pick) {
+  if (pick) {
+    const worth = worthOf(pick.id, pick.amount);
+    return `${fmt(pick.amount)} x ${tint("orange", deps.itemName(pick.id))}${worth > 0 ? ` - ${short(worth)} gp` : ""}`;
+  }
+  const total = lootGroups(data).reduce((sum, group) => sum + (group.used ? 0 : group.worth), 0);
+  return `Loot worth ${tint("yellow", `${short(total)} gp`)}, in your bank. Tap an item for its name.`;
 }
 
 const WINDOW = createKitWindow({
   groupId: GROUP_ID,
   title: (player) => (reports.get(player)?.inbox ? "Your last payout" : "Welcome back"),
   desktop: { maxWidth: 600, maxHeight: 640 },
-  pools: { view: { card: 100, box: 80, sprite: 24, item: 60, text: 150, hit: 0, go: 14, well: 0, model: 0, shade: 0, over: 0 }, fixed: { item: 0, sprite: 2 } },
+  // A monster hitting you, or your character fighting on, doesn't close it: only Play, Close or the X.
+  lifecycle: { persistOnWorldInteraction: true, blocksGameplay: false },
+  pools: { view: { card: 100, box: 130, sprite: 24, item: 100, text: 150, hit: 100, go: 14, well: 0, model: 0, shade: 0, over: 0 }, fixed: { item: 0, sprite: 2 } },
   tabs: () => TABS.map((label, key) => ({ key, label })),
   draw(pen, ctx) {
-    const { player, view, room } = ctx;
+    const { player, view } = ctx;
     const data = dataOf(player);
     if (!data) pen.empty("Nothing yet.");
-    else if (view.tab === 1) drawSkills(pen, player, data);
-    else if (view.tab === 2) drawItems(pen, data, view, room);
+    else if (view.tab === LOOT) drawLoot(pen, data, view);
+    else if (view.tab === 2) drawSkills(pen, player, data);
     else drawSummary(pen, player, data, ctx);
   },
-  footHeight: 38,
+  footHeight: (player, { view }) => (view.tab === LOOT ? 62 : 38),
   foot(pen, { player, view }) {
-    const used = view.tab === 2 ? pen.pager(view.page ?? 0, view.pages ?? 1, (page) => { view.page = page; }) : 0;
+    const data = dataOf(player);
+    const loot = view.tab === LOOT && data;
+    if (loot) pen.text(lootLine(data, view.pick), 0, 0, pen.width, 18, { align: "centre", cut: true });
+    const y = loot ? 24 : 0;
+    const used = loot ? pen.pager(view.page ?? 0, view.pages ?? 1, (page) => { view.page = page; view.pick = null; }, { y, height: 38 }) : 0;
     const wide = pen.width - (used ? used + 8 : 0);
-    pen.button(reports.get(player)?.inbox ? "Close" : "Play", 0, 0, wide, 38, () => close(player), { tone: "primary" });
+    pen.button(reports.get(player)?.inbox ? "Close" : "Play", 0, y, wide, 38, () => leave(player), { tone: "primary" });
   },
 });
 
@@ -337,10 +406,20 @@ function close(player) {
   player.getPacketSender().sendInterfaceRemoval();
 }
 
+/** Play or Close: not in the first moment, when a second tap on the login screen's Play lands here. */
+const SETTLE_MS = 1_000;
+function leave(player) {
+  const { inbox = true, at = 0 } = reports.get(player) ?? {};
+  if (!inbox && Date.now() - at < SETTLE_MS) return;
+  close(player);
+}
+
 /** Opens the recap for a payout result (or saved data, for ::inbox). */
 function show(player, data, { inbox = false } = {}) {
-  reports.set(player, { data, inbox });
-  WINDOW.open(player);
+  reports.set(player, { data, inbox, at: Date.now() });
+  // On the loot after a fight, unless Hoard's coin flip (the Summary's first row) comes first.
+  const fought = (data.loot ?? []).length > 0 && (inbox || !data.hoard);
+  WINDOW.open(player, fought ? { tab: LOOT } : {});
   if (!inbox) {
     // Hoard's coin flip (plugins/sacrifice): a gold flash as the recap opens on it.
     const gold = data.hoard ? core().CacheDefinitions.getSpotanimId?.("premier_club_emote_spotanim_gold") : null;
@@ -400,4 +479,4 @@ function attach(api, dependencies) {
 }
 const core = () => deps.core;
 
-module.exports = { attach, show, toData, close, GROUP_ID, WINDOW, summaryRows, secondRows, companionRows, skillRows, itemRows, holdWorldInput, holdAttacks, shielded, isShowing };
+module.exports = { attach, show, toData, close, GROUP_ID, WINDOW, summaryRows, secondRows, companionRows, skillRows, itemRows, lootGroups, lootPages, leave, holdWorldInput, holdAttacks, shielded, isShowing };

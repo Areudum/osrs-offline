@@ -582,6 +582,7 @@ function createKitWindow(options) {
       groupId, widgets,
       portraitFill: true, portraitCover: options.cover !== false, desktopFill: desktop,
       reportSize: true, geometryComponent: C.GEOMETRY, scrollbarStyle: SCROLLBAR,
+      ...(options.lifecycle ? { lifecycle: options.lifecycle } : {}),
       scroll: [{ viewComponent: C.VIEW, scrollbarComponent: C.SCROLLBAR, contentHeightComponent: C.CONTENT_HEIGHT, contentHeight: 0, resetOnComponents: componentsOf(["go"]) }],
     };
   }

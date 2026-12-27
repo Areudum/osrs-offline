@@ -31,6 +31,8 @@ self.__idleWorldFlush = () => saveAll(false);
 // The "safe to leave" badge on the page: what keeps going while you're away (Idle.plugin.js).
 // The check-in screen: what keeps going, saved by the page so it shows the moment the app opens.
 self.__idleWorldCheckin = (checkin) => post({ type: "checkin", checkin: checkin ?? null });
+/** The page's "Trip loot" button, on or off (Idle.plugin.js offerAgain). */
+self.__idleWorldRecap = (on) => post({ type: "recap-button", on: on === true });
 self.__idleWorldStatus = (status) => post({ type: "idle-status", safe: status?.safe === true, activity: status?.activity ?? null, second: status?.second ?? null, note: status?.note ?? null });
 
 // Logs to the page (the boot screen shows the tail) as well as the worker console.
@@ -52,6 +54,7 @@ self.addEventListener("message", (event) => {
   if (message?.type === "flush") { saveAll(message.suspend === true).then(() => post({ type: "flushed", id: message.id })); return; }
   if (message?.type === "resume") { resumeAll(); return; }
   if (message?.type === "hub") { hubAll(); return; }
+  if (message?.type === "recap") { recapAll(); return; }
   if (message?.type === "mem") { post({ type: "mem", id: message.id, sample: memSample() }); return; }
   if (!started) { queued.push(message); return; }
   net.handleMessage(message);
@@ -270,6 +273,14 @@ function hubAll() {
   if (!started) return;
   for (const player of players()) {
     try { globalThis.__idleWorldHub?.(player); } catch (e) { console.warn("[worker] hub", e?.message); }
+  }
+}
+
+/** The page's "Trip loot" button: Welcome back again. */
+function recapAll() {
+  if (!started) return;
+  for (const player of players()) {
+    try { globalThis.__idleWorldHooks?.recap?.(player); } catch (e) { console.warn("[worker] recap", e?.message); }
   }
 }
 

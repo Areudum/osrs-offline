@@ -32,6 +32,7 @@ const SKILLING_TOKEN = 50016;
 const TOKEN_ITEMS = { pvm: 50015, boss: 50014 }; // kill tokens a combat run keeps earning offline
 const { openLongScroll } = require("../quests/QuestRuntime");
 const Recap = require("./Recap.Idle");
+const Loot = require("./Loot.Idle");
 const Rested = require("./Rested.Idle");
 const IdleWorld = require("../idleworld/IdleWorld");
 const RewardScope = require("./RewardScope.Idle");
@@ -1249,8 +1250,9 @@ function refit(player, run) {
 function bossDeps(player, task) {
   return {
     rolledLoot,
-    bankLoot(target, loot, scale, made) {
+    bankLoot(target, loot, scale, made, from) {
       const { full, banked } = bankLoot(target, loot, scale, made);
+      if (from) Loot.record(made, [{ ...from, rolled: loot }], banked);
       KillCredit.credit(target, {}, banked);
       return full;
     },
@@ -1640,11 +1642,13 @@ function rolledLoot(player, killed, kills, made, credited = [], { boons = true }
   const rolls = Math.min(kills, MAX_ROLLS);
   const scale = kills / rolls;
   const loot = new Map();
+  const rolled = {};
   let left = rolls;
   const ids = Object.keys(killed);
   ids.forEach((id, index) => {
     const share = index === ids.length - 1 ? left : Math.round((rolls * killed[id]) / total);
     left -= share;
+    const own = rolled[id] = new Map();
     for (let i = 0; i < share; i += 1) {
       const request = { player, npcId: Number(id), drops: [] };
       api.emitCustomEvent("npc-drops:roll-table", request);
@@ -1653,7 +1657,9 @@ function rolledLoot(player, killed, kills, made, credited = [], { boons = true }
       api.emitCustomEvent("npc-drops:offline-add", request);
       for (const drop of request.drops) {
         if (!(drop?.itemId >= 0)) continue;
-        loot.set(drop.itemId, (loot.get(drop.itemId) ?? 0) + (Number(drop.amount) || 1));
+        const amount = Number(drop.amount) || 1;
+        loot.set(drop.itemId, (loot.get(drop.itemId) ?? 0) + amount);
+        own.set(drop.itemId, (own.get(drop.itemId) ?? 0) + amount);
       }
     }
   });
@@ -1666,6 +1672,8 @@ function rolledLoot(player, killed, kills, made, credited = [], { boons = true }
     rest -= share;
     if (share > 0) counted[id] = share;
   });
+  const name = (id) => core.NpcDefinition.forId(Number(id))?.getName?.()?.replace(/<[^>]*>/g, "") || "Monsters";
+  Loot.record(made, Object.keys(counted).map((id) => ({ name: name(id), kills: counted[id], rolled: rolled[id] })), banked);
   credited.push(...KillCredit.credit(player, counted, banked));
   return full;
 }
@@ -1790,6 +1798,22 @@ function report(player, result) {
   const data = Recap.toData(result);
   player.setAttribute(REPORT_ATTRIBUTE, { at: Date.now(), lines, data });
   Recap.show(player, data);
+}
+
+/**
+ * The page's "Trip loot" button (web/idle/host/idle-host.js): opens Welcome back again for a few
+ * minutes after it came up. Shown while no window is open. The hub menu's Inbox opens it too, until
+ * the next time away.
+ */
+const offered = new WeakMap(); // player -> whether the page shows the button now
+function offerAgain(player) {
+  const show = globalThis.__idleWorldRecap;
+  if (typeof show !== "function") return;
+  const last = player.getAttribute(REPORT_ATTRIBUTE);
+  const on = !!last?.data && Date.now() < last.at + DATA.reopenMinutes * MINUTE && !waiting.has(player) && !((player.getInterfaceId?.() ?? -1) >= 0);
+  if (offered.get(player) === on) return;
+  offered.set(player, on);
+  show(on);
 }
 
 /** Token balances, finished achievements and collection log slots, to report what a payout earned. */
@@ -2134,16 +2158,18 @@ module.exports = {
     if (IdleWorld.active()) {
       // The browser build (web/idle) has no logout when the app is closed or put away: the page
       // tells the server, which saves what runs while you're away and pays it when you're back.
-      globalThis.__idleWorldHooks = { suspend, resume, checkpoint };
+      globalThis.__idleWorldHooks = { suspend, resume, checkpoint, recap: (player) => { if (isTrackable(player)) inbox({ player }); } };
       // The page's "safe to leave" badge: checked every few ticks, sent when it changes.
       pluginApi.onPlayerProcess(({ player }) => {
-        if (isTrackable(player)) Recipe.snapshot(player);
+        if (!isTrackable(player)) return;
+        Recipe.snapshot(player);
+        offerAgain(player);
         if (core.World.getProcessCycle() % 3 === 0) updateBadge(player);
       });
       pluginApi.onPlayerLogin(({ player }) => updateBadge(player, true));
-      pluginApi.onPlayerLogout(({ player }) => { badges.delete(player); globalThis.__idleWorldStatus?.({ safe: false, activity: null }); });
+      pluginApi.onPlayerLogout(({ player }) => { offered.delete(player); globalThis.__idleWorldRecap?.(false); badges.delete(player); globalThis.__idleWorldStatus?.({ safe: false, activity: null }); });
     }
     pluginApi.registerCommand("idle", idleStatus, undefined, "What idle mode would keep doing if you logged out now");
   },
-  _test: { alreadyPaid, taskFrom, awayNotice, continuesAway, startBoss, checkpoint, crashTask, carried, CHECKPOINT_ATTRIBUTE, isOutlierDrop, loggedIn, pendingTask, payOut, leavingTask, awayStatus, awayNote, updateBadge, checkinOf, postCheckin, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
+  _test: { offerAgain, alreadyPaid, taskFrom, awayNotice, continuesAway, startBoss, checkpoint, crashTask, carried, CHECKPOINT_ATTRIBUTE, isOutlierDrop, loggedIn, pendingTask, payOut, leavingTask, awayStatus, awayNote, updateBadge, checkinOf, postCheckin, bankTime, experienceGained, sessions, suspend, resume, rateAt, Rested, isActivityItem, isConsumable, trainedXp, undoLast, snapshot, differences, inbox },
 };

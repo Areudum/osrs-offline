@@ -241,9 +241,9 @@
       "name": "Inbox",
       "icon": 50005,
       "event": "idle:inbox",
-      "text": "What your character earned while you were away.",
+      "text": "What your character earned while you were away: its loot by monster, XP and supplies.",
       "section": "While you're away",
-      "note": "Your last payout"
+      "note": "Your last trip's loot"
     },
     {
       "name": "Shops",
