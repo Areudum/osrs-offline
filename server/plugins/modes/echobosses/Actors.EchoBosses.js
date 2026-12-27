@@ -142,15 +142,24 @@ function dress(npc, boss, role, fresh) {
   const entry = resolve().get(`${boss}:${role}`);
   if (!entry || !npc) return null;
   const profile = entry.profileData;
-  const override = { stats: stats(api.core.NpcDefinition.forId(entry.normalId).getStats(), profile) };
-  if (Number.isSafeInteger(profile.max_hit) && profile.max_hit >= 0) override.maxHit = profile.max_hit;
-  if (Number.isSafeInteger(profile.attack_speed) && profile.attack_speed > 0) override.attackSpeed = profile.attack_speed;
+  const { override } = combatOf(boss, role);
   npc.setCombatOverride(override);
   npc.setMaxHitpoints(profile.hitpoints);
   if (fresh) npc.setHitpoints(profile.hitpoints);
   npc.setTypeCustomisation(entry.custom);
   return { maxHits: (profile.max_hits ?? []).filter((row) => row.label && Number.isSafeInteger(row.max_hit))
     .map((row) => ({ label: row.label, maxHit: row.max_hit })) };
+}
+
+/** The combat an Echo role fights with: { hitpoints, override (NPC.setCombatOverride's), normalId, custom }, or null. */
+function combatOf(boss, role) {
+  const entry = resolve().get(`${boss}:${role}`);
+  if (!entry) return null;
+  const profile = entry.profileData;
+  const override = { stats: stats(api.core.NpcDefinition.forId(entry.normalId).getStats(), profile) };
+  if (Number.isSafeInteger(profile.max_hit) && profile.max_hit >= 0) override.maxHit = profile.max_hit;
+  if (Number.isSafeInteger(profile.attack_speed) && profile.attack_speed > 0) override.attackSpeed = profile.attack_speed;
+  return { hitpoints: profile.hitpoints, override, normalId: entry.normalId, custom: entry.custom };
 }
 
 /** Startup check: a missing gameval or profile fails loudly at boot, not mid-encounter. */
@@ -169,4 +178,4 @@ function attach(pluginApi) {
   api.onServerStartup(check);
 }
 
-module.exports = { attach, dress, roleOf, typeCustomisation, ROLES };
+module.exports = { attach, dress, combatOf, roleOf, typeCustomisation, ROLES };

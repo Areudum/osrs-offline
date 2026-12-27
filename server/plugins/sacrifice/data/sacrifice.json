@@ -250,11 +250,11 @@
    "key": "echo-gate",
    "rank": 15,
    "name": "Echo Gate",
-   "short": "Free at rank 15. Opens with the late game.",
+   "short": "Free at rank 15. Echo bosses, in the Boss log.",
    "icon": 21849,
    "costs": [],
    "free": true,
-   "text": "Not bought: rank 15 opens it. Harder echo bosses with their own drops. Opens with the late game."
+   "text": "Not bought: rank 15 opens it. Nine harder Echo bosses in the Boss log's Echo tab, with gear and forge shards of their own. A gold medal on the normal boss unlocks its Echo, and its normal kills drop the orbs you need."
   },
   {
    "key": "soul-harvest",

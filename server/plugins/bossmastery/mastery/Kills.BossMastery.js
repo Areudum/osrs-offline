@@ -7,6 +7,7 @@
  */
 const Data = require("./Data.BossMastery");
 const IdleWorld = require("../../idleworld/IdleWorld");
+const EchoAccess = require("../../modes/echobosses/Access.EchoBosses");
 const { celebrate } = require("../../interface/celebrate");
 
 let api;
@@ -72,6 +73,7 @@ function cycleVariant(player, boss) {
 
 /** What fighting the boss an NPC belongs to means for this player: milestone bonuses and the variant. */
 function against(player, npc) {
+  if (EchoAccess.isEcho(npc)) return null; // no stars or harder variant: an Echo is a fight of its own
   return againstBoss(player, bossOfNpc(npc));
 }
 

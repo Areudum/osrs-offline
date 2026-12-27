@@ -77,7 +77,7 @@ function start(request) {
   request.handled = true;
   const { player } = request;
   if (sessions.has(player)) return;
-  if (player.getSkillManager().getMaxLevel(Common.core.Skill.SLAYER) < 93) {
+  if (!request.direct && player.getSkillManager().getMaxLevel(Common.core.Skill.SLAYER) < 93) {
     player.sendMessage("You need a Slayer level of 93 to fight the Echo Thermonuclear smoke devil.");
     return;
   }

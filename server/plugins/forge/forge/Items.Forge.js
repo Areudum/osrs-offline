@@ -9,8 +9,11 @@
  */
 const DATA = require("../data/forge.json");
 const Look = require("./Look.Forge");
+const IdleWorld = require("../../idleworld/IdleWorld");
 
-const TIERS = DATA.tiers;
+/** Tiers I-V, and in the Idle World a sixth made with Echo shards (plugins/echogate). */
+const BASE_TIERS = DATA.tiers.length;
+const TIERS = IdleWorld.active() ? [...DATA.tiers, DATA.echoTier] : DATA.tiers;
 const MAX_TIER = TIERS.length;
 // getBonuses() order: attack 0-4, defence 5-9, melee strength 10, ranged strength 11, magic damage 12, prayer 13.
 const OFFENCE = [0, 1, 2, 3, 4, 10, 11, 12];
@@ -21,7 +24,7 @@ const BONUS_COUNT = 14;
 let core;
 
 const ITEMS = DATA.items.map((item, index) => ({ ...item, index, key: index + 1 }));
-const idOf = (item, tier) => DATA.baseId + item.index * MAX_TIER + (tier - 1);
+const idOf = (item, tier) => (tier > BASE_TIERS ? DATA.echoBaseId + item.index : DATA.baseId + item.index * BASE_TIERS + (tier - 1));
 const byBase = new Map(ITEMS.map((item) => [item.id, item]));
 const byForged = new Map(ITEMS.flatMap((item) => TIERS.map((_, i) => [idOf(item, i + 1), { item, tier: i + 1 }])));
 const byKey = (key) => ITEMS.find((item) => item.key === key);

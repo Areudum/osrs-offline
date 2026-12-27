@@ -13,6 +13,7 @@
     "52000": { "value": 2000000, "why": "boss core (I): 1 in 20 tier I kills at ~100k a kill" },
     "52001": { "value": 8000000, "why": "boss core (II): 1 in 15 tier II kills at ~500k a kill" },
     "52002": { "value": 30000000, "why": "boss core (III): 1 in 10 tier III kills at ~3M a kill" },
+    "56200": { "value": 1500000, "why": "Echo shard: 3 to 5 a kill of an Echo boss (plugins/echogate), 30 for a forge tier VI" },
     "50026": { "value": 57500000, "why": "Shiny pet dye: 250,000 boss tokens" },
     "50027": { "value": 1840000, "why": "Bronze loot key: 8,000 boss tokens" },
     "50028": { "value": 3450000, "why": "Silver loot key: 15,000 boss tokens" },

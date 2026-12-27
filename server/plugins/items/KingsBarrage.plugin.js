@@ -58,11 +58,8 @@ let rolling = null;
 const iceHits = new WeakSet();
 
 /** Leagues VI (Demonic Pacts) item: its effects are a Leagues VI character's only (LeagueMode's `league:profile`). */
-const LEAGUE_VI = 6;
 function inLeagueSix(player) {
-  const query = { player, league: null };
-  pluginApi.emitCustomEvent("league:profile", query);
-  return Number(query.league) === LEAGUE_VI;
+  return require("./EchoItems").inDemonicPacts(pluginApi, player);
 }
 
 function wieldsBarrage(player) {

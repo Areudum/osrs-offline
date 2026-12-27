@@ -14,6 +14,7 @@
  * - Slayer tasks go the same way at `slayer.share` of its power, without moves.
  */
 const State = require("./State.Companion");
+const EchoAccess = require("../../modes/echobosses/Access.EchoBosses");
 const Gear = require("./Gear.Companion");
 const AwaySupplies = require("../../idleworld/AwaySupplies.IdleWorld");
 const BossAway = require("../../idleworld/BossAway.IdleWorld");
@@ -442,6 +443,7 @@ const partnered = new WeakSet(); // monsters of the task it hurt
 
 /** "combat:hit-queued" { player, target, hit }: a boss or a monster of your task that you hurt is what it attacks. */
 function hitQueued({ player, target, hit }) {
+  if (EchoAccess.isEcho(target)) return; // an Echo is yours alone (plugins/echogate)
   if (target?.isNpc?.() !== true || !((hit?.getTotalDamage?.() ?? 0) > 0) || !State.isReal(player) || !State.hasOne(player)) return;
   Solo().hurt(player);
   const fights = decisions(player);

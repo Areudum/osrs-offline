@@ -152,7 +152,7 @@ test("every potion family in the supplies data is named as the cache names it", 
   }
   for (const boss of Object.keys(BossAway.DATA.bosses)) {
     const Data = require("../plugins/bossmastery/mastery/Data.BossMastery");
-    assert.ok(Data.tierOf(boss), `${boss} is a boss log name`);
+    assert.ok(Data.tierOf(boss) || require("../plugins/echogate/echogate/Gate.EchoGate").byName(boss), `${boss} is a boss log name, or an Echo`);
   }
 });
 

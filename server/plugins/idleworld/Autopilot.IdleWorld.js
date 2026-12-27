@@ -26,6 +26,7 @@
  * What it does is ordinary play, so the idle system measures it and keeps it going while you're away.
  */
 const IdleWorld = require("./IdleWorld");
+const EchoAccess = require("../modes/echobosses/Access.EchoBosses");
 const Food = require("../items/Food.plugin");
 const BossFight = require("./BossFight.IdleWorld");
 const BossAway = require("./BossAway.IdleWorld");
@@ -377,6 +378,8 @@ function attackClicked(event) {
   if (!enabled(player) || !npc) return;
   const run = runs.get(player);
   if (run?.issuing) return;
+  // An Echo (plugins/echogate) is a real fight, yours alone.
+  if (EchoAccess.isEcho(npc)) { stop(player, null); return; }
   const location = player.getLocation();
   // A Boss trial (Trial.IdleWorld.js): you fight the real boss yourself, no autopilot.
   const trial = { player, npc, claimed: false };

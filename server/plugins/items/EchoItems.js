@@ -7,12 +7,18 @@
  * Pacts versions, so they apply to a Demonic Pacts character only.
  */
 
+const IdleWorld = require("../idleworld/IdleWorld");
+
 /** The Demonic Pacts league type (data/leagues.json, cache enum 2670). */
 const DEMONIC_PACTS = 6;
 
-/** Whether `player` is a Demonic Pacts league character (LeagueMode's `league:profile`). */
+/**
+ * Whether the echo items work for `player`: a Demonic Pacts league character (LeagueMode's
+ * `league:profile`), or anyone in the Idle World, where the Echo Gate's bosses drop them (custom).
+ */
 function inDemonicPacts(api, player) {
   if (!player?.isPlayer?.()) return false;
+  if (IdleWorld.active()) return true;
   const query = { player, league: null };
   api.emitCustomEvent("league:profile", query);
   return Number(query.league) === DEMONIC_PACTS;

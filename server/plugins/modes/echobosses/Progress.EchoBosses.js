@@ -4,7 +4,7 @@
  * Native region counters come from cache gamevals; task awards use LeagueTasks' existing
  * idempotent API so its points, completion bits, Pact points and reset grants stay authoritative.
  */
-const League = require("../league/Common.LeagueMode");
+const Access = require("./Access.EchoBosses");
 const PROGRESS_ATTRIBUTE = "echo-boss:progress";
 const ENCOUNTER_ATTRIBUTE = "echo-boss:encounter";
 const MAX_COUNT = 2147483647;
@@ -27,7 +27,7 @@ const NAMES = {
   hespori: "Hespori (Echo)", amoxliatl: "Amoxliatl (Echo)",
 };
 let api, nativeCounters;
-function inLeague(player) { return League.leagueOf(player) === 6; }
+const { inLeague, member } = Access;
 const counts = value => !!value && typeof value === "object" && !Array.isArray(value) &&
   Object.values(value).every(count => Number.isSafeInteger(count) && count >= 0 && count <= MAX_COUNT);
 /** Saved per boss: Echo completions and the best time in ticks (from entry to completion). */
@@ -82,7 +82,7 @@ function tasks(player, count) {
  * kill's count with no space after "is:" and every later one with a space.
  */
 function credited({player,boss,token,killCount,ticks}) {
-  if (!player || !inLeague(player) || !Object.hasOwn(REGIONS,boss) || typeof token !== "string" || !token ||
+  if (!player || !member(player) || !Object.hasOwn(REGIONS,boss) || typeof token !== "string" || !token ||
       !Number.isSafeInteger(killCount) || killCount < 1 || killCount > MAX_COUNT) return;
   const state = progress(player);
   if (!state || killCount <= (state.kills[boss]??0)) return;
@@ -93,7 +93,7 @@ function credited({player,boss,token,killCount,ticks}) {
   player.sendMessage(`Your <col=a53fff>${NAMES[boss]}</col> kill count is:${killCount === 1 ? "" : " "}<col=ff3045>${killCount}</col>`);
   if (beaten) player.sendMessage(`You have set a new personal best: <col=ff3045>${formatTicks(time)}</col>`);
   else if (time !== null) player.sendMessage(`Duration: <col=ff3045>${formatTicks(time)}</col>`);
-  const count=publish(player,next);tasks(player,count);
+  if (inLeague(player)) tasks(player, publish(player, next));
   api.emitCustomEvent("persistence:save", {player,reason:"echo-boss-progression"});
 }
 function login({player}) {
@@ -102,8 +102,16 @@ function login({player}) {
   const count=publish(player,state);tasks(player,count);
 }
 function answer(event) {
-  if (!event.player || !inLeague(event.player)) return;
-  const state=progress(event.player);if(state)Object.assign(event,totals(state),{kills:{...state.kills}});
+  if (!event.player || !member(event.player)) return;
+  const state=progress(event.player);if(state)Object.assign(event,totals(state),{kills:{...state.kills},best:{...state.best}});
+}
+/** Kills made away (the Idle World's Echo Gate): counted quietly, with no time. Returns the new count. */
+function addAway(player, boss, amount) {
+  const state = progress(player);
+  if (!state || !Object.hasOwn(REGIONS, boss) || !(amount > 0)) return state?.kills[boss] ?? 0;
+  const total = Math.min(MAX_COUNT, (state.kills[boss] ?? 0) + Math.floor(amount));
+  player.setAttribute(PROGRESS_ATTRIBUTE, { version: 1, kills: { ...state.kills, [boss]: total }, best: state.best });
+  return total;
 }
 function attach(pluginApi) {
   api=pluginApi;nativeCounters=null;
@@ -112,4 +120,4 @@ function attach(pluginApi) {
   api.onCustomEvent("echo-boss:progress",answer);
   api.onCustomEvent("league:login",login);
 }
-module.exports={attach,credited,login,answer,progress,totals,formatTicks,PROGRESS_ATTRIBUTE,ENCOUNTER_ATTRIBUTE,REGIONS,NAMES};
+module.exports={attach,addAway,credited,login,answer,progress,totals,formatTicks,PROGRESS_ATTRIBUTE,ENCOUNTER_ATTRIBUTE,REGIONS,NAMES};

@@ -25,10 +25,16 @@ const { createKitWindow, tint, fmt, fit, wrap, textWidth, SPRITE } = require("..
 const Data = require("./Data.BossMastery");
 const Kills = require("./Kills.BossMastery");
 const Loot = require("./Loot.BossMastery");
+const IdleWorld = require("../../idleworld/IdleWorld");
 
 const GROUP_ID = 30076;
 const TAB_NAMES = [...Data.TIERS.map((tier) => `Tier ${tier.numeral}`), "Raids"];
 const RAIDS_TAB = TAB_NAMES.length - 1;
+/** The Echo bosses' tab, drawn by plugins/echogate (Idle World only). */
+const ECHO_TAB = TAB_NAMES.length;
+const echoView = () => (IdleWorld.active() ? require("../../echogate/echogate/View.EchoGate") : null);
+const onEcho = (view) => view.tab === ECHO_TAB && !view.help && echoView() !== null;
+const echoParts = () => ({ planOf, besideOf, drawMedals, drawHour, drawDrop });
 const HOUR = 3_600_000;
 const MOMENTUM_HOURS = 24;
 /** Cards a page holds at most, and the uniques and other drops a boss lists. */
@@ -139,8 +145,7 @@ function switchTextsOf(fight) {
 }
 
 /** What idling the boss is worth now (BossAway.IdleWorld.js), or null when there's no NPC to work it out on. */
-function planOf(player, boss, options = {}) {
-  const npcId = idleNpcOf(boss);
+function planOf(player, boss, options = {}, npcId = idleNpcOf(boss)) {
   if (!Number.isInteger(npcId)) return null;
   try {
     return require("../../idleworld/BossAway.IdleWorld").plan(player, npcId, options);
@@ -153,11 +158,11 @@ function planOf(player, boss, options = {}) {
  * The companion's part in idling this boss ("companion:idle-side", plugins/companion), or null without one:
  * { name, joins, why, alone, together } with `alone` and `together` the plans without and with it.
  */
-function besideOf(player, boss, plan) {
+function besideOf(player, boss, plan, npcId = idleNpcOf(boss)) {
   const { side } = ask("companion:idle-side", { player, boss, side: null });
   if (!side) return null;
   if (!side.team) return { ...side, alone: plan, together: null };
-  return { ...side, alone: side.joins ? planOf(player, boss, { team: null }) : plan, together: side.joins ? plan : planOf(player, boss, { team: side.team }) };
+  return { ...side, alone: side.joins ? planOf(player, boss, { team: null }, npcId) : plan, together: side.joins ? plan : planOf(player, boss, { team: side.team }, npcId) };
 }
 
 const amount = (value) => (value >= 10 ? fmt(value) : value > 0 && value < 0.1 ? "<0.1" : value.toFixed(1).replace(/\.0$/, ""));
@@ -168,7 +173,7 @@ const POTION = /potion|restore|antifire|anti-?venom|antidote|brew/i;
  */
 function tableOf(plans, name) {
   const rows = [
-    { name: plans[0].fight.set ? "Sets" : "Kills", cells: plans.map((plan) => plan.fight.killsPerHour.toFixed(1)), strong: true },
+    { name: plans[0].fight.set && !/ \(Echo\)$/.test(plans[0].fight.boss) ? "Sets" : "Kills", cells: plans.map((plan) => plan.fight.killsPerHour.toFixed(1)), strong: true },
   ];
   const keys = [...new Set(plans.flatMap((plan) => plan.perHour.map((entry) => entry.key)))];
   for (const key of keys) {
@@ -546,27 +551,35 @@ function drawHelp(pen) {
 
 const kit = createKitWindow({
   groupId: GROUP_ID,
-  title: (player, { view }) => (view.help ? "How it works" : byKey(view.selected)?.name ? shortName(byKey(view.selected).name) : "Boss log"),
+  title: (player, { view }) => (view.help ? "How it works" : onEcho(view) ? echoView().title(view) ?? "Boss log" : byKey(view.selected)?.name ? shortName(byKey(view.selected).name) : "Boss log"),
   desktop: { maxWidth: 760, maxHeight: 700 },
   secondAction: "Attack hints",
   pools: {
     view: { card: 110, well: CARD_SLOTS, box: 30, model: CARD_SLOTS, shade: CARD_SLOTS, sprite: CARD_SLOTS * (STARS + 1) + GEAR_SLOTS, item: UNIQUE_SLOTS + OTHER_SLOTS + GEAR_SLOTS, over: CARD_SLOTS * 2, text: 120, hit: 0, go: CARD_SLOTS },
     fixed: { sprite: 2, item: 0 },
   },
-  tabs: (player, { view }) => (view.selected || view.help ? null : TAB_NAMES.map((name, key) => {
-    const bosses = onTab(key);
-    return { key, label: `${name}  ${tint("muted", `${unlockedOn(player, bosses)}/${bosses.length}`)}` };
-  })),
-  onTab: (player, tab, { show }) => show({ tab, page: 0 }),
-  back: (player, { view }) => (view.selected || view.help ? () => back(player) : null),
+  tabs(player, { view }) {
+    if (view.selected || view.help || (onEcho(view) && view.echo)) return null;
+    const label = (name, some, all) => `${name}  ${tint("muted", `${some}/${all}`)}`;
+    const tabs = TAB_NAMES.map((name, key) => ({ key, label: label(name, unlockedOn(player, onTab(key)), onTab(key).length) }));
+    const echo = echoView();
+    return echo ? [...tabs, { key: ECHO_TAB, label: label("Echo", echo.openCount(player), echo.COUNT) }] : tabs;
+  },
+  onTab: (player, tab, { show }) => show({ tab, page: 0, echo: null }),
+  back: (player, { view }) => (view.selected || view.help || (onEcho(view) && view.echo) ? () => back(player) : null),
   draw(pen, ctx) {
     const { view } = ctx;
     const boss = byKey(view.selected);
     if (view.help) return drawHelp(pen);
+    if (onEcho(view)) return view.echo ? echoView().drawBoss(pen, ctx, echoParts()) : echoView().drawCards(pen, ctx, echoParts());
     return boss ? drawBoss(pen, ctx, boss) : drawCards(pen, ctx);
   },
   footHeight: (player, { view }) => (view.help ? 0 : 36),
   foot(pen, { player, view, panel }) {
+    if (onEcho(view) && view.echo) {
+      echoView().drawFoot(pen, { player, view }, { close: () => player.getPacketSender().closeInterface?.(GROUP_ID), normal: (name) => showBoss(player, name) });
+      return;
+    }
     const boss = byKey(view.selected);
     if (boss) {
       const readied = trialOf(player, boss.name).readied;
@@ -582,7 +595,7 @@ const kit = createKitWindow({
     pen.button("?", 0, 0, 36, 36, () => { view.help = true; }, { go: true });
     const hints = hintsOn(player);
     pen.button(`Attack hints: ${hints ? "on" : "off"}`, 42, 0, 140, 36, () => toggleHints(player), { font: "body", tone: hints ? "normal" : "danger" });
-    pen.pager(view.page, Math.max(1, Math.ceil(onTab(view.tab).length / view.grid.perPage)), (page) => { view.page = page; });
+    if (!onEcho(view)) pen.pager(view.page, Math.max(1, Math.ceil(onTab(view.tab).length / view.grid.perPage)), (page) => { view.page = page; });
   },
 });
 const viewOf = (player) => kit.stateOf(player).view;
@@ -594,15 +607,23 @@ function pick(player, boss) {
 /** Back to the cards, on the page of the boss that was picked. */
 function back(player) {
   const view = viewOf(player);
+  if (onEcho(view)) { Object.assign(view, { echo: null, help: false }); return; }
   const index = onTab(view.tab).indexOf(byKey(view.selected));
   if (index >= 0 && view.grid) view.page = Math.floor(index / view.grid.perPage);
   Object.assign(view, { selected: null, help: false });
 }
 
+/** The page of a boss by its Boss log name (an Echo's normal boss), or its tab when it has none. */
+function showBoss(player, name) {
+  const boss = BOSSES.find((entry) => entry.name === name);
+  if (boss) Object.assign(viewOf(player), { tab: boss.tab, page: 0, selected: boss.key, echo: null, help: false });
+  else ask("teleports:to-boss", { player, boss: name, found: false });
+}
+
 function open({ player, boss: wanted = null }) {
   const boss = BOSSES.find((entry) => entry.name === wanted);
   const before = viewOf(player);
-  return kit.open(player, { tab: boss?.tab ?? before.tab ?? 0, page: boss ? 0 : before.page ?? 0, grid: before.grid ?? gridFor(486, 270), selected: boss?.key ?? null, help: false });
+  return kit.open(player, { tab: boss?.tab ?? before.tab ?? 0, page: boss ? 0 : before.page ?? 0, grid: before.grid ?? gridFor(486, 270), selected: boss?.key ?? null, echo: null, help: false });
 }
 
 function toggleHints(player) {

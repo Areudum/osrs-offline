@@ -142,3 +142,26 @@ other Echo bosses.
 `server/tests/echo-bosses.test.cjs` (dressing on the real cache and profiles, sessions, loot),
 `echo-boss-controllers.test.cjs` (Cerberus, Queen, Kings), and the Echo cases in the KBD,
 Thermonuclear, Guardians, Gauntlet and Hespori suites.
+
+## The Idle World's Echo Gate (custom)
+
+`server/plugins/echogate` opens the nine encounters to the Idle World; leagues are unchanged. Every
+number is in `server/plugins/echogate/data/echo-gate.json`.
+
+- **Access:** sacrifice rank 15, and a gold medal on the normal boss (three kills for Hespori and the
+  Corrupted Hunllef, which have no medals). `echo-boss:admit` asks the gate; `Access.EchoBosses.js`
+  is the only place that tells a league member from an Idle World player.
+- **Orbs:** normal kills, idle ones too, roll the boss's orb. While you play one is certain by twice
+  the rate. The orb is used on a win only, never on a death or an escape.
+- **Fights:** started from the Boss log's Echo tab with `direct: true` (no walk to the lair).
+  `Attacks.EchoGate.js` multiplies the Echo's hitpoints and adds telegraphed attacks (rain, cross,
+  chase, ring); the second one starts below half hitpoints. None is thrown before the fight has
+  begun (the boss is hurt, or is on you). The smoke devil and Amoxliatl keep their recorded ones.
+- **Rewards:** Echo shards on every kill and the Echo's own equipment at its league rate, to the
+  bank; the normal loot with rare drops twice as likely, where the boss drops it (to the bank when
+  idling). Shards buy the forge's tier VI.
+- **Idling:** after the first win, for an orb a kill (`Away.EchoGate.js`; supplies in
+  `boss-supplies.json`, medal times in `kill-medals.json`, both under "<boss> (Echo)").
+- The Echo equipment's effects (`EchoItems.js`) work in the Idle World as they do in Leagues VI.
+
+Checked by `server/tests/echo-gate.test.cjs`. A developer account takes no damage until `::mortal`.

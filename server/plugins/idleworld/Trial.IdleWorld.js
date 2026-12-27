@@ -31,6 +31,7 @@
  * boss's gear either ("boss-trial:kill-is-trial", plugins/bossmastery GearLock.BossMastery.js).
  */
 const IdleWorld = require("./IdleWorld");
+const EchoAccess = require("../modes/echobosses/Access.EchoBosses");
 const PrayerHint = require("./PrayerHint.IdleWorld");
 const AutoPrayer = require("./AutoPrayer.IdleWorld");
 const DATA = require("./data/boss-trial.json");
@@ -54,11 +55,13 @@ const readied = new WeakMap(); // player -> boss log name readied from the Boss 
 const wonUncounted = new WeakMap();
 const UNCOUNTED_MS = 30_000;
 
+const isEchoName = (boss) => / \(Echo\)$/.test(String(boss));
 const isRealPlayer = (player) => player?.isPlayer?.() === true && player.isPlayerBot?.() !== true;
 const npcName = (npc) => npc?.getCurrentDefinition?.()?.getName?.() ?? npc?.getDefinition?.()?.getName?.() ?? null;
 
 /** The tiered boss an NPC belongs to (boss mastery), or null. */
 function bossOf(player, npc) {
+  if (EchoAccess.isEcho(npc)) return null; // an Echo is a fight of its own (plugins/echogate)
   const request = { player, npcName: npcName(npc), boss: null };
   api.emitCustomEvent("boss-mastery:against-npc", request);
   return request.boss;
@@ -402,7 +405,7 @@ function winsQuery(request) {
 /** "boss-trial:can-idle" { player, boss } -> allowed, reason. */
 function canIdle(request) {
   const { player, boss } = request ?? {};
-  if (!player || !boss || isUnlocked(player, boss)) return;
+  if (!player || !boss || isEchoName(boss) || isUnlocked(player, boss)) return; // an Echo's own rule: plugins/echogate
   request.allowed = false;
   request.reason = hasTrial(boss)
     ? `You haven't unlocked idling ${boss} yet: win its Boss trial first (attack it yourself, or use the Boss log).`

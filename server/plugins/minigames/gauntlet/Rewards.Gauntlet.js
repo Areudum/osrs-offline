@@ -98,9 +98,9 @@ function rewardFor(run, reason) {
 const CHANCE_SOURCE = Object.freeze({ regular: "The Gauntlet", corrupted: "The Corrupted Gauntlet" });
 
 /** "drops:chance" for a completed run: an item id's multiplier, or null when nothing is boosted. */
-function dropBoost(player, mode) {
+function dropBoost(player, mode, echo = false) {
   const rules = [];
-  Shared.api()?.emitCustomEvent?.("drops:chance", { player, source: CHANCE_SOURCE[mode], rules });
+  Shared.api()?.emitCustomEvent?.("drops:chance", { player, source: CHANCE_SOURCE[mode], rules, echo });
   if (rules.length === 0) return null;
   return (id) => {
     const name = Shared.core().ItemDefinition.forId(id)?.getName?.() ?? "";
@@ -161,7 +161,7 @@ function openChest(player, random = Math.random) {
     return;
   }
   const { Item, ItemDefinition } = Shared.core();
-  const boost = reward.kind === "completed" ? dropBoost(player, reward.mode) : null;
+  const boost = reward.kind === "completed" ? dropBoost(player, reward.mode, reward.echo === true) : null;
   const items = rollReward(reward, ownsItem(player, ID.GAUNTLET_CAPE), random, boost);
   if (reward.echo && Array.isArray(reward.echoDrops)) items.push(...reward.echoDrops.map(drop => ({ ...drop, id: drop.id ?? drop.itemId })));
   setReward(player, null, null);

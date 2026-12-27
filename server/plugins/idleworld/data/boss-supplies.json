@@ -117,6 +117,15 @@
           "Verac the Defiled": { "protect": "melee", "unavoidableShare": 0.25 }
         }
       }
-    }
+    },
+    "King Black Dragon (Echo)": {"foodPerHour": 2600, "needs": ["antifire"], "respawnSeconds": 40, "killsPerTrip": 1, "bankTripSeconds": 60, "set": {"membersEvent": "echo-gate:members", "rollEvent": "echo-gate:roll", "countEvent": "echo-gate:count", "walkSeconds": 0}, "instead": {"antifire": {"worn": ["Anti-dragon shield", "Anti-dragon shield (t)", "Dragonfire shield", "Dragonfire shield (uncharged)", "Dragonfire ward", "Dragonfire ward (uncharged)", "Ancient wyvern shield", "Ancient wyvern shield (uncharged)"], "unavoidable": 25}}},
+    "Thermonuclear Smoke Devil (Echo)": {"foodPerHour": 1300, "respawnSeconds": 40, "killsPerTrip": 1, "bankTripSeconds": 60, "set": {"membersEvent": "echo-gate:members", "rollEvent": "echo-gate:roll", "countEvent": "echo-gate:count", "walkSeconds": 0}},
+    "Amoxliatl (Echo)": {"foodPerHour": 1000, "respawnSeconds": 40, "killsPerTrip": 1, "bankTripSeconds": 60, "set": {"membersEvent": "echo-gate:members", "rollEvent": "echo-gate:roll", "countEvent": "echo-gate:count", "walkSeconds": 0}},
+    "Cerberus (Echo)": {"foodPerHour": 1900, "respawnSeconds": 40, "killsPerTrip": 1, "bankTripSeconds": 60, "set": {"membersEvent": "echo-gate:members", "rollEvent": "echo-gate:roll", "countEvent": "echo-gate:count", "walkSeconds": 0}},
+    "Grotesque Guardians (Echo)": {"foodPerHour": 2000, "respawnSeconds": 40, "killsPerTrip": 1, "bankTripSeconds": 60, "set": {"membersEvent": "echo-gate:members", "rollEvent": "echo-gate:roll", "countEvent": "echo-gate:count", "walkSeconds": 0}},
+    "Dagannoth Kings (Echo)": {"foodPerHour": 2600, "respawnSeconds": 40, "killsPerTrip": 1, "bankTripSeconds": 60, "set": {"membersEvent": "echo-gate:members", "rollEvent": "echo-gate:roll", "countEvent": "echo-gate:count", "walkSeconds": 0}},
+    "Kalphite Queen (Echo)": {"foodPerHour": 3300, "respawnSeconds": 40, "killsPerTrip": 1, "bankTripSeconds": 60, "set": {"membersEvent": "echo-gate:members", "rollEvent": "echo-gate:roll", "countEvent": "echo-gate:count", "walkSeconds": 0}},
+    "Hespori (Echo)": {"foodPerHour": 1100, "respawnSeconds": 40, "killsPerTrip": 1, "bankTripSeconds": 60, "set": {"membersEvent": "echo-gate:members", "rollEvent": "echo-gate:roll", "countEvent": "echo-gate:count", "walkSeconds": 0}},
+    "Corrupted Hunllef (Echo)": {"foodPerHour": 1600, "respawnSeconds": 40, "killsPerTrip": 1, "bankTripSeconds": 60, "set": {"membersEvent": "echo-gate:members", "rollEvent": "echo-gate:roll", "countEvent": "echo-gate:count", "walkSeconds": 0}}
   }
 }

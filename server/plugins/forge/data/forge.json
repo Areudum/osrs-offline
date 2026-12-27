@@ -1,5 +1,5 @@
 {
- "$comment": "The forge (custom, not OSRS): an endgame layer on top of normal OSRS gear. Each item here can be forged through tiers I-V; there is no level or prestige requirement, only the costs. `skill` groups the item (and names a tool's skill: a forged tool gathers an extra resource 10% of the time per tier). A tier raises the item's positive attack, strength, ranged strength and magic damage bonuses by `offence`% and its positive defence bonuses by `defence`% (at least `minStep` each, so small bonuses still move), adds `prayer` to its prayer bonus, and gives the icon a coloured outline (`glow`, RGB) and the name its numeral. Costs per tier: `coins` and `bossTokens`, any `materials` (tiers III-V take boss cores from plugins/bossmastery: 5 of tier I, II and III cores in turn), plus the item itself; an item's own `materialsPerTier` adds that many per tier number (the slayer helmet's slayer cores: 5 for tier I up to 25 for tier V). Forged ids are 53000 + 5 x the item's index + (tier - 1): only ever APPEND items, never reorder or remove them, or saved items change identity.",
+ "$comment": "The forge (custom, not OSRS): an endgame layer on top of normal OSRS gear. Each item here can be forged through tiers I-V; there is no level or prestige requirement, only the costs. `skill` groups the item (and names a tool's skill: a forged tool gathers an extra resource 10% of the time per tier). A tier raises the item's positive attack, strength, ranged strength and magic damage bonuses by `offence`% and its positive defence bonuses by `defence`% (at least `minStep` each, so small bonuses still move), adds `prayer` to its prayer bonus, and gives the icon a coloured outline (`glow`, RGB) and the name its numeral. Costs per tier: `coins` and `bossTokens`, any `materials` (tiers III-V take boss cores from plugins/bossmastery: 5 of tier I, II and III cores in turn), plus the item itself; an item's own `materialsPerTier` adds that many per tier number (the slayer helmet's slayer cores: 5 for tier I up to 25 for tier V). Forged ids are 53000 + 5 x the item's index + (tier - 1): `echoTier` is the Idle World's sixth tier, paid with the Echo bosses' shards (plugins/echogate): its ids are `echoBaseId` + the item's index. Only ever APPEND items, never reorder or remove them, or saved items change identity.",
  "baseId": 53000,
  "tabs": [
   "Weapons",
@@ -77,7 +77,9 @@
    ]
   }
  ],
- "items": [
+ "echoTier": {"numeral": "VI", "minStep": 12, "glow": 9067775, "offence": 72, "defence": 96, "prayer": 12, "coins": 80000000, "bossTokens": 160000, "materials": [{"id": 52002, "amount": 5}, {"id": 56200, "amount": 30}]},
+  "echoBaseId": 59000,
+  "items": [
   {
    "id": 4151,
    "name": "Abyssal whip",

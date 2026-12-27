@@ -14,6 +14,8 @@
  * `trial`: a hit of the fight was in a Boss trial attempt (asked with "boss-trial:in-attempt"
  * { player, npc } -> trial), an easy fight that can't be lost.
  */
+const EchoAccess = require("../../modes/echobosses/Access.EchoBosses");
+
 const BEST_ATTRIBUTE = "boss-mastery:best-times"; // { boss log name: milliseconds }
 const IDLE_MS = 5 * 60_000; // a fight with no hit for this long starts over
 const TICK_MS = 600;
@@ -54,7 +56,7 @@ function inTrial(player, npc) {
 const isReal = (player) => player?.isPlayer?.() === true && player.isPlayerBot?.() !== true;
 
 function hit({ player, target }) {
-  if (!isReal(player) || target?.isNpc?.() !== true) return;
+  if (!isReal(player) || target?.isNpc?.() !== true || EchoAccess.isEcho(target)) return;
   const monster = monsterOf(target);
   if (!monster) return;
   if (!fights.has(player)) fights.set(player, new Map());

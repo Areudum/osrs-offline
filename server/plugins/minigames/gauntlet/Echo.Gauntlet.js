@@ -25,8 +25,14 @@ function giveKit(player) {
   for (const id of [kit.halberd[2], kit.bow[2], kit.staff[2], I.CRYSTAL_DAGGER_PERFECTED_, I.EGNIOL_POTION_4_, I.EGNIOL_POTION_4_, ...Array(14).fill(Items.SHARED.paddlefish)]) inventory.adds(id, 1);
   inventory.refreshItems(); equipment.refreshItems();
 }
-function ready(player) {
+/** `direct`: the Idle World's Echo Gate asks for no quest and no word with Bryn. */
+function ready(player, direct = false) {
+  if (direct && Rewards.waitingReward(player)) { player.sendMessage("Open the Gauntlet's reward chest first: a reward is waiting in it."); return false; }
   if (Run.runOf(player) || Rewards.waitingReward(player) || Equipment.has(player)) return false;
+  if (direct) {
+    if (player.getAttribute("pets:current")) { player.sendMessage("You cannot take a pet into the Gauntlet."); return false; }
+    return true;
+  }
   const quest = { player, key: "song_of_the_elves", complete: false };
   Shared.api().emitCustomEvent("quest:is-complete", quest);
   if (!quest.complete) { player.sendMessage("You need to complete Song of the Elves to enter the Gauntlet."); return false; }
@@ -37,7 +43,7 @@ function ready(player) {
 function start(event) {
   if (event.boss !== BOSS || event.handled) return;
   event.handled = true;
-  if (!ready(event.player)) return;
+  if (!ready(event.player, event.direct === true)) return;
   const claim = { player: event.player, boss: BOSS, token: null };
   Shared.api().emitCustomEvent("echo-boss:claim", claim);
   if (!claim.token) return;

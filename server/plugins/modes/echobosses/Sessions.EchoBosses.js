@@ -1,7 +1,7 @@
 "use strict";
 
 const { randomUUID } = require("node:crypto");
-const League = require("../league/Common.LeagueMode");
+const Access = require("./Access.EchoBosses");
 const Actors = require("./Actors.EchoBosses");
 const orbs = require("../data/league-echo-orbs.json").orbs;
 const ENCOUNTER_ATTRIBUTE = "echo-boss:encounter";
@@ -10,8 +10,9 @@ let api;
 
 function eligible(player, boss) {
   const orb = orbs[boss];
-  return !!orb && League.leagueOf(player) === 6 && player.isRegistered?.() !== false &&
-    player.getHitpoints() > 0 && player.getInventory().contains(api.core.ItemIdentifiers[orb.item]);
+  if (!orb || player.isRegistered?.() === false || player.getHitpoints() <= 0) return false;
+  if (Access.inLeague(player)) return player.getInventory().contains(api.core.ItemIdentifiers[orb.item]);
+  return Access.admitted(api, player, boss);
 }
 
 /** Claim before starting any fade, spawn or temporary loadout transaction. */
@@ -58,13 +59,15 @@ function configure(event) {
   session.actors.add(event.npc);
   if (event.timeFromNow === true) session.startedAt = api.core.World.getProcessCycle();
   event.configured = true;
+  // The Idle World's Echo Gate gives it more hitpoints and its own attacks (plugins/echogate).
+  api.emitCustomEvent("echo-boss:dressed", { player: session.player, boss: session.boss, role: event.role, npc: event.npc, token: session.token, fresh });
 }
 
 function completed(event) {
   const session = matching(event);
   // Hunllef's temporary kit replaces the inventory containing the orb. Possession was
   // checked before escrow; completion must not require it to exist in the supplied kit.
-  if (!session || session.state !== "active" || League.leagueOf(event.player) !== 6 ||
+  if (!session || session.state !== "active" || !Access.member(event.player) ||
       event.player.isRegistered?.() === false || event.player.getHitpoints() <= 0 ||
       !Array.isArray(event.npcs) || !event.npcs.length ||
       event.npcs.some(npc => !session.actors.has(npc))) return;

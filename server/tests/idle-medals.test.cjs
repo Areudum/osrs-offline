@@ -105,7 +105,8 @@ test("the medal times: every boss the Boss log can idle has bronze > silver > go
     assert.ok(times, `${boss.name} has medal times`);
     assert.ok(times.bronze > times.silver && times.silver > times.gold && times.gold > 0, boss.name);
   }
-  for (const boss of Object.keys(Medals.DATA.times)) assert.ok(BossLog.BOSSES.some((entry) => entry.name === boss), `${boss} is a Boss log name`);
+  const Echoes = require("../plugins/echogate/echogate/Gate.EchoGate");
+  for (const boss of Object.keys(Medals.DATA.times)) assert.ok(BossLog.BOSSES.some((entry) => entry.name === boss) || Echoes.byName(boss), `${boss} is a Boss log name, or an Echo`);
   assert.ok(none.includes("HM: Theatre of Blood") && !none.includes("Barrows"), "Barrows (a set of the brothers) has medals");
   assert.deepEqual(Medals.DATA.factors, { none: 0.6, bronze: 0.8, silver: 1.0, gold: 1.2 });
 });

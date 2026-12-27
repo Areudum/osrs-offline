@@ -1,0 +1,434 @@
+{
+ "$comment": "The Echo Gate (plugins/echogate, Idle World only, custom): the nine Leagues VI Echo bosses (plugins/modes/echobosses) as late-game fights. `rank`: the sacrifice rank that opens the gate. A boss also needs a gold kill-time medal on each of `medals`, or `kills` of `boss` where it has no medals. `orb`: the echo orb its normal kills drop, 1 in `rate` (certain by twice that), yours or made away; `npcs` are the names whose kill (or reward chest) rolls it. One orb is used when the Echo is beaten. `hp`: times the Wiki's Echo hitpoints, set against full relic power so a fight lasts minutes. `attacks`: ours, before and after half its hitpoints (Attacks.EchoGate.js); empty where the Echo has recorded attacks of its own. `shards`: Echo shards a kill gives (Forge tier VI). `roles` are Actors.EchoBosses' and `runIds` the unused NPC ids an idle run goes by, in the same order as `protect`, the prayers idling uses. `uniqueBoost`: how much likelier the boss's normal rare drops are. Idling's food and times are in idleworld/data/boss-supplies.json, medal times in kill-medals.json.",
+ "rank": 15,
+ "uniqueBoost": 2,
+ "shard": {
+  "id": 56200,
+  "name": "Echo shard"
+ },
+ "telegraph": {
+  "shadow": "gargboss_debris_shadow_120",
+  "ticks": 4,
+  "firstAfter": 8
+ },
+ "impacts": {
+  "fire": "leagues_6_hh_hellfire_hit",
+  "spine": "echo_kalphite_spine",
+  "water": "echo_dagboss_poison_splash",
+  "rock": "gargboss_exploding_projectile"
+ },
+ "bosses": {
+  "king-black-dragon": {
+   "name": "King Black Dragon (Echo)",
+   "boss": "King Black Dragon",
+   "medals": [
+    "King Black Dragon"
+   ],
+   "orb": {
+    "id": 30399,
+    "rate": 40,
+    "npcs": [
+     "King Black Dragon"
+    ]
+   },
+   "roles": [
+    "boss"
+   ],
+   "runIds": [
+    2642
+   ],
+   "hp": 1.8,
+   "shards": 3,
+   "attacks": [
+    {
+     "pattern": "rain",
+     "every": 14,
+     "tiles": 5,
+     "damage": [
+      18,
+      30
+     ]
+    },
+    {
+     "pattern": "cross",
+     "every": 12,
+     "reach": 5,
+     "damage": [
+      20,
+      34
+     ]
+    }
+   ],
+   "warn": "It calls fire down on the lair: step off the marked tiles.",
+   "protect": [
+    "melee"
+   ],
+   "impact": "fire"
+  },
+  "thermonuclear-smoke-devil": {
+   "name": "Thermonuclear Smoke Devil (Echo)",
+   "boss": "Thermonuclear Smoke Devil",
+   "medals": [
+    "Thermonuclear Smoke Devil"
+   ],
+   "orb": {
+    "id": 30396,
+    "rate": 50,
+    "npcs": [
+     "Thermonuclear smoke devil"
+    ]
+   },
+   "roles": [
+    "boss"
+   ],
+   "runIds": [
+    15611
+   ],
+   "hp": 2.2,
+   "shards": 3,
+   "attacks": [],
+   "warn": "It fights differently: stay out of the smoke, and watch which style it uses.",
+   "protect": [
+    [
+     "ranged",
+     "magic"
+    ]
+   ]
+  },
+  "amoxliatl": {
+   "name": "Amoxliatl (Echo)",
+   "boss": "Amoxliatl",
+   "medals": [
+    "Amoxliatl"
+   ],
+   "orb": {
+    "id": 30401,
+    "rate": 40,
+    "npcs": [
+     "Amoxliatl"
+    ]
+   },
+   "roles": [
+    "boss"
+   ],
+   "runIds": [
+    13686
+   ],
+   "hp": 5,
+   "shards": 3,
+   "attacks": [],
+   "warn": "She fights differently: watch the ice, and move when it does.",
+   "protect": [
+    "magic"
+   ]
+  },
+  "cerberus": {
+   "name": "Cerberus (Echo)",
+   "boss": "Cerberus",
+   "medals": [
+    "Cerberus"
+   ],
+   "orb": {
+    "id": 30393,
+    "rate": 40,
+    "npcs": [
+     "Cerberus"
+    ]
+   },
+   "roles": [
+    "boss"
+   ],
+   "runIds": [
+    15612
+   ],
+   "hp": 2.2,
+   "shards": 3,
+   "attacks": [
+    {
+     "pattern": "cross",
+     "every": 15,
+     "reach": 5,
+     "damage": [
+      18,
+      30
+     ]
+    },
+    {
+     "pattern": "chase",
+     "every": 14,
+     "marks": 3,
+     "damage": [
+      18,
+      30
+     ]
+    }
+   ],
+   "warn": "Hellfire runs in lines through you: step out of them.",
+   "protect": [
+    [
+     "melee",
+     "magic",
+     "ranged"
+    ]
+   ],
+   "impact": "fire"
+  },
+  "grotesque-guardians": {
+   "name": "Grotesque Guardians (Echo)",
+   "boss": "Grotesque Guardians",
+   "medals": [
+    "Grotesque Guardians"
+   ],
+   "orb": {
+    "id": 30397,
+    "rate": 30,
+    "npcs": [
+     "Dusk",
+     "Grotesque Guardians"
+    ]
+   },
+   "roles": [
+    "dawn",
+    "dusk"
+   ],
+   "runIds": [
+    15623,
+    15621
+   ],
+   "hp": 2,
+   "shards": 4,
+   "attacks": [
+    {
+     "pattern": "rain",
+     "every": 16,
+     "tiles": 5,
+     "damage": [
+      15,
+      26
+     ]
+    },
+    {
+     "pattern": "cross",
+     "every": 14,
+     "reach": 5,
+     "damage": [
+      18,
+      30
+     ]
+    }
+   ],
+   "warn": "Ring the bell to begin. The roof breaks apart: step off the marked tiles.",
+   "protect": [
+    "ranged",
+    "melee"
+   ],
+   "impact": "rock"
+  },
+  "dagannoth-kings": {
+   "name": "Dagannoth Kings (Echo)",
+   "boss": "DK: Rex",
+   "medals": [
+    "DK: Rex",
+    "DK: Prime",
+    "DK: Supreme"
+   ],
+   "orb": {
+    "id": 30395,
+    "rate": 40,
+    "npcs": [
+     "Dagannoth Rex",
+     "Dagannoth Prime",
+     "Dagannoth Supreme"
+    ]
+   },
+   "roles": [
+    "rex",
+    "prime",
+    "supreme"
+   ],
+   "runIds": [
+    15620,
+    15619,
+    15618
+   ],
+   "hp": 0.8,
+   "shards": 5,
+   "attacks": [
+    {
+     "pattern": "ring",
+     "every": 16,
+     "damage": [
+      15,
+      25
+     ]
+    },
+    {
+     "pattern": "ring",
+     "every": 13,
+     "damage": [
+      18,
+      28
+     ]
+    }
+   ],
+   "warn": "Water rises in a ring around you: stand still inside it.",
+   "protect": [
+    "melee",
+    "magic",
+    "ranged"
+   ],
+   "impact": "water"
+  },
+  "kalphite-queen": {
+   "name": "Kalphite Queen (Echo)",
+   "boss": "Kalphite Queen",
+   "medals": [
+    "Kalphite Queen"
+   ],
+   "orb": {
+    "id": 30394,
+    "rate": 30,
+    "npcs": [
+     "Kalphite Queen"
+    ]
+   },
+   "roles": [
+    "ground",
+    "air"
+   ],
+   "runIds": [
+    15616,
+    15617
+   ],
+   "hp": 2,
+   "shards": 4,
+   "attacks": [
+    {
+     "pattern": "chase",
+     "every": 14,
+     "marks": 3,
+     "damage": [
+      18,
+      30
+     ]
+    },
+    {
+     "pattern": "rain",
+     "every": 12,
+     "tiles": 7,
+     "damage": [
+      20,
+      32
+     ]
+    }
+   ],
+   "warn": "Spines follow you up through the sand: keep moving.",
+   "protect": [
+    [
+     "ranged",
+     "magic"
+    ],
+    [
+     "ranged",
+     "magic"
+    ]
+   ],
+   "impact": "spine"
+  },
+  "hespori": {
+   "name": "Hespori (Echo)",
+   "boss": "Hespori",
+   "kills": 1,
+   "orb": {
+    "id": 30400,
+    "rate": 1,
+    "npcs": [
+     "Hespori"
+    ]
+   },
+   "roles": [
+    "boss"
+   ],
+   "runIds": [
+    15615
+   ],
+   "hp": 3.5,
+   "shards": 2,
+   "attacks": [
+    {
+     "pattern": "ring",
+     "every": 16,
+     "damage": [
+      15,
+      25
+     ]
+    },
+    {
+     "pattern": "rain",
+     "every": 13,
+     "tiles": 6,
+     "damage": [
+      18,
+      28
+     ]
+    }
+   ],
+   "warn": "Roots rise around you: when they ring you, stand still inside.",
+   "protect": [
+    [
+     "ranged",
+     "magic"
+    ]
+   ],
+   "impact": "spine"
+  },
+  "corrupted-hunllef": {
+   "name": "Corrupted Hunllef (Echo)",
+   "boss": "Corrupted Hunllef",
+   "kills": 1,
+   "orb": {
+    "id": 30398,
+    "rate": 3,
+    "npcs": [
+     "Corrupted Hunllef"
+    ]
+   },
+   "roles": [
+    "boss"
+   ],
+   "runIds": [
+    15613
+   ],
+   "hp": 1.5,
+   "shards": 3,
+   "attacks": [
+    {
+     "pattern": "cross",
+     "every": 18,
+     "reach": 3,
+     "damage": [
+      14,
+      24
+     ]
+    },
+    {
+     "pattern": "cross",
+     "every": 15,
+     "reach": 4,
+     "damage": [
+      16,
+      26
+     ]
+    }
+   ],
+   "warn": "You fight in the Gauntlet's best crystal gear, your own is kept safe. Step off the marked tiles.",
+   "protect": [
+    [
+     "ranged",
+     "magic"
+    ]
+   ],
+   "impact": "rock"
+  }
+ }
+}

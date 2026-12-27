@@ -101,7 +101,7 @@ function worked(id, style) {
   const best = DATA.best[style][slot];
   if (!best) return 0;
   const name = definitionOf(id).getName();
-  const plain = name.replace(/ (I|II|III|IV|V)$/, "");
+  const plain = name.replace(/ (I|II|III|IV|V|VI)$/, "");
   const value = Math.max(0, score(id, style)) / best;
   // The defence part: armour that doesn't get in the style's way.
   const full = DATA.defence[slot];

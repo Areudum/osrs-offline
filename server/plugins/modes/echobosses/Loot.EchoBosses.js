@@ -72,6 +72,10 @@ function deliver(event, drops) {
   if (!items.length) return;
   const npc = event.npcs?.[0] ?? null;
   api.emitCustomEvent("npc-drops:roll", { player: event.player, npc, npcId: npc?.getId?.(), drops: items, countKill: false, echo: true });
+  // The Idle World sends them straight to the bank (plugins/echogate): nothing to lose by leaving the lair.
+  const kept = { player: event.player, boss: event.boss, items, handled: false };
+  api.emitCustomEvent("echo-boss:deliver", kept);
+  if (kept.handled) return;
   api.emitCustomEvent("npc-drops:place", { player: event.player, drops: items, location: event.location ?? npc?.getLocation?.() });
 }
 
@@ -92,9 +96,27 @@ function complete(event, random = Math.random) {
   return { success: true, killCount };
 }
 
+/** `kills` made away (the Idle World's Echo Gate): the equipment they drop, by item id, with the same rates and guarantee. */
+function rollAway(player, boss, kills, random = Math.random) {
+  const loot = new Map();
+  const state = stateOf(player);
+  if (!state) return loot;
+  const received = { ...state.received };
+  let count = state.kills[boss] ?? 0;
+  for (let i = 0; i < kills; i++) {
+    count = Math.min(MAX_COUNT, count + 1);
+    for (const drop of rollUniques(boss, count, received, random)) {
+      received[drop.key] = true;
+      loot.set(drop.itemId, (loot.get(drop.itemId) ?? 0) + drop.amount);
+    }
+  }
+  player.setAttribute(LOOT_ATTRIBUTE, { version: 1, kills: { ...state.kills, [boss]: count }, received });
+  return loot;
+}
+
 function attach(pluginApi) {
   api = pluginApi;
   api.persistAttribute(LOOT_ATTRIBUTE, EMPTY);
 }
 
-module.exports = { attach, complete, rollUniques, stateOf, LOOT_ATTRIBUTE };
+module.exports = { attach, complete, rollAway, uniquesOf, rollUniques, stateOf, LOOT_ATTRIBUTE };

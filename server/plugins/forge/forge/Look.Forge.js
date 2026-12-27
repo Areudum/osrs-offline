@@ -4,6 +4,7 @@
  *   I    brass trim                II   trim in the kingdom's colour
  *   III  the whole item is metal   IV   darker metal, brighter trim
  *   V    almost black, glowing trim; weapons burn (their tier V models have small flames or crystals)
+ *   VI   (Idle World, made with Echo shards) blacker still, its glow turned violet; weapons burn
  * data/forge-looks.json says which of an item's colours are body and which are trim. It and the few
  * models of our own are written by `workshop.ts forge` (docs/item-workshop.md); don't edit it by hand.
  * Colours are the game's packed hue (0-63), saturation (0-7) and lightness (0-127).
@@ -11,12 +12,13 @@
 const LOOKS = require("../data/forge-looks.json");
 
 const STYLES = {
-  melee: { body: [1, 3, 0.62], trim: [5, 7, 50], glow: [[2, 7, 40], [4, 7, 56], [6, 7, 72]] },
-  ranged: { body: [33, 4, 0.72], trim: [30, 4, 62], glow: [[32, 5, 48], [30, 6, 64], [28, 6, 90]] },
-  magic: { body: [40, 4, 0.8], trim: [35, 4, 74], glow: [[38, 6, 56], [36, 6, 74], [33, 6, 102]] },
+  melee: { body: [1, 3, 0.62], trim: [5, 7, 50], glow: [[2, 7, 40], [4, 7, 56], [6, 7, 72], [53, 7, 74]] },
+  ranged: { body: [33, 4, 0.72], trim: [30, 4, 62], glow: [[32, 5, 48], [30, 6, 64], [28, 6, 90], [46, 7, 82]] },
+  magic: { body: [40, 4, 0.8], trim: [35, 4, 74], glow: [[38, 6, 56], [36, 6, 74], [33, 6, 102], [49, 5, 106]] },
 };
 const BRASS = [7, 4, 44];
-const DARK = [1.1, 0.72, 0.5];
+const DARK = [1.1, 0.72, 0.5, 0.38];
+const BURNING_FROM = 5;
 // What the player's own clothes and skin are recoloured from: a colour of ours must never be one of these.
 const PLAYER_COLOURS = [6798, 8741, 25238, 4626, 4550, 55232, 9104];
 
@@ -25,6 +27,7 @@ const PLAYER_COLOURS = [6798, 8741, 25238, 4626, 4550, 55232, 9104];
 const LAVA_TEXTURE = 40;
 const FIRST_FORGED_LAVA = 29000;
 const FIRE_CAPE = 6570;
+const LAVAS = 5;
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, Math.round(value)));
 const pack = ([hue, saturation, light]) => (clamp(hue, 0, 63) << 10) | (clamp(saturation, 0, 7) << 7) | clamp(light, 3, 124);
@@ -70,8 +73,8 @@ function recolour(look, style, tier) {
 function lookOf(item, tier) {
   const look = LOOKS[item.id];
   if (!look) return {};
-  const own = { ...look.models, ...(tier === 5 ? look.burning : {}) };
-  const lava = item.id === FIRE_CAPE ? { retextureFrom: [LAVA_TEXTURE], retextureTo: [FIRST_FORGED_LAVA + tier - 1] } : {};
+  const own = { ...look.models, ...(tier >= BURNING_FROM ? look.burning : {}) };
+  const lava = item.id === FIRE_CAPE ? { retextureFrom: [LAVA_TEXTURE], retextureTo: [FIRST_FORGED_LAVA + Math.min(tier, LAVAS) - 1] } : {};
   return { ...recolour(look, styleOf(item.skill), tier), ...lava, ...Object.fromEntries(Object.entries(own).map(([field, [id]]) => [field, id])) };
 }
 

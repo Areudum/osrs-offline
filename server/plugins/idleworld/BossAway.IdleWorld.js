@@ -397,7 +397,8 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId), { trip 
   supplies.hitpoints *= factors.food;
   for (const family of Object.keys(supplies.doses)) supplies.doses[family] *= factors.potions;
   // (An overload's time is no ammo: nothing saves it.)
-  for (const entry of Object.values(supplies.items)) if (!entry.optional) entry.amount *= entry.kind === "runes" ? factors.runes : factors.ammo;
+  // (Nor is an entry counted by the kill, `fixed`: an echo orb, plugins/echogate.)
+  for (const entry of Object.values(supplies.items)) if (!entry.optional && !entry.fixed) entry.amount *= entry.kind === "runes" ? factors.runes : factors.ammo;
   return supplies;
 }
 
@@ -415,7 +416,7 @@ function restockItem(player, pool, supplies, counts) {
     const best = [...counts.keys()].map((id) => [id, SlayerAway.healOf(id)]).filter(([, heal]) => heal > 0).sort((a, b) => b[1] - a[1])[0];
     return best ? { itemId: best[0], perUnit: best[1] } : null;
   }
-  if (pool.entry?.optional) return null; // from the kingdoms only
+  if (pool.entry?.optional || pool.entry?.fixed) return null; // from the kingdoms, or a drop, only
   if (pool.key.startsWith("item-")) return { itemId: Number(pool.key.slice(5)), perUnit: 1 };
   const id = familyItems(pool.key)[0]?.id;
   return id ? { itemId: id, perUnit: 4 } : null;

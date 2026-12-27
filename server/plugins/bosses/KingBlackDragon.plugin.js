@@ -134,6 +134,8 @@ function startEcho(request) {
   request.handled = true;
   const { player } = request;
   if (echoSessions.has(player)) return;
+  // The Idle World's Echo Gate goes straight in, from anywhere.
+  if (request.direct) { beginEcho(player); return; }
   // "Yes." is answered at the spider room's lever: it is pulled as for the normal lair, and the
   // private lair is made when the teleport lands. Another player's pull may have it down while the
   // prompt was open: its down loc has no options, so nothing happens, as for a click on it (without

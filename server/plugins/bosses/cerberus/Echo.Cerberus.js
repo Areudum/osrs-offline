@@ -29,11 +29,13 @@ function start(request) {
   const source = Lair.arenas.find(arena => arena.def.winch[0] === player.getLocation().getX() &&
     Math.abs(arena.def.winch[1] - player.getLocation().getY()) <= 2) ??
     Lair.arenas.find(arena => Math.max(Math.abs(arena.def.winch[0] - player.getLocation().getX()),
-      Math.abs(arena.def.winch[1] - player.getLocation().getY())) <= 3);
+      Math.abs(arena.def.winch[1] - player.getLocation().getY())) <= 3) ??
+    // `direct`: the Idle World's Echo Gate goes straight in, from anywhere.
+    (request.direct ? Lair.arenas[0] : undefined);
   request.handled = true;
   if (!source || sessions.has(player)) return;
   // No task is needed for the Echo, but the level is (the cache's leagues_echo_cerberus row: "91 Slayer").
-  if (player.getSkillManager().getMaxLevel(Common.core.Skill.SLAYER) < ECHO_SLAYER_LEVEL) {
+  if (!request.direct && player.getSkillManager().getMaxLevel(Common.core.Skill.SLAYER) < ECHO_SLAYER_LEVEL) {
     player.sendMessage(`You need a Slayer level of ${ECHO_SLAYER_LEVEL} to fight the Echo of Cerberus.`);
     return;
   }

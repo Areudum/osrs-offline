@@ -1,5 +1,51 @@
 [
   {
+    "id": 56200,
+    "baseItemId": 1931,
+    "objType": {
+      "maleModel": -1,
+      "femaleModel": -1,
+      "maleModel1": -1,
+      "maleModel2": -1,
+      "femaleModel1": -1,
+      "femaleModel2": -1,
+      "note": -1,
+      "noteTemplate": -1,
+      "unnotedId": -1,
+      "notedId": -1,
+      "placeholder": -1,
+      "placeholderTemplate": -1,
+      "name": "Echo shard",
+      "examine": "Broken off something that wasn't quite there. The forge uses it for its last tier.",
+      "model": 1560600,
+      "zoom2d": 806,
+      "xan2d": 90,
+      "yan2d": 130,
+      "zan2d": 0,
+      "offsetX2d": 0,
+      "offsetY2d": -1,
+      "recolorFrom": [],
+      "recolorTo": [],
+      "retextureFrom": [],
+      "retextureTo": [],
+      "inventoryActions": [
+        null,
+        null,
+        null,
+        null,
+        "Drop"
+      ]
+    },
+    "itemDef": {
+      "tradeable": false,
+      "stackable": true,
+      "value": 1
+    },
+    "models": {
+      "1560600": "artisan/echo_shard/model.dat"
+    }
+  },
+  {
     "id": 56000,
     "baseItemId": 1333,
     "objType": {
