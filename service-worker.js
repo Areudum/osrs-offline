@@ -3,7 +3,7 @@
 //  - static/* (hashed client bundles): cache first.
 //  - pages: network first, cached copy when offline.
 // The OSRS cache itself is stored by the client (IndexedDB), not here.
-const VERSION = "d284631f3541";
+const VERSION = "3093968678c3";
 const SHELL = `idle-shell-${VERSION}`;
 const ASSETS = "idle-assets";
 const scope = new URL(self.registration.scope);
