@@ -46,6 +46,12 @@ function duskGenerated(event) {
   rollDrops(player, event.npc, Array.isArray(event.drops) ? event.drops : []);
 }
 
+/** "npc-drops:offline-add" { player, npcId, drops }: a kill made while away rolls Dusk's table (no NPC id has it). */
+function killedAway({ player, npcId, drops }) {
+  if (!Object.values(Common.ids.npcs).includes(Number(npcId)) || !Array.isArray(drops)) return;
+  Common.api.emitCustomEvent("npc-drops:roll-table", { player, npcId: Number(npcId), table: Common.data.drops, drops });
+}
+
 function guardianDeath({ npc, killer }) {
   const fight = npc?.__ggFight;
   if (Common.isDawn(npc)) {
@@ -108,6 +114,7 @@ function attach(api) {
   api.persistAttribute(Common.BEST_ATTRIBUTE, 0);
   api.onNpcDeath(guardianDeath);
   api.onCustomEvent("npc-drops:generated", duskGenerated);
+  api.onCustomEvent("npc-drops:offline-add", killedAway);
   api.onCustomEvent("slayer:task-kill", slayerXp);
   api.onCustomEvent("slayer:target-eligible", dawnKillEligible);
 }

@@ -737,3 +737,48 @@ test("a boss idled from the Boss log while it is your Slayer task counts the tas
   assert.ok(p.getSkillManager().getExperience(core.Skill.SLAYER) - before >= expected - 1);
   assert.equal(heard.length, 1);
 });
+
+test("every idleable boss is worked out from its whole kill, and pays loot (the monster data loaded)", (t) => {
+  new (require("../dist/game/definition/loader/impl/NpcDefinitionLoader").NpcDefinitionLoader)().load();
+  const { tiers } = require("../plugins/bossmastery/data/boss-mastery.json");
+  const BossLog = require("../plugins/bossmastery/mastery/BossLog.BossMastery");
+  const low = [];
+  for (const boss of Object.values(tiers).flatMap((tier) => tier.bosses ?? tier).map((entry) => entry.name ?? entry)) {
+    const npcId = BossLog.idleNpcOf(boss);
+    if (npcId == null || BossAway.setOf(npcId)) continue;
+    const hitpoints = require("../plugins/idleworld/SlayerAway.IdleWorld").fullHitpoints(npcId) ?? core.NpcDefinition.forId(npcId).getHitpoints();
+    if (hitpoints < 60) low.push(`${boss}: ${hitpoints}`);
+  }
+  assert.deepEqual(low, [], "none fights a stand-in of 10 hitpoints");
+
+  // Moons of Peril: three moons of 500, then one chest.
+  const p = dressed(t, [["WEAPON_SLOT", 22325]]);
+  const moons = BossAway.setOf("Moons of Peril");
+  assert.deepEqual(moons.members.map((member) => core.NpcDefinition.forId(member.npcId).getHitpoints()), [500, 500, 500]);
+  const fight = alone(p, moons.npcId);
+  assert.equal(fight.boss, "Moons of Peril");
+  near(fight.xpPerKill.Hitpoints, 2000, "1,500 damage of Hitpoints XP");
+  const before = count(p, "Moons of Peril");
+  const loot = new Map();
+  PM.emitCustomEvent("moons-of-peril:away-roll", { player: p, sets: 300, loot });
+  PM.emitCustomEvent("moons-of-peril:away-count", { player: p, amount: 300 });
+  assert.ok(loot.size > 10, "the chest's common loot and sets");
+  const pieces = [...loot.keys()].filter((id) => /moon (helm|chestplate|tassets|spear)|macuahuitl|atlatl$/i.test(core.ItemDefinition.forId(id).getName()));
+  assert.ok(pieces.length > 0, "and Moon equipment");
+  assert.equal(count(p, "Moons of Peril"), before + 300);
+
+  // The Guardians' own table, which no NPC id has.
+  const dusk = { player: p, npcId: 7851, drops: [] };
+  for (let i = 0; i < 50; i++) PM.emitCustomEvent("npc-drops:offline-add", dusk);
+  assert.ok(dusk.drops.length >= 50, "Dusk's drops while away");
+
+  // Shields and totems count.
+  near(alone(p, 9425).xpPerKill.Hitpoints, (7800 * 4) / 3, "The Nightmare");
+  near(alone(p, 377).xpPerKill.Hitpoints, (2550 * 4) / 3, "Phosani's Nightmare");
+});
+
+test("with the game open, a boss's simulated fight counts all its forms", (t) => {
+  const BossFight = require("../plugins/idleworld/BossFight.IdleWorld");
+  const p = dressed(t, [["WEAPON_SLOT", 4151]]);
+  assert.equal(BossFight.start(p, core.NPC.create(963, new core.Location(3233, 3295, 0))).bossMax, 510);
+});

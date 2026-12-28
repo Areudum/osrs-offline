@@ -29,6 +29,7 @@ function kill(fight) {
   fight.stopSpecial();
   const camp = landing(player, moon);
   Common.setDead(player, moon, true);
+  require("./Away.MoonsOfPeril").subdued(player);
   Common.varbit(player, "hp", 0);
   fight.sendHideNpc();
 

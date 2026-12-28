@@ -151,6 +151,14 @@ function count(player) {
   }
 }
 
+/** `amount` chests made while away (Away.MoonsOfPeril.js), counted with no chat line; returns the count. */
+function countAway(player, amount) {
+  const next = (Number(player.getAttribute(COUNT_ATTRIBUTE)) || 0) + amount;
+  player.setAttribute(COUNT_ATTRIBUTE, next);
+  Common.api.emitCustomEvent("combat-achievements:kill", { player, monster: MONSTER, amount, count: next, idle: true });
+  return next;
+}
+
 /** pmoon_reward over pmoon_rewardinv, as captured. */
 function open(player, object) {
   const spec = chest();
@@ -372,4 +380,4 @@ module.exports = function attachChest(api) {
   api.onCustomEvent("combat-achievements:kill-count", answerKillCount);
 };
 
-Object.assign(module.exports, { roll, piece, contents, uniqueBoost });
+Object.assign(module.exports, { roll, piece, contents, uniqueBoost, unnoted, countAway });

@@ -143,6 +143,21 @@ function spellXp(player, chance) {
 /** A boss's hitpoints over all its forms, by NPC id, where its definition has only one form's. */
 const { fullHitpoints: FULL_HITPOINTS, slayerXp: SLAYER_XP } = require("./data/boss-supplies.json");
 
+const fullHitpoints = (npcId) => FULL_HITPOINTS[npcId] ?? null;
+
+/** The skills a style trains and the XP each gets a damage, as live pays it: [{ index, per }] (fightWith, BossFight.IdleWorld.js). */
+function styleXp(player, type) {
+  const fightStyle = player.getFightType?.()?.getStyle?.();
+  if (type !== core.CombatType.MAGIC) {
+    const skills = fightStyle?.skill?.(type) ?? [];
+    return skills.map((index) => ({ index, per: 4 / skills.length }));
+  }
+  // Magic trains Magic (and Defence on a defensive style) whatever the staff's melee style says:
+  // FightStyle.skill gives a staff's accurate or aggressive style Attack or Strength.
+  const magic = core.Skill.MAGIC.getIndex();
+  return fightStyle === core.FightStyle.DEFENSIVE ? [{ index: magic, per: 4 / 3 }, { index: core.Skill.DEFENCE.getIndex(), per: 1 }] : [{ index: magic, per: 2 }];
+}
+
 /** The fight in the gear worn now (estimate's fields, without `loadout`; `castXp`: the spells' own share of the Magic XP). */
 function fightWith(player, npcId, override = null) {
   const definition = core.NpcDefinition.forId(npcId);
@@ -183,19 +198,10 @@ function fightWith(player, npcId, override = null) {
   // XP a kill pays.
   const xpPerKill = {};
   const all = core.Skill.values();
-  // Magic trains Magic (and Defence on a defensive style) whatever the staff's melee style says:
-  // FightStyle.skill gives a staff's accurate or aggressive style Attack or Strength.
-  const fightStyle = player.getFightType?.()?.getStyle?.();
-  const styleSkills = type === core.CombatType.MAGIC
-    ? (fightStyle === core.FightStyle.DEFENSIVE ? [core.Skill.MAGIC.getIndex(), core.Skill.DEFENCE.getIndex()] : [core.Skill.MAGIC.getIndex()])
-    : fightStyle?.skill?.(type) ?? [];
-  // As live pays it (CombatFactory.rewardExp): 4 a damage over the style's skills; Magic 2, or 4/3
-  // and 1 Defence on a defensive style.
-  const magicShares = styleSkills.length > 1 ? [4 / 3, 1] : [2];
-  styleSkills.forEach((index, place) => {
+  for (const { index, per } of styleXp(player, type)) {
     const skill = all.find((entry) => entry.getIndex() === index);
-    if (skill) xpPerKill[skill.getName()] = (xpPerKill[skill.getName()] ?? 0) + hitpoints * (type === core.CombatType.MAGIC ? magicShares[place] : 4 / styleSkills.length);
-  });
+    if (skill) xpPerKill[skill.getName()] = (xpPerKill[skill.getName()] ?? 0) + hitpoints * per;
+  }
   // A spell's own XP, paid every cast, less for a splash (MagicCombatMethod.payBaseExperience).
   const castXp = type === core.CombatType.MAGIC ? spellXp(player, chance) * (fightTicks / speed) : 0;
   if (castXp > 0) xpPerKill.Magic = (xpPerKill.Magic ?? 0) + castXp;
@@ -278,7 +284,7 @@ function nextTask(player, masterId) {
 module.exports = {
   CONTRACT_ATTRIBUTE,
   bind(pluginApi) { api = pluginApi; core = pluginApi.core; FightMaths.bind(pluginApi); GearSwitch.bind(pluginApi); },
-  settings, chainSize, tripChain, awayModifiers, estimate, swingFactor, styleShare, healOf, cantHurt, currentTask, monsterFor, nextTask,
+  settings, fullHitpoints, styleXp, spellXp, chainSize, tripChain, awayModifiers, estimate, swingFactor, styleShare, healOf, cantHurt, currentTask, monsterFor, nextTask,
 };
 
 // ---------------------------------------------------------------- contracts

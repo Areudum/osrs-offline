@@ -63,12 +63,14 @@ function isBoss(npc) {
 function start(player, npc) {
   const request = { player, npc, companion: null };
   api.emitCustomEvent("idle-boss:sim-companion", request);
+  // Every form of it, as the away maths count a kill (the Kalphite Queen's two, the Nightmare's shields and totems).
+  const hitpoints = SlayerAway().fullHitpoints(npc.getId()) ?? npc.getMaxHitpoints?.() ?? npc.getDefinition().getHitpoints();
   return {
     companion: request.companion,
     boss: npc,
     bossId: npc.getId(),
-    bossHp: npc.getMaxHitpoints?.() ?? npc.getDefinition().getHitpoints(),
-    bossMax: npc.getMaxHitpoints?.() ?? npc.getDefinition().getHitpoints(),
+    bossHp: hitpoints,
+    bossMax: hitpoints,
     bossMaxHit: bossMaxHit(npc, player),
     bossName: momentumBoss(player, npc),
     nextPlayerHit: 0,
@@ -109,11 +111,9 @@ function payXp(player, type, damage) {
   const skills = player.getSkillManager();
   const all = core.Skill.values();
   const byIndex = (index) => all.find((skill) => skill.getIndex() === index);
-  const styleSkills = player.getFightType().getStyle().skill(type) ?? [];
-  const per = type === core.CombatType.MAGIC ? 2 : 4;
-  for (const index of styleSkills) {
+  for (const { index, per } of SlayerAway().styleXp(player, type)) {
     const skill = byIndex(index);
-    if (skill) skills.addExperience(skill, (damage * per) / styleSkills.length, true);
+    if (skill) skills.addExperience(skill, damage * per, true);
   }
   skills.addExperience(core.Skill.HITPOINTS, (damage * 4) / 3, true);
 }
@@ -229,6 +229,9 @@ function tick(player, fight, now) {
     fight.bossHp -= dealt;
     npc.showHitsplat(dealt, dealt > 0 ? DAMAGE_SPLAT : BLOCK_SPLAT, { current: fight.bossHp, max: fight.bossMax });
     api.emitCustomEvent("idle:fighting", { player, npc }); // before the XP, so idle mode counts it
+    // A spell's own XP, every cast, hit or splash.
+    const castXp = type === core.CombatType.MAGIC ? SlayerAway().spellXp(player, accurate ? 1 : 0) : 0;
+    if (castXp > 0) player.getSkillManager().addExperience(core.Skill.MAGIC, castXp, true);
     payXp(player, type, dealt);
     for (const extra of Enchantments().more(player, fight.enchanted, dealt)) {
       const more = Math.min(extra, fight.bossHp);

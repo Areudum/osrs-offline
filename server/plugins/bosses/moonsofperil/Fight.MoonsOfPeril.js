@@ -95,6 +95,7 @@ class Fight {
   /** The player's hit on the Moon: off their own health, shown on the HUD. */
   damage(amount) {
     if (this.killed || amount <= 0) return;
+    require("./Away.MoonsOfPeril").fought(this.player);
     this.setHp(this.hp - amount);
     if (this.hp <= 0) require("./Kill.MoonsOfPeril").kill(this);
   }
