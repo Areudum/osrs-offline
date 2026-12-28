@@ -25,6 +25,8 @@
  * the next to 16); runic extracts; the Aether rune.
  */
 
+const IdleWorld = require("../../idleworld/IdleWorld");
+
 const NECKLACE_ATTRIBUTE = "runecrafting:binding-necklace";
 const NECKLACE_USES = 16;
 const IMBUE_ATTRIBUTE = "lunar:magic-imbue-until";
@@ -160,9 +162,11 @@ function combine(event) {
   const runeSlots = takeable(inventory, rune.used);
   const amount = Math.min(essence, total(runeSlots));
   if (amount <= 0) return;
-  const necklace = wornNecklace(player);
+  // The Idle World binds every rune without the necklace (custom), and doesn't wear one down.
+  const always = IdleWorld.setting("combinationRunesAlwaysBind", false);
+  const necklace = always ? null : wornNecklace(player);
   let bound = 0;
-  for (let i = 0; i < amount; i++) if (necklace || Math.random() < SUCCESS_CHANCE) bound++;
+  for (let i = 0; i < amount; i++) if (always || necklace || Math.random() < SUCCESS_CHANCE) bound++;
 
   if (bound > 0) {
     // Check the actual rolled output after the same slot-specific debits as the real transaction.
@@ -188,7 +192,7 @@ function combine(event) {
   if (bound === amount) player.sendMessage(`You succeed in binding the temple's power into ${rune.name} runes.`);
   else if (bound > 0) player.sendMessage(`You partially succeed to bind the temple's power into ${rune.name} runes.`);
   else player.sendMessage(`You fail to bind the temple's power into ${rune.name} runes.`);
-  if (bound > 0) player.getSkillManager().addExperiences(core.Skill.RUNECRAFTING, bound * rune.xp * require("../../idleworld/IdleWorld").setting("altarXp", 1) * (daeyaltSlots.length > 0 ? DAEYALT_XP_SCALE : 1));
+  if (bound > 0) player.getSkillManager().addExperiences(core.Skill.RUNECRAFTING, bound * rune.xp * IdleWorld.setting("altarXp", 1) * (daeyaltSlots.length > 0 ? DAEYALT_XP_SCALE : 1));
   if (necklace) useNecklace(player);
   // Nothing here says the Rift guardian or a league relic apply to combination runes: amountPerEssence 0 keeps the
   // relic's extra runes off, and no guardian colour matches. The diary hooks read runeAmount.

@@ -129,3 +129,36 @@ test("the Idle World's altars pay double XP, Kourend's dark altars and Ourania t
   assert.equal(gained(O.BLOOD_ALTAR, core.ItemIdentifiers.DARK_ESSENCE_FRAGMENTS, 10) - base, 238, "Arceuus blood: unchanged");
   assert.ok(gained(O.ALTAR_31, PURE, 10) - base <= 187, "Ourania: at most 11 x 1.7 an essence");
 });
+
+test("lava runes always bind without a necklace, and away take an earth talisman a load from the bank until one runs out", (t) => {
+  const I = core.ItemIdentifiers;
+  const pay = (talismans) => {
+    const p = player(t);
+    const inventory = p.getInventory();
+    inventory.add(new core.Item(PURE, 26), true);
+    inventory.add(new core.Item(I.EARTH_RUNE, 26), true);
+    inventory.add(new core.Item(I.EARTH_TALISMAN, 1), true);
+    tick(p);
+    const before = p.getSkillManager().getExperience(core.Skill.RUNECRAFTING);
+    const objectId = core.ObjectIdentifiers.ALTAR_37;
+    PM.emitItemOnObject({ player: p, itemId: I.EARTH_RUNE, itemSlot: 26, slot: 26, objectId, object: new core.GameObject(objectId, p.getLocation(), 10, 0, null), location: { x: 3222, y: 3218, z: 0 }, handled: false });
+    assert.equal(inventory.getAmount(I.LAVA_RUNE), 26, "every one binds");
+    assert.equal(p.getSkillManager().getExperience(core.Skill.RUNECRAFTING) - before, 26 * 21);
+    Idle._test.updateBadge(p, true);
+    assert.equal(shown?.safe, true, JSON.stringify(shown));
+    const task = Idle._test.leavingTask(p);
+    const bank = p.getBank(0);
+    for (const [id, amount] of [[PURE, 100_000], [I.EARTH_RUNE, 100_000], [I.EARTH_TALISMAN, talismans]]) bank.add(new core.Item(id, amount), true);
+    task.logoutAt = Date.now() - 4 * 3_600_000;
+    Idle._test.payOut(p, task);
+    const have = (id) => p.getBanks().reduce((sum, tab) => sum + (tab?.getAmount?.(id) ?? 0), 0);
+    return { talismans: talismans - have(I.EARTH_TALISMAN), essence: 100_000 - have(PURE), earth: 100_000 - have(I.EARTH_RUNE), lava: have(I.LAVA_RUNE) };
+  };
+  const plenty = pay(5000);
+  assert.ok(plenty.talismans > 200, JSON.stringify(plenty));
+  assert.ok(Math.abs(plenty.essence / plenty.talismans - 26) < 0.5, "one a load of 26");
+  assert.ok(Math.abs(plenty.earth - plenty.essence) <= 26);
+  const few = pay(10);
+  assert.equal(few.talismans, 10);
+  assert.ok(few.essence <= 260 && few.essence >= 230, JSON.stringify(few));
+});

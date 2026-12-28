@@ -1,5 +1,6 @@
 {
   "altarXp": 2,
+  "combinationRunesAlwaysBind": true,
   "$comment": "Idle World settings (IdleWorld.js), used only with IDLE_WORLD=1. XP is always 1x. There are no tokens: the token stores (`removedShopRoles`: no shop, no NPC, no menu entry) are gone, and what they sold (gear OSRS gates behind minigames) drops from matching monsters or is found while training instead (plugins/gearunlocks).",
   "hiddenHubPanels": ["prestige:open", "hub:xp-rate", "progress:open", "talents:open", "boss-mastery:open"],
   "hiddenShopRoles": ["store-prestige"],
