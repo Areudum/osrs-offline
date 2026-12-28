@@ -159,6 +159,8 @@ function combine(event) {
     player.sendMessage("You need the talisman of the rune you are using, or Magic Imbue, to combine runes.");
     return;
   }
+  // The Idle World keeps the talisman (custom): one carried is enough for good.
+  const keepTalisman = useImbue || IdleWorld.setting("combinationTalismanKept", false);
   const runeSlots = takeable(inventory, rune.used);
   const amount = Math.min(essence, total(runeSlots));
   if (amount <= 0) return;
@@ -173,7 +175,7 @@ function combine(event) {
     const preview = new core.Inventory(player).setItems(inventory.getCopiedItems());
     takeFrom(preview, essenceSlots, amount, false);
     takeFrom(preview, runeSlots, amount, false);
-    if (!useImbue) takeFrom(preview, talismanSlots, 1, false);
+    if (!keepTalisman) takeFrom(preview, talismanSlots, 1, false);
     if (preview.getAddableAmount(new core.Item(rune.made, bound)) < bound) {
       inventory.full();
       return;
@@ -183,7 +185,7 @@ function combine(event) {
   const spentIds = spent(inventory, essenceSlots, amount);
   takeFrom(inventory, essenceSlots, amount);
   takeFrom(inventory, runeSlots, amount);
-  if (!useImbue) takeFrom(inventory, talismanSlots, 1);
+  if (!keepTalisman) takeFrom(inventory, talismanSlots, 1);
   if (bound > 0) inventory.addItem(new core.Item(rune.made, bound));
 
   player.performGraphic(craftGraphic);
