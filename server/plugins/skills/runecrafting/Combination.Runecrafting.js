@@ -188,7 +188,7 @@ function combine(event) {
   if (bound === amount) player.sendMessage(`You succeed in binding the temple's power into ${rune.name} runes.`);
   else if (bound > 0) player.sendMessage(`You partially succeed to bind the temple's power into ${rune.name} runes.`);
   else player.sendMessage(`You fail to bind the temple's power into ${rune.name} runes.`);
-  if (bound > 0) player.getSkillManager().addExperiences(core.Skill.RUNECRAFTING, bound * rune.xp * (daeyaltSlots.length > 0 ? DAEYALT_XP_SCALE : 1));
+  if (bound > 0) player.getSkillManager().addExperiences(core.Skill.RUNECRAFTING, bound * rune.xp * require("../../idleworld/IdleWorld").setting("altarXp", 1) * (daeyaltSlots.length > 0 ? DAEYALT_XP_SCALE : 1));
   if (necklace) useNecklace(player);
   // Nothing here says the Rift guardian or a league relic apply to combination runes: amountPerEssence 0 keeps the
   // relic's extra runes off, and no guardian colour matches. The diary hooks read runeAmount.

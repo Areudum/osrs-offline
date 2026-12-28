@@ -115,3 +115,17 @@ test("Runecraft XP that used no essence isn't a run", (t) => {
   assert.equal(Idle._test.awayStatus(p), null);
   assert.equal(Idle._test.leavingTask(p), null);
 });
+
+test("the Idle World's altars pay double XP, Kourend's dark altars and Ourania their own", (t) => {
+  const gained = (objectId, item, amount) => {
+    const p = player(t);
+    p.getInventory().add(new core.Item(item, amount), true);
+    craft(p, objectId);
+    return p.getSkillManager().getExperience(core.Skill.RUNECRAFTING);
+  };
+  const base = player(t).getSkillManager().getExperience(core.Skill.RUNECRAFTING);
+  const O = core.ObjectIdentifiers;
+  assert.equal(gained(O.ALTAR_37, PURE, 10) - base, 140, "fire: 7 an essence, doubled");
+  assert.equal(gained(O.BLOOD_ALTAR, core.ItemIdentifiers.DARK_ESSENCE_FRAGMENTS, 10) - base, 238, "Arceuus blood: unchanged");
+  assert.ok(gained(O.ALTAR_31, PURE, 10) - base <= 187, "Ourania: at most 11 x 1.7 an essence");
+});

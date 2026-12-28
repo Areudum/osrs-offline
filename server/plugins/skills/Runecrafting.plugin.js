@@ -22,6 +22,7 @@ const RUINS_DATA = require("./data/runecrafting-ruins.json");
 const OURANIA_DATA = require("./data/ourania-altar.json");
 const Pouches = require("./runecrafting/Pouches.Runecrafting");
 const Combination = require("./runecrafting/Combination.Runecrafting");
+const IdleWorld = require("../idleworld/IdleWorld");
 const Raiments = require("./runecrafting/Raiments.Runecrafting");
 const DarkEssence = require("./runecrafting/DarkEssence.Runecrafting");
 const BarkArmour = require("./runecrafting/BarkArmour.Runecrafting");
@@ -597,6 +598,8 @@ function handleCraftRunes(event) {
   }
 
   if (craftedEssence > 0) {
+    // The Idle World's altars pay double (custom); not Kourend's dark altars, nor Ourania with its own bonus.
+    if (!runeData.essence.ids.includes(ItemIdentifiers.DARK_ESSENCE_FRAGMENTS)) craftedXp *= IdleWorld.setting("altarXp", 1);
     player.performGraphic(CRAFT_RUNES_GRAPHIC);
     player.performAnimation(CRAFT_RUNES_ANIMATION);
     Sounds.sendSound(player, Sound.CRAFT_RUNES);
