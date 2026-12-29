@@ -667,20 +667,40 @@ function fight(player, run) {
   if (cannonCare(player, run)) return;
   const combat = player.getCombat();
   const target = combat.getTarget();
-  if (target && live(target)) return;
+  const holding = heldBy(player);
+  if (target && live(target)) {
+    // One fight at a time here, and another monster got to you first: none of your attacks on the
+    // target would go through until that one is dead.
+    if (holding && holding !== target) attack(player, run, holding);
+    return;
+  }
   if (run.npcIds) setKilled(run);
+  if (holding) return attack(player, run, holding);
   if (loot(player, run)) return;
   if (inventoryFull(player)) return bankTrip(player, run, "the inventory is full");
   const next = nextNpc(player, run);
   if (!next) return;
   if (run.npcIds) run.target = next;
-  switchFor(player, run, next.getId());
+  attack(player, run, next);
+}
+
+function attack(player, run, npc) {
+  switchFor(player, run, npc.getId());
   run.issuing = true;
   try {
-    combat.attack(next);
+    player.getCombat().attack(npc);
   } finally {
     run.issuing = false;
   }
+}
+
+/** The monster fighting you where only one fight at a time is allowed (single-way combat), or null. */
+function heldBy(player) {
+  const npc = player.getCombat().getAttacker?.();
+  if (!npc?.isNpc?.() || !live(npc) || npc.getCombat().getTarget() !== player) return null;
+  const { CombatFactory, CanAttackResponse } = core;
+  if (CombatFactory.multiCombatBetween(player, npc)) return null;
+  return CombatFactory.canAttackPermission(player, npc, false, CombatFactory.getMethod(player)) === CanAttackResponse.CAN_ATTACK ? npc : null;
 }
 
 /**

@@ -39,7 +39,7 @@ let api;
 let core;
 
 function settings() {
-  return IdleWorld.setting("slayerAway", { chain: 4, xpShare: 0.75, pointsShare: 0.5, swapMinutes: 5, killOverheadTicks: 10, contracts: [] });
+  return IdleWorld.setting("slayerAway", { chain: 4, xpShare: 0.75, pointsShare: 0.5, swapMinutes: 5, killOverheadTicks: 7, contracts: [] });
 }
 
 /** The tasks one trip away may work through: the base chain or the best contract bought. */

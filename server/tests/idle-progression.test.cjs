@@ -470,7 +470,7 @@ test("away Slayer speed comes from your stats: stronger kills faster, harder mon
   const giant = SlayerAway().estimate(p, 2098);
   assert.ok(cowWeak.killsPerHour > 0, "can kill cows at 30");
   assert.ok(cowStrong.killsPerHour > cowWeak.killsPerHour, `${cowStrong.killsPerHour} > ${cowWeak.killsPerHour}`);
-  assert.ok(cowStrong.killsPerHour < 400, `overhead keeps it sane: ${cowStrong.killsPerHour}`);
+  assert.ok(cowStrong.killsPerHour < 500, `overhead keeps it sane: ${cowStrong.killsPerHour}`);
   assert.ok(giant.killsPerHour < cowStrong.killsPerHour);
   assert.equal(giant.xpPerKill.Slayer, giant.hitpoints, "Slayer XP is the monster's hitpoints");
   assert.equal(SlayerAway().healOf(379), 12, "lobster");

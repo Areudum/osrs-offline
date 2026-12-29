@@ -23,7 +23,7 @@
  *   fights go by the combat maths instead (FightSupplies.IdleWorld.js): the monster's hits, a
  *   protection prayer on prayer potions, food for the rest and a carried boosting potion. Their
  *   loot is only what each kill rolls (never what the bank gained while measured: food bought,
- *   loot picked up), at no more kills an hour than the combat maths gives (pacedFight).
+ *   loot picked up), at the combat maths' kills an hour (pacedFight).
  * - A Slayer run counts down your task offline ("slayer:idle-kills") and stops when it's done,
  *   completing it for half (`idleSlayerPoints`) the usual Slayer points.
  */
@@ -41,6 +41,7 @@ const GatherAway = require("../idleworld/GatherAway.IdleWorld");
 const GatherMethods = require("../idleworld/GatherMethods.IdleWorld");
 const KillCredit = require("./KillCredit.Idle");
 const BossAway = require("../idleworld/BossAway.IdleWorld");
+const BossFight = require("../idleworld/BossFight.IdleWorld");
 const FightSupplies = require("../idleworld/FightSupplies.IdleWorld");
 const AwaySupplies = require("../idleworld/AwaySupplies.IdleWorld");
 const Drinks = require("../tradegoods/tradegoods/Drinks.TradeGoods");
@@ -241,7 +242,11 @@ function npcDied({ killer, npc }) {
   if (!session || !npc || DUMMY.test(npc.getDefinition?.()?.getName?.() ?? "")) return;
   session.kills += 1;
   const npcId = npc.getId?.();
-  if (Number.isInteger(npcId)) (session.killed ??= new Map()).set(npcId, (session.killed.get(npcId) ?? 0) + 1);
+  if (Number.isInteger(npcId)) {
+    (session.killed ??= new Map()).set(npcId, (session.killed.get(npcId) ?? 0) + 1);
+    // One of the world's own monsters, back after every kill (not a quest's, a raid's or an instance's).
+    if (npc.getSpawnLineage?.()?.owner === "npc-spawns" && !npc.getPrivateArea?.() && !BossFight.isBoss(npc)) (session.spawned ??= new Set()).add(npcId);
+  }
   const request = { player: killer, npc, onTask: false };
   api.emitCustomEvent("slayer:on-task", request);
   if (request.onTask) session.taskKills += 1;
@@ -438,7 +443,7 @@ function taskFrom(player, session) {
     id: `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
     logoutAt: now, span: measured, xp, items, activity,
     kills: session.kills, taskKills, slayerTask, damageTaken: session.damageTaken, tokens,
-    killed: Object.fromEntries(session.killed ?? []), ...(boss ? { boss } : {}), ...(production ? { production } : {}),
+    killed: Object.fromEntries(session.killed ?? []), ...(session.spawned?.size > 0 ? { spawned: [...session.spawned] } : {}), ...(boss ? { boss } : {}), ...(production ? { production } : {}),
     ...(session.fighting || session.kills > 0 || session.bossRun ? { fighting: true } : {}),
     // The cannon's measured share (cannonHit): taken out again where idle mode pays it by its maths.
     ...(session.cannonDamage > 0 ? { cannon: { damage: session.cannonDamage, xp: Math.max(0, session.cannonXp ?? 0) } } : {}),
@@ -687,14 +692,46 @@ function mostKilled(task) {
 }
 
 /**
- * An Idle World fight at no more kills an hour than the combat maths gives the character against
- * the monster it killed most (SlayerAway.estimate). A run is measured over as little as 15 seconds:
- * a few kills landing in it (monsters already hurt, a burst) were thousands an hour away. Slower
- * than the maths, the measured pace stands. Kills, XP, the run's measured inputs (`pace`), tokens
- * and damage go down together. Bosses (BossAway) and Slayer chains (slayerPayOut) have their own maths.
+ * An Idle World fight at the kills an hour the combat maths gives the character's gear, stats and
+ * relics (SlayerAway.estimate). A run is measured over as little as 15 seconds: a burst in it paid
+ * thousands of kills an hour away, a slow start (walking in, a first kill or two) a handful.
+ * Against the world's own monsters (`spawned`, back after every kill) the maths sets the pace and
+ * the XP a kill, by the share each kind had of the kills; a kind it can't tell, or one that isn't
+ * coming back by itself, keeps the measured pace, never past the maths. Kills, measured inputs
+ * (`pace`), tokens and damage move together. Bosses (BossAway) and Slayer chains (slayerPayOut)
+ * have their own maths.
  */
 function pacedFight(player, task) {
   task = withoutMeasuredCannon(task);
+  return spawnedFight(player, task) ?? cappedFight(player, task);
+}
+
+/** pacedFight against the world's own monsters, or null when the maths can't set the pace. */
+function spawnedFight(player, task) {
+  if (!IdleWorld.active() || !task || task.boss || !(Number(task.kills) > 0) || Number(task.taskKills) > 0 || !(task.span > 0) || !task.spawned?.length) return null;
+  const spawned = new Set(task.spawned);
+  let kills = 0;
+  let took = 0;
+  const xpPerKill = {};
+  for (const [id, count] of Object.entries(task.killed ?? {})) {
+    if (!(count > 0)) continue;
+    const fight = spawned.has(Number(id)) ? SlayerAway.estimate(player, Number(id)) : null;
+    if (!(fight?.killsPerHour > 0)) return null;
+    kills += count;
+    took += count / fight.killsPerHour;
+    for (const [name, xp] of Object.entries(fight.xpPerKill)) if (name !== "Slayer") xpPerKill[name] = (xpPerKill[name] ?? 0) + xp * count;
+  }
+  if (!(kills > 0)) return null;
+  const worth = ((kills / took) * task.span) / (60 * MINUTE); // kills in the run's span
+  const paced = scaledFight(task, worth / task.kills);
+  // Combat XP by the maths too: a span's last, unfinished kill would count for every kill.
+  const rated = Object.keys(xpPerKill);
+  for (const name of Object.keys(paced.xp)) if (FIGHT_SKILLS.has(name)) delete paced.xp[name];
+  for (const name of rated) paced.xp[name] = (xpPerKill[name] / kills) * worth;
+  return { ...paced, rated };
+}
+
+function cappedFight(player, task) {
   if (!IdleWorld.active() || !task || task.boss || !(Number(task.kills) > 0) || !(task.span > 0)) return task;
   const npcId = mostKilled(task);
   if (npcId === null) return task;
@@ -702,7 +739,11 @@ function pacedFight(player, task) {
   const most = (Number(task.taskKills) > 0 ? partnered(player, npcId, alone) : alone).killsPerHour;
   const measured = (task.kills * 60 * MINUTE) / task.span;
   if (!(most > 0) || measured <= most) return task;
-  const factor = most / measured;
+  return scaledFight(task, most / measured);
+}
+
+/** The run with `factor` times its kills, XP and tokens in the same span. */
+function scaledFight(task, factor) {
   const scale = (values) => Object.fromEntries(Object.entries(values ?? {}).map(([key, value]) => [key, (Number(value) || 0) * factor]));
   return {
     ...task, kills: task.kills * factor, taskKills: (Number(task.taskKills) || 0) * factor, xp: scale(task.xp), tokens: scale(task.tokens),
@@ -1106,8 +1147,8 @@ function payRun(player, task, budget, away) {
       const skill = skillByName(name);
       if (!skill || amount < 1) continue;
       const before = skills.getMaxLevel(skill);
-      // Measured XP already has the XP rate and boosts in it.
-      skills.addExperience(skill, Math.floor(amount), false);
+      // Measured XP already has the XP rate and boosts in it; the maths' (pacedFight) doesn't.
+      skills.addExperience(skill, Math.floor(amount), task.rated?.includes(name) === true);
       const after = skills.getMaxLevel(skill);
       levels.push([name, Math.floor(amount), before, after]);
     }
@@ -1194,7 +1235,8 @@ function fightSuppliesRun(player, task) {
   // with is in its pace, and out of them the pace drops.
   const { overload } = fight;
   const measuredMs = task.span / task.kills;
-  const running = !!overload && Drinks.left(player, overload.style) > 0;
+  // (A run at the maths' pace, `rated`, has it in already.)
+  const running = !!overload && (!!task.rated || Drinks.left(player, overload.style) > 0);
   const boost = overload && Number.isFinite(overload.pace)
     ? { pace: overload.pace, live: running ? 1 : Math.max(1, Math.min(overload.pace, fight.killsPerHour / ((60 * MINUTE) / measuredMs))) } : null;
   if (boost) boost.pace = running ? overload.pace : boost.live;

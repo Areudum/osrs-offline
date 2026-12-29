@@ -159,3 +159,54 @@ test("a crash and reload pays the run once: the checkpoint, then nothing at the 
   assert.equal(ashes(), paid, "paid once");
   globalThis.__idleWorldPending = null;
 });
+
+/** An hour away after 15 minutes of fighting that made `kills` kills. */
+function hourAfter(p, npcId, kills, extra = {}) {
+  bank(p, LOBSTER, 20000);
+  return Idle.payOut(p, {
+    id: "slow", logoutAt: Date.now() - HOUR, span: 15 * MINUTE, activity: "fighting (Attack)", fighting: true, items: {}, tokens: {},
+    kills, taskKills: 0, killed: { [npcId]: kills }, damageTaken: 0, xp: { Attack: kills * 9999, Hitpoints: kills * 9999 }, ...extra,
+  });
+}
+
+test("a slow start doesn't slow the trip: the world's own monsters go by the gear's maths, XP too", (t) => {
+  const p = player(t);
+  const maths = SlayerAway.estimate(p, GREATER_DEMON);
+  const slow = hourAfter(p, GREATER_DEMON, 5, { spawned: [GREATER_DEMON] });
+  assert.ok(Math.abs(slow.kills - maths.killsPerHour) < 2, `${slow.kills} kills for ${maths.killsPerHour} an hour`);
+  const attack = slow.levels.find(([name]) => name === "Attack")[1];
+  assert.ok(Math.abs(attack / (maths.killsPerHour * maths.xpPerKill.Attack) - 1) < 0.02, `${attack} Attack XP`);
+});
+
+test("a monster that doesn't come back by itself keeps the measured pace", (t) => {
+  assert.equal(hourAfter(player(t), GREATER_DEMON, 5).kills, 20);
+});
+
+test("forged gear makes the trip faster", (t) => {
+  const p = player(t);
+  const wear = (id) => { p.getEquipment().setItem(core.Equipment.WEAPON_SLOT, new core.Item(id, 1)); core.BonusManager.update(p); };
+  wear(4151);
+  const plain = SlayerAway.estimate(p, GREATER_DEMON).killsPerHour;
+  const forge = require("../plugins/forge/forge/Items.Forge");
+  wear(forge.itemId(forge.ITEMS.find((item) => item.id === 4151), 5));
+  assert.ok(SlayerAway.estimate(p, GREATER_DEMON).killsPerHour > plain * 1.05);
+});
+
+test("the Abyss's outer ring is multi-combat", () => {
+  assert.equal(core.Wilderness.isMulti(3063, 4824, 0), true);
+});
+
+test("where one fight at a time is allowed, the autopilot fights the monster that got to you first", (t) => {
+  const p = player(t);
+  const Autopilot = require("../plugins/idleworld/Autopilot.IdleWorld")._test;
+  const at = p.getLocation();
+  const npc = (dx) => { const n = new core.NPC(GREATER_DEMON, new core.Location(at.getX() + dx, at.getY(), 0)); n.setRegistered(true); n.setHitpoints(80); return n; };
+  const wanted = npc(3);
+  const attacker = npc(1);
+  const run = { kind: "combat", npcId: GREATER_DEMON, name: "Greater demon", anchor: { x: at.getX(), y: at.getY(), z: 0 } };
+  p.getCombat().setTarget(wanted);
+  attacker.getCombat().setTarget(p);
+  p.getCombat().setUnderAttack(attacker);
+  Autopilot.fight(p, run);
+  assert.equal(p.getCombat().getTarget(), attacker);
+});
