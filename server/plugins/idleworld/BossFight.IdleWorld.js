@@ -233,7 +233,13 @@ function tick(player, fight, now) {
     const castXp = type === core.CombatType.MAGIC ? SlayerAway().spellXp(player, accurate ? 1 : 0) : 0;
     if (castXp > 0) player.getSkillManager().addExperience(core.Skill.MAGIC, castXp, true);
     payXp(player, type, dealt);
-    for (const extra of Enchantments().more(player, fight.enchanted, dealt)) {
+    // The perks' extra hits, their thrall for the time this attack takes, and Long Draw's count.
+    const base = Math.max(1, player.getBaseAttackSpeed?.() ?? 4);
+    const delay = Relics().speed(player, style, style ? Talents().nextAttackSpeed(player, style, base) : base);
+    if (style === "RANGED" && dealt > 0) Relics().drew(player, npc, fight.bossHp + dealt >= fight.bossMax);
+    const thrall = Math.floor(Relics().thrall(player, delay) + Math.random());
+    const extras = [...Enchantments().more(player, fight.enchanted, dealt), ...Relics().extras(player, style, dealt), ...(thrall > 0 ? [thrall] : [])];
+    for (const extra of extras) {
       const more = Math.min(extra, fight.bossHp);
       if (!(more > 0)) break;
       fight.bossHp -= more;
@@ -241,8 +247,7 @@ function tick(player, fight, now) {
       payXp(player, type, more);
     }
     // Attack speed talents and flurries, as in live combat.
-    const base = Math.max(1, player.getBaseAttackSpeed?.() ?? 4);
-    fight.nextPlayerHit = now + Relics().speed(player, style, style ? Talents().nextAttackSpeed(player, style, base) : base);
+    fight.nextPlayerHit = now + delay;
     if (fight.bossHp <= 0) return kill(player, fight, now);
     npc.performAnimation(new core.Animation(npc.getBlockAnim?.() ?? -1));
   }

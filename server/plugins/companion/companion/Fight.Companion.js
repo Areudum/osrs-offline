@@ -179,11 +179,13 @@ function setsFor(player, companion, boss, level = State.levelOf(companion)) {
 const lootTicks = (level) => (State.can(level, "looter") ? DATA.loot.seconds / TICK_SECONDS : 0);
 
 /** A BossAway team of the companion beside the player, or null. */
+/** Brothers in Arms (plugins/relics). */
+const tripPower = (player) => require("../../relics/relics/World.Relics").companionPower(player);
 function teamBeside(player, companion, boss = null) {
   if (!companion || !Gear.armedStyles(companion).length) return null;
   const styles = setsFor(player, companion, boss);
   return {
-    fight: (own, npcId, override, damage) => together(player, own, npcId, override, damage, companion, { styles }),
+    fight: (own, npcId, override, damage) => together(player, own, npcId, override, damage, companion, { styles, scale: tripPower(player) }),
     lootTicks: lootTicks(State.levelOf(companion)),
   };
 }
@@ -192,7 +194,7 @@ function teamAlone(player, companion, boss = null, level = State.levelOf(compani
   const styles = setsFor(player, companion, boss, level);
   return {
     trip: true,
-    fight: (_own, npcId, override, damage) => together(player, null, npcId, override, damage, companion, { styles, level, scale: State.can(level, "master") ? DATA.solo.master : DATA.solo.share }),
+    fight: (_own, npcId, override, damage) => together(player, null, npcId, override, damage, companion, { styles, level, scale: (State.can(level, "master") ? DATA.solo.master : DATA.solo.share) * tripPower(player) }),
     lootTicks: lootTicks(level),
   };
 }
@@ -250,7 +252,7 @@ function slayerFight(request) {
   const own = (override) => (override ? SlayerAway().estimate(player, npcId, override) : fight);
   const joint = boss ? teamBeside(player, companion, boss).fight(own, npcId, null, 1) : slayerPart(player, companion, npcId, own);
   if (!joint?.companion) return;
-  const ticksPerKill = joint.ticks + SlayerAway().settings().killOverheadTicks;
+  const ticksPerKill = joint.ticks + SlayerAway().overheadTicks(player);
   const killsPerHour = TICKS_PER_HOUR / ticksPerKill;
   const xpPerKill = Object.fromEntries(Object.entries(fight.xpPerKill).map(([skill, xp]) => [skill, skill === "Slayer" ? xp : xp * joint.ownShare]));
   request.fight = {
@@ -588,7 +590,7 @@ function taskKill({ player, npc }) {
   const plan = npc && partnered.has(npc) ? fightsOf.get(player)?.get(TASK)?.plans.get(npc.getId()) : null;
   if (!plan?.fought) return;
   plan.fought = false;
-  killed(player, plan, slayerXp(plan.ticks + SlayerAway().settings().killOverheadTicks));
+  killed(player, plan, slayerXp(plan.ticks + SlayerAway().overheadTicks(player)));
 }
 
 // ---------------------------------------------------------------- what it finds

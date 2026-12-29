@@ -494,6 +494,7 @@ ${lookOf("#idle-boot .card")}
         break;
       case "idle-status": Badge.show(m.safe, m.activity, m.second, m.note); break;
       case "recap-button": TripLoot.show(m.on); break;
+      case "perks": perks().show(m.state); break;
       case "mem": MemLog.answered(m.id, m.sample); break;
       case "checkin": Checkin.save(m.checkin); break;
       case "http-response": {
@@ -842,6 +843,10 @@ ${lookOf("#idle-boot .card")}
     mount();
     return { show };
   })();
+
+  /** The perk web (perk-web.js), built the first time it opens. */
+  let perkWeb = null;
+  const perks = () => (perkWeb ??= window.IdlePerkWeb(window.IdlePerkWebData, (action, id) => worker.postMessage({ type: "perks", action, id })));
 
   // ---- Keeping the save ------------------------------------------------------------------
   // Ask the browser not to clear this site's storage when space runs low.

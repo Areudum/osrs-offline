@@ -4,6 +4,7 @@
  *                    uncut gem or a coin pouch; away, one find at most every 600 ticks of gathering.
  *   Flow State       the same gathered item, with no gap over 2 minutes, grows a chance of an extra
  *                    resource: +2% every 15 minutes, up to +20%; away runs are long, so +15%.
+ *   Deep Vein        finds up to 20% more common as the Flow State streak grows; away, +15%.
  *   Pet Whisperer    skilling pets 3x as likely ("pets:chance").
  * Live gathers are heard on "storage:gather" with its `skill` (extras other plugins hand out carry
  * none, so they never count). Finds and extras go the gathered item's way: storage first (the AFK
@@ -68,6 +69,12 @@ function flowPercent(player, itemId) {
   return step * stepPercent;
 }
 
+/** Deep Vein: finds as much more common as Flow State's streak is long, up to 20%. */
+function deepVein(player) {
+  if (!Common.has(player, "Deep Vein")) return 1;
+  return 1 + Math.min(E("Deep Vein").most, (streaks.get(player)?.step ?? 0) * E("Flow State").stepPercent) / 100;
+}
+
 function gathered(request) {
   const player = request?.player;
   if (!Common.isRealPlayer(player) || delivering.has(player) || !request.skill || !(request.amount > 0)) return;
@@ -77,7 +84,7 @@ function gathered(request) {
     const percent = flowPercent(player, itemId);
     if (percent > 0 && Math.random() * 100 < percent) queueMicrotask(() => deliver(player, itemId, amount));
   }
-  if (Common.has(player, "Treasure Hunter") && Math.random() * E("Treasure Hunter").oneIn < 1) {
+  if (Common.has(player, "Treasure Hunter") && Math.random() * E("Treasure Hunter").oneIn < deepVein(player)) {
     const find = pickFind();
     queueMicrotask(() => {
       deliver(player, find, 1);
@@ -95,7 +102,7 @@ function gatherModifiers(request) {
   if (Common.has(player, "Treasure Hunter") && Array.isArray(request.finds)) {
     const { finds, awayEveryTicks } = E("Treasure Hunter");
     const total = finds.reduce((sum, [, weight]) => sum + weight, 0);
-    request.finds.push({ name: "Treasure Hunter", everyTicks: awayEveryTicks, items: finds.map(([id, weight]) => [id, weight / total]), xp: [] });
+    request.finds.push({ name: "Treasure Hunter", everyTicks: awayEveryTicks / (Common.has(player, "Deep Vein") ? 1 + E("Deep Vein").away / 100 : 1), items: finds.map(([id, weight]) => [id, weight / total]), xp: [] });
   }
 }
 

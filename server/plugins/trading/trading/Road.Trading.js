@@ -17,16 +17,16 @@ const best = (state, what, plain) => curios(state).find((entry) => entry[what] !
 /** Hours the curios take off a trip there. */
 const sooner = (state, to) => curios(state).filter((entry) => entry.from === to && entry.hours).reduce((sum, entry) => sum + entry.hours, 0);
 
-/** The chance that a trip finds something, `full` of its crates filled. */
-const odds = (state, to, full = 1) => Math.min(1, RULES.odds[to] * full * best(state, "finds", 1) * (Orders.has(state, to, "finds") ? 2 : 1));
+/** The chance that a trip finds something, `full` of its crates filled; `luck`: the owner's (Road Finder). */
+const odds = (state, to, full = 1, luck = 1) => Math.min(1, luck * RULES.odds[to] * full * best(state, "finds", 1) * (Orders.has(state, to, "finds") ? 2 : 1));
 
 /**
  * What trip number `trip` finds: { id, amount, stop, curio? } or null. `sure`: a Lucky star. `coming` are
  * the curios other caravans are bringing home already.
  */
-function find(state, to, trip, full, { sure = false, coming = [] } = {}) {
+function find(state, to, trip, full, { sure = false, coming = [], luck = 1 } = {}) {
   const roll = (what) => chance(state.seed, "road", trip, what);
-  if (!sure && roll("any") >= odds(state, to, full)) return null;
+  if (!sure && roll("any") >= odds(state, to, full, luck)) return null;
   const stop = one([0, 1, 3, 4], roll("stop"));
   const { finds } = RULES;
   let kind = roll("kind");

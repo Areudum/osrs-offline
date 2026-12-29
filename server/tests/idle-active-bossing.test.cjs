@@ -317,7 +317,7 @@ test("Vorkath's uniques: no pet, each with its value's chance; the window shows 
 const points = (p) => ask("tasks:points-earned", { player: p, points: null }).points ?? 0;
 const favour = (p) => ask("sacrifice:query", { player: p, balance: 0 }).balance ?? 0;
 
-test("a Bounty chest pays its key, relic points and favour, and its unique only on a winning roll", (t) => {
+test("a Bounty chest pays its key, task points and favour, and its unique only on a winning roll", (t) => {
   const p = vorkathSetup(t);
   weekWith(p, ["Vorkath", "Zulrah", "King Black Dragon"], Date.now());
   for (let i = 0; i < 5; i++) own(p, "Vorkath", Date.now());
@@ -467,7 +467,7 @@ test("the Grand chest at the Bounty chest: Open shows its choice, the pick and c
   assert.equal(held(p, 50029) - gold, 2, "the Grand chest's two gold keys");
 });
 
-test("streak: each unbroken full week adds 10% relic points, up to +50%; a missed week ends it; a new week rolls over", (t) => {
+test("streak: each unbroken full week adds 10% task points, up to +50%; a missed week ends it; a new week rolls over", (t) => {
   const p = player(t, "streaker");
   let week = MONDAY;
   const finishWeek = (now) => {

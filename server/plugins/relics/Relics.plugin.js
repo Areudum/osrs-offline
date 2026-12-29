@@ -1,56 +1,65 @@
 /**
- * Relics (custom, Idle World only): what the relic points earned in Tasks (plugins/tasks) buy.
- * Twelve tiers open by points EARNED (spending never closes one; the last also needs 10 Hard trial
- * wins); any relic of an open tier is bought with the points left to spend, one at a time, and
- * all of them can be owned. Relics replace talents here: talent points spent were refunded once
- * as relic points. Owning the four Legendary relics makes you "the Legend".
- * Attack speed comes in three relics a style (I, II, III), each needing the one before. A relic toned
- * down after it was bought can be returned once for its price.
- * Data: data/relics.json. ::relics and the hub menu open the window (our own, in the Leagues
- * relic window's sprites).
+ * The perk web (custom, Idle World only): the task points earned in Tasks (plugins/tasks) give
+ * levels, a level is one perk point, and perk points unlock the web: 105 perks on eight sides
+ * around the Heart, one at a time, each next to one you own. All of them can be owned; a perk
+ * nothing hangs on can be given back. Owning every large perk makes you "the Legend".
+ * (The plugin keeps its old name, Relics: the web took the relic tiers' place, and a character of
+ * those days starts with an empty web and every level its tasks are worth.)
+ * Data: data/relics.json. ::perks (::relics) and the hub menu open it: a page over the game
+ * (web/idle/host/perk-web.js), or a list window where there is no page (relics/Interface.Relics.js).
  *
- *   Relics.has(player, name)                       (module export) whether a player owns a relic
- *   ask "relics:owned" { player } -> owned: Set     the relic names owned
- *   ask "relics:unspent" { player } -> points       the relic points left to spend
- *   hear "relics:unlocked" { player, relic, tier }  a relic bought
+ *   Relics.has(player, name)                       (module export) whether a player owns a perk
+ *   ask "relics:owned" { player } -> owned: Set     the perk names owned
+ *   ask "relics:unspent" { player } -> points       the perk points left to spend
+ *   hear "relics:unlocked" { player, relic, size }  a perk unlocked
+ *   hear "relics:given-back" { player, relic }      a perk given back
  *   ask "relics:title" { player } -> title          "the Legend" (relics/Legend.Relics.js)
- *   "relics:open" { player }                        opens the window
+ *   "relics:open" { player }                        opens the web
  */
 const IdleWorld = require("../idleworld/IdleWorld");
 const Common = require("./relics/Common.Relics");
 
-/** Relics taken out (data retired): an owner gets the price back as points to spend, once. */
-function refundRetired(player) {
-  const saved = player.getAttribute(Common.OWNED_ATTRIBUTE);
-  if (!Array.isArray(saved)) return;
-  const retired = Common.DATA.retired ?? {};
-  const gone = saved.filter((name) => Number(retired[name]) > 0);
-  if (!gone.length) return;
-  const refund = gone.reduce((sum, name) => sum + Number(retired[name]), 0);
-  player.setAttribute(Common.OWNED_ATTRIBUTE, saved.filter((name) => !gone.includes(name)));
-  player.setAttribute(Common.SPENT_ATTRIBUTE, Math.max(0, Common.spent(player) - refund));
-  player.sendMessage(`<col=8a6400>${gone.join(", ")} ${gone.length > 1 ? "were" : "was"} replaced: ${Common.fmt(refund)} relic points are back to spend.</col>`);
+/** Ticks after login before an old character's web begins: its last trip is paid with the old relics first. */
+const BEGIN_TICKS = 25;
+const loginTick = new WeakMap();
+
+function begin({ player }) {
+  if (!Common.isRealPlayer(player) || Common.begun(player)) return;
+  const now = Common.api.core.World.getProcessCycle();
+  if (!loginTick.has(player)) loginTick.set(player, now);
+  if (Common.owned(player).size === 0 || now - loginTick.get(player) >= BEGIN_TICKS) Common.begin(player);
 }
 
-function legendUnlocked({ player, tier }) {
-  if (tier !== Common.LAST_TIER || !Common.legend(player)) return;
+function legendUnlocked({ player, size }) {
+  if (size !== 4 || !Common.legend(player)) return;
   const title = Common.DATA.legendTitle;
-  player.sendMessage(`<col=8a6400>You own every Legendary relic: you are ${title}.</col>`);
+  player.sendMessage(`<col=8a6400>You own every large perk: you are ${title}.</col>`);
   Common.api.core.World?.sendMessage?.(`<shad=15536940>News: ${player.getDisplayName?.() ?? player.getUsername()} is now ${title}!`);
+}
+
+/** Task points came in: says so when they made a level. */
+function pointsChanged({ player }) {
+  if (!Common.isRealPlayer(player) || !Common.begun(player)) return;
+  const level = Common.level(player);
+  const before = Number(player.getAttribute(Common.LEVEL_ATTRIBUTE)) || 0;
+  if (level === before) return;
+  player.setAttribute(Common.LEVEL_ATTRIBUTE, level);
+  if (level < before) return;
+  const left = Common.unspent(player);
+  player.sendMessage(`<col=8a6400>Perk web level ${level}. You have ${left} perk point${left === 1 ? "" : "s"} to spend (::perks).</col>`);
 }
 
 module.exports = {
   name: "Relics",
-  description: "Idle World relics: tiers open by the relic points earned in Tasks; buy any relic of an open tier (::relics).",
+  description: "Idle World perk web: task points give levels, levels unlock perks one at a time (::perks).",
   has: Common.has,
-  refundRetired,
   register(api) {
     if (!IdleWorld.active()) return;
     Common.init(api);
     api.persistAttribute(Common.OWNED_ATTRIBUTE, []);
-    api.persistAttribute(Common.SPENT_ATTRIBUTE, 0);
+    api.persistAttribute(Common.WEB_ATTRIBUTE, false);
+    api.persistAttribute(Common.LEVEL_ATTRIBUTE, 0);
     api.persistAttribute(Common.TALENT_CREDIT_ATTRIBUTE, 0);
-    api.persistAttribute(Common.RETURNABLE_ATTRIBUTE, null);
     api.persistAttribute(Common.TALENT_REFUNDED_ATTRIBUTE, false);
     api.onCustomEvent("relics:owned", (request) => {
       if (request?.player) request.owned = new Set(Common.owned(request.player));
@@ -61,16 +70,14 @@ module.exports = {
     api.onCustomEvent("relics:hub-status", (request) => {
       const left = Common.unspent(request.player);
       if (left <= 0) return;
-      request.text = `${Common.fmt(left)} relic points to spend. Tiers open as you earn points.`;
-      request.note = `${Common.fmt(left)} to spend`;
+      request.text = `${left} perk point${left === 1 ? "" : "s"} to spend. Task points give you levels.`;
+      request.note = `${left} to spend`;
       request.alert = true;
     });
     api.onCustomEvent("relics:unlocked", legendUnlocked);
-    api.onPlayerLogin(({ player }) => {
-      if (!Common.isRealPlayer(player)) return;
-      refundRetired(player);
-      Common.noteReturnable(player);
-    });
+    api.onPlayerLogin(({ player }) => loginTick.delete(player));
+    api.onPlayerProcess(begin);
+    api.onCustomEvent("tasks:points-changed", pointsChanged);
     require("./relics/Talents.Relics").attach(api);
     require("./relics/Interface.Relics").attach(api);
     require("./relics/Combat.Relics").attach(api);
@@ -78,6 +85,8 @@ module.exports = {
     require("./relics/Away.Relics").attach(api);
     require("./relics/Drops.Relics").attach(api);
     require("./relics/Gathering.Relics").attach(api);
+    require("./relics/Pace.Relics").attach(api);
+    require("./relics/World.Relics").attach(api);
     require("./relics/SecondSelf.Relics").attach(api);
     require("./relics/Shrine.Relics").attach(api);
     require("./relics/Legend.Relics").attach(api);

@@ -23,13 +23,14 @@ function ceiling(skillName) {
 /**
  * How much of a rate is paid under the ceilings: `xpPerHour` { skill name: XP an hour } ->
  * { factor (0-1, 1: nothing capped), capped: [skill names over theirs] }. One factor for the
- * whole run: an action slowed for one skill makes less of everything.
+ * whole run (`player`: whose perks lift the ceilings): an action slowed for one skill makes less of everything.
  */
-function limit(xpPerHour) {
+function limit(xpPerHour, player = null) {
   let factor = 1;
   const capped = [];
   for (const [name, xp] of Object.entries(xpPerHour ?? {})) {
-    const max = ceiling(name);
+    const base = ceiling(name);
+    const max = base === null ? null : base * paceOf(player, name);
     if (max === null || !(xp > max)) continue;
     capped.push(name);
     factor = Math.min(factor, max / xp);
@@ -37,9 +38,12 @@ function limit(xpPerHour) {
   return { factor, capped };
 }
 
+/** How much a character's perks speed a skill up (plugins/relics, Pace.Relics.js): its ceiling rises as much. */
+const paceOf = (player, skill) => (player ? Math.max(1, require("../relics/relics/Pace.Relics").paceOf(player, skill)) : 1);
+
 /** The recap's line for a skill paid at its ceiling. */
-function cappedLine(skillName) {
-  return `${skillName} was capped at ${ceiling(skillName).toLocaleString("en-US")} XP an hour.`;
+function cappedLine(skillName, player = null) {
+  return `${skillName} was capped at ${Math.round(ceiling(skillName) * paceOf(player, skillName)).toLocaleString("en-US")} XP an hour.`;
 }
 
 /** Ticks between creatures trying one trap of `trapKind`, a reset included. */

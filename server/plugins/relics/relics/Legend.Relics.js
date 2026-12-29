@@ -1,8 +1,8 @@
 /**
- * "the Legend" (owning all four Legendary relics): a lasting gold aura, the premier club gold glow
+ * "the Legend" (owning every large perk): a lasting gold aura, the premier club gold glow
  * (premier_club_emote_spotanim_gold), every 25 ticks while you aren't fighting or
  * teleporting (::aura switches it off and on), and the title, shown where the Idle World shows who
- * you are: the hub menu's status line and the Relics window's header. The game has no title next
+ * you are: the hub menu's status line and the perk web's header. The game has no title next
  * to names in chat, and in a world of one nobody else would read it there.
  *
  *   ask "relics:title" { player } -> title   "the Legend", or nothing
@@ -15,7 +15,7 @@ const AURA_TICKS = 25;
 let api;
 let core;
 
-const title = (player) => (Common.isRealPlayer(player) && Common.owned(player).size >= 4 && Common.legend(player) ? Common.DATA.legendTitle : null);
+const title = (player) => (Common.isRealPlayer(player) && Common.legend(player) ? Common.DATA.legendTitle : null);
 const auraOn = (player) => player.getAttribute(AURA_ATTRIBUTE) !== false;
 
 /** Not over a teleport, a fight or another graphic of the game's own. */
@@ -33,7 +33,7 @@ function process({ player }) {
 
 function toggle({ player }) {
   if (!title(player)) {
-    player.sendMessage("The gold aura is for the Legend: own all four Legendary relics.");
+    player.sendMessage("The gold aura is for the Legend: own every large perk of the web.");
     return true;
   }
   const on = !auraOn(player);

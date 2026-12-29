@@ -462,7 +462,7 @@ function guideMenu(player) {
 function progressMenu(player) {
   api.sendMultiChatboxPrompt(player, "Progress",
     // The Idle World's relics replaced talents (plugins/relics).
-    IdleWorld.active() ? "Relics" : "Talents", () => api.emitCustomEvent(IdleWorld.active() ? "relics:open" : "talents:open", { player }),
+    IdleWorld.active() ? "Perk web" : "Talents", () => api.emitCustomEvent(IdleWorld.active() ? "relics:open" : "talents:open", { player }),
     "Achievements, feats and tasks", () => api.emitCustomEvent("progress:open", { player }),
     "Sacrifice altar", () => api.emitCustomEvent("sacrifice:open", { player }),
     "Prestige", () => api.emitCustomEvent("prestige:open", { player }),

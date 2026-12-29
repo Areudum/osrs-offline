@@ -91,7 +91,7 @@ function caravanCount(state) {
 }
 const caravanOf = (state, index) => (index < caravanCount(state) ? (state.caravans[index] ??= { to: "tide", plan: [], repeat: false, load: null, backAt: 0, leftAt: 0 }) : null);
 const tripTime = (player, key, state = stateOf(player)) => (DATA.kingdoms[key].hours - Road.sooner(state, key)) * HOUR
-  * (Owned.has(player, "harbour_seal") ? 0.8 : 1) * (state.feed > 0 ? DATA.feedShare : 1);
+  * (Owned.has(player, "harbour_seal") ? 0.8 : 1) * (state.feed > 0 ? DATA.feedShare : 1) * require("../../relics/relics/World.Relics").caravanTime(player);
 const stockOf = (player) => (id) => banked(player, id);
 
 /** Loads and sends a caravan at `at`. Returns { crates } or { reason }. */
@@ -127,7 +127,7 @@ function send(player, index, key, plan, at = Date.now(), { repeat = false, least
   if (sure) state.star -= 1;
   state.left = (state.left ?? 0) + 1;
   const coming = state.caravans.map((other) => other?.load && other.find?.curio).filter(Boolean);
-  const find = Road.find(state, key, state.left, Math.min(1, full / crates(player, state)), { sure, coming });
+  const find = Road.find(state, key, state.left, Math.min(1, full / crates(player, state)), { sure, coming, luck: require("../../relics/relics/World.Relics").roadFinds(player) });
   Object.assign(caravan, { find, to: key, plan: list.map(({ id }) => ({ id })), repeat, load: taken, leftAt: at, backAt: at + time, tryAt: 0, waits: null });
   return { crates: taken.length };
 }

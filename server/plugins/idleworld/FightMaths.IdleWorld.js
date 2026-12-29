@@ -28,6 +28,7 @@ function maxHit(attacker, target, type) {
  * The chance `attacker` lands an attack on `defender`. The rolls are the preview's, which rolls no
  * procs and leaves out the ranged weapons' own scaling against the target: that is added here.
  * `defence`: the share left of the defender's melee or ranged defence roll (a companion's Sunder).
+ * A player's perks count here too (plugins/relics): Second Aim's second roll, Sunder's drain.
  */
 function hitChance(attacker, defender, type, defence = 1) {
   const F = core.AccuracyFormulasDpsCalc;
@@ -35,7 +36,17 @@ function hitChance(attacker, defender, type, defence = 1) {
   const attack = type === core.CombatType.RANGED && attacker.isPlayer?.()
     ? core.withHitVictim(attacker, defender, () => core.PluginManager.modifyRangedAttackRoll(attacker, defender, rolls.attack))
     : rolls.attack;
-  return F.hitChance(attack, type === core.CombatType.MAGIC ? rolls.defence : Math.floor(rolls.defence * defence));
+  if (attacker.isPlayer?.() !== true) return F.hitChance(attack, type === core.CombatType.MAGIC ? rolls.defence : Math.floor(rolls.defence * defence));
+  const Perks = require("../relics/relics/Combat.Relics");
+  const left = type === core.CombatType.MAGIC ? sundered(Perks, attacker, defender, type) : defence;
+  return Perks.landing(attacker, type, F.hitChance(attack, Math.floor(rolls.defence * left)));
+}
+
+/** The magic defence left on average after Sunder, over about the hits a kill takes. */
+function sundered(Perks, attacker, defender, type) {
+  if (Perks.sundered(attacker, defender, type, 1000) === 1) return 1;
+  const average = maxHit(attacker, defender, type) / 2;
+  return Perks.sundered(attacker, defender, type, average > 0 ? (defender.getMaxHitpoints?.() ?? 0) / average : 0);
 }
 
 module.exports = { bind, maxHit, hitChance };

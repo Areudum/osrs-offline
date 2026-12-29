@@ -934,7 +934,19 @@ function payOut(player, task, budget = null) {
   const timeFactor = budget === null && IdleWorld.active() ? Math.max(1, Number(SlayerAway.awayModifiers(player).timeFactor) || 1) : 1;
   // A turned hourglass (Hourglass.TradeGoods.js): four hours more, past the cap too.
   const extra = budget === null ? Hourglass.extraFor(player, real) : 0;
-  const result = payRun(player, task, budget, (real + extra) * timeFactor);
+  // Long Haul (plugins/relics): "idle-world:extra-time" adds to a long trip.
+  const more = { player, away: real, extra: 0, notes: [] };
+  if (budget === null && IdleWorld.active() && real >= DATA.minimumAwayMinutes * MINUTE) api.emitCustomEvent("idle-world:extra-time", more);
+  // The hours away, for perks that go by them while the run pays (Lucky Voyage).
+  const paying = budget === null ? { player, hours: real / (60 * MINUTE) } : null;
+  if (paying) api.emitCustomEvent("idle-world:paying", paying);
+  let result;
+  try {
+    result = payRun(player, task, budget, (real + extra) * timeFactor + more.extra);
+  } finally {
+    if (paying) api.emitCustomEvent("idle-world:paying", { player, hours: 0 });
+  }
+  if (result && more.notes.length) result.longer = more.notes;
   if (result && timeFactor > 1) result.dilated = (real + extra) * (timeFactor - 1);
   if (result && extra > 0 && result.elapsed > real * timeFactor) {
     Hourglass.spend(player);
@@ -996,7 +1008,7 @@ function payRun(player, task, budget, away) {
   // is slowed to it, with what it makes and uses. Fights go by the combat maths.
   let capped = [];
   if (IdleWorld.active() && !(Number(task.kills) > 0)) {
-    const limited = AwaySpeeds.limit(Object.fromEntries(Object.entries(taskXp).map(([name, gained]) => [name, gained * perSpan * AwaySpeeds.HOUR])));
+    const limited = AwaySpeeds.limit(Object.fromEntries(Object.entries(taskXp).map(([name, gained]) => [name, gained * perSpan * AwaySpeeds.HOUR])), player);
     if (limited.factor < 1) {
       capped = limited.capped;
       taskXp = Object.fromEntries(Object.entries(taskXp).map(([name, gained]) => [name, gained * limited.factor]));
@@ -1965,9 +1977,10 @@ function loggedIn({ player }) {
   if (!result) return;
   arrive(player, result);
   result.extras = [...KillCredit.lines(result.credited), ...differences(player, before, snapshot(player))];
+  if (result.longer) result.extras.push(...result.longer);
   if (result.dilated > 0) result.extras.push(`Time Dilation: your time away paid ${hours(result.dilated)} more.`);
   if (result.hourglass > 0) result.extras.push(`Sun King's hourglass: this trip counted as ${hours(result.hourglass)} longer.`);
-  for (const name of new Set(result.capped ?? [])) result.extras.push(AwaySpeeds.cappedLine(name));
+  for (const name of new Set(result.capped ?? [])) result.extras.push(AwaySpeeds.cappedLine(name, player));
   // What the fight's supplies did (AwaySupplies, FightSupplies): charges spent, a switch, prayer running out.
   for (const [label, amount] of AwaySupplies.chargesUsed(result.used)) result.extras.push(`Used: ${Math.round(amount).toLocaleString("en-US")} ${label}.`);
   result.extras.push(...(result.notes ?? []));
@@ -1979,7 +1992,7 @@ function loggedIn({ player }) {
   // { player, task, away, lines, second } pays it for the same time away; `second` is its own
   // section of the recap (Recap.Idle.js), else its lines join the extras.
   if (IdleWorld.active()) {
-    const second = { player, task, away: result.away, lines: [], second: null };
+    const second = { player, task, away: result.away, dilated: Number(result.dilated) || 0, lines: [], second: null };
     api.emitCustomEvent("idle-world:second-self-away", second);
     if (second.second) result.second = second.second;
     else if (second.lines.length) result.extras.push(...second.lines);
@@ -2200,7 +2213,7 @@ module.exports = {
     if (IdleWorld.active()) {
       // The browser build (web/idle) has no logout when the app is closed or put away: the page
       // tells the server, which saves what runs while you're away and pays it when you're back.
-      globalThis.__idleWorldHooks = { suspend, resume, checkpoint, recap: (player) => { if (isTrackable(player)) inbox({ player }); } };
+      globalThis.__idleWorldHooks = { ...globalThis.__idleWorldHooks, suspend, resume, checkpoint, recap: (player) => { if (isTrackable(player)) inbox({ player }); } };
       // The page's "safe to leave" badge: checked every few ticks, sent when it changes.
       pluginApi.onPlayerProcess(({ player }) => {
         if (!isTrackable(player)) return;

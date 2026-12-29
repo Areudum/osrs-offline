@@ -60,7 +60,7 @@ function secondRows(data) {
   const rows = [{ ...header, about: xp.length ? xp.map(([skill, amount]) => `+${fmt(amount)} ${skill} XP`).join(", ") : "Nothing yet", barText: "Half speed, beside your run" }];
   const made = (second.made ?? []).reduce((sum, [, amount]) => sum + amount, 0);
   if (made > 0) rows.push({ name: "Second Self: catch", about: `${fmt(made)} items to your bank (see Loot)`, have: 1, need: 1, done: true, barText: "In your bank" });
-  if (second.stopped) rows.push({ name: "Second Self stopped", about: second.stopped, have: 0, need: 1, done: false, barText: "Choose again in Relics" });
+  if (second.stopped) rows.push({ name: "Second Self stopped", about: second.stopped, have: 0, need: 1, done: false, barText: "Choose again in Perk web" });
   return rows;
 }
 

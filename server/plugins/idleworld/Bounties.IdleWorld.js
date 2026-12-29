@@ -16,13 +16,13 @@
  * aside; all of them put a Grand bounty chest aside too. Chests wait, past the week's end, until
  * opened at the Bounty chest in the hub (BountyChest.IdleWorld.js), each with the roll window's
  * reveal (interface/rollWindow.js):
- * - Bounty chest: a loot key, relic points and favour by the boss's tier, and one roll for one of
+ * - Bounty chest: a loot key, task points and favour by the boss's tier, and one roll for one of
  *   the boss's uniques (pets aside): the unique is picked by the boss's own drop weights, then
  *   lands with chance min(20%, 3M gp / its value). The window shows that chance before opening.
- * - Grand bounty chest: two gold loot keys and more relic points and favour, and the same roll with
+ * - Grand bounty chest: two gold loot keys and more task points and favour, and the same roll with
  *   5x the budget, min(50%, 15M / value), on the bounty boss you pick, and if you like on one unique
  *   of it you don't own yet (else by its drop weights).
- * - Streak: each unbroken week before this one with every bounty done adds 10% to the relic points
+ * - Streak: each unbroken week before this one with every bounty done adds 10% to the task points
  *   of this week's chests, up to +50%.
  */
 const IdleWorld = require("./IdleWorld");
@@ -347,7 +347,7 @@ function open(player, index, choice = null, random = Math.random) {
       api.emitCustomEvent("collection-log:obtain", { player: who, itemId: won.itemId, amount: 1 });
     }
     const name = chest.kind === "grand" ? "Grand bounty chest" : `Bounty chest (${BossLog().shortName(chest.boss)})`;
-    who.sendMessage(`<col=2f8f2f>${name}: +${fmt(pay.points)} relic points, +${fmt(pay.favour)} favour${won ? `, and ${itemName(won.itemId)}!` : "."}</col>`);
+    who.sendMessage(`<col=2f8f2f>${name}: +${fmt(pay.points)} task points, +${fmt(pay.favour)} favour${won ? `, and ${itemName(won.itemId)}!` : "."}</col>`);
   };
   return { chest, pay, roll, won, deliver };
 }

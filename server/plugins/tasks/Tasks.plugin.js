@@ -16,7 +16,7 @@ const Refund = require("./tasks/Refund.Tasks");
 
 module.exports = {
   name: "Tasks",
-  description: "Idle World tasks in the Leagues task list: relic points once per task, rewards for the hard ones, the Rested bounty (::tasks, ::bounty).",
+  description: "Idle World tasks in the Leagues task list: task points once per task, rewards for the hard ones, the Rested bounty (::tasks, ::bounty).",
   register(api) {
     if (!IdleWorld.active()) return;
     Common.init(api);

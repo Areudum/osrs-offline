@@ -225,7 +225,7 @@ function memberFight(player, npcId, override, mastery, team, boosts) {
   const joint = team?.fight(own, npcId, override, damage) ?? null;
   const fight = joint?.fight ?? own();
   if (!(fight.killsPerHour > 0)) return { fight };
-  const baseFight = TICKS_PER_HOUR / fight.killsPerHour - SlayerAway.settings().killOverheadTicks;
+  const baseFight = TICKS_PER_HOUR / fight.killsPerHour - SlayerAway.overheadTicks(player);
   const fightTicks = joint?.ticks ?? Math.max(1, baseFight / damage);
   return {
     fight, fightTicks, xp: bossXp(fight, joint?.ownShare ?? 1, fightTicks / baseFight), ownShare: joint?.ownShare ?? 1, companion: joint?.companion ?? null, attackTicks: joint?.attackTicks ?? fight.attackTicks,
@@ -308,7 +308,7 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId), { trip 
   const prayerLevel = skills.getMaxLevel(core.Skill.PRAYER);
   const supplies = {
     prayerPoints: 0, hitpoints: 0, doses: {}, items: {}, prayers: [], protectBy: {}, restores: [], needs: [], missing: [],
-    factors: { food: 1, prayer: 1, potions: 1, ammo: 1, runes: 1 }, prayerRestore: 0,
+    factors: { food: 1, prayer: 1, potions: 1, ammo: 1, runes: 1, charges: 1 }, prayerRestore: 0,
   };
   if (!(fight.killsPerHour > 0)) return supplies;
   // Prayer, when there's anything to restore it with.
@@ -395,7 +395,7 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId), { trip 
   const listed = trip ? perKill : AwaySupplies.hooked(player, npcId, fight, null, perKill, ticksPerKill);
   if (restored > 0 && drain > 0) listed.push(Drinks.prayerEntry(ticksPerKill));
   for (const entry of listed) {
-    supplies.items[entry.id > 0 ? entry.id : entry.key] = { ...entry, amount: entry.perKill, kind: entry.kind === "runes" ? "runes" : "ammo" };
+    supplies.items[entry.id > 0 ? entry.id : entry.key] = { ...entry, amount: entry.perKill, kind: entry.kind === "runes" ? "runes" : "ammo", charges: entry.kind === "charges" };
   }
   // The cuts: two mastery stars (fight.mastery.suppliesFactor), then anything hooked in (relics).
   const starFactor = Number(fight.mastery?.suppliesFactor) || 1;
@@ -408,7 +408,7 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId), { trip 
   for (const family of Object.keys(supplies.doses)) supplies.doses[family] *= factors.potions;
   // (An overload's time is no ammo: nothing saves it.)
   // (Nor is an entry counted by the kill, `fixed`: an echo orb, plugins/echogate.)
-  for (const entry of Object.values(supplies.items)) if (!entry.optional && !entry.fixed) entry.amount *= entry.kind === "runes" ? factors.runes : factors.ammo;
+  for (const entry of Object.values(supplies.items)) if (!entry.optional && !entry.fixed) entry.amount *= factors[entry.kind === "runes" ? "runes" : entry.charges ? "charges" : "ammo"];
   return supplies;
 }
 

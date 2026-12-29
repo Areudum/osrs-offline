@@ -182,8 +182,8 @@ function clickReset({ player }) {
 
 function openCommand({ player }) {
   if (IdleWorld.active()) {
-    // Relics replaced talents here (plugins/relics): the points spent were refunded as relic points.
-    player.sendMessage("Talents are gone from this world: relics took their place. Your talent points were refunded as relic points.");
+    // Relics replaced talents here (plugins/relics): the points spent were refunded as task points.
+    player.sendMessage("Talents are gone from this world: the perk web took their place. Your talent points count as task points.");
     api.emitCustomEvent("relics:open", { player });
     return true;
   }

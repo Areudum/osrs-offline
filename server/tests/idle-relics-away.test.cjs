@@ -100,11 +100,11 @@ test("the raids', revenants', Colosseum's, Zalcano's and superiors' rolls use th
 // ---------------------------------------------------------------- the numbers in data
 
 test("every relic's numbers are in data/relics.json; the Leagues data is never written", (t) => {
-  for (const relic of Common.RELICS) assert.ok(Common.DATA.effects[relic.name], `effects for ${relic.name}`);
+  for (const relic of Common.PERKS) assert.ok(Common.DATA.effects[relic.name], `effects for ${relic.name}`);
   assert.equal(Common.effect("Lucky Find").dropRate, 10);
   assert.equal(Common.effect("Time Dilation").minutesPerHour, 70);
   assert.ok(near(Away.TIME_DILATION, 7 / 6));
-  assert.deepEqual(Away.SUPPLY_CUTS.potions, [["Quartermaster", 0.3]]);
+  assert.deepEqual(Away.SUPPLY_CUTS.potions, [["Quartermaster", 0.25], ["Careful Sips", 0.06]]);
   assert.equal(League.KEYS["endless-harvest"], "Endless Harvest");
   // The shared Leagues effects keep their numbers; an Idle World main character reads ours over them.
   League.applyOverrides();
@@ -210,24 +210,13 @@ test("Flow State live: the same gathered item grows the extra chance every 15 mi
   assert.equal(Gathering.flowPercent(p, 321), 0, "another item starts over");
 });
 
-test("a retired relic's points come back once", (t) => {
-  const p = player(t);
-  p.setAttribute(Common.OWNED_ATTRIBUTE, ["Hotfoot", "Trickster", "Production Prodigy"]);
-  p.setAttribute(Common.SPENT_ATTRIBUTE, 600);
-  Relics.refundRetired(p);
-  assert.deepEqual(p.getAttribute(Common.OWNED_ATTRIBUTE), ["Trickster"]);
-  assert.equal(Common.spent(p), 600 - 450 - 75);
-  Relics.refundRetired(p);
-  assert.equal(Common.spent(p), 75, "only once");
-});
-
 // ---------------------------------------------------------------- fights away
 
-test("Divine Restoration away: a prayer point back every 15 ticks of the kill", (t) => {
+test("Divine Restoration away: a prayer point back every 20 ticks of the kill", (t) => {
   const p = player(t);
   own(p, "Divine Restoration");
   const supplies = { factors: { food: 1, prayer: 1, potions: 1, ammo: 1, runes: 1 }, prayerRestore: 0, missing: [], doses: {} };
-  Away.bossSupplies({ player: p, fight: { ticksPerKill: 150 }, supplies });
+  Away.bossSupplies({ player: p, fight: { ticksPerKill: 200 }, supplies });
   assert.equal(supplies.prayerRestore, 10);
 });
 
@@ -344,10 +333,10 @@ test("the Legend: a title in the hub menu's status line and a lasting gold aura"
   const Legend = require("../plugins/relics/relics/Legend.Relics");
   const HubMenu = require("../plugins/hubmenu/HubMenu.plugin");
   const p = player(t);
-  own(p, "Second Self", "The Collector", "Time Dilation");
-  assert.equal(Legend.title(p), null, "three of four");
+  own(p, ...Common.LARGE.slice(1).map(({ name }) => name));
+  assert.equal(Legend.title(p), null, "one large perk short");
   assert.doesNotMatch(HubMenu.statusLine(p), /the Legend/);
-  own(p, "Endless Expedition");
+  own(p, Common.LARGE[0].name);
   assert.equal(Legend.title(p), "the Legend");
   assert.match(HubMenu.statusLine(p), /^<col=ffd700>the Legend<\/col>/);
   const graphics = [];

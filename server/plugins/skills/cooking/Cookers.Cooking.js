@@ -852,7 +852,7 @@ function awayRate(player, { raw, objectId, cooker, location }) {
   if (result.returnItem !== undefined) items.push([result.returnItem, chance + (result.returnOnBurn ? 1 - chance : 0)]);
   return {
     skill: "Cooking",
-    intervalTicks: actionInterval(Common.api, player, Common.core.Skill.COOKING, "cook", COOK_INTERVAL_TICKS) / Common.actionsPerCycle(player, "cook"),
+    intervalTicks: actionInterval(Common.api, player, Common.core.Skill.COOKING, "cook", COOK_INTERVAL_TICKS, 0, true) / Common.actionsPerCycle(player, "cook"),
     perRoll: items,
     xpPerRoll: chance * result.xp,
     bait: [raw],

@@ -94,6 +94,8 @@ function record(player, session, skill, experience, now = Date.now()) {
       if (gap > 0 && gap <= MAX_GAP_MS) pattern.gaps.push(gap);
       state.patterns.set(key, pattern);
       state.last = key;
+      const used = delta.filter(([, amount]) => amount < 0).map(([id, amount]) => [id, -amount]);
+      if (used.length) core.PluginManager?.emitCustomEvent("idle-world:action-made", { player, skill, inputs: used });
     } else {
       // Two drops in one tick (or an action that changes nothing): its XP joins the last action's.
       const last = state.last ? state.patterns.get(state.last) : null;
@@ -155,8 +157,12 @@ function recipeOf(session, player = null, skill = null) {
   if (!action) return null;
   // A trip per inventory of unstackable inputs, unless the pace already has it (laps, the Blast Furnace).
   const units = inputs.reduce((sum, [id, amount]) => sum + (stackable(id) ? 0 : amount), 0);
-  const tripMs = action.tripMs > 0 && units > 0 ? (action.tripMs * units) / action.inventory : 0;
-  const actionMs = action.ms + tripMs;
+  // Content may speed it up, shorten the trips and save materials (plugins/relics, Pace.Relics.js).
+  const pace = { player, skill: state.skill, pace: 1, trip: 1, saved: 0 };
+  if (player) core.PluginManager?.emitCustomEvent("idle-world:production-pace", pace);
+  const tripMs = action.tripMs > 0 && units > 0 ? (action.tripMs * pace.trip * units) / action.inventory : 0;
+  const actionMs = action.ms / Math.max(1, pace.pace) + tripMs;
+  if (pace.saved > 0) for (const entry of inputs) entry[1] *= 1 - Math.min(1, pace.saved);
   const perHour = HOUR / actionMs;
   return { skill: state.skill, inputs, outputs, xp, actionMs, fixed: true, perHour, source: action.source };
 }

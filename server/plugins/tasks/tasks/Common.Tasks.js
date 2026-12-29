@@ -6,7 +6,7 @@ const DATA = require("../data/tasks.json");
 
 /** Completed task ids, each paid once. */
 const COMPLETED_ATTRIBUTE = "tasks:completed";
-/** Every relic point Tasks has paid (tasks and collection log slots); Relics keeps its own spent count. */
+/** Every task point Tasks has paid (tasks and collection log slots); Relics keeps its own spent count. */
 const POINTS_ATTRIBUTE = "tasks:points-earned";
 /** Collection log slots (item ids) already paid. */
 const CLOG_PAID_ATTRIBUTE = "tasks:clog-paid";

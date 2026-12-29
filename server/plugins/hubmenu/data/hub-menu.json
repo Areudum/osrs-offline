@@ -54,19 +54,19 @@
       "icon": 13069,
       "event": "tasks:open",
       "idleWorldOnly": true,
-      "text": "Every task pays relic points once: skills, quests, bosses, combat, collection and more.",
+      "text": "Every task pays points once: skills, quests, bosses, combat, collection and more.",
       "section": "Progress",
-      "note": "Earn relic points"
+      "note": "Earn task points"
     },
     {
-      "name": "Relics",
+      "name": "Perk web",
       "icon": 22305,
       "event": "relics:open",
       "idleWorldOnly": true,
       "statusEvent": "relics:hub-status",
-      "text": "Spend relic points on relics: tiers open as you earn points.",
+      "text": "Task points give levels. Each level unlocks perks, one at a time.",
       "section": "Progress",
-      "note": "Spend relic points"
+      "note": "Unlock perks"
     },
     {
       "name": "Rested bounty",

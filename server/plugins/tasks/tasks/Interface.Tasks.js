@@ -101,7 +101,7 @@ const WINDOW = createKitWindow({
     const used = pen.pager(view.page ?? 0, view.pages ?? 1, (page) => { view.page = page; });
     const points = spendable(player);
     const wide = pen.width - (used ? used + 8 : 0);
-    pen.button(points > 0 ? `Spend ${Common.fmt(points)} relic points` : "Relics", 0, 0, wide, 38, () => {
+    pen.button(points > 0 ? `Spend ${Common.fmt(points)} perk point${points === 1 ? "" : "s"}` : "Perk web", 0, 0, wide, 38, () => {
       WINDOW.close(player);
       Common.api.emitCustomEvent("relics:open", { player });
     }, { tone: points > 0 ? "primary" : "normal" });

@@ -709,10 +709,10 @@ function taxExempt(itemId) {
 
 /**
  * The convenience fee on a sell offer: 2% of the sale price per item, rounded down and capped
- * at 5M per item. Exempt items, buy offers and aborted offers pay nothing.
+ * * at 5M per item. Exempt items, feeless sales (a perk: "ge:sale-fee" as it was placed), buy offers and aborted offers pay nothing.
  */
 function tax(offer) {
-  if (!offer?.sell || taxExempt(offer.itemId)) return 0;
+  if (!offer?.sell || offer.feeless || taxExempt(offer.itemId)) return 0;
   // A stopped sale pays on what it sold before it stopped (Idle World partial fills).
   const quantity = Math.max(0, Number(offer.aborted ? offer.filled : offer.quantity) || 0);
   if (!quantity) return 0;
@@ -786,11 +786,18 @@ function refresh(player, offer) {
     .sendVarbit(QUANTITY, offer.quantity)
     .sendVarpLong(PRICE_LONG, offer.itemId > 0 ? offerPrice(offer) : 1)
     .sendVarbit(SELECTED_SLOT, offer.slot + 1)
-    .sendInterfaceScript(SET_DESCRIPTION_SCRIPT, [offerExamine(player, offer.itemId, !offer.sell), feeLabel(offer), SETUP_DESC, SETUP_FEE_INFO]);
+    .sendInterfaceScript(SET_DESCRIPTION_SCRIPT, [offerExamine(player, offer.itemId, !offer.sell), feeLabel(offer, player), SETUP_DESC, SETUP_FEE_INFO]);
 }
 
-function feeLabel(offer) {
-  return offer.sell && offer.itemId > 0 ? `Convenience fee: ${taxExempt(offer.itemId) ? "None" : "2%"}` : "";
+/** Whether content waives this player's sale fee ("ge:sale-fee" { player, feeless }). */
+function feeless(player) {
+  const request = { player, feeless: false };
+  pluginApi?.emitCustomEvent("ge:sale-fee", request);
+  return request.feeless === true;
+}
+
+function feeLabel(offer, player = null) {
+  return offer.sell && offer.itemId > 0 ? `Convenience fee: ${offer.feeless || taxExempt(offer.itemId) || (player && feeless(player)) ? "None" : "2%"}` : "";
 }
 
 function examine(itemId) {
@@ -1191,7 +1198,7 @@ function confirm(player, offer, warned = null) {
   // A buy counts against the limit from now (pendingBuys) and opens or joins a window when it fills.
   // Partial fills are saved as times, so the offer goes on filling while the player is away.
   const fills = (plan?.steps ?? []).map(({ after, filled }) => ({ at: now + after, filled }));
-  const finished = { ...offer, total, finished: false, placedAt: now, completesAt: plan === null ? null : now + plan.delay,
+  const finished = { ...offer, ...(offer.sell && feeless(player) ? { feeless: true } : {}), total, finished: false, placedAt: now, completesAt: plan === null ? null : now + plan.delay,
     ...(fills.length ? { fills } : {}), ...(offer.sell ? {} : { limitOnFill: true }) };
   completedOffers(player)[offer.slot] = finished;
   saveOffers(player);

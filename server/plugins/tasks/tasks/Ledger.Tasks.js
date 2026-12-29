@@ -10,10 +10,10 @@
  * done before in one message (points only: the old systems already paid their rewards).
  *
  *   hear "tasks:completed" { player, task, points }   a task paid (task is its id)
- *   ask  "tasks:points-earned" { player } -> points (and value): relic points earned so far
+ *   ask  "tasks:points-earned" { player } -> points (and value): task points earned so far
  *   ask  "tasks:hard-trial-wins" { player } -> wins (and value): bosses won on a Hard or Master trial
  *   ask  "tasks:status" { player } -> completed (ids), points, total (tasks in the list)
- *   tell "tasks:grant-points" { player, points } -> added: relic points from a reward outside the
+ *   tell "tasks:grant-points" { player, points } -> added: task points from a reward outside the
  *        list (the Idle World's weekly bounty chests); Relics hears "tasks:points-changed"
  */
 const Common = require("./Common.Tasks");
@@ -99,15 +99,15 @@ function announce(player, paid) {
   if (paid.length <= SUMMARY_AFTER) {
     for (const task of paid) {
       const reward = rewardsOf(task).length ? " Reward sent to you." : "";
-      player.sendMessage(`<col=a35400>Task complete (${tierLabel(task)}): ${task.name}. +${task.points} relic points.${reward}</col>`);
+      player.sendMessage(`<col=a35400>Task complete (${tierLabel(task)}): ${task.name}. +${task.points} task points.${reward}</col>`);
     }
   } else {
     const rewards = paid.filter((task) => rewardsOf(task).length).length;
-    player.sendMessage(`<col=a35400>${paid.length} tasks complete: +${Common.fmt(total)} relic points.${rewards ? ` ${rewards === 1 ? "1 reward" : `${rewards} rewards`} sent to you.` : ""}</col>`);
+    player.sendMessage(`<col=a35400>${paid.length} tasks complete: +${Common.fmt(total)} task points.${rewards ? ` ${rewards === 1 ? "1 reward" : `${rewards} rewards`} sent to you.` : ""}</col>`);
   }
   celebrate(Common.api, player, paid.length === 1
-    ? { title: "Task complete!", text: `${paid[0].name}<br>+${paid[0].points} relic points` }
-    : { title: `${paid.length} tasks complete!`, text: `+${Common.fmt(total)} relic points` });
+    ? { title: "Task complete!", text: `${paid[0].name}<br>+${paid[0].points} task points` }
+    : { title: `${paid.length} tasks complete!`, text: `+${Common.fmt(total)} task points` });
   Common.api.emitCustomEvent("tasks:points-changed", { player, points: points(player) });
 }
 
@@ -122,7 +122,7 @@ function paySlot(player, itemId, { silent = false } = {}) {
   player.setAttribute(Common.CLOG_PAID_ATTRIBUTE, [...paid]);
   addPoints(player, amount);
   if (!silent) {
-    player.sendMessage(`<col=a35400>New collection log slot: +${amount} relic point${amount === 1 ? "" : "s"}.</col>`);
+    player.sendMessage(`<col=a35400>New collection log slot: +${amount} task point${amount === 1 ? "" : "s"}.</col>`);
     Common.api.emitCustomEvent("tasks:points-changed", { player, points: points(player) });
   }
   return amount;
@@ -177,7 +177,7 @@ function start(player) {
   player.setAttribute(Common.STARTED_ATTRIBUTE, true);
   const total = tasks.reduce((sum, task) => sum + task.points, 0) + slotPointsTotal;
   player.sendMessage(`<col=a35400>Tasks are here: ${tasks.length} tasks you had already done and ${slots} collection log slots are credited, `
-    + `+${Common.fmt(total)} relic points. Open Tasks in the hub menu to see them all.</col>`);
+    + `+${Common.fmt(total)} task points. Open Tasks in the hub menu to see them all.</col>`);
   Common.api.emitCustomEvent("tasks:points-changed", { player, points: points(player) });
   return { tasks: tasks.length, slots, points: total };
 }

@@ -30,14 +30,14 @@ function statusLine(player) {
     const titled = { player, title: null };
     api.emitCustomEvent("relics:title", titled);
     if (titled.title) parts.unshift(`<col=ffd700>${titled.title}</col>`);
-    // Tasks' relic points (plugins/tasks); the progress shop and the task board are gone there.
+    // Tasks' task points (plugins/tasks); the progress shop and the task board are gone there.
     const request = { player, points: null };
     api.emitCustomEvent("tasks:points-earned", request);
-    if (Number.isFinite(request.points)) parts.push(`${request.points.toLocaleString("en-US")} relic points earned`);
+    if (Number.isFinite(request.points)) parts.push(`${request.points.toLocaleString("en-US")} task points earned`);
     // Relics (plugins/relics): what is left to spend.
     const left = { player, points: null };
     api.emitCustomEvent("relics:unspent", left);
-    if (Number.isFinite(left.points) && left.points > 0) parts.push(`${left.points.toLocaleString("en-US")} to spend`);
+    if (Number.isFinite(left.points) && left.points > 0) parts.push(`${left.points.toLocaleString("en-US")} perk point${left.points === 1 ? "" : "s"} to spend`);
     return parts.join("  -  ") || "Pick a panel";
   }
   if (rate > 0) parts.push(combat > 0 ? `${rate}x XP (${combat}x combat)` : `${rate}x XP`);

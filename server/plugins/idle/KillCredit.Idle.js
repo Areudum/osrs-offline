@@ -8,7 +8,7 @@
  * - the collection log: its pages' kill tallies ("collection-log:npc-kills") and a slot for every
  *   logged item the run's loot banked ("collection-log:obtain");
  * - "idle:kills" { player, npcId, name, monster, kills, total } once per monster, for any system
- *   that counts kills made away (tasks, relic points).
+ *   that counts kills made away (tasks, task points).
  * One event per monster however many kills, so a 3,000-kill night costs a few events, not 3,000.
  */
 let api;

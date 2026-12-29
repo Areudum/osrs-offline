@@ -47,10 +47,10 @@ function modalPause(session, player) {
  * `ticks` unless content lowers it ("skills:action-interval" { player, skill, kind, ticks },
  * a league relic's 2-tick pace). `emitter` is the plugin api (or anything with emitCustomEvent);
  * `kind` names the loop. `saving` is a tool's ticks off the pace (a fletching knife's one), taken
- * after content's answer so the two stack. Never under 1.
+ * after content's answer so the two stack. `away`: asked for an away rate, not a live action. Never under 1.
  */
-function actionInterval(emitter, player, skill, kind, ticks, saving = 0) {
-  const request = { player, skill, kind, ticks };
+function actionInterval(emitter, player, skill, kind, ticks, saving = 0, away = false) {
+  const request = { player, skill, kind, ticks, ...(away ? { away } : {}) };
   emitter?.emitCustomEvent("skills:action-interval", request);
   return Math.max(1, (request.ticks | 0) - saving);
 }

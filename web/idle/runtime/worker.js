@@ -33,6 +33,8 @@ self.__idleWorldFlush = () => saveAll(false);
 self.__idleWorldCheckin = (checkin) => post({ type: "checkin", checkin: checkin ?? null });
 /** The page's "Trip loot" button, on or off (Idle.plugin.js offerAgain). */
 self.__idleWorldRecap = (on) => post({ type: "recap-button", on: on === true });
+/** The perk web's page: what it shows (server/plugins/relics, Interface.Relics.js). */
+self.__idleWorldPerks = (state) => post({ type: "perks", state });
 self.__idleWorldStatus = (status) => post({ type: "idle-status", safe: status?.safe === true, activity: status?.activity ?? null, second: status?.second ?? null, note: status?.note ?? null });
 
 // Logs to the page (the boot screen shows the tail) as well as the worker console.
@@ -55,6 +57,7 @@ self.addEventListener("message", (event) => {
   if (message?.type === "resume") { resumeAll(); return; }
   if (message?.type === "hub") { hubAll(); return; }
   if (message?.type === "recap") { recapAll(); return; }
+  if (message?.type === "perks") { perksAll(message); return; }
   if (message?.type === "mem") { post({ type: "mem", id: message.id, sample: memSample() }); return; }
   if (!started) { queued.push(message); return; }
   net.handleMessage(message);
@@ -281,6 +284,14 @@ function recapAll() {
   if (!started) return;
   for (const player of players()) {
     try { globalThis.__idleWorldHooks?.recap?.(player); } catch (e) { console.warn("[worker] recap", e?.message); }
+  }
+}
+
+/** Something tapped on the perk web's page. */
+function perksAll({ action, id }) {
+  if (!started) return;
+  for (const player of players()) {
+    try { globalThis.__idleWorldHooks?.perks?.(player, { action, id }); } catch (e) { console.warn("[worker] perks", e?.message); }
   }
 }
 

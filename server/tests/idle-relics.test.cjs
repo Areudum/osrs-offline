@@ -1,7 +1,6 @@
 // Run after `yarn build`: node --test tests/idle-relics.test.cjs
-// The Idle World's Relics (plugins/relics): tiers open by points earned, buying with the points
-// left, the last tier's Hard trial gate, a sample of the effects live and away, the talents'
-// one-time refund, and every bonus adding together without caps.
+// The Idle World's perks (plugins/relics): a sample of the effects live and away, the talents' one-time
+// credit, and every bonus adding together without caps. The web itself: idle-perk-web.test.cjs.
 process.env.IDLE_WORLD = "1";
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -54,70 +53,6 @@ function setLevel(p, skill, level) {
   p.getSkillManager().setCurrentLevel(skill, level, false).setMaxLevels(skill, level, false).setExperience(skill, xp);
 }
 
-test("the spec: 12 tiers, 52 relics, the window builds", () => {
-  assert.equal(Common.TIERS.length, 12);
-  assert.equal(Common.RELICS.length, 52);
-  assert.deepEqual(Common.TIERS.map((row) => row.opens), [0, 500, 1500, 3000, 5000, 7500, 12000, 17000, 24000, 33000, 44000, 58000]);
-  assert.equal(Common.tierRow(12).relics.filter((relic) => relic.legendary).length, 4);
-  assert.equal(typeof Relics.has, "function", "Relics.has is a module export");
-});
-
-test("tiers open by points EARNED; spending never closes one", (t) => {
-  const p = player(t);
-  earn(p, 0);
-  assert.deepEqual(Common.openTiers(p), [1]);
-  assert.match(Common.tierRefusal(p, 2), /opens at 500/);
-  earn(p, 600);
-  assert.deepEqual(Common.openTiers(p), [1, 2]);
-  assert.equal(Common.buy(p, "Devotion"), null, "a tier 2 relic for 200");
-  assert.equal(Common.unspent(p), 400);
-  assert.equal(Common.buy(p, "Packrat"), null);
-  assert.equal(Common.unspent(p), 200);
-  assert.deepEqual(Common.openTiers(p), [1, 2], "still open with fewer points to spend");
-  const owned = { player: p, owned: null };
-  Common.api.emitCustomEvent("relics:owned", owned);
-  assert.ok(owned.owned instanceof Set && owned.owned.has("Devotion") && owned.owned.has("Packrat"), "relics:owned answers a set");
-  assert.equal(Relics.has(p, "Devotion"), true);
-});
-
-test("buying: one at a time, never twice, never a shut tier, never past the points left", (t) => {
-  const p = player(t);
-  earn(p, 500);
-  assert.match(Common.buy(p, "Contract Killer"), /Tier 3 opens/);
-  p.setAttribute(Common.SPENT_ATTRIBUTE, 100); // 400 left
-  assert.equal(Common.buy(p, "Endless Harvest"), null);
-  assert.match(Common.buy(p, "Endless Harvest"), /already own/);
-  assert.equal(Common.buy(p, "Konar's Blessing"), null); // 100 + 75 + 200 = 375 of 500
-  assert.match(Common.buy(p, "Arcane Conduit"), /costs 200 relic points; you have 125/);
-  assert.equal(Common.spent(p), 375);
-  let heard = null;
-  Common.api.onCustomEvent("relics:unlocked", (event) => { if (event.player === p) heard = event.relic; });
-  earn(p, 1000);
-  assert.equal(Common.buy(p, "Arcane Conduit"), null);
-  assert.equal(heard, "Arcane Conduit", "relics:unlocked heard");
-  // Everything can be owned.
-  earn(p, 1e9);
-  p.setAttribute("tasks:trials", Object.fromEntries(require("../plugins/bossmastery/mastery/Data.BossMastery").TIERS.flatMap((tier) => tier.bosses).slice(0, 10).map((boss) => [boss, "hard"])));
-  for (const relic of Common.RELICS) if (!Common.owned(p).has(relic.name)) assert.equal(Common.buy(p, relic.name), null, relic.name);
-  assert.equal(Common.owned(p).size, 52);
-  assert.equal(Common.legend(p), true, "the four Legendary relics: the Legend");
-  assert.match(Interface.headerLines(p).right, /the Legend/);
-});
-
-test("tier 12 also needs 10 Hard trial wins", (t) => {
-  const p = player(t);
-  earn(p, 60000);
-  assert.match(Common.tierRefusal(p, 12), /10 Hard trial wins \(you have 0\)/);
-  assert.ok(Common.tierOpen(p, 11));
-  const bosses = require("../plugins/bossmastery/mastery/Data.BossMastery").TIERS.flatMap((tier) => tier.bosses);
-  p.setAttribute("tasks:trials", Object.fromEntries(bosses.slice(0, 9).map((boss) => [boss, "hard"])));
-  assert.ok(!Common.tierOpen(p, 12), "9 wins");
-  p.setAttribute("tasks:trials", Object.fromEntries(bosses.slice(0, 10).map((boss, i) => [boss, i % 2 ? "master" : "hard"])));
-  assert.ok(Common.tierOpen(p, 12), "10 wins (Master counts)");
-  earn(p, 57999);
-  assert.ok(!Common.tierOpen(p, 12), "and the points");
-});
-
 test("Endless Harvest gives 10% more fish away, adding to the other bonuses", (t) => {
   const p = player(t);
   p.getInventory().adds(303, 1); // small fishing net
@@ -148,47 +83,6 @@ test("the style relics: one tick faster in their own style, never under 2 ticks"
   // Away fights use it too.
   const fx = Combat.expectedEffects(p, core.CombatType?.RANGED ?? "RANGED", null);
   assert.equal(fx.ticksPerAttack(4), 3);
-});
-
-test("attack speed is bought in three relics: one tick, two ticks, double speed; each needs the one before", (t) => {
-  const p = player(t);
-  earn(p, 24000);
-  const speeds = () => [7, 6, 5, 4, 3, 2].map((base) => Combat.speed(p, "MELEE", base));
-  assert.match(Common.buy(p, "Brawler's Resolve II"), /needs Brawler's Resolve I first/);
-  assert.deepEqual(speeds(), [7, 6, 5, 4, 3, 2], "points alone give nothing");
-  assert.equal(Common.buy(p, "Brawler's Resolve I"), null);
-  assert.deepEqual(speeds(), [6, 5, 4, 3, 2, 2]);
-  assert.match(Common.buy(p, "Brawler's Resolve III"), /needs Brawler's Resolve II first/);
-  assert.equal(Common.buy(p, "Brawler's Resolve II"), null);
-  assert.deepEqual(speeds(), [5, 4, 3, 2, 2, 2]);
-  assert.equal(Common.buy(p, "Brawler's Resolve III"), null);
-  assert.deepEqual(speeds(), [3, 3, 2, 2, 2, 1], "double speed");
-  assert.equal(Common.spent(p), 600 + 1050 + 1650);
-  assert.equal(Combat.speed(p, "RANGED", 5), 5, "its own style only");
-});
-
-test("a style relic bought before they were split is the first of its three, in every save", (t) => {
-  const p = player(t);
-  earn(p, 12000);
-  p.setAttribute(Common.OWNED_ATTRIBUTE, ["Brawler's Resolve", "Trickster"]);
-  p.setAttribute(Common.RETURNABLE_ATTRIBUTE, ["Brawler's Resolve"]);
-  p.setAttribute(Common.SPENT_ATTRIBUTE, 675);
-  assert.ok(Common.has(p, "Brawler's Resolve I"));
-  assert.ok(Common.canReturn(p, "Brawler's Resolve I"));
-  assert.equal(Common.buy(p, "Brawler's Resolve II"), null);
-  assert.equal(Common.canReturn(p, "Brawler's Resolve I"), false, "II needs it");
-  assert.equal(Common.giveBack(p, "Brawler's Resolve I"), 0);
-  assert.deepEqual([...Common.owned(p)], ["Brawler's Resolve I", "Trickster", "Brawler's Resolve II"]);
-});
-
-test("every relic can be bought with the points Tasks pay, after the one it needs", () => {
-  const most = require("../plugins/tasks/tasks/Catalog.Tasks").tasks().reduce((sum, task) => sum + task.points, 0);
-  const cost = Common.RELICS.reduce((sum, relic) => sum + relic.price, 0);
-  assert.ok(cost <= most, `${cost} of ${most}`);
-  for (const relic of Common.RELICS) {
-    assert.ok(Common.effect(relic.name) && relic.text, relic.name);
-    if (relic.after) assert.ok(Common.BY_NAME.get(relic.after).tier < relic.tier, relic.name);
-  }
 });
 
 test("Trophy Hunter: half a percent for each gold medal, to 10%", (t) => {
@@ -231,22 +125,6 @@ test("Specialist's Eye: a level or skill task makes that gathering skill 10% fas
   assert.ok(Math.abs(ticks / 4000 - 5 / 1.1) < 0.06, `${ticks / 4000}`);
 });
 
-test("a relic toned down can be returned once; one bought afterwards can't", (t) => {
-  const p = player(t);
-  earn(p, 8000);
-  own(p, "Trickster", "Lucky Find");
-  p.setAttribute(Common.SPENT_ATTRIBUTE, 1000);
-  Common.noteReturnable(p);
-  assert.equal(Common.giveBack(p, "Lucky Find"), 0, "not toned down");
-  const price = Common.BY_NAME.get("Trickster").price;
-  assert.equal(Common.giveBack(p, "Trickster"), price);
-  assert.equal(Common.spent(p), 1000 - price);
-  assert.ok(!Common.has(p, "Trickster"));
-  assert.equal(Common.buy(p, "Trickster"), null);
-  Common.noteReturnable(p);
-  assert.equal(Common.giveBack(p, "Trickster"), 0, "once");
-});
-
 test("Time Dilation: every hour away pays 7/6", (t) => {
   const p = player(t);
   assert.equal(SlayerAway.awayModifiers(p).timeFactor, 1);
@@ -285,35 +163,35 @@ test("Lucky Find, Task Treasure and the others ADD to the drop rate, uncapped", 
 test("additive totals in the Bonuses window, each with its source", (t) => {
   const p = player(t);
   assert.equal(Caps.combine([1.1, 1.15]), 1 + 0.1 + 0.15);
-  own(p, "Lucky Find", "Konar's Blessing", "Giant Slayer", "Xeric's Resilience", "Quartermaster", "Arcane Conduit", "Sharp Eye");
+  own(p, "Lucky Find", "Konar's Blessing", "Giant Slayer", "Xeric's Resilience", "Quartermaster", "Regenerate I", "Sharp Eye");
   const drops = Bonuses._test.dropRow(p);
   assert.match(drops.about, /Lucky Find \+10%/);
   assert.match(drops.barText, /^\+10%$/);
   const damage = Bonuses._test.damageRow(p);
-  assert.match(damage.about, /Konar's Blessing \+5%/);
+  assert.match(damage.about, /Konar's Blessing \+3%/);
   const reduction = Bonuses._test.reductionRow(p);
-  assert.match(reduction.barText, /-15% damage taken/);
+  assert.match(reduction.barText, /-10% damage taken/);
   const supplies = Bonuses._test.suppliesRow(p);
-  assert.match(supplies.about, /Quartermaster -30% potions/);
+  assert.match(supplies.about, /Quartermaster -25% potions/);
   assert.match(Bonuses._test.doubleRow(p).about, /Sharp Eye \+5%/);
   // Tokens add too: a x2 tier with +20% and +30% bonuses is x3, not x3.12.
   const request = { multiplier: 2 * 1.2 * 1.3, bonuses: [{ name: "a", multiplier: 1.2 }, { name: "b", multiplier: 1.3 }] };
   Caps.capTokens(request);
   assert.ok(Math.abs(request.multiplier - 3) < 1e-9, `${request.multiplier}`);
   // Live damage taken: Xeric's.
-  assert.equal(Combat.damageTakenFactor(p), 0.85);
+  assert.equal(Combat.damageTakenFactor(p), 0.9);
 });
 
 test("idle boss supplies: the relics' cuts add to the stars' cut; Iron Will drops antifire and antivenom", (t) => {
   const p = player(t);
-  own(p, "Quartermaster", "Arcane Conduit", "Hearty Meals", "Devotion", "Iron Will");
+  own(p, "Quartermaster", "Regenerate I", "Hearty Meals", "Devotion", "Iron Will");
   const supplies = {
     factors: { food: 0.9, prayer: 0.9, potions: 0.9, ammo: 0.9, runes: 0.9 },
     missing: ["antifire"], needs: ["antifire", "antivenom"], doses: { "Anti-venom+": 1, "Ranging potion": 1 },
   };
   Away.bossSupplies({ player: p, supplies });
   const near = (a, b) => Math.abs(a - b) < 1e-9;
-  assert.ok(near(supplies.factors.potions, 0.6) && near(supplies.factors.ammo, 0.55) && near(supplies.factors.runes, 0.55));
+  assert.ok(near(supplies.factors.potions, 0.65) && near(supplies.factors.ammo, 0.7) && near(supplies.factors.runes, 0.7));
   assert.ok(near(supplies.factors.food, 0.7) && near(supplies.factors.prayer, 0.6));
   assert.deepEqual(supplies.missing, []);
   assert.deepEqual(Object.keys(supplies.doses), ["Ranging potion"]);
@@ -361,8 +239,7 @@ test("talents are replaced: the points spent are refunded once, and no rank coun
   assert.equal(Talents.refund(p), 0, "once");
   assert.equal(Common.talentCredit(p), credit);
   earn(p, 0);
-  assert.equal(Common.unspent(p), credit, "spendable");
-  assert.deepEqual(Common.openTiers(p), [1], "but no tier opens by it");
+  assert.equal(Common.earned(p), credit, "they count toward levels");
 });
 
 test("Second Self's copy at the shrine holds the activity's tool: the best owned, else a standard one for the level", (t) => {
@@ -384,25 +261,3 @@ test("Second Self's copy at the shrine holds the activity's tool: the best owned
   assert.equal(Shrine.toolFor(p, { skill: "Thieving", target: { kind: "spot", npcId: 3086 } }), null, "no tool to pick a pocket");
 });
 
-test("a relic of a shut tier is refused whatever the saved numbers say", (t) => {
-  const p = player(t);
-  p.setAttribute(Common.TALENT_CREDIT_ATTRIBUTE, 1e9); // plenty to spend, nothing earned
-  for (const odd of [0, -5000, "lots", NaN, Infinity, "Infinity", null, { points: 99999 }, [99999]]) {
-    earn(p, odd);
-    assert.match(String(Common.buy(p, "Contract Killer")), /Tier 3 opens/, `earned ${String(odd)}`);
-  }
-  p.setAttribute(Common.SPENT_ATTRIBUTE, -1e9);
-  earn(p, 1499);
-  assert.match(Common.buy(p, "Contract Killer"), /Tier 3 opens at 1,500/);
-  assert.equal(Common.owned(p).size, 0, "nothing bought");
-  // The window's Unlock goes through the same check, even with the tier shown set to a shut one.
-  p.setAttribute(Common.TIER_ATTRIBUTE, 3);
-  Interface.open({ player: p });
-  assert.ok(Interface.WINDOW.isOpen(p), "the window is open");
-  press(Interface.WINDOW, p, /^Contract Killer$/);
-  press(Interface.WINDOW, p, /^Unlock Contract Killer/);
-  assert.equal(Common.owned(p).has("Contract Killer"), false);
-  assert.match(p.messages.at(-1), /Tier 3 opens/);
-  earn(p, 1500);
-  assert.equal(Common.buy(p, "Contract Killer"), null, "open at 1,500 earned");
-});

@@ -15,7 +15,23 @@ const KEYS = Object.fromEntries(Object.entries(Common.DATA.effects).filter(([, e
 const FIELDS = Object.fromEntries(Object.entries(Common.DATA.effects).filter(([, effect]) => effect?.league?.fields)
   .map(([, effect]) => [effect.league.key, effect.league.fields]));
 
-const superiorOneIn = () => Common.effect("Superior Tracking").oneIn;
+/** 1 in how many: 50, and with On the Hunt one less for every Slayer task in a row, down to 40. */
+function superiorOneIn(player) {
+  const { oneIn } = Common.effect("Superior Tracking");
+  if (!Common.has(player, "On the Hunt")) return oneIn;
+  let streak = 0;
+  try {
+    streak = Number(require("../../skills/slayer/State.Slayer").varbit(player, "slayer_tasks_completed")) || 0;
+  } catch {
+    streak = 0;
+  }
+  return oneIn - Math.min(Common.effect("On the Hunt").most, Math.max(0, streak));
+}
+
+/** Headhunter: a superior's unique tables roll as twice as likely, live and away. */
+function superiorRewards(request) {
+  if (Common.has(request.player, "Headhunter")) request.uniqueBoost *= Common.effect("Headhunter").times;
+}
 
 let api;
 
@@ -32,7 +48,7 @@ function leagueEffect(request) {
 function superiorChance(request) {
   if (!Common.has(request.player, "Superior Tracking")) return;
   request.unlocked = true;
-  request.chance = Math.min(request.chance, superiorOneIn());
+  request.chance = Math.min(request.chance, superiorOneIn(request.player));
 }
 
 /** Away Slayer kills on task bring their superiors 1 time in 50 (data): their kills (and drops) join the run's. */
@@ -49,7 +65,7 @@ function awaySuperiors({ player, onTask, killed }) {
     const name = api.core.CacheDefinitions.getNpc(Number(npcId))?.name?.toLowerCase();
     const superiorId = name ? ids.get(name) : null;
     if (superiorId == null) continue;
-    const expected = kills / superiorOneIn();
+    const expected = kills / superiorOneIn(player);
     const superiors = Math.floor(expected) + (Math.random() < expected % 1 ? 1 : 0);
     if (superiors > 0) killed[superiorId] = (killed[superiorId] ?? 0) + superiors;
   }
@@ -60,7 +76,8 @@ function attach(pluginApi) {
   applyOverrides();
   pluginApi.onCustomEvent("relics:league-effect", leagueEffect);
   pluginApi.onCustomEvent("slayer:superior-spawn", superiorChance);
+  pluginApi.onCustomEvent("slayer:superior-rewards", superiorRewards);
   pluginApi.onCustomEvent("idle-world:away-task-kills", awaySuperiors);
 }
 
-module.exports = { attach, KEYS, FIELDS, leagueEffect, superiorChance, awaySuperiors, applyOverrides };
+module.exports = { attach, superiorOneIn, superiorRewards, KEYS, FIELDS, leagueEffect, superiorChance, awaySuperiors, applyOverrides };

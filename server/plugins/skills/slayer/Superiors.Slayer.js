@@ -233,6 +233,12 @@ function addUniques({ player, npc, drops }) {
   }
 }
 
+/** "npc-drops:offline-add" { player, npcId, drops }: and those of a superior killed while away. */
+function addUniquesAway({ player, npcId, drops }) {
+  if (!player || !Array.isArray(drops) || ![...resolve().values()].includes(npcId)) return;
+  addUniques({ player, npc: new core.NPC(npcId, player.getLocation().clone()), drops });
+}
+
 /** "slayer:is-superior" { npc, superior }: whether an NPC is a superior Slayer monster. */
 function answerIsSuperior(request) {
   if (request?.npc && isSuperior(request.npc)) request.superior = true;
@@ -247,6 +253,7 @@ function attach(pluginApi) {
   pluginApi.onCustomEvent("slayer:task-kill", taskKillEvent);
   pluginApi.onCustomEvent("slayer:is-superior", answerIsSuperior);
   pluginApi.onCustomEvent("npc-drops:add", addUniques);
+  pluginApi.onCustomEvent("npc-drops:offline-add", addUniquesAway);
   pluginApi.onNpcDeath(npcKilled);
 }
 

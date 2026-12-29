@@ -65,12 +65,12 @@ function drawCards(pen, { player, view }, week, chests) {
   });
 }
 
-/** What a chest pays: its keys, relic points and favour side by side. */
+/** What a chest pays: its keys, task points and favour side by side. */
 function drawPay(pen, chest) {
   const pay = Bounties.payOf(chest);
   const parts = [
     ...pay.keys.map(([itemId, amount]) => ({ itemId, amount, value: Bounties.itemName(itemId), words: null })),
-    { value: `+${fmt(pay.points)}`, words: chest.bonus > 0 ? `points, streak +${Math.round(chest.bonus * 100)}%` : "relic points" },
+    { value: `+${fmt(pay.points)}`, words: chest.bonus > 0 ? `points, streak +${Math.round(chest.bonus * 100)}%` : "task points" },
     { value: `+${fmt(pay.favour)}`, words: "favour" },
   ];
   pen.grid(parts, { columns: parts.length, height: 44, gap: 6 }, (cell, { itemId, amount, value, words }) => {
@@ -129,9 +129,9 @@ function drawGrand(pen, { player, view }, chest) {
 /** No boss picked: how it works. */
 function drawWeek(pen, week) {
   const parts = [
-    [Bounties.DATA.lootKeys[0][0][0], "Bounty chest", `Kill a boss ${NEED} times yourself. It pays a loot key, relic points, favour and a chance at one of its uniques.`],
+    [Bounties.DATA.lootKeys[0][0][0], "Bounty chest", `Kill a boss ${NEED} times yourself. It pays a loot key, task points, favour and a chance at one of its uniques.`],
     [Bounties.DATA.grand.lootKeys[0][0], "Grand bounty chest", `Finish all ${week.bosses.length} in one week. It has a much better chance at a unique, of the boss you pick.`],
-    [null, "Weekly streak", "Every full week in a row adds 10% relic points, up to +50%."],
+    [null, "Weekly streak", "Every full week in a row adds 10% task points, up to +50%."],
   ];
   for (const [itemId, title, words] of parts) {
     pen.card({ height: 64, pad: 0 }, (c) => {
@@ -192,7 +192,7 @@ function teleport(player, boss) {
 
 /** A chest's pay in a line, for the roll window. */
 const payLine = (pay, bonus) => `${pay.keys.map(([itemId, amount]) => `${amount > 1 ? `${amount} x ` : ""}${Bounties.itemName(itemId)}`).join(", ")}, `
-  + `${fmt(pay.points)} relic points${bonus > 0 ? ` (streak +${Math.round(bonus * 100)}%)` : ""}, ${fmt(pay.favour)} favour`;
+  + `${fmt(pay.points)} task points${bonus > 0 ? ` (streak +${Math.round(bonus * 100)}%)` : ""}, ${fmt(pay.favour)} favour`;
 
 /**
  * Open chest, at the Bounty chest (its Open, or this window's button there): the picked boss's chest,
@@ -253,7 +253,7 @@ function reveal(player, result) {
     result: {
       headline: won ? `<col=ffd27a>Unique! ${Bounties.itemName(won.itemId)}</col>  (${Bounties.oneIn(won.chance)})` : `<col=b8ab94>No unique this time (${Bounties.oneIn(roll.chance)})</col>`,
       items,
-      total: `+${fmt(pay.points)} relic points  -  +${fmt(pay.favour)} favour`,
+      total: `+${fmt(pay.points)} task points  -  +${fmt(pay.favour)} favour`,
     },
     strip: {
       title: "In the chest",

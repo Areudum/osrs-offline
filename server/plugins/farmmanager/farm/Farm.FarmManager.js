@@ -95,7 +95,7 @@ function applyGrowthRate(farm, now) {
 }
 
 /** Plants patch `index` at `at` from the stock, with the best compost in the bin where it adds to the yield. */
-function plant(farm, state, index, at) {
+function plant(farm, state, index, at, grow = 1) {
   const crop = cropOf(state.crop);
   state.patches[index] = null;
   if (plantings(state, crop) < 1) return false;
@@ -106,17 +106,20 @@ function plant(farm, state, index, at) {
     compost = [3, 2, 1].find((tier) => farm.bin[tier] > 0) ?? 0;
     if (compost) farm.bin[compost] -= 1;
   }
-  state.patches[index] = { crop: crop.key, at, ready: at + Model.growTime(crop), compost };
+  state.patches[index] = { crop: crop.key, at, ready: at + Math.round(Model.growTime(crop) * grow), compost };
   return true;
 }
 
-/** Plants every open, empty patch that has stock. */
-function fill(farm, level, at) {
+/** Plants every open, empty patch that has stock. `grow`: the share of the growing time it takes (growShare). */
+function fill(farm, level, at, grow = 1) {
   for (const group of GROUPS) {
     const state = farm.groups[group.key];
-    for (let index = 0; index < unlocked(group, level); index++) if (!state.patches[index] && !plant(farm, state, index, at)) break;
+    for (let index = 0; index < unlocked(group, level); index++) if (!state.patches[index] && !plant(farm, state, index, at, grow)) break;
   }
 }
+
+/** Green Thumb (plugins/relics): the share of its time a crop takes. */
+const growShare = (player) => require("../../relics/relics/World.Relics").growTime(player);
 
 /** The tools and cape that help a harvest: magic secateurs you own (anywhere), and a worn Farming cape. */
 function helpers(player) {
@@ -193,10 +196,10 @@ function settle(player, now = Date.now(), random = Math.random) {
       farm.owed += xp;
       report.xp += xp;
       report.crops.set(crop.key, (report.crops.get(crop.key) ?? 0) + 1);
-      if (!plant(farm, state, due.index, due.patch.ready) && state.crop) report.dry.add(due.key);
+      if (!plant(farm, state, due.index, due.patch.ready, growShare(player)) && state.crop) report.dry.add(due.key);
     }
     farm.settledAt = now;
-    fill(farm, levelOf(player), now);
+    fill(farm, levelOf(player), now, growShare(player));
   }
   pay(player, farm, report);
   if (report.crops.size) {
@@ -330,7 +333,7 @@ function addSeeds(player, key, itemId, amount, now = Date.now()) {
       state.crop = crop.key;
     }
     state[sapling ? "saplings" : "seeds"] += taken;
-    fill(farm, level, Math.max(now, farm.settledAt));
+    fill(farm, level, Math.max(now, farm.settledAt), growShare(player));
     deposit(player, farm);
   });
   return { taken };
@@ -432,7 +435,7 @@ function average(player, crop, compost = 0, help = helpers(player)) {
   const lives = crop.produce > 0 && !Data.WOOD_TREES.has(crop.type) ? Model.startingLives(crop, compost) : 0;
   const picks = Model.SINGLE_PICK.has(crop.type) ? 1 : lives / (1 - chance);
   const felling = FELLING[crop.type];
-  return { ms: Model.growTime(crop), items: felling ? felling.spots * felling.odds : picks * each, xp: crop.plant + Model.COMPOST_XP[compost] + crop.check + picks * Model.pickExperience(crop, each) };
+  return { ms: Model.growTime(crop) * growShare(player), items: felling ? felling.spots * felling.odds : picks * each, xp: crop.plant + Model.COMPOST_XP[compost] + crop.check + picks * Model.pickExperience(crop, each) };
 }
 
 /**
@@ -451,7 +454,7 @@ function view(player, key, now = Date.now(), help = helpers(player)) {
   const ready = Array.from({ length: open }, (_, index) => state.patches[index]?.ready ?? now).sort((a, b) => a - b);
   let until = growing.length ? Math.max(...growing.map((patch) => patch.ready)) : now;
   if (crop && open && left) {
-    const cycle = Model.growTime(crop);
+    const cycle = Model.growTime(crop) * growShare(player);
     const rounds = Math.floor(left / open);
     const extra = left % open;
     until = Math.max(until, ready[open - 1] + rounds * cycle, extra ? ready[extra - 1] + (rounds + 1) * cycle : 0);

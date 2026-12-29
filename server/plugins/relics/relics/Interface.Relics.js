@@ -1,164 +1,196 @@
 /**
- * The Relics window (design kit): ::relics and the hub menu open it. What you have to spend and the
- * way to the next tier on top, then the twelve tiers, then the picked tier's relics with their league
- * icons and what they do. A relic tapped is the one the button below unlocks
- * (or, for one toned down since you bought it, returns once for its price). Owned relics glow gold;
- * relics of a shut tier are faded.
+ * The perk web's window. In the browser and the app it is a page over the game
+ * (web/idle/host/perk-web.js, drawn from data/relics.json): the server only tells it the state and
+ * hears what was tapped, through the worker's `__idleWorldPerks` (web/idle/runtime/worker.js).
+ * Everywhere else (tests, a plain server) it is a design-kit list: a side, its perks, and one
+ * button for the perk tapped. ::perks, ::relics and the hub menu open it.
+ *
+ *   to the page:   { open, level, points, from, next, left, spent, owned: [id], notes: { id: text }, title, volume, unlocked, refused }
+ *   from the page: action "unlock" | "give-back" | "second-self" | "closed", with the perk's id
  */
 const Common = require("./Common.Relics");
 const Eye = require("./Eye.Relics");
+const Pace = require("./Pace.Relics");
 const { goldMedals } = require("./Drops.Relics");
 const { createKitWindow } = require("../../interface/designKit");
 const { celebrate } = require("../../interface/celebrate");
 
 const GROUP_ID = 30091;
-/** From the league's own relic window: a tier open or shut, and the gold behind an owned relic. */
-const SPRITE = { tierOpen: 5335, tierShut: 5362, glow: 6301 };
+/** The gold behind an owned perk, from the league's relic window. */
+const GLOW = 6301;
 const ROW = { height: 90, icon: 64 };
 const secondSelf = () => require("./SecondSelf.Relics");
+const SIDES = Common.DATA.sides;
+/** Players with the page open. */
+const watching = new WeakSet();
 
-function savedTier(player) {
-  const tier = Math.floor(Number(player.getAttribute(Common.TIER_ATTRIBUTE)) || 0);
-  if (tier >= 1 && tier <= Common.LAST_TIER) return tier;
-  // The highest open tier with something still to buy, else the highest open.
-  const open = Common.openTiers(player);
-  const owned = Common.owned(player);
-  return open.reverse().find((t) => Common.tierRow(t).relics.some((relic) => !owned.has(relic.name))) ?? open[0] ?? 1;
+const page = () => (typeof globalThis.__idleWorldPerks === "function" ? globalThis.__idleWorldPerks : null);
+
+/** What a perk is doing right now, for the owned ones that change: { perk name: text }. */
+function notes(player) {
+  const lines = {
+    [secondSelf().NAME]: () => secondSelf().statusText(player),
+    [Eye.NAME]: () => (Eye.runningText(player) ? `Now: ${Eye.runningText(player)}.` : ""),
+    "Trophy Hunter": () => `You have ${goldMedals(player)} gold medals.`,
+    "Fresh Start": () => `Now: ${Pace.freshSkill(player) ?? "no skill"}.`,
+    "Master's Touch": () => `You have ${Pace.masters(player)} skills at 99.`,
+  };
+  return Object.fromEntries(Object.entries(lines).filter(([name]) => Common.has(player, name)).map(([name, text]) => [name, text()]).filter(([, text]) => text));
 }
 
-/** The top of the window: { header, right, sub, part (of the way to the next tier) }. */
-function headerLines(player) {
-  const earned = Common.earned(player);
-  const owned = `${Common.owned(player).size} / ${Common.RELICS.length} owned`;
-  const next = Common.nextTier(player);
-  const from = next ? Common.tierRow(next.tier - 1)?.opens ?? 0 : 0;
+/** The game's own sound effect volume (varp 169), 0 to 1, for the unlock's sounds. */
+function soundVolume(player) {
+  const value = Number(player.getPacketSender()?.getVarp?.(169) ?? NaN);
+  return Number.isFinite(value) ? Math.max(0, Math.min(1, value / 100)) : 0.6;
+}
+
+function stateOf(player, extra = {}) {
+  const level = Common.level(player);
+  const last = level >= Common.MAX_LEVEL;
   return {
-    header: `${Common.fmt(Common.unspent(player))} points to spend`,
-    right: Common.legend(player) ? `${Common.DATA.legendTitle}, ${owned}` : owned,
-    sub: !next ? "Every tier is open" : earned < next.row.opens ? `Tier ${next.tier} at ${Common.fmt(next.row.opens)} earned: ${Common.fmt(next.row.opens - earned)} more` : next.why,
-    part: next && earned < next.row.opens ? (earned - from) / Math.max(1, next.row.opens - from) : 1,
+    open: true,
+    level,
+    points: Common.earned(player),
+    from: Common.pointsFor(level),
+    next: last ? null : Common.pointsFor(level + 1),
+    left: Common.unspent(player),
+    spent: Common.spent(player),
+    owned: [...Common.ownedIds(player)],
+    notes: Object.fromEntries(Object.entries(notes(player)).map(([name, text]) => [Common.BY_NAME.get(name).id, text])),
+    title: Common.legend(player) ? Common.DATA.legendTitle : null,
+    volume: soundVolume(player),
+    ...extra,
   };
 }
 
-function drawHeader(pen, player) {
-  const { header, right, sub, part } = headerLines(player);
-  const credit = Common.talentCredit(player);
-  pen.card({ pad: 9 }, (c) => {
-    c.line(header, { font: "bold", color: "yellow", right, gap: 6 });
-    c.progress(part, { words: sub, tone: "gold", height: 18, gap: 0 });
-    if (credit > 0) c.space(5).line(`${Common.fmt(credit)} of them came from your old talents.`, { font: "small", color: "muted" });
-  });
+/** What the kit list's header says. */
+function headerLines(player) {
+  const { level, points, from, next, left, owned } = stateOf(player);
+  return {
+    header: `Level ${level}: ${left} point${left === 1 ? "" : "s"} to spend`,
+    right: `${owned.length} / ${Common.PERKS.length} owned`,
+    sub: next == null ? "Every level reached" : `Level ${level + 1} at ${Common.fmt(next)} task points: ${Common.fmt(next - points)} more`,
+    part: next == null ? 1 : (points - from) / Math.max(1, next - from),
+  };
 }
 
-function drawTiers(pen, ctx) {
-  const { player, view, wide } = ctx;
-  const points = Common.earned(player);
-  const owned = Common.owned(player);
-  pen.grid(Common.TIERS, { columns: wide ? 12 : 6, height: 40, gap: 4 }, (cell, row) => {
-    const open = Common.tierOpen(player, row.tier, points);
-    const have = row.relics.filter((relic) => owned.has(relic.name)).length;
-    cell.panel(0, 0, cell.width, cell.height, row.tier === view.tier ? "on" : have === row.relics.length ? "done" : open ? "card" : "off");
-    const left = Math.floor((cell.width - 42) / 2);
-    cell.sprite(open ? SPRITE.tierOpen : SPRITE.tierShut, left, 5, 18, 18);
-    cell.text(String(row.tier), left + 22, 5, 20, 18, { font: "bold", color: row.tier === view.tier ? "yellow" : open ? "orange" : "muted" });
-    cell.text(`${have}/${row.relics.length}`, 0, 24, cell.width, 13, { font: "small", align: "centre", color: have === row.relics.length ? "lime" : "muted" });
-    cell.hit(0, 0, cell.width, cell.height, () => {
-      player.setAttribute(Common.TIER_ATTRIBUTE, row.tier);
-      ctx.show({ tier: row.tier, relic: null });
-    }, { go: true });
-  });
-}
-
-function drawRelic(pen, ctx, relic) {
-  const { player, view } = ctx;
-  const mine = Common.owned(player).has(relic.name);
-  const open = Common.tierOpen(player, relic.tier);
-  const picked = view.relic === relic.name;
-  pen.card({ height: ROW.height, pad: 8, look: picked ? "on" : mine ? "done" : open ? "card" : "off", fn: () => { view.relic = relic.name; } }, (c) => {
+function drawPerk(pen, { player, view }, perk) {
+  const mine = Common.owned(player).has(perk.name);
+  const why = mine ? null : Common.unlockRefusal(player, perk.name);
+  pen.card({ height: ROW.height, pad: 8, look: view.perk === perk.name ? "on" : mine ? "done" : why ? "off" : "card", fn: () => { view.perk = perk.name; } }, (c) => {
     const y = Math.floor((c.height - ROW.icon) / 2);
-    if (mine) c.sprite(SPRITE.glow, -3, y - 5, ROW.icon + 10, ROW.icon + 10);
-    c.sprite(relic.sprite, 2, y, ROW.icon, ROW.icon, { faint: !open && !mine });
+    if (mine) c.sprite(GLOW, -3, y - 5, ROW.icon + 10, ROW.icon + 10);
+    c.sprite(perk.icon, 2, y, ROW.icon, ROW.icon, { faint: Boolean(why) });
     const words = c.at(ROW.icon + 16, 2);
-    const status = mine ? "Owned" : `${Common.fmt(relic.price)} points`;
-    words.line(relic.name, { font: "bold", color: open || mine ? "orange" : "muted", right: status, rightColor: mine ? "lime" : open && Common.unspent(player) >= relic.price ? "yellow" : "muted", gap: 5 });
-    const running = !mine ? null : relic.name === secondSelf().NAME ? secondSelf().statusText(player)
-      : relic.name === Eye.NAME && Eye.runningText(player) ? `Now: ${Eye.runningText(player)}.` : null;
-    words.line(`${relic.text}.${running ? ` ${running}` : ""}`, { color: open || mine ? "text" : "muted", lines: 3, gap: 4 });
-    const note = relic.name === "Trophy Hunter" ? `You have ${goldMedals(player)} gold medals`
-      : relic.after && !Common.owned(player).has(relic.after) ? `Needs ${relic.after} first` : null;
-    if (note) words.line(note, { font: "small", color: mine ? "yellow" : "muted" });
+    words.line(perk.name, { font: "bold", color: why ? "muted" : "orange", right: mine ? "Owned" : `${perk.size} point${perk.size > 1 ? "s" : ""}`, rightColor: mine ? "lime" : why ? "muted" : "yellow", gap: 5 });
+    words.line(`${perk.text}${mine && notes(player)[perk.name] ? ` ${notes(player)[perk.name]}` : ""}`, { color: why ? "muted" : "text", lines: 3, gap: 4 });
   });
 }
 
 const WINDOW = createKitWindow({
   groupId: GROUP_ID,
-  title: "Relics",
+  title: "Perk web",
   desktop: { maxWidth: 640, maxHeight: 640 },
-  pools: { view: { card: 40, box: 8, sprite: 24, text: 50, hit: 8, go: 12, item: 0, well: 0, model: 0, shade: 0, over: 0 }, fixed: { item: 0, sprite: 0 } },
+  pools: { view: { card: 60, box: 8, sprite: 44, text: 70, hit: 20, go: 12, item: 0, well: 0, model: 0, shade: 0, over: 0 }, fixed: { item: 0, sprite: 0 } },
   onOpen(player, view) {
-    view.tier = savedTier(player);
-    view.relic = null;
+    view.side = SIDES[0].key;
+    view.perk = null;
   },
   draw(pen, ctx) {
-    const { player, view } = ctx;
-    drawHeader(pen, player);
-    drawTiers(pen, ctx);
-    const row = Common.tierRow(view.tier);
-    const shut = Common.tierRefusal(player, row.tier);
-    pen.heading(`Tier ${row.tier}: ${row.name}`, shut ? null : `${Common.fmt(row.price)} points each`);
-    if (shut) pen.line(shut, { color: "red", lines: 2, gap: 5 });
-    for (const relic of Common.RELICS.filter(({ tier }) => tier === row.tier)) drawRelic(pen, ctx, relic);
+    const { player, view, wide } = ctx;
+    const { header, right, sub, part } = headerLines(player);
+    pen.card({ pad: 9 }, (c) => {
+      c.line(header, { font: "bold", color: "yellow", right, gap: 6 });
+      c.progress(part, { words: sub, tone: "gold", height: 18, gap: 0 });
+    });
+    pen.grid(SIDES, { columns: wide ? 4 : 2, height: 30, gap: 4 }, (cell, side) => {
+      const perks = Common.PERKS.filter((perk) => perk.side === side.key);
+      const have = perks.filter((perk) => Common.owned(player).has(perk.name)).length;
+      cell.panel(0, 0, cell.width, cell.height, side.key === view.side ? "on" : have === perks.length ? "done" : "card");
+      cell.text(`${side.name} ${have}/${perks.length}`, 0, 0, cell.width, cell.height, { font: "small", align: "centre", color: side.key === view.side ? "yellow" : "orange" });
+      cell.hit(0, 0, cell.width, cell.height, () => ctx.show({ side: side.key, perk: null }), { go: true });
+    });
+    pen.heading(SIDES.find(({ key }) => key === view.side).line);
+    for (const perk of Common.PERKS.filter(({ side }) => side === view.side)) drawPerk(pen, ctx, perk);
   },
   footHeight: 38,
   foot(pen, { player, view }) {
-    const { relic } = view;
-    if (!relic) {
-      pen.button("Tap a relic to unlock it", 0, 0, pen.width, 38, null);
-      return;
-    }
-    const mine = Common.owned(player).has(relic);
-    if (mine && relic === secondSelf().NAME) pen.button("Choose activity", 0, 0, pen.width, 38, () => secondSelf().choose(player), { tone: "primary" });
-    else if (Common.canReturn(player, relic)) pen.button(`Return ${relic} for ${Common.fmt(Common.BY_NAME.get(relic).price)} points`, 0, 0, pen.width, 38, () => giveBack(player, relic), { tone: "danger" });
-    else if (mine) pen.button("Owned", 0, 0, pen.width, 38, null);
-    else pen.button(`Unlock ${relic} for ${Common.fmt(Common.BY_NAME.get(relic).price)} points`, 0, 0, pen.width, 38, () => unlock(player, relic), { tone: "primary", dim: Boolean(Common.buyRefusal(player, relic)) });
+    const { perk } = view;
+    const button = (words, fn, options) => pen.button(words, 0, 0, pen.width, 38, fn, options);
+    if (!perk) button("Tap a perk", null);
+    else if (Common.owned(player).has(perk)) {
+      if (perk === secondSelf().NAME) button("Choose activity", () => secondSelf().choose(player), { tone: "primary" });
+      else if (Common.canGiveBack(player, perk)) button(`Give ${perk} back`, () => giveBack(player, perk));
+      else button("Owned", null);
+    } else button(`Unlock ${perk}`, () => unlock(player, perk), { tone: "primary", dim: Common.unlockRefusal(player, perk) !== null });
   },
 });
 
-/** Buys the relic, or says why not. */
+/** Unlocks one perk, or says why not. */
 function unlock(player, name) {
-  const why = Common.buy(player, name);
+  const why = Common.unlock(player, name);
   if (why) {
     player.sendMessage(why);
-    return;
+    return why;
   }
-  player.sendMessage(`<col=a35400>Relic unlocked: ${name}. ${Common.BY_NAME.get(name).text}.</col>`);
-  celebrate(Common.api, player, { title: "Relic unlocked!", text: name });
+  player.sendMessage(`<col=a35400>Perk unlocked: ${name}. ${Common.BY_NAME.get(name).text}</col>`);
+  // The page has its own show; the list window borrows the game's banner.
+  if (!watching.has(player)) celebrate(Common.api, player, { title: "Perk unlocked!", text: name });
+  return null;
 }
 
-/** Hands back a relic toned down since it was bought. */
 function giveBack(player, name) {
   const points = Common.giveBack(player, name);
-  if (points > 0) player.sendMessage(`<col=8a6400>${name} returned: ${Common.fmt(points)} relic points are back to spend.</col>`);
+  if (points > 0) player.sendMessage(`<col=8a6400>${name} given back: ${points} perk point${points > 1 ? "s" : ""} to spend.</col>`);
 }
 
 function open({ player }) {
-  if (Common.isRealPlayer(player)) WINDOW.open(player);
+  if (!Common.isRealPlayer(player)) return true;
+  Common.begin(player);
+  if (page()) {
+    watching.add(player);
+    page()(stateOf(player));
+  } else WINDOW.open(player);
   return true;
 }
 
-/** After a purchase elsewhere (a test, a refund) the open window redraws. */
+/** Something tapped on the page. */
+function fromPage(player, { action, id } = {}) {
+  if (!Common.isRealPlayer(player) || !watching.has(player)) return;
+  const perk = Common.BY_ID.get(Number(id));
+  if (action === "closed") {
+    watching.delete(player);
+  } else if (action === "second-self") {
+    watching.delete(player);
+    page()?.({ open: false });
+    if (Common.has(player, secondSelf().NAME)) secondSelf().choose(player);
+  } else if (action === "unlock" && perk) {
+    const why = unlock(player, perk.name);
+    page()?.(stateOf(player, why ? { refused: { id: perk.id, why } } : { unlocked: perk.id }));
+  } else if (action === "give-back" && perk) {
+    giveBack(player, perk.name);
+    page()?.(stateOf(player));
+  }
+}
+
+/** Points earned, or a perk's note changed: whatever is open shows it. */
 function changed({ player }) {
-  if (player) WINDOW.redraw(player);
+  if (!player) return;
+  if (watching.has(player)) page()?.(stateOf(player));
+  else WINDOW.redraw(player);
 }
 
 function attach(api) {
   WINDOW.attach(api);
-  api.persistAttribute(Common.TIER_ATTRIBUTE, 0);
-  api.registerCommand("relics", open, undefined, "Open your relics");
+  api.registerCommand("relics", open, undefined, "Open your perk web");
+  api.registerCommand("perks", open, undefined, "Open your perk web");
   api.onCustomEvent("relics:open", open);
-  api.onCustomEvent("relics:unlocked", changed);
   api.onCustomEvent("tasks:points-changed", changed);
   api.onCustomEvent("relics:redraw", changed);
+  api.onCustomEvent("relics:unlocked", ({ player }) => WINDOW.redraw(player));
+  api.onCustomEvent("relics:given-back", ({ player }) => WINDOW.redraw(player));
+  api.onPlayerLogout(({ player }) => { if (watching.delete(player)) page()?.({ open: false }); });
+  if (typeof globalThis.__idleWorldPerks === "function") (globalThis.__idleWorldHooks ??= {}).perks = fromPage;
 }
 
-module.exports = { attach, open, WINDOW, headerLines };
+module.exports = { attach, open, WINDOW, headerLines, stateOf, fromPage, unlock };

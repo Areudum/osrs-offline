@@ -1,34 +1,35 @@
 /**
- * The relics that change time away (plugins/idleworld, plugins/idle), and their live halves. Every
- * number is the relic's own (data effects):
+ * The perks that change time away (plugins/idleworld, plugins/idle), and their live halves. Every
+ * number is the perk's own (data effects):
  *
  *   "idle-world:away-modifiers"   Time Dilation (70 minutes an hour), Packrat (bank trips x0.5),
  *                                 Contract Killer (+2 tasks a chain), Endless Expedition (chains
- *                                 never stop), Slay 'n' Pay (+50% points), Hearty Meals (food heals
- *                                 25% more)
- *   "idle-world:gather-modifiers" Endless Harvest (+10% logs, ore, fish), Specialist's Eye (10%
- *                                 faster: Eye.Relics.js), Packrat, Hearty Meals (Treasure Hunter
- *                                 and Flow State: Gathering.Relics.js)
+ *                                 never stop), Slay 'n' Pay (+50% points), food that lasts longer
+ *                                 (Hearty Meals, Iron Stomach, Field Kitchen, Packed Lunch)
+ *   "idle-world:gather-modifiers" Endless Harvest (+10% logs, ore, fish), Packrat, the food (speed:
+ *                                 Pace.Relics.js; Treasure Hunter and Flow State: Gathering.Relics.js)
  *   "thieving:stall-roll", "thieving:pickpocket-target", "agility:roll", "hunter:catch-chance"
  *                                 Trickster, live and away: the success chance x1.10
- *   "idle-boss:supplies"          Quartermaster (-30% potions), Arcane Conduit (-35% ammo and runes),
- *                                 Hearty Meals (-20% food), Devotion (-30% prayer), Iron Will (no
- *                                 antifire or antivenom needed); Divine Restoration (a prayer point
- *                                 back every 15 ticks of the kill). Cuts ADD to the mastery stars' cut.
- *   "idle-boss:restock"           Auto-Restock: a supply that would run out (idle bosses: food,
- *                                 potions, ammo, runes, prayer; away Slayer: food) is bought at the
- *                                 GE price with the coins held, into the bank.
+ *   "idle-boss:supplies"          data `supplyCuts` of every perk owned, ADDED to the mastery stars'
+ *                                 cut; Iron Will (no antifire or antivenom needed); Divine
+ *                                 Restoration (a prayer point every 20 ticks of the kill). Asked for
+ *                                 plain and Slayer fights too (`plain`): there the food goes by its
+ *                                 heal instead, and Quartermaster is for bosses only.
+ *   "idle-boss:restock"           Auto-Restock: a supply that would run out is bought at the GE price
+ *                                 with the coins held, into the bank.
  *   "slayer:task-reward"          Slay 'n' Pay live (+50% points, added to other bonuses)
- *   "food:eaten"                  Hearty Meals live (+25% of the food's heal)
+ *   "food:eaten"                  Hearty Meals and Iron Stomach live
  */
 const Common = require("./Common.Relics");
 const SUPPLIES = require("../../idleworld/data/boss-supplies.json");
 
 const Eye = require("./Eye.Relics");
+const HEALS = ["Hearty Meals", "Iron Stomach"];
+const LASTS = ["Field Kitchen", "Packed Lunch"];
 
 const E = (name) => Common.effect(name);
 const GATHER_DOUBLED = new Set(["Fishing", "Woodcutting", "Mining"]);
-/** The relics that cut each supply pool, with their first cut as a share (data effects[relic].supplyCuts). */
+/** The perks that cut each supply pool, with their first cut as a share (data effects[relic].supplyCuts). */
 const SUPPLY_CUTS = {};
 for (const [name, effect] of Object.entries(Common.DATA.effects)) {
   for (const [pool, cut] of Object.entries(effect?.supplyCuts ?? {})) (SUPPLY_CUTS[pool] ??= []).push([name, cut]);
@@ -49,16 +50,18 @@ function awayModifiers(request) {
   if (Common.has(player, "Contract Killer")) request.chainExtra += E("Contract Killer").tasks;
   if (Common.has(player, "Endless Expedition")) request.endlessChain = true;
   if (Common.has(player, "Slay 'n' Pay")) request.slayerPointsFactor += E("Slay 'n' Pay").points;
-  if (Common.has(player, "Hearty Meals")) request.healFactor += E("Hearty Meals").heal;
+  request.healFactor = foodFactor(player, request.healFactor);
 }
+
+/** How much longer food lasts outside idle bossing: it heals more, and less of it is eaten. */
+const foodFactor = (player, factor) => (factor + Common.sum(player, HEALS, "heal")) / (1 - LASTS.reduce((sum, name) => sum + (Common.has(player, name) ? E(name).supplyCuts.food : 0), 0));
 
 function gatherModifiers(request) {
   const player = request.player;
   if (!Common.owned(player).size) return;
   if (Common.has(player, "Endless Harvest") && GATHER_DOUBLED.has(request.skillName)) request.extra.push({ name: "Endless Harvest", percent: E("Endless Harvest").extraPercent });
-  request.pace *= Eye.paceOf(player, request.skillName, request.at);
   request.bankTripFactor *= bankTrips(player);
-  if (Common.has(player, "Hearty Meals")) request.healFactor += E("Hearty Meals").heal;
+  request.healFactor = foodFactor(player, request.healFactor);
 }
 
 /** The production relics' shares away (ProductionAway.IdleWorld.js): none since Production Prodigy was retired. */
@@ -95,13 +98,18 @@ function relicSupplyModifiers(player) {
   return { cuts, dropped };
 }
 
-function bossSupplies({ player, fight, supplies }) {
+function bossSupplies({ player, fight, supplies, plain }) {
   if (!Common.owned(player).size) return;
   const { cuts, dropped } = relicSupplyModifiers(player);
+  if (plain) {
+    delete cuts.food;
+    if (Common.has(player, "Quartermaster")) cuts.potions -= E("Quartermaster").supplyCuts.potions;
+  }
   for (const [pool, cut] of Object.entries(cuts)) {
     if (cut > 0 && pool in supplies.factors) supplies.factors[pool] = Math.max(0, supplies.factors[pool] - cut);
   }
-  // Divine Restoration: a prayer point back every 15 ticks, all through the kill (fight and respawn).
+  if (Common.has(player, "Divine Restoration")) supplies.restorePerTick = 1 / E("Divine Restoration").ticks;
+  // A prayer point back every so many ticks, all through the kill (fight and respawn).
   if (Common.has(player, "Divine Restoration") && fight?.ticksPerKill > 0) {
     supplies.prayerRestore = (Number(supplies.prayerRestore) || 0) + fight.ticksPerKill / E("Divine Restoration").ticks;
   }
@@ -154,12 +162,10 @@ function taskReward(request) {
   if (Common.has(request.player, "Slay 'n' Pay")) request.multiplier = (Number(request.multiplier) || 1) + E("Slay 'n' Pay").points;
 }
 
-/** Hearty Meals live: 25% more of what the food restores (as the talents' seasoning did). */
+/** Food live: more of what it restores. */
 function eaten(event) {
-  const player = event.player;
-  if (!Common.has(player, "Hearty Meals")) return;
-  const extra = Math.floor((Number(event.restores) || 0) * E("Hearty Meals").heal);
-  if (extra > 0) player.heal(extra);
+  const extra = Math.floor((Number(event.restores) || 0) * Common.sum(event.player, HEALS, "heal"));
+  if (extra > 0) event.player.heal(extra);
 }
 
 function attach(pluginApi) {

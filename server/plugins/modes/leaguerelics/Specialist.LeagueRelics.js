@@ -12,7 +12,7 @@ function active(player) {
 }
 
 function cost(request) {
-  if (active(request.player)) request.cost = effect.cost;
+  if (active(request.player)) request.cost = Common.effectFor(request.player, effect).cost;
 }
 
 function specialAccuracy(entity, roll) {

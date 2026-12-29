@@ -1,5 +1,5 @@
 /**
- * Second Self (tier 12): a second skilling activity at half speed beside the main run. It needs
+ * Second Self (a large perk): a second skilling activity at half speed beside the main run. It needs
  * no body in the world: it is the away gathering maths (GatherAway.IdleWorld.js) run for half the
  * time that passes, at your level now, into the bank, bait from the bank.
  *
@@ -243,7 +243,7 @@ function process({ player }) {
   const result = pay(player, MINUTE_TICKS * 600 * SPEED, spot);
   if (result.stopped) {
     player.setAttribute(CHOICE_ATTRIBUTE, null);
-    player.sendMessage(`<col=a35400>${result.stopped} Choose its activity again in the Relics window.</col>`);
+    player.sendMessage(`<col=a35400>${result.stopped} Choose its activity again in your perk web.</col>`);
   }
 }
 
@@ -266,7 +266,9 @@ function away(request) {
     request.second = { name: spot.name, skill: spot.skill, xp: 0, otherXp: [], made: [], used: [], stopped: null, paused: `your main run was ${spot.skill}` };
     return;
   }
-  const result = pay(player, request.away * SPEED, spot);
+  // Time Dilation's extra time is the main run's alone, unless Double Shift shares it.
+  const time = Common.has(player, "Double Shift") ? request.away : request.away - (Number(request.dilated) || 0);
+  const result = pay(player, time * SPEED, spot);
   const name = (id) => api.core.ItemDefinition.forId(Number(id))?.getName?.() ?? `item ${id}`;
   const made = [...result.made].map(([id, amount]) => `${Common.fmt(amount)} ${name(id)}`).join(", ");
   request.lines.push(`Second Self (${spot.name}): ${Common.fmt(result.xp)} ${spot.skill} XP${made ? `, ${made}` : ""}.`);

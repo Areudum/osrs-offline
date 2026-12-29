@@ -1,22 +1,21 @@
 /**
- * The combat relics, in live combat and in the fights worked out by formula (the Idle World's
+ * The combat perks, in live combat and in the fights worked out by formula (the Idle World's
  * simulated boss fights, Slayer and bosses while away). Numbers: data/relics.json `effects`.
  *
  * - Speed: Archer's Embrace, Brawler's Resolve and Superior Sorcerer come as I, II and III, and the
  *   best one owned counts: one tick off their style's attack delay, two (never below 2 ticks), half.
- * - Accuracy (the accuracy modifiers, which the formula fights read too): +25%, +35% or +50% for
- *   the style relic, +5% Konar's Blessing.
+ * - Accuracy, added (the accuracy modifiers, which the formula fights read too): the style perk's,
+ *   Sharp Eyes / Keen Edge / Focus, Konar's Blessing, Eagle Prayer. Second Aim rolls a ranged miss
+ *   again (live "combat:accuracy-rolled"; by formula `landing`, FightMaths.IdleWorld.js).
  * - Damage, all ADDED together with the other damage bonuses that answer "combat:damage-bonus"
- *   { player, target, style, bonuses: [{ name, percent }] } (pet perks), then applied once: Konar's
- *   Blessing (+5%, +15% on a Slayer task), Giant Slayer (+20% on targets bigger than one tile),
- *   Berserker (up to +20% as your hitpoints drop).
- * - A hit after that: Soul Stealer (never below 25% of the max), Ranged floor (ranged never below
- *   50%), Magic surge (a roll in the top quarter deals +100%), Melee echoes (30%: an extra hit at
- *   half damage), Executioner (a target under 20% dies).
- * - Taken: Xeric's Resilience (-15%). Drakan's Touch heals 5% of damage dealt. Iron Will: no
- *   dragonfire, poison or venom. Devotion: prayer drains 30% slower; Divine Restoration +1 prayer
- *   point every 9 seconds. Arcane Conduit saves 35% of runes and ammo. Exploding Attacks splash in
- *   multicombat. Guardian: a thrall hits your target every 4 ticks for up to 3.
+ *   { player, target, style, bonuses: [{ name, percent }] } (pet perks), then applied once.
+ * - A hit after that: Soul Stealer and Steady Aim (minimum hits), Magic Surge, Executioner.
+ * - Extra hits beside a landed one (`extras`: live, and the simulated boss fights): Echo and Endless
+ *   Echo, Light Hands, Blindbag, Kindling, Echo Shot; Guardian's thrall and Exploding Attacks.
+ * - Specials: Weapon Master and Specialist are the Leagues' (League.Relics.js); Free Strike here.
+ *   Fights by formula use no specials, so each adds its average damage (`away`) to a weapon that has one.
+ * - Taken: Thick Skin, Xeric's Resilience, Iron Will. Healing: Drakan's Touch, Tide and Blood.
+ *   Prayer: Devotion, Divine Restoration. Saving: the Regenerates, Full Quiver, Rune Thrift.
  */
 const Common = require("./Common.Relics");
 
@@ -32,7 +31,6 @@ function styleRelic(player, style) {
   const best = ["III", "II", "I"].map((step) => `${STYLE_RELIC[style]} ${step}`).find((name) => has(player, name));
   return best ? E(best) : null;
 }
-const extraHits = new WeakSet();
 const guardianAt = new WeakMap(); // player -> process cycle of the thrall's last hit
 
 function styleOf(combatType) {
@@ -61,14 +59,119 @@ function attackSpeed(event) {
   event.speed = speed(player, styleOf(event.combatType), event.speed);
 }
 
+const ACCURACY = { MELEE: "Keen Edge", RANGED: "Sharp Eyes", MAGIC: "Focus" };
+const DAMAGE = { MELEE: "Brute Force", RANGED: "Strong Draw", MAGIC: "Spellpower" };
+const SPECIAL_PERKS = ["Weapon Master", "Free Strike", "Specialist"];
+
+/** The ranged prayers' boosts: [PrayerHandler constant, accuracy, damage]. */
+const RANGED_PRAYERS = [["RIGOUR", 0.2, 0.23], ["EAGLE_EYE", 0.15, 0.15], ["HAWK_EYE", 0.1, 0.1], ["SHARP_EYE", 0.05, 0.05]];
+/** What Eagle Prayer adds to the ranged prayer that's on: { accuracy, damage } as shares. */
+function eaglePrayer(player) {
+  const none = { accuracy: 0, damage: 0 };
+  if (!has(player, "Eagle Prayer")) return none;
+  const { PrayerHandler } = core;
+  const on = RANGED_PRAYERS.find(([key]) => Number.isInteger(PrayerHandler?.[key]) && PrayerHandler.isActivated(player, PrayerHandler[key]));
+  const { better } = E("Eagle Prayer");
+  return on ? { accuracy: on[1] * better, damage: on[2] * better } : none;
+}
+
 function accuracy(style) {
   return (entity, roll) => {
     if (entity?.isPlayer?.() !== true) return roll;
     let factor = 1;
     factor += styleRelic(entity, style)?.accuracy ?? 0;
+    if (has(entity, ACCURACY[style])) factor += E(ACCURACY[style]).accuracy;
     if (has(entity, "Konar's Blessing")) factor += E("Konar's Blessing").accuracy;
+    if (style === "RANGED") factor += eaglePrayer(entity).accuracy;
     return factor === 1 ? roll : roll * factor;
   };
+}
+
+/** spellId -> its CombatSpells name (WATER_STRIKE, BLOOD_BARRAGE). */
+let spellNames = null;
+/** The element of the spell in use: "WATER", "BLOOD", "FIRE", "EARTH", "SHADOW"..., or null. `live`: the one just cast. */
+function element(player, live = false) {
+  const combat = player.getCombat?.();
+  const spell = (live ? combat?.getCastSpell?.() ?? combat?.getPreviousCast?.() : null) ?? combat?.getSelectedSpell?.();
+  if (typeof spell?.spellId !== "function") return null;
+  spellNames ??= new Map(Object.entries(core.CombatSpells ?? {}).filter(([, entry]) => typeof entry?.spellId === "function").map(([name, entry]) => [entry.spellId(), name]));
+  return spellNames.get(spell.spellId())?.split("_")[0] ?? null;
+}
+
+/** In kg: item definitions keep grams. */
+const weightOf = (item) => (Number(item?.getDefinition?.()?.getWeight?.()) || 0) / 1000;
+const wornWeapon = (player) => player.getEquipment?.()?.get?.(core.Equipment.WEAPON_SLOT) ?? null;
+/** Light Hands: the weapon in hand weighs under 1 kg (whips, daggers, claws). */
+function lightWeapon(player) {
+  const weapon = wornWeapon(player);
+  return weapon?.getId?.() > 0 && weightOf(weapon) < E("Light Hands").maxWeight;
+}
+
+/** Blindbag: another heavy melee weapon in the inventory. */
+function heavyInBag(player) {
+  const worn = wornWeapon(player)?.getId?.();
+  return (player.getInventory?.()?.getItems?.() ?? []).some((item) => {
+    if (!(item?.getId?.() > 0) || item.getId() === worn || weightOf(item) < E("Blindbag").minWeight) return false;
+    const definition = item.getDefinition?.();
+    if (definition?.getEquipmentType?.()?.getSlot?.() !== core.Equipment.WEAPON_SLOT) return false;
+    const bonuses = definition.getBonuses?.() ?? [];
+    return Math.max(bonuses[0] ?? 0, bonuses[1] ?? 0, bonuses[2] ?? 0) > Math.max(bonuses[3] ?? 0, bonuses[4] ?? 0, 0);
+  });
+}
+
+/** Second Aim by formula: the chance of a hit when a ranged miss may roll again. */
+function landing(player, combatType, chance) {
+  if (styleOf(combatType) !== "RANGED" || !has(player, "Second Aim")) return chance;
+  return chance + (1 - chance) * E("Second Aim").reroll * chance;
+}
+
+/** Second Aim live. */
+function secondAim(roll) {
+  if (roll.accurate || styleOf(roll.combatType) !== "RANGED" || !has(roll.attacker, "Second Aim") || Math.random() >= E("Second Aim").reroll) return;
+  const upTo = (max) => Math.floor(Math.random() * (Math.max(0, Math.floor(max)) + 1));
+  if (upTo(roll.attack) > upTo(roll.defence)) roll.accurate = true;
+}
+
+/** Sunder by formula: the share left of the target's magic defence, on average over a fight of `hits` hits. */
+function sundered(player, target, combatType, hits) {
+  if (styleOf(combatType) !== "MAGIC" || !target?.isNpc?.() || !has(player, "Sunder") || !["EARTH", "SHADOW"].includes(element(player))) return 1;
+  const { step, max } = E("Sunder");
+  const level = Number(target.getCurrentLevel?.(core.Skill.MAGIC)) || 0;
+  const full = max / step;
+  const lowered = hits <= full ? (step * Math.max(0, hits - 1)) / 2 : max - (max * (full + 1)) / (2 * hits);
+  return Math.max(0, level + 9 - Math.min(level, lowered)) / (level + 9);
+}
+
+/** target -> levels Sunder took off it. */
+const sunderedBy = new WeakMap();
+function sunder(player, target) {
+  const { step, max } = E("Sunder");
+  const taken = target.getHitpoints() >= target.getMaxHitpoints?.() ? 0 : sunderedBy.get(target) ?? 0;
+  if (taken >= max) return;
+  sunderedBy.set(target, taken + step);
+  for (const skill of [core.Skill.DEFENCE, core.Skill.MAGIC]) target.setCurrentLevels?.(skill, Math.max(0, target.getCurrentLevel(skill) - step));
+}
+
+/** Long Draw: player -> { target, hits } of the hits landed on the same target. */
+const draws = new WeakMap();
+function drawPercent(player, target) {
+  const draw = draws.get(player);
+  return draw?.target === target ? Math.min(E("Long Draw").max, draw.hits * E("Long Draw").step) : 0;
+}
+
+/** A landed ranged hit; `fresh`: the target is back at full health (a boss come again). */
+function drew(player, target, fresh) {
+  const draw = draws.get(player);
+  if (draw?.target === target && !fresh) draw.hits++;
+  else draws.set(player, { target, hits: 1 });
+}
+
+/** Long Draw by formula: its average percent over `hits` landed hits. */
+function averageDraw(hits) {
+  const { step, max } = E("Long Draw");
+  const full = max / step;
+  if (!(hits > 1)) return 0;
+  return hits <= full + 1 ? (step * (hits - 1)) / 2 : max - (max * (full + 1)) / (2 * hits);
 }
 
 function onTask(player, target) {
@@ -87,21 +190,37 @@ function missingFraction(player) {
   return max > 0 ? Math.max(0, Math.min(1, (max - player.getHitpoints()) / max)) : 0;
 }
 
+function isBoss(npc) {
+  try {
+    return npc?.isNpc?.() === true && require("../../idleworld/BossFight.IdleWorld").isBoss(npc);
+  } catch {
+    return false;
+  }
+}
+
 /**
- * The relics' damage bonuses against `target`, [{ name, percent }]. `away`: the formula fights,
- * which leave out the situational Berserker (hitpoints change all fight long).
+ * The perks' damage bonuses against `target`, [{ name, percent }]. `away`: the formula fights, where
+ * Berserker (hitpoints change all fight long) and the special attack perks count as their average.
  */
 function relicDamageBonuses(player, target, style, { away = false } = {}) {
   const list = [];
-  if (has(player, "Konar's Blessing")) {
-    const konar = E("Konar's Blessing");
-    list.push({ name: "Konar's Blessing", percent: onTask(player, target) ? konar.onTask : konar.damage });
+  if (!Common.owned(player).size) return list;
+  const add = (name, percent) => { if (percent > 0 && has(player, name)) list.push({ name, percent: Math.round(percent * 10) / 10 }); };
+  const task = has(player, "Konar's Blessing") || has(player, "Hunter's Mark") ? onTask(player, target) : false;
+  if (style) add(DAMAGE[style], E(DAMAGE[style]).damage);
+  add("Konar's Blessing", task ? E("Konar's Blessing").onTask : E("Konar's Blessing").damage);
+  if (task) add("Hunter's Mark", E("Hunter's Mark").damage);
+  if (has(player, "Giant Slayer") || has(player, "Boss Hunter")) {
+    const boss = isBoss(target);
+    if (boss) add("Boss Hunter", E("Boss Hunter").damage);
+    if (boss || (target?.size?.() ?? 1) > 1) add("Giant Slayer", E("Giant Slayer").damage);
   }
-  if (has(player, "Giant Slayer") && (target?.size?.() ?? 1) > 1) list.push({ name: "Giant Slayer", percent: E("Giant Slayer").damage });
-  if (!away && has(player, "Berserker")) {
-    const percent = Math.round(E("Berserker").damage * missingFraction(player) * 10) / 10;
-    if (percent > 0) list.push({ name: "Berserker", percent });
+  if (style === "MELEE") add("Berserker", away ? E("Berserker").away : E("Berserker").damage * missingFraction(player));
+  if (style === "RANGED") {
+    add("Eagle Prayer", eaglePrayer(player).damage * 100);
+    if (!away) add("Long Draw", drawPercent(player, target));
   }
+  if (away && player.getCombatSpecial?.()) for (const name of SPECIAL_PERKS) add(name, E(name).away);
   return list;
 }
 
@@ -121,19 +240,24 @@ function damageBonuses(player, target, style, options = {}) {
 
 const totalPercent = (list) => list.reduce((sum, entry) => sum + entry.percent, 0);
 
+/** The least a landed hit rolls, as a share of the max: Soul Stealer (melee), Steady Aim (ranged). */
+function floorOf(player, style) {
+  const name = { MELEE: "Soul Stealer", RANGED: "Steady Aim" }[style];
+  return name && has(player, name) ? E(name).minimum : 0;
+}
+
 /**
- * A hit after the relics: the added damage %, the minimum hits, Magic surge and Executioner.
+ * A hit after the perks: the added damage %, the minimum hits, Magic Surge and Executioner.
  * Shared by live combat and the simulated boss fights.
  */
 function relicHit(player, style, target, damage, accurate, maxHit, hitpoints, maxHitpoints, percent = null) {
   let hit = damage;
   if (accurate && maxHit > 0) {
     let floor = 0;
-    if (has(player, "Soul Stealer")) floor = Math.max(floor, E("Soul Stealer").minimum);
-    if (style === "RANGED" && has(player, "Ranged floor")) floor = Math.max(floor, E("Ranged floor").minimum);
+    floor = floorOf(player, style);
     hit = Math.max(hit, Math.floor(maxHit * floor));
-    if (style === "MAGIC" && has(player, "Magic surge") && damage >= maxHit * (1 - E("Magic surge").top)) {
-      hit = Math.floor(hit * (1 + E("Magic surge").damage));
+    if (style === "MAGIC" && has(player, "Magic Surge") && damage >= maxHit * (1 - E("Magic Surge").top)) {
+      hit = Math.floor(hit * (1 + E("Magic Surge").damage));
     }
   }
   const bonus = percent ?? totalPercent(damageBonuses(player, target, style));
@@ -160,7 +284,7 @@ function damageDealt(event) {
   const target = event.target;
   const before = event.damage.getDamage();
   const hitpoints = target?.isNpc?.() ? (target.getHitpointsAfterPendingDamage?.() ?? target.getHitpoints()) : 0;
-  const needsMax = event.accurate && ["Soul Stealer", "Ranged floor", "Magic surge"].some((name) => has(player, name));
+  const needsMax = event.accurate && ["Soul Stealer", "Steady Aim", "Magic Surge"].some((name) => has(player, name));
   const maxHit = needsMax ? maxHitOf(player, target, event.combatType) : 0;
   const after = relicHit(player, style, target, before, event.accurate, maxHit, hitpoints, target?.getMaxHitpoints?.() ?? 0);
   if (after !== before) event.damage.setDamage(after);
@@ -178,9 +302,8 @@ function damageReductions(player) {
 }
 
 function answerReduction(request) {
-  if (has(request?.player, "Xeric's Resilience") && Array.isArray(request.reductions)) {
-    request.reductions.push({ name: "Xeric's Resilience", percent: E("Xeric's Resilience").reduction });
-  }
+  if (!Array.isArray(request?.reductions)) return;
+  for (const name of ["Xeric's Resilience", "Thick Skin"]) if (has(request.player, name)) request.reductions.push({ name, percent: E(name).reduction });
 }
 
 function damageTaken({ player, hit: incoming }) {
@@ -201,20 +324,67 @@ function splat(target, damage, source) {
   target.getCombat().getHitQueue().addPendingDamage([new core.HitDamage(Math.floor(damage), core.HitMask.RED).setSource(source)]);
 }
 
-/** After your hit is queued: Drakan's Touch, Melee echoes, Exploding Attacks. */
+/** Runes, ammo and charges saved: the perks' shares, added. */
+const REGENERATES = ["Regenerate I", "Regenerate II", "Regenerate III"];
+const saves = {
+  ammo: (player) => Common.sum(player, REGENERATES, "save") + Common.sum(player, ["Full Quiver"], "ammo"),
+  runes: (player) => Common.sum(player, REGENERATES, "save") + Common.sum(player, ["Rune Thrift"], "runes"),
+  charges: (player) => Common.sum(player, REGENERATES, "charges"),
+};
+/** Echo Shot: players whose last saved shot or rune fires a free hit with the next one that lands. */
+const freeShots = new WeakSet();
+const saved = (player) => { if (has(player, "Echo Shot") && Math.random() < E("Echo Shot").chance) freeShots.add(player); };
+
+/**
+ * The extra hits a landed hit of `damage` brings, as damages: Echo (Endless Echo: full damage, and
+ * each may echo again), Echo Shot, Light Hands, Blindbag, Kindling. `live`: Echo Shot by the shot
+ * just saved, else by its average.
+ */
+function extras(player, style, damage, { live = false } = {}) {
+  const list = [];
+  if (!(damage > 0) || !Common.owned(player).size) return list;
+  const part = (share) => list.push(Math.max(1, Math.floor(damage * share)));
+  const chance = (name, share = 1) => has(player, name) && Math.random() < E(name).chance * share;
+  if (style === "RANGED") {
+    const endless = has(player, "Endless Echo");
+    for (let echoes = 0; echoes < 5 && chance("Echo"); echoes++) {
+      part(endless ? E("Endless Echo").damage : E("Echo").damage);
+      if (!endless) break;
+    }
+  }
+  if (style !== "MELEE" && has(player, "Echo Shot")) {
+    if (live ? freeShots.delete(player) : chance("Echo Shot", saves[style === "MAGIC" ? "runes" : "ammo"](player))) part(E("Echo Shot").damage);
+  }
+  if (style === "MELEE") {
+    if (has(player, "Light Hands") && lightWeapon(player) && chance("Light Hands")) part(E("Light Hands").damage);
+    if (has(player, "Blindbag") && heavyInBag(player) && chance("Blindbag")) part(E("Blindbag").damage);
+  }
+  if (style === "MAGIC" && has(player, "Kindling") && element(player, live) === "FIRE" && chance("Kindling")) part(E("Kindling").damage);
+  return list;
+}
+
+/** What a hit of this style heals, as a share of its damage: Drakan's Touch (twice with a light weapon: Bloodthirst), Tide and Blood. */
+function healShare(player, style, live = false) {
+  let share = 0;
+  if (has(player, "Drakan's Touch")) {
+    share += E("Drakan's Touch").heal * (style === "MELEE" && has(player, "Bloodthirst") && lightWeapon(player) ? E("Bloodthirst").times : 1);
+  }
+  if (style === "MAGIC" && has(player, "Tide and Blood") && ["WATER", "BLOOD"].includes(element(player, live))) share += E("Tide and Blood").heal;
+  return share;
+}
+
+/** After your hit is queued: the healing, Sunder, the extra hits, Exploding Attacks. */
 function dealt({ player, target, hit: queued }) {
-  if (player?.isPlayer?.() !== true || !queued || extraHits.has(queued)) return;
+  if (player?.isPlayer?.() !== true || !queued || !Common.owned(player).size) return;
   const damage = queued.getTotalDamage?.() ?? 0;
   if (damage <= 0) return;
-  if (has(player, "Drakan's Touch")) {
-    const heal = Math.floor(damage * E("Drakan's Touch").heal);
-    if (heal > 0) player.heal(heal);
-  }
+  const style = styleOf(queued.getCombatType?.());
+  const heal = Math.floor(damage * healShare(player, style, true));
+  if (heal > 0) player.heal(heal);
   if (!target?.isNpc?.()) return;
-  const type = queued.getCombatType?.();
-  if (styleOf(type) === "MELEE" && has(player, "Melee echoes") && Math.random() < E("Melee echoes").chance) {
-    splat(target, Math.max(1, Math.floor(damage * E("Melee echoes").damage)), player);
-  }
+  if (style === "RANGED" && has(player, "Long Draw")) drew(player, target, target.getHitpoints() >= target.getMaxHitpoints?.());
+  if (style === "MAGIC" && has(player, "Sunder") && ["EARTH", "SHADOW"].includes(element(player, true))) sunder(player, target);
+  for (const extra of extras(player, style, damage, { live: true })) splat(target, extra, player);
   if (has(player, "Exploding Attacks") && api.getAreaManager?.()?.inMulti?.(target)) {
     const { radius, targets, share } = E("Exploding Attacks");
     let struck = 0;
@@ -228,20 +398,50 @@ function dealt({ player, target, hit: queued }) {
 }
 
 /**
- * Asked for the average (`expected`, away fights) it saves nothing here: away, Arcane Conduit is its
- * supply cut (Away.Relics.js, "idle-boss:supplies"), which every fight away applies.
+ * Asked for the average (`expected`, away fights) the savers answer nothing here: away they are
+ * supply cuts (Away.Relics.js, "idle-boss:supplies"), which every fight away applies.
  */
-function conduit(request) {
-  if (request.expected) return;
-  if (!request.saved && has(request.player, "Arcane Conduit") && Math.random() < E("Arcane Conduit").save) request.saved = true;
+function saver(pool) {
+  return (request) => {
+    if (request.expected || request.saved || !(Math.random() < saves[pool](request.player))) return;
+    request.saved = true;
+    saved(request.player);
+  };
 }
 
 /** `ranged:ammo-saving` counts a volley's shots. */
-function conduitAmmo(request) {
-  if (!has(request.player, "Arcane Conduit")) return;
+function shotSaver(request) {
   if (request.expected) return;
-  const save = E("Arcane Conduit").save;
-  for (let shot = request.saved ?? 0; shot < (request.amount ?? 0); shot++) if (Math.random() < save) request.saved++;
+  const save = saves.ammo(request.player);
+  if (!(save > 0)) return;
+  for (let shot = request.saved ?? 0; shot < (request.amount ?? 0); shot++) {
+    if (Math.random() >= save) continue;
+    request.saved++;
+    saved(request.player);
+  }
+}
+
+function chargeSaver(request) {
+  if (request.expected || request.skip) return;
+  if (Math.random() < saves.charges(request.player)) request.skip = true;
+}
+
+/** Free Strike: one special in five costs nothing. */
+function specialCost(request) {
+  if (request.phase === "drain" && has(request.player, "Free Strike") && Math.random() < E("Free Strike").chance) request.cost = 0;
+}
+
+/** Healing by formula, at half strength: much of it comes while you're at full health. */
+function expectedRecovery(request) {
+  const { player } = request;
+  if (!Common.owned(player)?.size) return;
+  let style = null;
+  try {
+    style = styleOf(core.CombatFactory.getMethod(player).type());
+  } catch {
+    return;
+  }
+  request.healed += (Number(request.dealt) || 0) * healShare(player, style) * 0.5;
 }
 
 function ironWillStatus(status) {
@@ -278,32 +478,45 @@ function process({ player }) {
   }
 }
 
+/** Guardian's hits over `ticks`, on average. */
+const thrall = (player, ticks) => (has(player, "Guardian") ? (E("Guardian").maxHit / 2) * (ticks / E("Guardian").ticks) : 0);
+
 /**
  * Averages for fights worked out by formula (Slayer and bosses while away, SlayerAway.estimate):
- * - ticksPerAttack(base), scale(perHit, maxHit, chance): an attack's average damage after the
- *   relics (the added damage %, the minimum hits, Magic surge, Melee echoes, Guardian's thrall);
- * - hitpointsToKill(hp): Executioner; damageTakenFactor: Xeric's Resilience.
- * `percent`: the damage bonuses that add together (relics and the rest).
+ * - ticksPerAttack(base); scale(perHit, ticks, { hitpoints, chance }): an attack's average damage
+ *   after the perks (the added damage %, minimum hits, Magic Surge, Long Draw, every extra hit,
+ *   Guardian's thrall);
+ * - hitpointsToKill(hp): Executioner; damageTakenFactor: Thick Skin, Xeric's Resilience.
+ * `percent`: the damage bonuses that add together (perks and the rest).
  */
 function expectedEffects(player, combatType, target) {
   const style = styleOf(combatType);
   const percent = totalPercent(damageBonuses(player, target, style, { away: true }));
-  let floor = 0;
-  if (has(player, "Soul Stealer")) floor = Math.max(floor, E("Soul Stealer").minimum);
-  if (style === "RANGED" && has(player, "Ranged floor")) floor = Math.max(floor, E("Ranged floor").minimum);
-  // A landed hit is uniform on 0..max: the floor lifts the low ones (avg x (1 + f^2)), Magic surge
-  // adds half of the top quarter's rolls (avg x 2 x 0.5 x 0.25 x 0.875).
-  const surge = style === "MAGIC" && has(player, "Magic surge");
-  const top = E("Magic surge");
-  const landed = 1 + floor * floor + (surge ? 2 * top.damage * top.top * (1 - top.top / 2) : 0);
-  const echo = style === "MELEE" && has(player, "Melee echoes") ? 1 + E("Melee echoes").chance * E("Melee echoes").damage : 1;
-  const guardian = has(player, "Guardian") ? E("Guardian") : null;
+  const floor = floorOf(player, style);
+  // A landed hit is uniform on 0..max: the floor lifts the low ones (avg x (1 + f^2)), Magic Surge
+  // doubles the top rolls (avg x 2 x top x (1 - top/2) more).
+  const surge = style === "MAGIC" && has(player, "Magic Surge") ? E("Magic Surge") : null;
+  const landed = 1 + floor * floor + (surge ? 2 * surge.damage * surge.top * (1 - surge.top / 2) : 0);
+  const share = (name, on = true) => (on && has(player, name) ? E(name).chance * E(name).damage : 0);
+  let more = 1;
+  if (style === "RANGED" && has(player, "Echo")) {
+    const { chance, damage } = E("Echo");
+    more += has(player, "Endless Echo") ? (chance / (1 - chance)) * E("Endless Echo").damage : chance * damage;
+  }
+  if (style === "MELEE") more += share("Light Hands", lightWeapon(player)) + share("Blindbag", heavyInBag(player));
+  else if (style) more += share("Echo Shot") * saves[style === "MAGIC" ? "runes" : "ammo"](player);
+  if (style === "MAGIC") more += share("Kindling", element(player) === "FIRE");
+  const draw = style === "RANGED" && has(player, "Long Draw");
   const execute = has(player, "Executioner") ? E("Executioner").below : 0;
   return {
     percent,
     ticksPerAttack: (base) => speed(player, style, base),
-    /** `perHit`: the average damage of an attack before the relics; `ticks`: the attack delay. */
-    scale: (perHit, ticks = 4) => perHit * landed * (1 + percent / 100) * echo + (guardian ? (guardian.maxHit / 2) * (ticks / guardian.ticks) : 0),
+    /** `perHit`: the average damage of an attack before the perks; `ticks`: the attack delay. */
+    scale: (perHit, ticks = 4, { hitpoints = 0, chance = 1 } = {}) => {
+      const plain = perHit * landed * more * (1 + percent / 100);
+      const drawn = draw && plain > 0 ? averageDraw((hitpoints / plain) * chance) : 0;
+      return perHit * landed * more * (1 + (percent + drawn) / 100) + thrall(player, ticks);
+    },
     hitpointsToKill: (hitpoints) => hitpoints * (1 - execute),
     damageTakenFactor: damageTakenFactor(player),
   };
@@ -321,9 +534,13 @@ function attach(pluginApi) {
   pluginApi.onCombatHitDamage(damageDealt);
   pluginApi.onPlayerHitModify(damageTaken);
   pluginApi.onPlayerDealtDamage(dealt);
-  pluginApi.onCustomEvent("magic:rune-saving", conduit);
-  pluginApi.onCustomEvent("combat:ammo-saving", conduit);
-  pluginApi.onCustomEvent("ranged:ammo-saving", conduitAmmo);
+  pluginApi.onCustomEvent("combat:accuracy-rolled", secondAim);
+  pluginApi.onCustomEvent("combat:expected-recovery", expectedRecovery);
+  pluginApi.onCustomEvent("magic:rune-saving", saver("runes"));
+  pluginApi.onCustomEvent("combat:ammo-saving", saver("ammo"));
+  pluginApi.onCustomEvent("ranged:ammo-saving", shotSaver);
+  pluginApi.onCustomEvent("combat:consume-charge", chargeSaver);
+  pluginApi.onCustomEvent("combat-special:cost", specialCost);
   pluginApi.onCustomEvent("combat:status-apply", ironWillStatus);
   pluginApi.onCustomEvent("combat:poison-damage", ironWillPoison);
   pluginApi.onCustomEvent("combat:dragonfire-damage", ironWillDragonfire);
@@ -332,5 +549,5 @@ function attach(pluginApi) {
 }
 
 module.exports = {
-  attach, speed, styleOf, relicHit, relicDamageBonuses, damageBonuses, damageReductions, totalPercent, expectedEffects, damageTakenFactor, maxHitOf,
+  attach, extras, landing, sundered, drew, thrall, saves, element, lightWeapon, heavyInBag, speed, styleOf, relicHit, relicDamageBonuses, damageBonuses, damageReductions, totalPercent, expectedEffects, damageTakenFactor, maxHitOf,
 };

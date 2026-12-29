@@ -146,7 +146,7 @@ function foods(player, counts = held(player)) {
  */
 function model(player, npcId, fight, msPerKill = HOUR / fight.killsPerHour) {
   // The monster is alive for the maths' fight, or less when the run measured faster kills.
-  const overhead = SlayerAway.settings().killOverheadTicks;
+  const overhead = SlayerAway.overheadTicks(player);
   const mathsTicks = Math.max(1, TICKS_PER_HOUR / fight.killsPerHour - overhead);
   const fightTicks = Math.min(mathsTicks, Math.max(1, msPerKill / TICK_MS - overhead));
   const hitsPerKill = Math.max(0, (Number(fight.damagePerHour) || 0) / fight.killsPerHour) * (fightTicks / mathsTicks);
@@ -169,22 +169,25 @@ function model(player, npcId, fight, msPerKill = HOUR / fight.killsPerHour) {
   const attacks = loadout ? fightTicks / Math.max(1, Number(fight.attackTicks) || loadout.speed) : 0;
   const ticksPerKill = msPerKill / TICK_MS;
   const items = AwaySupplies.hooked(player, npcId, fight, attacks, [...AwaySupplies.forAttacks(loadout, attacks).values()], ticksPerKill);
-  // The relics' ammo and rune cuts (Arcane Conduit), as a boss run takes them ("idle-boss:supplies";
-  // food, prayer and potions go by the fight's own rules here: Hearty Meals' heal, no stars).
-  const cuts = { player, npcId, boss: null, fight, supplies: { factors: { food: 1, prayer: 1, potions: 1, ammo: 1, runes: 1 }, prayerRestore: 0, missing: [], needs: [], doses: {} } };
-  if (items.length) api?.emitCustomEvent("idle-boss:supplies", cuts);
+  // The perks' cuts, as a boss run takes them ("idle-boss:supplies"; `plain`: food goes by its heal
+  // here, "idle-world:away-modifiers", and there are no stars).
+  const cuts = { player, npcId, boss: null, plain: true, fight, supplies: { factors: { food: 1, prayer: 1, potions: 1, ammo: 1, runes: 1, charges: 1 }, prayerRestore: 0, missing: [], needs: [], doses: {} } };
+  api?.emitCustomEvent("idle-boss:supplies", cuts);
+  const { factors } = cuts.supplies;
   // (A cannon's balls and an overload's time aren't the fight's ammo: no relic saves them.)
   for (const entry of items) {
-    if (!entry.optional) entry.perKill *= Math.max(0, Number(cuts.supplies.factors[entry.kind === "runes" ? "runes" : "ammo"]) || 0);
+    if (!entry.optional) entry.perKill *= Math.max(0, Number(factors[["runes", "charges"].includes(entry.kind) ? entry.kind : "ammo"]) || 0);
   }
   // A Prayer overload gives points back all the while (Drinks.TradeGoods.js).
-  const restored = prays ? Drinks.prayerOver(player, ticksPerKill) : 0;
-  if (restored > 0) items.push(Drinks.prayerEntry(ticksPerKill));
+  const overload = prays ? Drinks.prayerOver(player, ticksPerKill) : 0;
+  if (overload > 0) items.push(Drinks.prayerEntry(ticksPerKill));
+  // Divine Restoration gives some back too.
+  const restored = prays ? overload + ticksPerKill * (Number(cuts.supplies.restorePerTick) || 0) : 0;
   return {
     name: fight.name, hitsPerKill, hpPerKill,
-    protect: prays ? { name: protect.name, pointsPerKill, restored } : null,
+    protect: prays ? { name: protect.name, pointsPerKill: Math.max(1e-6, pointsPerKill * factors.prayer), restored } : null,
     // An overload of the style leaves the ordinary potions alone.
-    boost: boostFamily && !fight.overload ? { family: boostFamily, dosesPerKill: fightMinutes / DATA.families[boostFamily].minutes } : null,
+    boost: boostFamily && !fight.overload ? { family: boostFamily, dosesPerKill: (fightMinutes / DATA.families[boostFamily].minutes) * factors.potions } : null,
     items: items.filter((entry) => entry.perKill > 0),
   };
 }

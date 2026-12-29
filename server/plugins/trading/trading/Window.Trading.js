@@ -215,7 +215,7 @@ function drawLoad(pen, { player, view }) {
   }
   drawKingdoms(pen, state, view.to, (key) => { if (key !== view.to) Object.assign(view, { to: key, plan: [] }); });
   const full = quote.reduce((sum, entry) => sum + entry.part, 0) / room;
-  const luck = state.star > 0 ? "It surely finds something" : `${full ? "" : "Up to "}${Math.round(Road.odds(state, view.to, full || 1) * 100)}% to find something`;
+  const luck = state.star > 0 ? "It surely finds something" : `${full ? "" : "Up to "}${Math.round(Road.odds(state, view.to, full || 1, require("../../relics/relics/World.Relics").roadFinds(player)) * 100)}% to find something`;
   pen.line(`${duration(Kingdoms.tripTime(player, view.to))} there and back. ${luck}.`, { font: "small", color: "muted", align: "centre", gap: 4 });
   const order = Orders.current(state, view.to, now);
   if (order.goods.some(({ id }) => Orders.wants(state, view.to, id, now) > 1e-6)) {

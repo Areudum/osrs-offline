@@ -158,6 +158,12 @@ function styleXp(player, type) {
   return fightStyle === core.FightStyle.DEFENSIVE ? [{ index: magic, per: 4 / 3 }, { index: core.Skill.DEFENCE.getIndex(), per: 1 }] : [{ index: magic, per: 2 }];
 }
 
+/** The ticks between kills that aren't fighting: the walk to the next monster, 8% shorter with Light Feet. */
+function overheadTicks(player) {
+  const Perks = require("../relics/relics/Common.Relics");
+  return settings().killOverheadTicks * (Perks.has(player, "Light Feet") ? 1 - Perks.effect("Light Feet").walk : 1);
+}
+
 /** The fight in the gear worn now (estimate's fields, without `loadout`; `castXp`: the spells' own share of the Magic XP). */
 function fightWith(player, npcId, override = null) {
   const definition = core.NpcDefinition.forId(npcId);
@@ -178,13 +184,13 @@ function fightWith(player, npcId, override = null) {
   // The Idle World's relics (Combat.Relics.js): speed, added damage, minimum hits, Executioner, Xeric's.
   const relics = CombatRelics().expectedEffects(player, type, npc);
   const speed = relics.ticksPerAttack(talents.ticksPerAttack(attackTicks(player, type)));
-  const single = maxHit > 0 ? relics.scale(talents.hit(maxHit / 2, chance), speed) * lands : 0;
+  const single = maxHit > 0 ? relics.scale(talents.hit(maxHit / 2, chance), speed, { hitpoints, chance }) * lands : 0;
   const perHit = single > 0 ? single * swingFactor(player, npc, maxHit, chance) : 0;
   if (!(perHit > 0)) return { killsPerHour: 0, name, hitpoints };
   // Overkill wastes part of the last hit: at least one hit a kill.
   const toKill = relics.hitpointsToKill(talents.hitpointsToKill(hitpoints));
   const fightTicks = Math.max(1, Enchantments().attacks(player, { hitpoints: toKill, perHit, chance, single })) * speed;
-  const ticksPerKill = fightTicks + settings().killOverheadTicks;
+  const ticksPerKill = fightTicks + overheadTicks(player);
   const killsPerHour = TICKS_PER_HOUR / ticksPerKill;
   // Its attacks, only while the fight lasts.
   const npcType = definition?.getAttackType?.() ?? core.CombatType.MELEE;
@@ -284,7 +290,7 @@ function nextTask(player, masterId) {
 module.exports = {
   CONTRACT_ATTRIBUTE,
   bind(pluginApi) { api = pluginApi; core = pluginApi.core; FightMaths.bind(pluginApi); GearSwitch.bind(pluginApi); },
-  settings, fullHitpoints, styleXp, spellXp, chainSize, tripChain, awayModifiers, estimate, swingFactor, styleShare, healOf, cantHurt, currentTask, monsterFor, nextTask,
+  settings, overheadTicks, fullHitpoints, styleXp, spellXp, chainSize, tripChain, awayModifiers, estimate, swingFactor, styleShare, healOf, cantHurt, currentTask, monsterFor, nextTask,
 };
 
 // ---------------------------------------------------------------- contracts

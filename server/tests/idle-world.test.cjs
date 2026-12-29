@@ -56,7 +56,7 @@ test("the Idle World's hub menu: no Boss mastery panel (the Boss log replaces it
     assert.ok(!byName.has("Boss mastery"), "Boss mastery hidden");
     assert.ok(byName.has("Boss log"));
     assert.doesNotMatch(byName.get("Bonuses").panel.description, /cap/);
-    assert.strictEqual(byName.get("Relics").icon, 22305);
+    assert.strictEqual(byName.get("Perk web").icon, 22305);
   } finally {
     delete require.cache[file];
     if (before === undefined) delete process.env.IDLE_WORLD; else process.env.IDLE_WORLD = before;

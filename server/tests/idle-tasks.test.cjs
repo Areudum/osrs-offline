@@ -71,10 +71,11 @@ test("the list: counts and points per tab (plan: Skills ~13,000, Quests ~12,000,
 test("the window: filters, search and points", (t) => {
   const p = player(t);
   p.setAttribute("tasks:points-earned", 1234);
+  p.setAttribute("relics:web", true);
   Interface.open({ player: p });
   const { WINDOW } = Interface;
   assert.ok(WINDOW.isOpen(p));
-  assert.ok(textsOf(WINDOW, p).some((line) => /^Spend 1,\d\d\d relic points$/.test(line)));
+  assert.ok(textsOf(WINDOW, p).some((line) => /^Spend \d+ perk points$/.test(line)));
   press(WINDOW, p, /^Quests$/);
   press(WINDOW, p, /^To do$/);
   const { list, done, total } = Interface.listFor(p);

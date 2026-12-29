@@ -206,7 +206,7 @@ function perHour(player, target, toBank = false, at = Date.now()) {
   const working = HOUR / (HOUR + trips * tripMs);
   const scale = rolls * working;
   let bait = roll.bait ?? [];
-  let baitUsed = (roll.baitPerRoll ?? 0) * scale;
+  let baitUsed = (roll.baitPerRoll ?? 0) * scale * (1 - Math.min(1, Math.max(0, Number(mods.saved) || 0)));
   let noFood = false;
   // Damage taken (a pickpocket's stuns): food to cover what doesn't heal back by itself.
   const hurt = (roll.damagePerRoll ?? 0) * scale - REGEN_PER_HOUR;
@@ -243,7 +243,7 @@ function perHour(player, target, toBank = false, at = Date.now()) {
   }
   // The ceiling: a rate past its skill's XP an hour is slowed to it, with all it makes and uses.
   const xp = roll.xpPerRoll * scale;
-  const { factor, capped } = AwaySpeeds.limit({ ...Object.fromEntries(otherXp), [roll.skill]: xp });
+  const { factor, capped } = AwaySpeeds.limit({ ...Object.fromEntries(otherXp), [roll.skill]: xp }, player);
   return {
     skill: roll.skill,
     xp: xp * factor,
