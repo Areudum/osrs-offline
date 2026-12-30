@@ -124,6 +124,23 @@ test("an older web starts over once: empty, with every point back", (t) => {
   assert.equal(Common.owned(p).size, 1, "new perks stay");
 });
 
+test("Auto-Restock opens at 150; who had it at the start has Green Thumb there instead, everything else stays", (t) => {
+  const p = player(t, Common.pointsFor(65));
+  const old = ["Light Feet", "Auto-Restock", "Careful Sips", "Quartermaster", "Sharp Eyes"];
+  own(p, ...old);
+  p.setAttribute(Common.LAYOUT_ATTRIBUTE, 2);
+  const left = Common.unspent(p);
+  assert.equal(Common.settled(p), false);
+  assert.ok(Common.has(p, "Auto-Restock"), "the last trip still has it");
+  Common.begin(p);
+  assert.deepEqual([...Common.owned(p)].sort(), old.map((name) => (name === "Auto-Restock" ? "Green Thumb" : name)).sort());
+  assert.equal(Common.unspent(p), left);
+  assert.match(p.messages.join(), /Auto-Restock now opens at perk web level 150/);
+  assert.match(Common.unlock(p, "Auto-Restock"), /./);
+  assert.equal(Common.begin(p), false, "once");
+  assert.ok(Common.BY_NAME.get("Auto-Restock").links.every((id) => Common.BY_ID.get(id).row >= 4));
+});
+
 test("the whole web can be unlocked with 205 levels, and no fewer", (t) => {
   const p = player(t, 65000);
   Common.begin(p);

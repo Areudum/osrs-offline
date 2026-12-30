@@ -18,8 +18,8 @@ const OWNED_ATTRIBUTE = "relics:owned";
 const WEB_ATTRIBUTE = "relics:web";
 /** The web's layout the owned perks were last fitted to (LAYOUT). */
 const LAYOUT_ATTRIBUTE = "relics:web-layout";
-/** 2: perks open at levels, the strongest last. An older web starts over once (refit). */
-const LAYOUT = 2;
+/** 2: perks open at levels, the strongest last. 3: Auto-Restock and Green Thumb changed places (refit). */
+const LAYOUT = 3;
 /** The level last told to the player. */
 const LEVEL_ATTRIBUTE = "relics:level";
 /** Task points refunded once for the talents. */
@@ -81,11 +81,22 @@ function has(player, name) {
 /** Whether the web has begun and its perks stand on today's layout. */
 const settled = (player) => begun(player) && Number(player.getAttribute(LAYOUT_ATTRIBUTE)) >= LAYOUT;
 
-/** A web of an older layout starts over once: every perk goes, every point comes back to spend. */
+/**
+ * Fits a web of an older layout once. From 2, Auto-Restock turns into Green Thumb, which stands in its
+ * place for the same points; before 2 it starts over: every perk goes, every point comes back.
+ */
 function refit(player) {
   if (settled(player)) return false;
   const had = owned(player).size;
+  const from = Number(player.getAttribute(LAYOUT_ATTRIBUTE)) || 0;
   player.setAttribute(LAYOUT_ATTRIBUTE, LAYOUT);
+  if (from === 2) {
+    if (!owned(player).has("Auto-Restock")) return true;
+    // Green Thumb was already there: Auto-Restock's points come back instead.
+    player.setAttribute(OWNED_ATTRIBUTE, [...new Set([...owned(player)].map((name) => (name === "Auto-Restock" ? "Green Thumb" : name)))]);
+    player.sendMessage(`<col=8a6400>Auto-Restock now opens at perk web level ${BY_NAME.get("Auto-Restock").level}. Green Thumb took its place in your web.</col>`);
+    return true;
+  }
   player.setAttribute(OWNED_ATTRIBUTE, []);
   if (had > 0) player.sendMessage(`<col=8a6400>The perk web is rebalanced and starts over: all ${fmt(unspent(player))} of your perk points are back to spend (::perks).</col>`);
   return true;
