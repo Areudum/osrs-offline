@@ -11,6 +11,11 @@ replaced the relic tiers and only exists in the Idle World (`IDLE_WORLD=1`).
 - A small perk costs 1, a medium 2, a large 4: together exactly 205. The Heart in the middle is free.
 - One perk at a time: it must touch an owned one and what it `needs` must be owned. Combos only need their two
   perks.
+- Strength comes with the grind: the rows of every side open at web level 35, 80 and 120 (attack speed I, II and
+  III), the eight large perks one after another from 160 to 195 (`level` in the data). By level 65, 15% of all task
+  points, a character kills about 1.4 to 1.8 times as fast as without perks; with the whole web about 2.8 to 4.1 times.
+- A web saved on an older layout is fitted once (`Common.LAYOUT`, `refit`): perks that still stand stay, the points
+  of the others come back. Raise `LAYOUT` when perks move.
 - A perk can be given back when no other one depends on it.
 - A character from before the web starts with an empty one and every level its tasks are worth. Its old relics
   count until 25 ticks after its next login, so the trip it returns from is paid with them.

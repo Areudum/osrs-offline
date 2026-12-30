@@ -34,6 +34,8 @@ window.IdlePerkWeb = (data, send) => {
   const root = host.attachShadow({ mode: "open" });
   root.innerHTML = `<style>
 :host{color-scheme:dark}
+/* A Home Screen app on an iPhone can end the page above the screen's edge: the window's colour goes on below it. */
+:host::after{content:"";position:absolute;top:100%;left:0;right:0;height:120px;background:#2b2620}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 #app{position:absolute;inset:0;overflow:hidden;color:#e8dfc8;font:16px/1.3 PerkWeb,Verdana,sans-serif;display:grid;grid-template:auto auto minmax(0,1fr) auto auto/minmax(0,1fr);background:#2b2620;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 button{font:inherit;min-height:44px;padding:6px 12px;background:#4b4029;border:1px solid #927a45;color:#ffd98a;font-weight:700;cursor:pointer;touch-action:manipulation}
@@ -61,10 +63,11 @@ nav button.on{opacity:1;border-color:var(--c);background:#1d1914}nav img{height:
 .fr svg{width:100%;height:100%;grid-area:1/1}.fr img{grid-area:1/1;width:58%;height:58%;object-fit:contain;filter:saturate(.4) brightness(.66)}
 .face{fill:#1d1915}.edge{fill:none;stroke:#4d4438;stroke-width:3}.in{fill:none;stroke:#0b0908;stroke-width:2}
 .pk span{background:#100d0bcc;border-radius:4px;padding:0 2px;max-width:100%}
-.pk.can{color:#e8dfc8}.can .fr img{filter:none;opacity:.8}.can .edge{stroke:var(--c);animation:pulse 1.6s infinite alternate}
+.pk b{color:#ffcf6b;font-weight:400}.pk.can{color:#e8dfc8}.can .fr img{filter:none;opacity:.8}.can .edge{stroke:var(--c);animation:pulse 1.6s infinite alternate}
 .pk.own{color:#fff}.own .fr img{filter:none}.own .edge{stroke:var(--c);stroke-width:4}.own .face{fill:color-mix(in srgb,var(--c) 27%,#17130f)}.own .fr{filter:drop-shadow(0 0 7px color-mix(in srgb,var(--c) 55%,transparent))}
 .sel .edge{stroke:#fff!important;animation:none!important}
 .pk:focus-visible{outline:0}.pk:focus-visible .edge{stroke:#ffe45c}
+.lock{position:absolute;left:14px;right:14px;height:0;border-top:1px dashed #5b5141}.lock span{position:absolute;left:34%;transform:translateX(-50%);white-space:nowrap;top:-9px;padding:0 6px;background:#100d0b;color:#ffcf6b;line-height:18px}
 .gate{position:absolute;transform:translate(-50%,-50%);width:44px;background:none;border:0;display:grid;place-items:center;padding:0}.gate i{width:15px;height:15px;transform:rotate(45deg);background:#1d1915;border:2px solid var(--g)}.gate.own i{background:var(--g)}
 #over{min-height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center}
 #over svg{width:100%;height:100%;min-height:380px;display:block}
@@ -129,7 +132,8 @@ footer{display:flex;border-top:1px solid #0d0b08}footer button{flex:1;background
   let sel = null, focus = null, list = false, panel = "perk", asking = false, waiting = null, busy = false, open = false;
 
   const needsMet = (perk) => perk.needs.every((id) => own.has(id));
-  const canTake = (perk) => !own.has(perk.id) && needsMet(perk) && (perk.side === "com" || [...near[perk.id]].some((id) => own.has(id)));
+  const openYet = (perk) => state.level >= (perk.level ?? 0);
+  const canTake = (perk) => !own.has(perk.id) && openYet(perk) && needsMet(perk) && (perk.side === "com" || [...near[perk.id]].some((id) => own.has(id)));
   function canGive(id) {
     const rest = new Set(own);
     rest.delete(id);
@@ -177,6 +181,9 @@ footer{display:flex;border-top:1px solid #0d0b08}footer button{flex:1;background
         return `<button type="button" class="cb${look(perk)}" data-id="${perk.id}">${image(a, own.has(a.id) ? "y" : "")}<i>+</i>${image(b, own.has(b.id) ? "y" : "")}<i>=</i>${image(perk, own.has(perk.id) || canTake(perk) ? "y" : "")}<span><b>${esc(perk.name)}</b><br>${esc(perk.text)}</span></button>`;
       }).join("")}</div>`;
     }
+    // Where the rows you can't reach yet begin, and the level that opens them.
+    const shut = [...new Map(mine.filter((perk) => perk.size < 4 && !openYet(perk)).sort((a, b) => a.level - b.level).map((perk) => [perk.row, perk.level]))];
+    const bars = shut.map(([row, level]) => `<div class="lock" style="top:${[0, 0, 0, 35.2, 51.8, 68.3][row]}%"><span>Level ${level}</span></div>`).join("");
     let lines = "", gates = "";
     const line = (x1, y1, x2, y2, a, b) => { lines += `<line class="${own.has(a) && own.has(b) ? "two" : own.has(a) || own.has(b) ? "half" : ""}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; };
     for (const perk of mine) for (const id of near[perk.id]) {
@@ -188,8 +195,8 @@ footer{display:flex;border-top:1px solid #0d0b08}footer button{flex:1;background
         gates += `<button type="button" class="gate${own.has(id) ? " own" : ""}" style="left:${edge}%;top:${py(perk)}%;--g:${SIDES[other.side].colour}" data-id="${id}" aria-label="To ${esc(SIDES[other.side].name)}: ${esc(other.name)}"><i></i></button>`;
       }
     }
-    return `<div class="side" style="--c:${side.colour}"><div class="glow"></div>${image(mine.find(({ size }) => size === 4), "crest")}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${head}${gates}${
-      mine.map((perk) => `<button type="button" class="pk x${perk.size}${look(perk)}" data-id="${perk.id}" style="left:${px(perk)}%;top:${py(perk)}%"><div class="fr"><svg viewBox="0 0 100 100" aria-hidden="true">${FRAME[perk.size]}</svg>${image(perk)}</div><span>${esc(perk.name)}</span></button>`).join("")}</div>`;
+    return `<div class="side" style="--c:${side.colour}"><div class="glow"></div>${image(mine.find(({ size }) => size === 4), "crest")}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${bars}${head}${gates}${
+      mine.map((perk) => `<button type="button" class="pk x${perk.size}${look(perk)}" data-id="${perk.id}" style="left:${px(perk)}%;top:${py(perk)}%"><div class="fr"><svg viewBox="0 0 100 100" aria-hidden="true">${FRAME[perk.size]}</svg>${image(perk)}</div><span>${esc(perk.name)}${perk.size === 4 && !openYet(perk) ? `<br><b>Level ${perk.level}</b>` : ""}</span></button>`).join("")}</div>`;
   }
 
   const at = (deg, r) => { const a = deg * Math.PI / 180; return [Math.sin(a) * r, -Math.cos(a) * r]; };
@@ -232,7 +239,7 @@ footer{display:flex;border-top:1px solid #0d0b08}footer button{flex:1;background
   function drawList() {
     const box = $("list"), y = box.scrollTop;
     box.innerHTML = KEYS.map((key) => `<h2 id="l-${key}" style="color:${SIDES[key].colour}">${esc(SIDES[key].name)}</h2><p>${esc(SIDES[key].line)}</p>${
-      data.perks.filter((perk) => perk.side === key).sort((a, b) => b.size - a.size).map((perk) => `<button type="button" class="row ${perk.size === 1 ? "s" : ""} ${own.has(perk.id) ? "own" : ""}" data-id="${perk.id}">${image(perk)}<span><b>${esc(perk.name)}</b><br>${esc(perk.text)}</span><em>${own.has(perk.id) ? "Yours" : perk.size}</em></button>`).join("")}`).join("");
+      data.perks.filter((perk) => perk.side === key).sort((a, b) => b.size - a.size).map((perk) => `<button type="button" class="row ${perk.size === 1 ? "s" : ""} ${own.has(perk.id) ? "own" : ""}" data-id="${perk.id}">${image(perk)}<span><b>${esc(perk.name)}</b><br>${esc(perk.text)}</span><em>${own.has(perk.id) ? "Yours" : openYet(perk) ? plural(perk.size, "point") : `Level ${perk.level}`}</em></button>`).join("")}`).join("");
     box.scrollTop = y;
   }
 
@@ -246,17 +253,18 @@ footer{display:flex;border-top:1px solid #0d0b08}footer button{flex:1;background
     if (sel === null) {
       const { next, points, level } = state;
       const more = next == null ? "You have every level." : `Level ${level + 1} takes ${fmt(next - points)} more task points.`;
-      box.innerHTML = `<h2>${focus ? esc(SIDES[focus].name) : "Pick a side"}</h2><p>${focus ? `${esc(SIDES[focus].line)}.` : "Start next to the middle. Each perk opens the ones it touches."}</p><p class="why">Small perks cost 1 point, medium 2, large 4. A bright edge: you can unlock it now. ${more}</p>`;
+      box.innerHTML = `<h2>${focus ? esc(SIDES[focus].name) : "Pick a side"}</h2><p>${focus ? `${esc(SIDES[focus].line)}.` : "Start next to the middle. Each perk opens the ones it touches."}</p><p class="why">Small perks cost 1 point, medium 2, large 4. A bright edge: you can unlock it now. Higher levels open the stronger rows. ${more}</p>`;
       return;
     }
     const perk = N[sel], mine = own.has(sel), short = perk.size - state.left;
     let button;
     if (mine) button = canGive(sel) ? `<button type="button" class="bad" id="drop">${asking ? `Yes, give it back for ${plural(perk.size, "point")}` : `Give back for ${plural(perk.size, "point")}`}</button>` : '<button type="button" disabled>Other perks depend on this</button>';
+    else if (!openYet(perk)) button = `<button type="button" disabled>Opens at level ${perk.level}</button>`;
     else if (!needsMet(perk)) button = `<button type="button" disabled>${perk.needs.length > 1 ? "Unlock both first" : `Unlock ${esc(N[perk.needs[0]].name)} first`}</button>`;
     else if (!canTake(perk)) button = '<button type="button" disabled>Unlock a perk next to it first</button>';
     else if (short > 0) button = `<button type="button" disabled>${plural(short, "point")} short</button>`;
     else button = `<button type="button" class="go" id="take" ${busy || waiting !== null ? "disabled" : ""}>Unlock for ${plural(perk.size, "point")}</button>`;
-    box.innerHTML = `<div class="top">${image(perk)}<span><h2 style="color:${colourOf(perk)}">${esc(perk.name)}</h2><small>${SIZE[perk.size]}, ${plural(perk.size, "point")}</small></span><button type="button" id="close" aria-label="Close">X</button></div><p>${esc(perk.text)}</p>${
+    box.innerHTML = `<div class="top">${image(perk)}<span><h2 style="color:${colourOf(perk)}">${esc(perk.name)}</h2><small>${SIZE[perk.size]}, ${plural(perk.size, "point")}${!mine && perk.level ? `, level ${perk.level}` : ""}</small></span><button type="button" id="close" aria-label="Close">X</button></div><p>${esc(perk.text)}</p>${
       state.notes?.[sel] && mine ? `<p class="now">${esc(state.notes[sel])}</p>` : ""}${
       perk.needs.map((id) => `<div class="need ${own.has(id) ? "ok" : ""}">Needs ${esc(N[id].name)}${own.has(id) ? " (yours)" : ""}</div>`).join("")}<div class="btns">${mine && perk.name === "Second Self" ? '<button type="button" class="go" id="second">Choose activity</button>' : ""}${button}</div>`;
   }
@@ -269,7 +277,9 @@ footer{display:flex;border-top:1px solid #0d0b08}footer button{flex:1;background
     $("b-list").classList.toggle("on", list);
     $("b-power").classList.toggle("on", panel === "power");
     $("list").hidden = !list;
-    if (list) drawList();
+    // The list lies over the board: the board stops scrolling under it.
+    if (list) { $("stage").scrollTop = 0; drawList(); }
+    $("stage").style.overflow = list ? "hidden" : "";
     drawPanel();
     $("side").hidden = panel === "perk" && sel === null && window.innerWidth < 900;
   }
@@ -445,6 +455,8 @@ footer{display:flex;border-top:1px solid #0d0b08}footer button{flex:1;background
     if (fresh) {
       open = true;
       host.style.display = "block";
+      behind = document.documentElement.style.background;
+      document.documentElement.style.background = "#2b2620";
       sel = null; focus = null; list = false; panel = "perk"; asking = false; busy = false;
       $("grand").classList.remove("on");
     }
@@ -461,6 +473,8 @@ footer{display:flex;border-top:1px solid #0d0b08}footer button{flex:1;background
     if (next.refused) $("side").querySelector(".btns")?.insertAdjacentHTML("beforebegin", `<div class="need">${esc(next.refused.why)}</div>`);
   }
   let pending = null;
+  /** The page's own background while the web is shut. */
+  let behind = "";
   /** After the show: everything but the board, whose last sparks are still landing, unless it changed. */
   function refresh() { drawHead(); drawPanel(); }
 
@@ -468,6 +482,7 @@ footer{display:flex;border-top:1px solid #0d0b08}footer button{flex:1;background
     if (!open) return;
     open = false;
     host.style.display = "none";
+    document.documentElement.style.background = behind;
     parts = [];
     if (tell) send("closed");
   }

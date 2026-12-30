@@ -24,7 +24,7 @@ const BEGIN_TICKS = 25;
 const loginTick = new WeakMap();
 
 function begin({ player }) {
-  if (!Common.isRealPlayer(player) || Common.begun(player)) return;
+  if (!Common.isRealPlayer(player) || Common.settled(player)) return;
   const now = Common.api.core.World.getProcessCycle();
   if (!loginTick.has(player)) loginTick.set(player, now);
   if (Common.owned(player).size === 0 || now - loginTick.get(player) >= BEGIN_TICKS) Common.begin(player);
@@ -47,6 +47,8 @@ function pointsChanged({ player }) {
   if (level < before) return;
   const left = Common.unspent(player);
   player.sendMessage(`<col=8a6400>Perk web level ${level}. You have ${left} perk point${left === 1 ? "" : "s"} to spend (::perks).</col>`);
+  const opened = Common.PERKS.filter((perk) => perk.level > before && perk.level <= level);
+  if (opened.length) player.sendMessage(`<col=2f8f2f>Now open on your perk web: ${opened.length > 6 ? `the next row of every side, ${opened.length} perks` : opened.map(({ name }) => name).join(", ")}.</col>`);
 }
 
 module.exports = {
@@ -58,6 +60,7 @@ module.exports = {
     Common.init(api);
     api.persistAttribute(Common.OWNED_ATTRIBUTE, []);
     api.persistAttribute(Common.WEB_ATTRIBUTE, false);
+    api.persistAttribute(Common.LAYOUT_ATTRIBUTE, 0);
     api.persistAttribute(Common.LEVEL_ATTRIBUTE, 0);
     api.persistAttribute(Common.TALENT_CREDIT_ATTRIBUTE, 0);
     api.persistAttribute(Common.TALENT_REFUNDED_ATTRIBUTE, false);

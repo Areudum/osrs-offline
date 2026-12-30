@@ -16,6 +16,10 @@ const IdleWorld = require("../../idleworld/IdleWorld");
 const OWNED_ATTRIBUTE = "relics:owned";
 /** True once the character's web has begun; before that OWNED holds relics of the old tiers. */
 const WEB_ATTRIBUTE = "relics:web";
+/** The web's layout the owned perks were last fitted to (LAYOUT). */
+const LAYOUT_ATTRIBUTE = "relics:web-layout";
+/** 2: perks open at levels, the strongest last. An older web is refitted once (refit). */
+const LAYOUT = 2;
 /** The level last told to the player. */
 const LEVEL_ATTRIBUTE = "relics:level";
 /** Task points refunded once for the talents. */
@@ -74,12 +78,35 @@ function has(player, name) {
   return owned(player).has(name);
 }
 
+/** Whether the web has begun and its perks stand on today's layout. */
+const settled = (player) => begun(player) && Number(player.getAttribute(LAYOUT_ATTRIBUTE)) >= LAYOUT;
+
+/** A web of an older layout keeps the perks that still stand; the points of the others come back. */
+function refit(player) {
+  if (settled(player)) return false;
+  const before = [...owned(player)];
+  player.setAttribute(LAYOUT_ATTRIBUTE, LAYOUT);
+  player.setAttribute(OWNED_ATTRIBUTE, []);
+  for (let more = true; more;) {
+    more = false;
+    for (const name of before) {
+      if (owned(player).has(name) || shut(player, BY_NAME.get(name))) continue;
+      player.setAttribute(OWNED_ATTRIBUTE, [...owned(player), name]);
+      more = true;
+    }
+  }
+  const back = before.filter((name) => !owned(player).has(name)).reduce((total, name) => total + BY_NAME.get(name).size, 0);
+  if (back > 0) player.sendMessage(`<col=8a6400>The perk web is rebalanced: the strongest perks now open at higher levels. ${back} perk point${back > 1 ? "s" : ""} came back to spend (::perks).</col>`);
+  return true;
+}
+
 /** Starts the character's web, empty: the old relics go, and every level's point is there to spend. */
 function begin(player) {
-  if (begun(player)) return false;
+  if (begun(player)) return refit(player);
   const old = owned(player).size;
   player.setAttribute(OWNED_ATTRIBUTE, []);
   player.setAttribute(WEB_ATTRIBUTE, true);
+  player.setAttribute(LAYOUT_ATTRIBUTE, LAYOUT);
   player.setAttribute(LEVEL_ATTRIBUTE, level(player));
   if (old > 0) {
     player.sendMessage(`<col=8a6400>Relics are now a perk web. Your tasks so far make you level ${level(player)}: ${fmt(unspent(player))} perk points to spend (::perks).</col>`);
@@ -125,15 +152,24 @@ const ownedIds = (player) => new Set([...owned(player)].map((name) => BY_NAME.ge
 function unlockRefusal(player, name) {
   const perk = BY_NAME.get(name);
   if (!perk) return "There is no such perk.";
+  if (ownedIds(player).has(perk.id)) return `You already own ${name}.`;
+  const why = shut(player, perk);
+  if (why) return why;
+  const left = unspent(player);
+  if (left < perk.size) return `${name} costs ${perk.size} perk point${perk.size > 1 ? "s" : ""}; you have ${left}.`;
+  return null;
+}
+
+/** Why a perk can't stand on the player's web, points aside: its level, what it needs, what it touches. Null when it can. */
+function shut(player, perk) {
+  const { name } = perk;
   const own = ownedIds(player);
-  if (own.has(perk.id)) return `You already own ${name}.`;
+  if (level(player) < (perk.level ?? 0)) return `${name} opens at perk web level ${perk.level}.`;
   const missing = perk.needs.filter((id) => !own.has(id)).map((id) => BY_ID.get(id).name);
   if (missing.length) return `${name} needs ${missing.join(" and ")} first.`;
   if (!isCombo(perk) && ![...TOUCHES.get(perk.id)].some((id) => id === HEART || own.has(id))) {
     return `${name} opens once you own a perk next to it.`;
   }
-  const left = unspent(player);
-  if (left < perk.size) return `${name} costs ${perk.size} perk point${perk.size > 1 ? "s" : ""}; you have ${left}.`;
   return null;
 }
 
@@ -186,6 +222,6 @@ const sum = (player, names, field) => names.reduce((total, name) => total + (has
 module.exports = {
   DATA, PERKS, BY_NAME, BY_ID, MAX_LEVEL, LARGE, init, isRealPlayer, fmt, owned, ownedIds, has, begun, begin, ask, earned, pointsFor, levelFor, level,
   spent, talentCredit, unspent, unlockRefusal, unlock, canGiveBack, giveBack, legend, effect, sum,
-  OWNED_ATTRIBUTE, WEB_ATTRIBUTE, LEVEL_ATTRIBUTE, TALENT_CREDIT_ATTRIBUTE, TALENT_REFUNDED_ATTRIBUTE,
+  settled, OWNED_ATTRIBUTE, WEB_ATTRIBUTE, LAYOUT_ATTRIBUTE, LAYOUT, LEVEL_ATTRIBUTE, TALENT_CREDIT_ATTRIBUTE, TALENT_REFUNDED_ATTRIBUTE,
   get api() { return state.api; },
 };

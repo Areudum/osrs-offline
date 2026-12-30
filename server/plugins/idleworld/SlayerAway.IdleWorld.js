@@ -290,7 +290,7 @@ function nextTask(player, masterId) {
 module.exports = {
   CONTRACT_ATTRIBUTE,
   bind(pluginApi) { api = pluginApi; core = pluginApi.core; FightMaths.bind(pluginApi); GearSwitch.bind(pluginApi); },
-  settings, overheadTicks, fullHitpoints, styleXp, spellXp, chainSize, tripChain, awayModifiers, estimate, swingFactor, styleShare, healOf, cantHurt, currentTask, monsterFor, nextTask,
+  settings, attackTicks, overheadTicks, fullHitpoints, styleXp, spellXp, chainSize, tripChain, awayModifiers, estimate, swingFactor, styleShare, healOf, cantHurt, currentTask, monsterFor, nextTask,
 };
 
 // ---------------------------------------------------------------- contracts

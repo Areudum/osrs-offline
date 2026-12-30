@@ -72,6 +72,7 @@ test("the window: filters, search and points", (t) => {
   const p = player(t);
   p.setAttribute("tasks:points-earned", 1234);
   p.setAttribute("relics:web", true);
+  p.setAttribute("relics:web-layout", 2);
   Interface.open({ player: p });
   const { WINDOW } = Interface;
   assert.ok(WINDOW.isOpen(p));

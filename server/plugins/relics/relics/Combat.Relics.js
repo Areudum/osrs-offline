@@ -60,6 +60,8 @@ function attackSpeed(event) {
 }
 
 const ACCURACY = { MELEE: "Keen Edge", RANGED: "Sharp Eyes", MAGIC: "Focus" };
+/** Each style's third attack speed step. */
+const STYLE_STEP = { MELEE: "Brawler's Resolve III", RANGED: "Archer's Embrace III", MAGIC: "Superior Sorcerer III" };
 const DAMAGE = { MELEE: "Brute Force", RANGED: "Strong Draw", MAGIC: "Spellpower" };
 const SPECIAL_PERKS = ["Weapon Master", "Free Strike", "Specialist"];
 
@@ -208,6 +210,8 @@ function relicDamageBonuses(player, target, style, { away = false } = {}) {
   const add = (name, percent) => { if (percent > 0 && has(player, name)) list.push({ name, percent: Math.round(percent * 10) / 10 }); };
   const task = has(player, "Konar's Blessing") || has(player, "Hunter's Mark") ? onTask(player, target) : false;
   if (style) add(DAMAGE[style], E(DAMAGE[style]).damage);
+  const quick = style ? quickHands(player, style) : null;
+  if (quick) add(quick.name, quick.percent);
   add("Konar's Blessing", task ? E("Konar's Blessing").onTask : E("Konar's Blessing").damage);
   if (task) add("Hunter's Mark", E("Hunter's Mark").damage);
   if (has(player, "Giant Slayer") || has(player, "Boss Hunter")) {
@@ -222,6 +226,18 @@ function relicDamageBonuses(player, target, style, { away = false } = {}) {
   }
   if (away && player.getCombatSpecial?.()) for (const name of SPECIAL_PERKS) add(name, E(name).away);
   return list;
+}
+
+/**
+ * Double speed gives a weapon of 4 ticks or fewer nothing over two ticks faster (both stop at 2), so
+ * the third step makes it hit harder instead: { name, percent }, or null.
+ */
+function quickHands(player, style) {
+  const relic = styleRelic(player, style);
+  if (!relic?.quick) return null;
+  const { CombatType } = core;
+  const ticks = require("../../idleworld/SlayerAway.IdleWorld").attackTicks(player, CombatType[style]);
+  return ticks > 0 && ticks <= 4 ? { name: STYLE_STEP[style], percent: relic.quick } : null;
 }
 
 /** "combat:damage-bonus": the relics' share (every source answers its own). */
@@ -335,6 +351,9 @@ const saves = {
 const freeShots = new WeakSet();
 const saved = (player) => { if (has(player, "Echo Shot") && Math.random() < E("Echo Shot").chance) freeShots.add(player); };
 
+/** How often an echo comes and what it hits for: Endless Echo's numbers once owned. */
+const echoOf = (player) => E(has(player, "Endless Echo") ? "Endless Echo" : "Echo");
+
 /**
  * The extra hits a landed hit of `damage` brings, as damages: Echo (Endless Echo: full damage, and
  * each may echo again), Echo Shot, Light Hands, Blindbag, Kindling. `live`: Echo Shot by the shot
@@ -347,8 +366,9 @@ function extras(player, style, damage, { live = false } = {}) {
   const chance = (name, share = 1) => has(player, name) && Math.random() < E(name).chance * share;
   if (style === "RANGED") {
     const endless = has(player, "Endless Echo");
-    for (let echoes = 0; echoes < 5 && chance("Echo"); echoes++) {
-      part(endless ? E("Endless Echo").damage : E("Echo").damage);
+    const echo = echoOf(player);
+    for (let echoes = 0; echoes < 5 && has(player, "Echo") && Math.random() < echo.chance; echoes++) {
+      part(echo.damage);
       if (!endless) break;
     }
   }
@@ -500,8 +520,8 @@ function expectedEffects(player, combatType, target) {
   const share = (name, on = true) => (on && has(player, name) ? E(name).chance * E(name).damage : 0);
   let more = 1;
   if (style === "RANGED" && has(player, "Echo")) {
-    const { chance, damage } = E("Echo");
-    more += has(player, "Endless Echo") ? (chance / (1 - chance)) * E("Endless Echo").damage : chance * damage;
+    const { chance, damage } = echoOf(player);
+    more += has(player, "Endless Echo") ? (chance / (1 - chance)) * damage : chance * damage;
   }
   if (style === "MELEE") more += share("Light Hands", lightWeapon(player)) + share("Blindbag", heavyInBag(player));
   else if (style) more += share("Echo Shot") * saves[style === "MAGIC" ? "runes" : "ammo"](player);

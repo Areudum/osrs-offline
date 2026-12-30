@@ -46,7 +46,7 @@ function player(t, points = 0) {
   t.after(() => p.setRegistered(false));
   return p;
 }
-const own = (p, ...names) => { p.setAttribute(Common.WEB_ATTRIBUTE, true); p.setAttribute(Common.OWNED_ATTRIBUTE, names); };
+const own = (p, ...names) => { p.setAttribute(Common.WEB_ATTRIBUTE, true); p.setAttribute(Common.LAYOUT_ATTRIBUTE, Common.LAYOUT); p.setAttribute(Common.OWNED_ATTRIBUTE, names); };
 function level(p, skill, to) {
   p.getSkillManager().setCurrentLevel(skill, to, false).setMaxLevels(skill, to, false).setExperience(skill, SkillManager.getExperienceForLevel(to));
 }
@@ -78,20 +78,47 @@ test("levels: 75 points for the first, dearer each time, all of them at 65,000",
   for (let at = 1; at < 205; at++) assert.ok(Common.pointsFor(at + 1) - Common.pointsFor(at) >= Common.pointsFor(at) - Common.pointsFor(at - 1) - 1);
 });
 
-test("one perk at a time: beside an owned one, after what it needs, for its points", (t) => {
+test("one perk at a time: beside an owned one, after what it needs, at its level, for its points", (t) => {
   const p = player(t, Common.pointsFor(5));
   Common.begin(p);
   assert.equal(Common.unspent(p), 5);
-  assert.match(Common.unlock(p, "Archer's Embrace I"), /next to it/);
+  assert.match(Common.unlock(p, "Echo"), /next to it/);
   assert.match(Common.unlock(p, "Nothing"), /no such perk/);
   assert.equal(Common.unlock(p, "Sharp Eyes"), null);
   assert.match(Common.unlock(p, "Sharp Eyes"), /already own/);
+  assert.equal(Common.unlock(p, "Second Aim"), null);
+  assert.match(Common.unlock(p, "Archer's Embrace I"), /opens at perk web level 35/);
+  assert.equal(Common.unlock(p, "Regenerate I"), null);
+  assert.match(Common.unlock(p, "Echo"), /costs 2 perk points; you have 0/);
+  assert.match(Common.unlock(p, "Echo Shot"), /needs Echo first/);
+  p.setAttribute("tasks:points-earned", Common.pointsFor(80));
   assert.match(Common.unlock(p, "Archer's Embrace II"), /needs Archer's Embrace I first/);
   assert.equal(Common.unlock(p, "Archer's Embrace I"), null);
   assert.equal(Common.unlock(p, "Archer's Embrace II"), null);
-  assert.equal(Common.unspent(p), 0);
-  assert.match(Common.unlock(p, "Echo"), /costs 2 perk points; you have 0/);
-  assert.match(Common.unlock(p, "Echo Shot"), /needs Regenerate I and Echo first/);
+  assert.match(Common.unlock(p, "Archer's Embrace III"), /level 120/);
+});
+
+test("the strongest perks come last: attack speed at 35, 80 and 120, a large perk or more from 160 to 195", () => {
+  const at = (name) => Common.BY_NAME.get(name).level ?? 0;
+  for (const style of ["Archer's Embrace", "Brawler's Resolve", "Superior Sorcerer"]) assert.deepEqual(["I", "II", "III"].map((step) => at(`${style} ${step}`)), [35, 80, 120]);
+  assert.deepEqual(Common.LARGE.map(({ name }) => at(name)).sort((a, b) => a - b), [160, 165, 170, 175, 175, 175, 185, 195]);
+  // A point always has somewhere to go.
+  for (let level = 1; level < 205; level++) {
+    const open = Common.PERKS.filter((perk) => (perk.level ?? 0) <= level && perk.needs.every((id) => (Common.BY_ID.get(id).level ?? 0) <= level)).reduce((sum, perk) => sum + perk.size, 0);
+    assert.ok(open >= level, `level ${level}: ${open} points' worth open`);
+  }
+});
+
+test("an older web is fitted to the new layout once: what still stands stays, the other points come back", (t) => {
+  const p = player(t, Common.pointsFor(65));
+  p.setAttribute(Common.WEB_ATTRIBUTE, true);
+  p.setAttribute(Common.OWNED_ATTRIBUTE, ["Sharp Eyes", "Archer's Embrace I", "Archer's Embrace II", "Echo", "Strong Draw", "Hunter's Mark", "Konar's Blessing"]);
+  assert.equal(Common.settled(p), false);
+  Common.begin(p);
+  assert.deepEqual([...Common.owned(p)].sort(), ["Archer's Embrace I", "Echo", "Hunter's Mark", "Sharp Eyes", "Strong Draw"], "the speed step I hangs on Strong Draw");
+  assert.equal(Common.unspent(p), 65 - 7);
+  assert.match(p.messages.join(), /4 perk points came back/);
+  assert.equal(Common.begin(p), false, "once");
 });
 
 test("the whole web can be unlocked with 205 levels, and no fewer", (t) => {
@@ -108,13 +135,12 @@ test("the whole web can be unlocked with 205 levels, and no fewer", (t) => {
 
 test("a perk goes back only when nothing hangs on it", (t) => {
   const p = player(t, Common.pointsFor(20));
-  own(p, "Sharp Eyes", "Archer's Embrace I", "Echo", "Regenerate I", "Echo Shot");
+  own(p, "Sharp Eyes", "Second Aim", "Echo", "Regenerate I", "Echo Shot");
   assert.equal(Common.giveBack(p, "Sharp Eyes"), 0, "the rest would hang loose");
   assert.equal(Common.giveBack(p, "Echo"), 0, "Echo Shot needs it");
   assert.equal(Common.giveBack(p, "Echo Shot"), 2);
   assert.equal(Common.giveBack(p, "Echo"), 2);
-  assert.equal(Common.giveBack(p, "Archer's Embrace I"), 2);
-  assert.deepEqual([...Common.owned(p)], ["Sharp Eyes", "Regenerate I"]);
+  assert.deepEqual([...Common.owned(p)], ["Sharp Eyes", "Second Aim", "Regenerate I"]);
 });
 
 test("a character with relics starts with an empty web and every level its tasks are worth; its last trip still has the relics", (t) => {
@@ -174,6 +200,19 @@ test("attack speed: one tick, two ticks, double speed", (t) => {
   own(p, "Brawler's Resolve I", "Brawler's Resolve II", "Brawler's Resolve III");
   assert.deepEqual(speeds(), [3, 3, 2, 2, 2, 1]);
   assert.equal(Combat.speed(p, "RANGED", 5), 5, "its own style only");
+});
+
+test("the third speed step: a weapon already at its fastest hits 20% harder instead", (t) => {
+  const p = player(t);
+  const { ABYSSAL_WHIP, ARMADYL_GODSWORD } = core.ItemIdentifiers;
+  const bonus = () => Combat.relicDamageBonuses(p, null, "MELEE").reduce((sum, { percent }) => sum + percent, 0);
+  own(p, "Brawler's Resolve II");
+  wield(p, ABYSSAL_WHIP);
+  assert.equal(bonus(), 0);
+  own(p, "Brawler's Resolve III");
+  assert.equal(bonus(), 20);
+  wield(p, ARMADYL_GODSWORD);
+  assert.equal(bonus(), 0);
 });
 
 test("extra hits: echoes, light hands, a heavy weapon in the bag", (t) => {
