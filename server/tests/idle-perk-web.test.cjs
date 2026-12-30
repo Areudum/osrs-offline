@@ -95,12 +95,12 @@ test("one perk at a time: beside an owned one, after what it needs, at its level
   assert.match(Common.unlock(p, "Archer's Embrace II"), /needs Archer's Embrace I first/);
   assert.equal(Common.unlock(p, "Archer's Embrace I"), null);
   assert.equal(Common.unlock(p, "Archer's Embrace II"), null);
-  assert.match(Common.unlock(p, "Archer's Embrace III"), /level 120/);
+  assert.match(Common.unlock(p, "Archer's Embrace III"), /level 150/);
 });
 
-test("the strongest perks come last: attack speed at 35, 80 and 120, a large perk or more from 160 to 195", () => {
+test("the strongest perks come last: attack speed at 35, 80 and 150, a large perk or more from 160 to 195", () => {
   const at = (name) => Common.BY_NAME.get(name).level ?? 0;
-  for (const style of ["Archer's Embrace", "Brawler's Resolve", "Superior Sorcerer"]) assert.deepEqual(["I", "II", "III"].map((step) => at(`${style} ${step}`)), [35, 80, 120]);
+  for (const style of ["Archer's Embrace", "Brawler's Resolve", "Superior Sorcerer"]) assert.deepEqual(["I", "II", "III"].map((step) => at(`${style} ${step}`)), [35, 80, 150]);
   assert.deepEqual(Common.LARGE.map(({ name }) => at(name)).sort((a, b) => a - b), [160, 165, 170, 175, 175, 175, 185, 195]);
   // A point always has somewhere to go.
   for (let level = 1; level < 205; level++) {

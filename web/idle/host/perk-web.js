@@ -133,6 +133,8 @@ footer{display:flex;border-top:1px solid #0d0b08}footer button{flex:1;background
 
   const needsMet = (perk) => perk.needs.every((id) => own.has(id));
   const openYet = (perk) => state.level >= (perk.level ?? 0);
+  /** The level a perk's row opens at; a few perks in it open later. */
+  const rowLevel = (perk) => Math.min(...data.perks.filter(({ side, row, size }) => side === perk.side && row === perk.row && size < 4).map(({ level }) => level ?? 0));
   const canTake = (perk) => !own.has(perk.id) && openYet(perk) && needsMet(perk) && (perk.side === "com" || [...near[perk.id]].some((id) => own.has(id)));
   function canGive(id) {
     const rest = new Set(own);
@@ -182,7 +184,7 @@ footer{display:flex;border-top:1px solid #0d0b08}footer button{flex:1;background
       }).join("")}</div>`;
     }
     // Where the rows you can't reach yet begin, and the level that opens them.
-    const shut = [...new Map(mine.filter((perk) => perk.size < 4 && !openYet(perk)).sort((a, b) => a.level - b.level).map((perk) => [perk.row, perk.level]))];
+    const shut = [...new Map(mine.filter((perk) => perk.size < 4 && !openYet(perk)).sort((a, b) => b.level - a.level).map((perk) => [perk.row, perk.level]))];
     const bars = shut.map(([row, level]) => `<div class="lock" style="top:${[0, 0, 0, 35.2, 51.8, 68.3][row]}%"><span>Level ${level}</span></div>`).join("");
     let lines = "", gates = "";
     const line = (x1, y1, x2, y2, a, b) => { lines += `<line class="${own.has(a) && own.has(b) ? "two" : own.has(a) || own.has(b) ? "half" : ""}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; };
@@ -196,7 +198,7 @@ footer{display:flex;border-top:1px solid #0d0b08}footer button{flex:1;background
       }
     }
     return `<div class="side" style="--c:${side.colour}"><div class="glow"></div>${image(mine.find(({ size }) => size === 4), "crest")}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${bars}${head}${gates}${
-      mine.map((perk) => `<button type="button" class="pk x${perk.size}${look(perk)}" data-id="${perk.id}" style="left:${px(perk)}%;top:${py(perk)}%"><div class="fr"><svg viewBox="0 0 100 100" aria-hidden="true">${FRAME[perk.size]}</svg>${image(perk)}</div><span>${esc(perk.name)}${perk.size === 4 && !openYet(perk) ? `<br><b>Level ${perk.level}</b>` : ""}</span></button>`).join("")}</div>`;
+      mine.map((perk) => `<button type="button" class="pk x${perk.size}${look(perk)}" data-id="${perk.id}" style="left:${px(perk)}%;top:${py(perk)}%"><div class="fr"><svg viewBox="0 0 100 100" aria-hidden="true">${FRAME[perk.size]}</svg>${image(perk)}</div><span>${esc(perk.name)}${(perk.size === 4 || perk.level > rowLevel(perk)) && !openYet(perk) ? `<br><b>Level ${perk.level}</b>` : ""}</span></button>`).join("")}</div>`;
   }
 
   const at = (deg, r) => { const a = deg * Math.PI / 180; return [Math.sin(a) * r, -Math.cos(a) * r]; };
