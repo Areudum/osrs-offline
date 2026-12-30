@@ -109,16 +109,19 @@ test("the strongest perks come last: attack speed at 35, 80 and 150, a large per
   }
 });
 
-test("an older web is fitted to the new layout once: what still stands stays, the other points come back", (t) => {
+test("an older web starts over once: empty, with every point back", (t) => {
   const p = player(t, Common.pointsFor(65));
   p.setAttribute(Common.WEB_ATTRIBUTE, true);
-  p.setAttribute(Common.OWNED_ATTRIBUTE, ["Sharp Eyes", "Archer's Embrace I", "Archer's Embrace II", "Echo", "Strong Draw", "Hunter's Mark", "Konar's Blessing"]);
+  p.setAttribute(Common.OWNED_ATTRIBUTE, ["Sharp Eyes", "Archer's Embrace I", "Echo", "Hunter's Mark"]);
   assert.equal(Common.settled(p), false);
   Common.begin(p);
-  assert.deepEqual([...Common.owned(p)].sort(), ["Archer's Embrace I", "Echo", "Hunter's Mark", "Sharp Eyes", "Strong Draw"], "the speed step I hangs on Strong Draw");
-  assert.equal(Common.unspent(p), 65 - 7);
-  assert.match(p.messages.join(), /4 perk points came back/);
+  assert.equal(Common.owned(p).size, 0);
+  assert.equal(Common.level(p), 65);
+  assert.equal(Common.unspent(p), 65);
+  assert.match(p.messages.join(), /all 65 of your perk points are back/);
+  assert.equal(Common.unlock(p, "Sharp Eyes"), null);
   assert.equal(Common.begin(p), false, "once");
+  assert.equal(Common.owned(p).size, 1, "new perks stay");
 });
 
 test("the whole web can be unlocked with 205 levels, and no fewer", (t) => {

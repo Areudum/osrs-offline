@@ -18,7 +18,7 @@ const OWNED_ATTRIBUTE = "relics:owned";
 const WEB_ATTRIBUTE = "relics:web";
 /** The web's layout the owned perks were last fitted to (LAYOUT). */
 const LAYOUT_ATTRIBUTE = "relics:web-layout";
-/** 2: perks open at levels, the strongest last. An older web is refitted once (refit). */
+/** 2: perks open at levels, the strongest last. An older web starts over once (refit). */
 const LAYOUT = 2;
 /** The level last told to the player. */
 const LEVEL_ATTRIBUTE = "relics:level";
@@ -81,22 +81,13 @@ function has(player, name) {
 /** Whether the web has begun and its perks stand on today's layout. */
 const settled = (player) => begun(player) && Number(player.getAttribute(LAYOUT_ATTRIBUTE)) >= LAYOUT;
 
-/** A web of an older layout keeps the perks that still stand; the points of the others come back. */
+/** A web of an older layout starts over once: every perk goes, every point comes back to spend. */
 function refit(player) {
   if (settled(player)) return false;
-  const before = [...owned(player)];
+  const had = owned(player).size;
   player.setAttribute(LAYOUT_ATTRIBUTE, LAYOUT);
   player.setAttribute(OWNED_ATTRIBUTE, []);
-  for (let more = true; more;) {
-    more = false;
-    for (const name of before) {
-      if (owned(player).has(name) || shut(player, BY_NAME.get(name))) continue;
-      player.setAttribute(OWNED_ATTRIBUTE, [...owned(player), name]);
-      more = true;
-    }
-  }
-  const back = before.filter((name) => !owned(player).has(name)).reduce((total, name) => total + BY_NAME.get(name).size, 0);
-  if (back > 0) player.sendMessage(`<col=8a6400>The perk web is rebalanced: the strongest perks now open at higher levels. ${back} perk point${back > 1 ? "s" : ""} came back to spend (::perks).</col>`);
+  if (had > 0) player.sendMessage(`<col=8a6400>The perk web is rebalanced and starts over: all ${fmt(unspent(player))} of your perk points are back to spend (::perks).</col>`);
   return true;
 }
 

@@ -14,8 +14,8 @@ replaced the relic tiers and only exists in the Idle World (`IDLE_WORLD=1`).
 - Strength comes with the grind: the rows of every side open at web level 35, 80 and 120 (attack speed I and II at
   35 and 80, III at 150), the eight large perks one after another from 160 to 195 (`level` in the data). By level 65, 15% of all task
   points, a character kills about 1.4 to 1.8 times as fast as without perks; with the whole web about 2.8 to 4.5 times.
-- A web saved on an older layout is fitted once (`Common.LAYOUT`, `refit`): perks that still stand stay, the points
-  of the others come back. Raise `LAYOUT` when perks move.
+- A web saved on an older layout starts over once (`Common.LAYOUT`, `refit`): empty, with every point back to
+  spend. Raise `LAYOUT` to do that again.
 - A perk can be given back when no other one depends on it.
 - A character from before the web starts with an empty one and every level its tasks are worth. Its old relics
   count until 25 ticks after its next login, so the trip it returns from is paid with them.
