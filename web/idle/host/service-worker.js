@@ -5,9 +5,10 @@
 //  - the rest of the site: network first, kept copy behind it.
 // The game's art is stored by the client (Js5Persistence), not here.
 const VERSION = "__VERSION__"; // a new version is a new file, so browsers pick it up
-const COPY = "idle-offline-", ASSETS = "idle-assets";
+const ASSETS = "idle-assets";
 const PAGE_WAIT_MS = 5000, FILE_WAIT_MS = 6000;
 const scope = new URL(self.registration.scope);
+const COPY = `idle-offline-${scope.pathname}-`; // two sites on one host share their storage
 const INDEX = `${scope.pathname}index.html`;
 /** Until when this page load counts as offline: no waiting for the network file by file. */
 let offlineUntil = 0;
