@@ -2651,9 +2651,41 @@
     ]
    }
   },
-  "crab_pots": {
+  "royalCaravan": {
    "id": 64100,
    "model": 1700100,
+   "file": "caravanyard/royalCaravan.dat",
+   "faces": 5894,
+   "type": 10,
+   "fields": {
+    "name": "Royal caravan",
+    "models": [
+     [
+      1700100
+     ]
+    ],
+    "types": [
+     10
+    ],
+    "sizeX": 3,
+    "sizeY": 5,
+    "clipType": 2,
+    "blocksProjectile": false,
+    "ambient": 18,
+    "contrast": 16,
+    "isInteractive": 1,
+    "actions": [
+     "Manage",
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "crab_pots": {
+   "id": 64101,
+   "model": 1700101,
    "file": "caravanyard/crab_pots.dat",
    "faces": 2470,
    "type": 10,
@@ -2661,7 +2693,7 @@
     "name": "Crab pots",
     "models": [
      [
-      1700100
+      1700101
      ]
     ],
     "types": [
@@ -2684,8 +2716,8 @@
    }
   },
   "giant_oyster": {
-   "id": 64101,
-   "model": 1700101,
+   "id": 64102,
+   "model": 1700102,
    "file": "caravanyard/giant_oyster.dat",
    "faces": 810,
    "type": 10,
@@ -2693,7 +2725,7 @@
     "name": "Giant oyster",
     "models": [
      [
-      1700101
+      1700102
      ]
     ],
     "types": [
@@ -2718,8 +2750,8 @@
    }
   },
   "scarab_miners": {
-   "id": 64102,
-   "model": 1700102,
+   "id": 64103,
+   "model": 1700103,
    "file": "caravanyard/scarab_miners.dat",
    "faces": 1794,
    "type": 10,
@@ -2727,7 +2759,7 @@
     "name": "Scarab miners",
     "models": [
      [
-      1700102
+      1700103
      ]
     ],
     "types": [
@@ -2752,8 +2784,8 @@
    }
   },
   "rune_loom": {
-   "id": 64103,
-   "model": 1700103,
+   "id": 64104,
+   "model": 1700104,
    "file": "caravanyard/rune_loom.dat",
    "faces": 948,
    "type": 10,
@@ -2761,7 +2793,7 @@
     "name": "Rune loom",
     "models": [
      [
-      1700103
+      1700104
      ]
     ],
     "types": [
@@ -2786,8 +2818,8 @@
    }
   },
   "potion_still": {
-   "id": 64104,
-   "model": 1700104,
+   "id": 64105,
+   "model": 1700105,
    "file": "caravanyard/potion_still.dat",
    "faces": 1622,
    "type": 10,
@@ -2795,7 +2827,7 @@
     "name": "Potion still",
     "models": [
      [
-      1700104
+      1700105
      ]
     ],
     "types": [
@@ -2820,8 +2852,8 @@
    }
   },
   "sea_turtle": {
-   "id": 64105,
-   "model": 1700105,
+   "id": 64106,
+   "model": 1700106,
    "file": "caravanyard/sea_turtle.dat",
    "faces": 1148,
    "type": 10,
@@ -2829,7 +2861,7 @@
     "name": "Sea turtle",
     "models": [
      [
-      1700105
+      1700106
      ]
     ],
     "types": [
@@ -2854,8 +2886,8 @@
    }
   },
   "fire_camel": {
-   "id": 64106,
-   "model": 1700106,
+   "id": 64107,
+   "model": 1700107,
    "file": "caravanyard/fire_camel.dat",
    "faces": 1388,
    "type": 10,
@@ -2863,7 +2895,7 @@
     "name": "Fire camel",
     "models": [
      [
-      1700106
+      1700107
      ]
     ],
     "types": [
@@ -2888,8 +2920,8 @@
    }
   },
   "frost_elk": {
-   "id": 64107,
-   "model": 1700107,
+   "id": 64108,
+   "model": 1700108,
    "file": "caravanyard/frost_elk.dat",
    "faces": 1468,
    "type": 10,
@@ -2897,7 +2929,7 @@
     "name": "Frost elk",
     "models": [
      [
-      1700107
+      1700108
      ]
     ],
     "types": [

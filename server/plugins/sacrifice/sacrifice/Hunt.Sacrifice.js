@@ -14,6 +14,7 @@
  * bonus but a rule on one item, so it's left untagged.
  */
 const Favour = require("./Favour.Sacrifice");
+const { tierOf } = require("../../bossmastery/mastery/Data.BossMastery");
 
 const PATRONS_ATTRIBUTE = "sacrifice:patrons"; // [boss name, second patron's boss name]
 const PATRON_SWITCH_AT_ATTRIBUTE = "sacrifice:patron-switch-at";
@@ -54,6 +55,9 @@ function patronReadyAt(player) {
   return ready > Date.now() ? ready : 0;
 }
 
+/** Coins to switch to a boss, by its boss mastery tier (I for a boss without one). */
+const switchCost = (name) => boon("patron-boss").switchCosts[tierOf(name)?.index ?? 0];
+
 /** Sets patron `slot` (0 or 1) to a boss; the reason it can't, or null. The first choice of a slot is free. */
 function setPatron(player, slot, name) {
   if (slot >= patronSlots(player)) return slot === 0 ? "You need the Patron Boss boon." : "You need the Second Patron boon.";
@@ -63,9 +67,9 @@ function setPatron(player, slot, name) {
   if (switching) {
     const ready = patronReadyAt(player);
     if (ready) return `You can change patron again in ${Math.ceil((ready - Date.now()) / 60_000)} minutes.`;
-    const cost = boon("patron-boss").switchCost;
+    const cost = switchCost(name);
     const inventory = player.getInventory();
-    if (inventory.getAmount(COINS) < cost) return `Changing your patron costs ${Favour.fmt(cost)} coins, in your inventory.`;
+    if (inventory.getAmount(COINS) < cost) return `Changing your patron to ${name} costs ${Favour.fmt(cost)} coins, in your inventory.`;
     inventory.delete(COINS, cost);
   }
   list[slot] = name;
@@ -332,6 +336,7 @@ function attach(pluginApi, gilded) {
 }
 
 module.exports = {
+  switchCost,
   attach, patrons, patronSlots, isPatron, setPatron, patronReadyAt, hotStreakBonus, hotStreakAverage,
   uniquesOf, pityAverage, countPity, dropBonus, twinChance, twinsOf,
   beginAwayRolls, endAwayRolls, npcName,

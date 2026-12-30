@@ -321,21 +321,21 @@ function bossNames() {
 
 function choosePatron(player, slot, page = 0) {
   const names = bossNames();
+  const current = Hunt.patrons(player)[slot];
   const per = 4;
   const pages = Math.max(1, Math.ceil(names.length / per));
   const shown = names.slice(page * per, page * per + per);
   const options = [];
   for (const name of shown) {
-    options.push(name, () => {
+    options.push(current ? `${name} (${Hunt.switchCost(name) / 1e6}M coins)` : name, () => {
       const why = Hunt.setPatron(player, slot, name);
       player.sendMessage(why ?? `<col=a35400>${name} is now your patron boss.</col>`);
       open(player, TAB.BOONS, { group: GROUPS.findIndex((group) => group.rank === Favour.boon(slot === 0 ? "patron-boss" : "second-patron").rank) });
     });
   }
   options.push(pages > 1 ? "More..." : "Cancel", () => (pages > 1 ? choosePatron(player, slot, (page + 1) % pages) : open(player)));
-  const current = Hunt.patrons(player)[slot];
   const ready = Hunt.patronReadyAt(player);
-  const title = current ? `Change patron (${fmt(Favour.boon("patron-boss").switchCost)} coins${ready ? `, in ${hours(ready - Date.now())}` : ""})` : "Choose your patron boss";
+  const title = current ? `Change patron${ready ? ` (in ${hours(ready - Date.now())})` : ""}` : "Choose your patron boss";
   api.sendMultiChatboxPrompt(player, title, ...options);
 }
 

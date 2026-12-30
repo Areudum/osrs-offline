@@ -191,8 +191,10 @@ test("Patron Boss and Hot Streak feed the drop rules, tagged for the cap", (t) =
   assert.equal(Hunt.hotStreakBonus(250), 0.04);
   assert.equal(Hunt.hotStreakBonus(5000), 0.2);
   assert.ok(Math.abs(Hunt.hotStreakAverage(200) - 0.01) < 1e-9, "100 kills at 0, 100 at 2%");
-  // Switching patron costs 5M coins.
-  assert.match(Hunt.setPatron(p, 0, "Zulrah"), /5,000,000 coins/);
+  // Switching costs more for a harder boss.
+  assert.match(Hunt.setPatron(p, 0, "Obor"), /3,000,000 coins/);
+  assert.match(Hunt.setPatron(p, 0, "Zulrah"), /6,000,000 coins/);
+  assert.match(Hunt.setPatron(p, 0, "Nex"), /12,000,000 coins/);
 });
 
 test("Golden Hour is retired: its favour comes back once at login, and Bounty Hunter takes its place", (t) => {

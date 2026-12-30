@@ -116,7 +116,7 @@ export const PIECES = [
   ["cliffLow", () => Court.cliff(110, 8), [3, 1], { solid: true }],
   ["runeStone", Moon.runeStone, [1, 1], { floor: true }],
   // What trading shows and hides (Yard.CaravanYard.js show()).
-  ...[["handcart", "Handcart"], ["muleCart", "Mule cart"], ["coveredWagon", "Covered wagon"], ["merchantWagon", "Merchant wagon"], ["grandCaravan", "Grand caravan"]].map(([key, name]) => [key, () => middle(Yard[key]()), [3, 5], { name, actions: MANAGE, solid: true }]),
+  ...[["handcart", "Handcart"], ["muleCart", "Mule cart"], ["coveredWagon", "Covered wagon"], ["merchantWagon", "Merchant wagon"], ["grandCaravan", "Grand caravan"], ["royalCaravan", "Royal caravan"]].map(([key, name]) => [key, () => middle(Yard[key]()), [3, 5], { name, actions: MANAGE, solid: true }]),
   ["crab_pots", Yard.crabPots, [2, 2], { name: "Crab pots", actions: CHECK, solid: true, lift: 23 }],
   ["giant_oyster", Yard.oyster, [2, 2], { name: "Giant oyster", actions: CHECK, solid: true, lift: 23, motion: "oyster" }],
   ["scarab_miners", Yard.scarabs, [2, 2], { name: "Scarab miners", actions: CHECK, solid: true, lift: 23, motion: "scarabs" }],

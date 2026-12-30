@@ -18,11 +18,10 @@ const REWARDS = require("../rewards/data/rewards.json");
 const RollWindow = require("../interface/rollWindow");
 const Caps = require("../bonuses/Caps.Bonuses");
 const IdleWorld = require("../idleworld/IdleWorld");
-/** The Idle World (1x) drops boss boxes less often: its `mysteryBoxes.bossChance` (plugins/idleworld). */
-function BOSS_BAND() {
-  const chance = Number(IdleWorld.setting("mysteryBoxes", {}).bossChance);
-  return chance > 0 ? { ...DATA.drops.boss, chance } : DATA.drops.boss;
-}
+/** The Idle World's own box drops (plugins/idleworld `mysteryBoxes`), or {}. */
+const own = () => IdleWorld.setting("mysteryBoxes", {});
+/** What a boss of mastery `tier` (0: none) drops boxes from. */
+const bossBand = (tier) => own().bosses?.[Math.max(1, tier) - 1] ?? DATA.drops.boss;
 
 const REEL_LENGTH = 48;
 const REEL_STOP = 41;
@@ -207,18 +206,22 @@ function itemAction(event) {
 
 // ---------------------------------------------------------------- drops
 
-function isBoss(npc) {
+/** A boss's mastery tier (1-3), 0 for a boss without one, null for no boss. */
+function bossTier(npc) {
   const request = { npc, tier: 0 };
   api.emitCustomEvent("boss-mastery:npc-tier", request);
-  return request.tier > 0 || (npc.getMaxHitpoints?.() ?? 0) >= REWARDS.bossHitpoints;
+  if (request.tier > 0) return request.tier;
+  return (npc.getMaxHitpoints?.() ?? 0) >= REWARDS.bossHitpoints ? 0 : null;
 }
 
 /** The band a monster drops boxes from: { chance, weights } or null. */
 function bandOf(npc) {
   const level = npc?.getDefinition?.()?.getCombatLevel?.() ?? 0;
   if (level < DATA.drops.minimumLevel) return null;
-  if (isBoss(npc)) return BOSS_BAND();
-  return [...DATA.drops.bands].reverse().find((band) => level >= band.minLevel) ?? null;
+  const tier = bossTier(npc);
+  if (tier !== null) return bossBand(tier);
+  const band = [...DATA.drops.bands].reverse().find((each) => level >= each.minLevel);
+  return band ? { ...band, chance: band.chance * (own().rarer ?? 1) } : null;
 }
 
 function pickBox(weights, random = Math.random) {

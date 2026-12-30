@@ -36,7 +36,8 @@
     { "name": "Mule cart", "crates": 4, "coins": 1000000, "rank": 0, "materials": [[8778, 100]] },
     { "name": "Covered wagon", "crates": 6, "coins": 5000000, "rank": 1, "materials": [[8782, 200], [2353, 200]] },
     { "name": "Merchant wagon", "crates": 8, "coins": 15000000, "rank": 2, "materials": [[2363, 200], [52000, 5]] },
-    { "name": "Grand caravan", "crates": 12, "coins": 40000000, "rank": 3, "materials": [[52001, 5], [52002, 3]] }
+    { "name": "Grand caravan", "crates": 12, "coins": 40000000, "rank": 3, "materials": [[52001, 5], [52002, 3]] },
+    { "name": "Royal caravan", "crates": 16, "coins": 80000000, "rank": 4, "materials": [[52002, 6]] }
   ],
   "shop": {
     "tide": [

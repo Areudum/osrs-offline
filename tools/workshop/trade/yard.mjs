@@ -79,16 +79,25 @@ export function merchantWagon() {
   const top = S.loft([[-w - 8, -150], [-w - 2, -160], [-26, -174], [0, -179], [26, -174], [w + 2, -160], [w + 8, -150], [w - 2, -154], [-w + 2, -154]].reduce((rings, _p, _i, all) => (rings.length ? rings : [za + 4, zb + 8].map((z) => all.map(([x, y]) => [x, y, z]))), []), ({ col }) => (col % 2 ? "#2d5b4c" : "#24493e"), { facet: true });
   return S.join(wagonBase(w, za, zb, f, { r: 36, side: 20, wood: ["#a13d31", "#8a2b26"], metal: BRASS }), wall, top, box([-40, -72, za - 4], [40, -78, za + 20], WOOD_LIGHT), crate(30, [-18, -176, 24]), crate(26, [14, -177, 40]), barrel(12, 28, [6, -178, -8]), sack(11, [24, -172, 8]), S.both(lantern([w + 2, -122, za + 8], FLAME, BRASS)), pennant([0, -178, zb - 10], 44, GOLD), shafts(30, -56, za, -240), S.both(at(mule("#8d8178", "#3b322e"), 24, 0, -166)));
 }
-export function grandCaravan() {
+/** The grand caravan, and in its royal colours the royal caravan. */
+function greatCaravan({ hull, hullB, cloth, cloths, mules }) {
   const w = 54, za = -112, zb = 116, f = -48, roof = -176;
-  const hull = "#1f3f7a", hullB = "#17325f", wall = S.join(box([-w + 3, f - 8, za + 26], [w - 3, roof + 12, zb - 3], [hull, hullB, hull]));
+  const wall = S.join(box([-w + 3, f - 8, za + 26], [w - 3, roof + 12, zb - 3], [hull, hullB, hull]));
   const windows = S.both(S.join([-68, -22, 24, 70].map((z, i) => S.join(S.move(S.turn(S.lathe([[0, 15], [-3, 15.5], [-4, 12]], BRASS_LIGHT, 8), "z", 90), w - 5, -118, z + 6), S.move(S.turn(S.lathe([[0, 12], [-4.4, 11.4]], [GLASS, FLAME, ICE, MOON][i], 8), "z", 90), w - 5, -118, z + 6))).concat([za + 26, -44, 2, 48, 94, zb - 3].map((z) => box([w - 5, f - 8, z - 2.5], [w + 1.8, roof + 10, z + 2.5], GOLD))).concat([box([w - 5, -78, za + 26], [w + 1.4, -83, zb - 3], GOLD), box([w - 5, -152, za + 26], [w + 1.4, -157, zb - 3], GOLD)])));
   const profile = [[-w - 10, -160], [-w - 3, -172], [-36, -192], [0, -204], [36, -192], [w + 3, -172], [w + 10, -160], [w - 2, -166], [-w + 2, -166]];
-  const top = S.loft([[za + 2, 1], [za + 14, 1.03], [zb - 4, 1.03], [zb + 10, 1]].map(([z, k]) => profile.map(([x, y]) => [x * k, y * k + (k - 1) * 160, z])), ({ col, row }) => (row === 1 ? (col % 2 ? "#8c2430" : "#a12e3a") : GOLD), { facet: true });
+  const top = S.loft([[za + 2, 1], [za + 14, 1.03], [zb - 4, 1.03], [zb + 10, 1]].map(([z, k]) => profile.map(([x, y]) => [x * k, y * k + (k - 1) * 160, z])), ({ col, row }) => (row === 1 ? cloths[1 - (col % 2)] : GOLD), { facet: true });
   const dome = S.join([[-54, GLASS, SEA], [4, FLAME, EMBER], [62, MOON, VIOLET]].map(([z, a, b]) => S.move(S.join(S.lathe([[4, 22], [-6, 22], [-10, 19]], GOLD, 9), S.lathe([[-10, 18], [-24, 19], [-38, 11], [-46, 2]], ({ col, row }) => ((row + col) % 2 ? a : b), 9), S.gem([0, -52, 0], 5, 8, GOLD, 6)), 0, -196, z)));
-  const front = S.join(box([-46, -76, za - 6], [46, -83, za + 26], WOOD_LIGHT), box([-46, -83, za + 20], [46, -104, za + 26], "#8c2430"), S.both(lantern([w - 2, -128, za + 10], FLAME, GOLD, 1.3)), S.move(S.turn(S.lathe([[0, 17], [-4, 18], [-6, 14]], GOLD, 10), "x", 90), 0, -58, za - 3), S.gem([0, -58, za - 10], 7, 9, PEARL, 6));
+  const front = S.join(box([-46, -76, za - 6], [46, -83, za + 26], WOOD_LIGHT), box([-46, -83, za + 20], [46, -104, za + 26], cloths[0]), S.both(lantern([w - 2, -128, za + 10], FLAME, GOLD, 1.3)), S.move(S.turn(S.lathe([[0, 17], [-4, 18], [-6, 14]], GOLD, 10), "x", 90), 0, -58, za - 3), S.gem([0, -58, za - 10], 7, 9, PEARL, 6));
   const load = S.both(S.join(crate(26, [w + 16, -46, 8], { mark: GOLD }), box([w - 4, -40, -10], [w + 32, -46, 26], WOOD_DARK)));
-  return S.join(wagonBase(w, za, zb, f, { r: 40, side: 20, wood: [hull, hullB], trim: GOLD, metal: GOLD, z: [za + 36, zb - 38] }), wall, windows, top, dome, front, load, pennant([0, -160, zb + 6], 78, "#a12e3a", GOLD), S.both(pennant([w + 4, -168, za + 8], 40, GLASS, GOLD)), shafts(32, -60, za, -276, GOLD), S.both(at(mule("#d6cfc4", "#6f675e"), 27, 0, -196)));
+  return S.join(wagonBase(w, za, zb, f, { r: 40, side: 20, wood: [hull, hullB], trim: GOLD, metal: GOLD, z: [za + 36, zb - 38] }), wall, windows, top, dome, front, load, pennant([0, -160, zb + 6], 78, cloth, GOLD), S.both(pennant([w + 4, -168, za + 8], 40, GLASS, GOLD)), shafts(32, -60, za, -276, GOLD), S.both(at(mule(...mules), 27, 0, -196)));
+}
+export const grandCaravan = () => greatCaravan({ hull: "#1f3f7a", hullB: "#17325f", cloth: "#a12e3a", cloths: ["#8c2430", "#a12e3a"], mules: ["#d6cfc4", "#6f675e"] });
+/** White and crimson, a crown over its middle dome, a banner on every corner and chests of gold on board. */
+export function royalCaravan() {
+  const crown = S.join(S.lathe([[0, 27], [-12, 29]], GOLD, 10), S.join(Array.from({ length: 5 }, (_v, i) => S.turn(S.join(S.move(S.plate([[-8, 0], [-5, -13], [0, -24], [5, -13], [8, 0]], 3, GOLD), 0, -10, -27), S.gem([0, -37, -27], 4, 6, [EMBER, GLASS, MOON, FLAME, PEARL][i], 5)), "y", i * 72))));
+  const chest = (z) => S.join(box([-15, -204, z - 11], [15, -217, z + 11], [WOOD, WOOD_DARK, WOOD_DARK]), box([-16, -217, z - 12], [16, -221, z + 12], GOLD), S.gem([0, -219, z], 9, 8, FLAME, 6));
+  const banners = S.both(S.join([-104, 118].map((z) => S.join(S.tube([[58, -160, z], [58, -246, z]], 2.6, GOLD, 5), S.gem([58, -252, z], 5, 8, MOON, 5), S.move(S.turn(S.plate([[0, 0], [30, 0], [30, 44], [15, 34], [0, 44]], 1.6, ({ row }) => (row ? "#8c2430" : "#a12e3a"), { rim: GOLD, edge: 0.15 }), "y", 90), 58, -240, z)))));
+  return S.join(greatCaravan({ hull: "#e2dccd", hullB: "#c9c1ae", cloth: "#8c2430", cloths: ["#5b2a78", "#7a3a9c"], mules: ["#f1ede4", "#8c2430"] }), S.move(crown, 0, -246, 4), chest(33), chest(-25), banners);
 }
 
 // ---------------------------------------------------------------- stalls (counter faces -z)

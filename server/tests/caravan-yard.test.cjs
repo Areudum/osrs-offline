@@ -166,7 +166,7 @@ test("show() puts up what is owned and at home, and takes down the rest", () => 
   assert.deepEqual(Yard.BAYS.map((bay) => full[spot(bay)]), [PIECES.grandCaravan.id, PIECES.handcart.id, PIECES.coveredWagon.id]);
   for (const [key, place] of Object.entries({ ...Yard.PLINTHS, ...Yard.PADDOCKS })) assert.equal(full[spot(place)], PIECES[key].id, key);
 
-  Yard.show({ caravans: [{ tier: 5, home: false }, null, { tier: 9 }], machines: ["rune_loom", "herb_burner"], animals: ["unknown"] });
+  Yard.show({ caravans: [{ tier: 5, home: false }, null, { tier: 5 }], machines: ["rune_loom", "herb_burner"], animals: ["unknown"] });
   const some = seen();
   assert.deepEqual(Yard.BAYS.map((bay) => some[spot(bay)]), [PIECES.emptyBay.id, PIECES.emptyBay.id, PIECES.grandCaravan.id]);
   assert.equal(some[spot(Yard.PLINTHS.rune_loom)], PIECES.rune_loom.id);

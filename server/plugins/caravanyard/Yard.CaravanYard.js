@@ -7,7 +7,7 @@
  */
 const { PIECES } = require("./Scenery.CaravanYard");
 
-const TIERS = ["handcart", "muleCart", "coveredWagon", "merchantWagon", "grandCaravan"];
+const TIERS = ["handcart", "muleCart", "coveredWagon", "merchantWagon", "grandCaravan", "royalCaravan"];
 /** The bays, west to east: their index is the caravan's in state.caravans and in trading:open. */
 const BAYS = [{ x: 4350, y: 5034 }, { x: 4354, y: 5034 }, { x: 4358, y: 5034 }];
 /** Where each machine stands, on its kingdom's side of the court. */

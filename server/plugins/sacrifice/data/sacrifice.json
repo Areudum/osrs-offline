@@ -169,9 +169,9 @@
    "values": [
     0.25
    ],
-   "switchCost": 5000000,
+   "switchCosts": [3000000, 6000000, 12000000],
    "switchHours": 3,
-   "text": "Pick one boss as your patron: +25% drop rate and 25% faster kills against it. Switching costs 5M coins and has a 3-hour cooldown."
+   "text": "Pick one boss as your patron: +25% drop rate and 25% faster kills against it. The first choice is free; switching later costs 3M, 6M or 12M coins, more for a harder boss, and has a 3-hour cooldown."
   },
   {
    "key": "hot-streak",

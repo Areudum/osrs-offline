@@ -196,6 +196,15 @@ test("ranks open goods, caravans and stalls; wagons cost what they say", (t) => 
   assert.equal(Kingdoms.caravanCount(state), 3);
   Owned.give(p, "sea_turtle");
   assert.equal(Kingdoms.crates(p), 7);
+  // The last one: 80M, for a Royal friend.
+  state.tier = 5;
+  stock(p, 995, 80_000_000);
+  stock(p, 52002, 6);
+  assert.match(Kingdoms.buildWagon(p), /Reach Royal/);
+  state.favour.tide = 1_000_000;
+  assert.equal(Kingdoms.buildWagon(p), null);
+  assert.deepEqual([state.tier, Kingdoms.wagon(state).name, Kingdoms.crates(p)], [6, "Royal caravan", 17]);
+  assert.equal(Kingdoms.nextWagon(state), null);
 });
 
 test("the stalls: ranks, once a week, for good, and only so much to sell on a day", (t) => {
