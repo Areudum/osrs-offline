@@ -31,7 +31,7 @@ window.IdleOfflineCopy = function idleOfflineCopy(root) {
     pill.textContent = text;
   };
   const get = async (file, cache) => {
-    const response = await fetch(`${root}${file}`, { cache, headers: { "X-Idle-Store": "1" } });
+    const response = await fetch(`${root}${file}`, { cache, headers: { "X-Idle-Store": "1" } }).catch((error) => { throw new Error(`${file}: ${error?.message ?? error}`); });
     if (response.status !== 200) throw new Error(`${file}: ${response.status}`);
     return response;
   };

@@ -133,7 +133,7 @@ fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
 // What the page keeps for offline play (host/offline-copy.js): every file it needs with its size,
 // and a version of them all, which the page names too (__IDLE_SITE__) so the two are known to match.
 if (!APP) {
-  const skip = /^(index\.html|404\.html|service-worker\.js|robots\.txt|asset-manifest\.json|\.nojekyll|idle\/files\.json|browser-host\/.*)$/;
+  const skip = /^(index\.html|404\.html|service-worker\.js|robots\.txt|asset-manifest\.json|\..*|idle\/files\.json|browser-host\/.*|favicon\/.*)$/;
   const list = fs.readdirSync(OUT, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
     .map((entry) => path.relative(OUT, path.join(entry.parentPath ?? entry.path, entry.name)).split(path.sep).join("/"))
     .filter((file) => !skip.test(file)).sort();
