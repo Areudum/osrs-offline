@@ -35,6 +35,8 @@ export class Js5Persistence {
      * other data would read as zeros for the rest, which must never be stored as cache data.
      */
     holds?: (startSector: number, sectorCount: number) => boolean;
+    /** How much storeRest fetches and stores at once. */
+    static readonly STORE_PIECE_BYTES = 2 * 1024 * 1024;
     private flushTimer: ReturnType<typeof setTimeout> | undefined;
     private flushChain: Promise<void> = Promise.resolve();
     private storedRanges?: Promise<StoredRange[]>;
@@ -86,6 +88,40 @@ export class Js5Persistence {
                 headers: { "Content-Type": "application/json" },
             }),
         );
+    }
+
+    /**
+     * Stores every byte not stored yet, a piece at a time straight to storage (never into the
+     * sparse dat2, so a phone's memory stays as it is). Resolves to whether anything was missing;
+     * rejects when a piece can't be fetched or stored, and the next call goes on from there.
+     */
+    async storeRest(
+        fetchBytes: (start: number, end: number) => Promise<Uint8Array>,
+        onProgress?: (share: number) => void,
+    ): Promise<boolean> {
+        const cache = await this.cachePromise;
+        if (!cache.matchAll) return false;
+        await this.flush();
+        const ranges = await this.stored();
+        const sectors = Math.ceil(this.buffer.byteLength / Sector.SIZE);
+        const piece = Math.floor(Js5Persistence.STORE_PIECE_BYTES / Sector.SIZE);
+        let stored = false;
+        for (let start = 0; start < sectors; start++) {
+            if (this.isSectorPersisted(start)) continue;
+            let end = Math.min(start + piece, sectors);
+            while (this.isSectorPersisted(end - 1)) end--;
+            const startByte = start * Sector.SIZE;
+            const endByte = Math.min(end * Sector.SIZE, this.buffer.byteLength);
+            const bytes = await fetchBytes(startByte, endByte);
+            if (bytes.byteLength !== endByte - startByte) throw new Error(`Short range at ${startByte}`);
+            const key = await this.putRange(cache, start, end, bytes);
+            ranges.push({ start: startByte, end: endByte, key });
+            ranges.sort((a, b) => a.start - b.start || b.end - a.end);
+            stored = true;
+            onProgress?.(end / sectors);
+            start = end - 1;
+        }
+        return stored;
     }
 
     /** Drop every persisted range (the server's dat2 changed identity). */
@@ -333,10 +369,14 @@ export class Js5Persistence {
         // its bytes would read as zeros, so leave the range unpersisted.
         if (this.buffer.hasRange && !this.buffer.hasRange(startByte, endByte - startByte)) return;
         if (this.holds && !this.holds(start, end - start)) return;
-        const copy = this.buffer.read(startByte, endByte - startByte);
+        await this.putRange(cache, start, end, this.buffer.read(startByte, endByte - startByte));
+    }
 
+    /** Stores the sectors [start, end)'s bytes; returns their key. */
+    private async putRange(cache: CacheLike, start: number, end: number, copy: Uint8Array): Promise<string> {
+        const startByte = start * Sector.SIZE;
         const url = `${this.dat2Path}${RANGE_SEGMENT}?s=${start}&n=${end - start}`;
-        const resp = new Response(copy, {
+        const resp = new Response(copy as BodyInit, {
             status: 200,
             headers: {
                 "Content-Type": "application/octet-stream",
@@ -349,7 +389,8 @@ export class Js5Persistence {
             Object.defineProperty(resp, "url", { value: url });
         } catch {}
         await cache.put(url, resp);
-        this.markPersisted(startByte, endByte - startByte);
+        this.markPersisted(startByte, copy.byteLength);
+        return url;
     }
 
     private mergePendingRuns(): SectorRun[] {

@@ -844,6 +844,9 @@ ${lookOf("#idle-boot .card")}
     return { show };
   })();
 
+  // The whole game on this device, to open it without internet (offline-copy.js).
+  window.IdleOfflineCopy?.(new URL("..", base).pathname);
+
   /** The perk web (perk-web.js), built the first time it opens. */
   let perkWeb = null;
   const perks = () => (perkWeb ??= window.IdlePerkWeb(window.IdlePerkWebData, (action, id) => worker.postMessage({ type: "perks", action, id })));

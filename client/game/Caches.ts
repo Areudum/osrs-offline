@@ -1,7 +1,7 @@
 import { isIos, isSafari } from "../common/utils/DeviceUtil";
 import { getPerformancePolicy } from "./performance/PerformancePolicy";
 import { getCacheBaseUrl, getCacheListUrl } from "../config/clientEnv";
-import { CacheFiles, ProgressListener } from "../rs/cache/CacheFiles";
+import { CacheFiles, openCache, ProgressListener } from "../rs/cache/CacheFiles";
 import { CacheInfo, getLatestCache } from "../rs/cache/CacheInfo";
 import { CacheType, detectCacheType } from "../rs/cache/CacheType";
 import { IndexType } from "../rs/cache/IndexType";
@@ -67,6 +67,9 @@ export type CacheList = {
 };
 
 export async function fetchCacheList(): Promise<CacheList | undefined> {
+    // The Idle World site names its cache in the page: nothing to ask, so it starts offline too.
+    const pinned = typeof window === "undefined" ? undefined : (window as { __IDLE_CACHE_INFO__?: CacheInfo }).__IDLE_CACHE_INFO__;
+    if (pinned) return { caches: [pinned], latest: pinned };
     const caches = await fetchCacheInfos();
     const latest = getLatestCache(caches);
     if (!latest) {
@@ -484,6 +487,9 @@ export async function prefetchIndexRegions(
  * are only ever downloaded once; the biggest of those are also pulled in bulk
  * in the background by prefetchIndexRegions.
  */
+/** How long a start with a stored cache waits for the cache host before going on without it. */
+const PROBE_WAIT_MS = 5000;
+
 async function loadCacheFilesSparse(
     info: CacheInfo,
     signal?: AbortSignal,
@@ -500,7 +506,7 @@ async function loadCacheFilesSparse(
         return undefined;
     }
 
-    const xteasPromise = fetchXteas(cachePath + "keys.json", signal);
+    const xteasPromise = fetchXteas(cachePath + "keys.json", signal, info.name);
     const useSharedArrayBuffer = canUseSharedArrayBuffer();
 
     const report = (current: number, total: number, label: string) => {
@@ -558,8 +564,20 @@ async function loadCacheFilesSparse(
     }
 
     // dat2 size and identity — doubles as the Range-support probe.
-    const probe = await fetch(dat2Path, { headers: { Range: "bytes=0-0" }, signal });
-    if (probe.status !== 206) {
+    // Without internet the answer of an earlier session stands (its manifest); on a connection that
+    // never answers (plane wifi) that is tried after PROBE_WAIT_MS.
+    const manifest = await Js5Persistence.readManifest(info.name, dat2Path);
+    const slow = new AbortController();
+    const giveUp = manifest ? setTimeout(() => slow.abort(), PROBE_WAIT_MS) : undefined;
+    const probe = await fetch(dat2Path, {
+        headers: { Range: "bytes=0-0" },
+        signal: manifest ? slow.signal : signal,
+    }).catch((error) => {
+        if (!manifest || signal?.aborted) throw error;
+        console.log("[js5] No internet: starting from the stored cache");
+        return undefined;
+    }).finally(() => clearTimeout(giveUp));
+    if (probe && probe.status !== 206) {
         try {
             probe.body?.cancel();
         } catch {}
@@ -568,20 +586,22 @@ async function loadCacheFilesSparse(
         );
         return undefined;
     }
-    let probeRange;
-    try {
-        probeRange = validatePartialContentResponse(probe, 0, 1, dat2Path);
-    } finally {
+    let totalSize = manifest?.total ?? 0;
+    if (probe) {
         try {
-            probe.body?.cancel();
-        } catch {}
+            totalSize = validatePartialContentResponse(probe, 0, 1, dat2Path).total ?? 0;
+        } finally {
+            try {
+                probe.body?.cancel();
+            } catch {}
+        }
     }
-    const totalSize = probeRange.total ?? 0;
     if (!Number.isFinite(totalSize) || totalSize <= 0) {
         return undefined;
     }
-    const dat2Version =
-        probe.headers.get("ETag") ?? probe.headers.get("Last-Modified") ?? String(totalSize);
+    const dat2Version = probe
+        ? probe.headers.get("ETag") ?? probe.headers.get("Last-Modified") ?? String(totalSize)
+        : manifest?.version ?? "";
 
     const dat2 = new SparseDat2(totalSize, useSharedArrayBuffer);
     const presence = PresenceBitset.forSectorCount(
@@ -606,7 +626,6 @@ async function loadCacheFilesSparse(
 
     // Persisted ranges only apply to the exact dat2 they were fetched from; a
     // repacked/updated file relocates groups, so stale ranges must be dropped.
-    const manifest = await Js5Persistence.readManifest(info.name, dat2Path);
     if (manifest && (manifest.total !== totalSize || manifest.version !== dat2Version)) {
         console.warn("[js5] Server dat2 changed; clearing persisted ranges");
         await persistence.clearAllRanges();
@@ -703,6 +722,16 @@ async function loadCacheFilesSparse(
         },
     };
     sparsePersistenceByCache.set(loaded, persistence);
+    // The Idle World page keeps the whole game for offline play (web/idle/host/offline-copy.js).
+    // Not where storage is read back into memory whole at the next start (cacheRestore).
+    if (typeof window !== "undefined" && !getPerformancePolicy().cacheRestore) {
+        (window as { __idleStoreArt?: unknown }).__idleStoreArt = (onProgress?: (share: number) => void) =>
+            persistence.storeRest(async (start, end) => {
+                const resp = await fetch(dat2Path, { headers: { Range: `bytes=${start}-${end - 1}` } });
+                validatePartialContentResponse(resp, start, end, dat2Path);
+                return new Uint8Array(await resp.arrayBuffer());
+            }, onProgress);
+    }
 
     // Warm deferred groups only after the first scene is visible. A timer is
     // wrong here: users can remain at the login screen long enough for it to
@@ -747,10 +776,15 @@ async function loadCacheFilesSparse(
 
 export type XteaMap = Map<number, number[]>;
 
-export async function fetchXteas(url: RequestInfo, signal?: AbortSignal): Promise<XteaMap> {
-    const resp = await fetch(url, {
-        signal,
-    });
-    const data: Record<string, number[]> = await resp.json();
+/** The map keys. With `cacheName` they are kept there and read back first: a cache's keys never change. */
+export async function fetchXteas(url: string, signal?: AbortSignal, cacheName?: string): Promise<XteaMap> {
+    const cache = cacheName ? await openCache(cacheName).catch(() => undefined) : undefined;
+    const stored = await cache?.match(url).catch(() => undefined);
+    const resp = stored ?? await fetch(url, { signal });
+    const text = await resp.text();
+    const data: Record<string, number[]> = JSON.parse(text);
+    if (cache && !stored && resp.ok) {
+        cache.put(url, new Response(text, { headers: { "Content-Type": "application/json" } })).catch(() => {});
+    }
     return new Map(Object.keys(data).map((key) => [parseInt(key), data[key]]));
 }

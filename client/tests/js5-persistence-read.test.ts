@@ -178,6 +178,24 @@ async function idbFallbackKeepsRangeBodiesLazy(): Promise<void> {
     entries.delete("/caches/dat2/range/?s=30&n=10");
     assert.equal(await later.read(Sector.SIZE * 25, Sector.SIZE * 10), undefined, "an evicted part falls back to the network");
 
+    // Offline play: everything not stored yet goes straight to storage, and a cut download goes on.
+    const file = new Uint8Array(Sector.SIZE * 5000 + 7).map((_, i) => (i * 31) & 255);
+    const whole = new Js5Persistence("test", "/caches/whole", { byteLength: file.byteLength, read: (o: number, n: number) => file.slice(o, o + n) } as any);
+    whole.queue(Sector.SIZE * 10, Sector.SIZE * 5);
+    await whole.flush();
+    let asked = 0;
+    const fetchBytes = async (start: number, end: number) => {
+        if (++asked === 2) throw new Error("offline");
+        return file.slice(start, end);
+    };
+    await assert.rejects(whole.storeRest(fetchBytes), /offline/);
+    assert.equal(await whole.storeRest(fetchBytes), true);
+    const asks = asked;
+    assert.equal(await whole.storeRest(fetchBytes), false, "nothing left");
+    assert.equal(asked, asks);
+    const reopened = new Js5Persistence("test", "/caches/whole", { byteLength: file.byteLength, read: () => new Uint8Array() } as any);
+    assert.deepEqual(await reopened.read(0, file.byteLength), file, "the whole file reads back from storage");
+
     (globalThis as any).caches = { open: async () => { throw new Error("storage denied"); } };
     const unavailable = new Js5Persistence("test", "/caches/dat2", dat2);
     assert.equal(await unavailable.read(Sector.SIZE * 20, Sector.SIZE), undefined,

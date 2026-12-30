@@ -51,7 +51,7 @@ const hashed = (file) => {
 // The page's script: save sync (host/save-sync.js, window.IdleSaveSync) and the perk web with its
 // data (perk-web-data.mjs) first, then the host that uses them.
 const { perkWebScript } = await import("./perk-web-data.mjs");
-fs.writeFileSync(path.join(work, "idle-host.js"), [perkWebScript(), ...["save-sync.js", "perk-web.js", "idle-host.js"].map((name) => fs.readFileSync(path.join(HERE, "../host", name), "utf8"))].join("\n"));
+fs.writeFileSync(path.join(work, "idle-host.js"), [perkWebScript(), ...["save-sync.js", "perk-web.js", "offline-copy.js", "idle-host.js"].map((name) => fs.readFileSync(path.join(HERE, "../host", name), "utf8"))].join("\n"));
 const files = {
   worker: hashed(path.join(work, "server-worker.js")),
   server: hashed(path.join(work, "server.pack")),
@@ -129,6 +129,21 @@ if (NEUTRAL) {
 
 if (!APP) fs.writeFileSync(path.join(OUT, "service-worker.js"), fs.readFileSync(path.join(HERE, "../host/service-worker.js"), "utf8").replace("__VERSION__", version));
 fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
+
+// What the page keeps for offline play (host/offline-copy.js): every file it needs with its size,
+// and a version of them all, which the page names too (__IDLE_SITE__) so the two are known to match.
+if (!APP) {
+  const skip = /^(index\.html|404\.html|service-worker\.js|robots\.txt|asset-manifest\.json|\.nojekyll|idle\/files\.json|browser-host\/.*)$/;
+  const list = fs.readdirSync(OUT, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
+    .map((entry) => path.relative(OUT, path.join(entry.parentPath ?? entry.path, entry.name)).split(path.sep).join("/"))
+    .filter((file) => !skip.test(file)).sort();
+  const hash = crypto.createHash("sha256").update(html);
+  for (const file of list) hash.update(file).update(fs.readFileSync(path.join(OUT, file)));
+  const site = hash.digest("hex").slice(0, 12);
+  fs.writeFileSync(path.join(idleDir, "offline.json"), JSON.stringify({ version: site, files: list.map((file) => [file, fs.statSync(path.join(OUT, file)).size]) }));
+  html = html.replace(/<head>/i, `<head><script>window.__IDLE_SITE__="${site}";</script>`);
+  for (const file of ["index.html", "404.html"]) fs.writeFileSync(path.join(OUT, file), html);
+}
 
 // The app's update manifest: the files an update can replace (all but the cache, which only a new
 // app build brings: an update for another cache is skipped). Version: a hash of the whole list.

@@ -11,14 +11,17 @@ export function registerServiceWorker(): void {
     if (!isProd) return;
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
-    window.addEventListener("load", () => {
+    // This script can start after the page's load event (the Idle World holds it back).
+    const register = () => {
         navigator.serviceWorker
             .register(SERVICE_WORKER_URL)
             .then((registration) => registration.update())
             .catch((err) => {
                 console.warn("[sw] registration failed", err);
             });
-    });
+    };
+    if (document.readyState === "complete") register();
+    else window.addEventListener("load", register);
 }
 
 export function unregisterServiceWorker(): void {
