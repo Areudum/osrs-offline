@@ -111,7 +111,7 @@ function drawForge(pen, ctx, item) {
     });
   }
   if (!maxed) {
-    const cost = Upgrade.costOf(Items.TIERS[at], player);
+    const cost = Upgrade.costOf(Items.TIERS[at], player, item);
     drawCosts(pen, [
       { item: core.ItemIdentifiers.COINS, words: "Coins", have: carried(core.ItemIdentifiers.COINS), need: cost.coins },
       ...(cost.bossTokens > 0 ? [{ item: Upgrade.BOSS_TOKEN, words: "Boss tokens", have: Upgrade.tokenBalance(player), need: cost.bossTokens }] : []),

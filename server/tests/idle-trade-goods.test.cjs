@@ -429,6 +429,27 @@ test("the hourglass and the paid trip are saved together: the same save never gi
 
 // ---------------------------------------------------------------- the forge
 
+test("a forge tier's coins grow with the item's worth, slower than the worth, up to ten times", (t) => {
+  const p = player(t);
+  const item = (name) => Items.ITEMS.find((each) => each.name === name);
+  const coins = (name) => Items.TIERS.map((tier) => Upgrade.costOf(tier, p, item(name)).coins / 1e6);
+  const today = [3.15, 7.3, 14.6, 29.2, 58.4, 116.8];
+  for (const name of ["Abyssal whip", "Fighter torso", "Dragon defender"]) assert.deepEqual(coins(name), today, name);
+  assert.deepEqual(coins("Infernal cape"), today.map((each) => Math.round(each * 3 * 20) / 20), "worth 90M: three times");
+  assert.deepEqual(coins("Infernal tecpatl"), today.map((each) => Math.round(each * 10 * 20) / 20), "never over ten times");
+  assert.deepEqual(coins("Twisted bow"), coins("Infernal tecpatl"));
+  const [torva, bandos] = [coins("Torva platebody"), coins("Bandos chestplate")];
+  assert.ok(torva[0] > 10 && torva[0] < 15 && bandos[0] > 3.15 && bandos[0] < 6, `${torva[0]} ${bandos[0]}`);
+  for (const each of Items.ITEMS) assert.ok(Upgrade.worthShare(each) >= 1 && Upgrade.worthShare(each) <= 10, each.name);
+  // It is what the forge takes.
+  p.getInventory().add(new core.Item(item("Infernal cape").id, 1));
+  bag(p, COINS, 9_449_999);
+  assert.match(Upgrade.refusal(p, item("Infernal cape")), /costs 9,450,000 coins/);
+  bag(p, COINS, 1);
+  Upgrade.forge(p, item("Infernal cape"));
+  assert.equal(inBag(p, COINS), 0);
+});
+
 test("the forge takes the caravans' materials from tier III by the item's style, and the contract 10% off", (t) => {
   const item = (name) => Items.ITEMS.find((each) => each.name === name);
   const extra = (name, tier) => Upgrade.materialsOf(item(name), tier).filter(({ id }) => id >= 56100).map(({ id, amount }) => [id, amount]);
@@ -439,15 +460,15 @@ test("the forge takes the caravans' materials from tier III by the item's style,
   assert.deepEqual(extra("Slayer helmet (i)", 3), [[EMBERS, 5]]);
   assert.deepEqual(extra("Abyssal whip", 5).sort(), [[TIDE_STEEL, 4], [EMBERS, 4], [FROSTGLASS, 4], [HEART, 1]].sort());
   const p = player(t);
-  const full = Upgrade.costOf(Items.TIERS[2], p).coins;
+  const full = Upgrade.costOf(Items.TIERS[2], p, item("Abyssal whip")).coins;
   Owned.give(p, "forgemasters_contract");
-  assert.equal(Upgrade.costOf(Items.TIERS[2], p).coins, Math.ceil(full * 0.9));
+  assert.equal(Upgrade.costOf(Items.TIERS[2], p, item("Abyssal whip")).coins, Math.ceil(full * 0.9));
   p.getInventory().add(enchanted("Abyssal whip", 3, "ember"));
   bag(p, COINS, 2_000_000_000);
   bag(p, 52001, 5);
   assert.match(Upgrade.refusal(p, item("Abyssal whip")), /needs 9 x/);
   bag(p, EMBERS, 9);
-  const coins = Upgrade.costOf(Items.TIERS[3], p).coins;
+  const coins = Upgrade.costOf(Items.TIERS[3], p, item("Abyssal whip")).coins;
   Upgrade.forge(p, item("Abyssal whip"));
   const whip = p.getInventory().getItems().find((each) => each.getId() === Items.itemId(item("Abyssal whip"), 4));
   assert.ok(whip);
@@ -672,6 +693,6 @@ test("outside the Idle World nothing changes", (t) => {
     click(p, MELEE_VIAL, "Drink");
     assert.equal(inBag(p, MELEE_VIAL), 1);
     assert.deepEqual(Upgrade.materialsOf(Items.ITEMS.find((each) => each.id === WHIP), 3), [{ id: 52000, amount: 5 }]);
-    assert.equal(Upgrade.costOf(Items.TIERS[2], p).coins, 10_000_000);
+    assert.equal(Upgrade.costOf(Items.TIERS[2], p, Items.ITEMS.find((each) => each.name === "Twisted bow")).coins, 10_000_000);
   } finally { process.env.IDLE_WORLD = "1"; }
 });

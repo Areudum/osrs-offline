@@ -8,6 +8,8 @@ const IdleWorld = require("../../idleworld/IdleWorld");
 const Values = require("../../economy/Values");
 const TradeForge = require("../../tradegoods/tradegoods/Forge.TradeGoods");
 
+const ECHO_GEAR = require("../../echogate/data/echo-gear.json");
+
 const BOSS_TOKEN = 50014; // custom item: Boss token (data/definitions/custom-items.json)
 const HAMMER_ANIMATION = 898; // smithing at an anvil
 
@@ -32,14 +34,29 @@ function prestigeOf(player, item) {
   return Math.max(0, Number(request.ranks?.[skillName(item)]) || 0);
 }
 
+/** Coins the item to forge is worth: its own `worth` (nothing sells it), the Echo gear's price, else its Exchange price. */
+const ECHO_PRICES = new Map(ECHO_GEAR.items.map(({ id, price }) => [id, price]));
+const worthOf = (item) => item.worth ?? ECHO_PRICES.get(item.id) ?? Values.unitValue(item.id) ?? 0;
+
 /**
- * A tier's coins and boss tokens. The Idle World has no tokens: there the tokens' worth in coins
- * (plugins/economy's boss token value) is added to the coins instead, and the Forgemaster's contract
- * takes some off.
+ * How many times a tier's coins this item takes in the Idle World (data/forge.json `valuePricing`):
+ * the square root of its worth over `from`, between 1 and `max`, so four times the worth is twice the coins.
  */
-function costOf(tier, player = null) {
+function worthShare(item) {
+  const { from, max } = Items.DATA.valuePricing;
+  return Math.min(max, Math.max(1, Math.sqrt(worthOf(item) / from)));
+}
+
+/**
+ * A tier's coins and boss tokens for `item`. The Idle World has no tokens: there the tokens' worth in coins
+ * (plugins/economy's boss token value) is added to the coins instead, the whole grows with the item's worth
+ * (rounded to `roundTo`), and the Forgemaster's contract takes some off.
+ */
+function costOf(tier, player, item) {
   if (!IdleWorld.active()) return { coins: tier.coins, bossTokens: tier.bossTokens };
-  return { coins: Math.ceil((tier.coins + Values.valueOf(BOSS_TOKEN, tier.bossTokens)) * TradeForge.coinShare(player)), bossTokens: 0 };
+  const { roundTo } = Items.DATA.valuePricing;
+  const coins = Math.round(((tier.coins + Values.valueOf(BOSS_TOKEN, tier.bossTokens)) * worthShare(item)) / roundTo) * roundTo;
+  return { coins: Math.ceil(coins * TradeForge.coinShare(player)), bossTokens: 0 };
 }
 
 /** Every id this player holds of the item's family, as [{ container, slot, tier }]. */
@@ -84,7 +101,7 @@ function refusal(player, item) {
   }
   const next = held.tier + 1;
   const tier = Items.TIERS[next - 1];
-  const cost = costOf(tier, player);
+  const cost = costOf(tier, player, item);
   const inventory = player.getInventory();
   if (inventory.getAmount(core.ItemIdentifiers.COINS) < cost.coins) return `Tier ${tier.numeral} costs ${fmt(cost.coins)} coins; carry them in your inventory.`;
   if (tokenBalance(player) < cost.bossTokens) return `Tier ${tier.numeral} costs ${fmt(cost.bossTokens)} boss tokens; you have ${fmt(tokenBalance(player))}.`;
@@ -100,7 +117,7 @@ function forge(player, item) {
   if (reason) return reason;
   const held = forgeable(player, item);
   const next = held.tier + 1;
-  const cost = costOf(Items.TIERS[next - 1], player);
+  const cost = costOf(Items.TIERS[next - 1], player, item);
   const inventory = player.getInventory();
   inventory.delete(core.ItemIdentifiers.COINS, cost.coins);
   if (cost.bossTokens > 0) api.emitCustomEvent("rewards:spend-tokens", { player, kind: "boss", amount: cost.bossTokens });
@@ -118,4 +135,4 @@ function attach(pluginApi) {
   core = pluginApi.core;
 }
 
-module.exports = { attach, forge, refusal, bestTier, forgeable, prestigeOf, skillName, itemName, materialsOf, costOf, BOSS_TOKEN, tokenBalance };
+module.exports = { attach, forge, refusal, bestTier, forgeable, prestigeOf, skillName, itemName, materialsOf, costOf, worthOf, worthShare, BOSS_TOKEN, tokenBalance };

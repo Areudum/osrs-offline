@@ -47,7 +47,7 @@ A caravan that is travelling (`home: false`) leaves its bay empty; a machine or 
 | Sun King's hourglass (56136) | Your next away trip of 30 minutes or more counts as 4 hours longer, on top of the 24-hour limit, as far as your supplies last |
 | Core prism (56157) | 5 boss cores of a tier into 1 of the next |
 | Forgemaster's contract | The forge costs 10% less GP |
-| Ember, Tide steel, Frostglass (56134, 56114, 56153) | Forge tier III takes 5 of the item's style, IV takes 9, V takes 4 of each and a Forge heart (56172); the GP and cores stay |
+| Ember, Tide steel, Frostglass (56134, 56114, 56153) | Forge tier III takes 5 of the item's style, IV takes 9, V takes 4 of each and a Forge heart (56172); the cores stay, the GP grows with the item's worth (`valuePricing` in plugins/forge/data/forge.json) |
 | Tide enchantment (56117) | Every tenth hit strikes twice |
 | Ember enchantment (56138) | Every hit on an enemy adds 3% burn damage, up to 9% |
 | Frost enchantment (56158) | The first normal hit on each new enemy is a max hit, once an enemy |

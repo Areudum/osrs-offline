@@ -1,5 +1,6 @@
 {
- "$comment": "The forge (custom, not OSRS): an endgame layer on top of normal OSRS gear. Each item here can be forged through tiers I-V; there is no level or prestige requirement, only the costs. `skill` groups the item (and names a tool's skill: a forged tool gathers an extra resource 10% of the time per tier). A tier raises the item's positive attack, strength, ranged strength and magic damage bonuses by `offence`% and its positive defence bonuses by `defence`% (at least `minStep` each, so small bonuses still move), adds `prayer` to its prayer bonus, and gives the icon a coloured outline (`glow`, RGB) and the name its numeral. Costs per tier: `coins` and `bossTokens`, any `materials` (tiers III-V take boss cores from plugins/bossmastery: 5 of tier I, II and III cores in turn), plus the item itself; an item's own `materialsPerTier` adds that many per tier number (the slayer helmet's slayer cores: 5 for tier I up to 25 for tier V). Forged ids are 53000 + 5 x the item's index + (tier - 1): `echoTier` is the Idle World's sixth tier, paid with the Echo bosses' shards (plugins/echogate): its ids are `echoBaseId` + the item's index. Only ever APPEND items, never reorder or remove them, or saved items change identity.",
+ "$comment": "In the Idle World a tier's coins grow with the item's worth (`valuePricing`; forge/Upgrade.Forge.js); `worth` is that of an endgame item nothing sells. The forge (custom, not OSRS): an endgame layer on top of normal OSRS gear. Each item here can be forged through tiers I-V; there is no level or prestige requirement, only the costs. `skill` groups the item (and names a tool's skill: a forged tool gathers an extra resource 10% of the time per tier). A tier raises the item's positive attack, strength, ranged strength and magic damage bonuses by `offence`% and its positive defence bonuses by `defence`% (at least `minStep` each, so small bonuses still move), adds `prayer` to its prayer bonus, and gives the icon a coloured outline (`glow`, RGB) and the name its numeral. Costs per tier: `coins` and `bossTokens`, any `materials` (tiers III-V take boss cores from plugins/bossmastery: 5 of tier I, II and III cores in turn), plus the item itself; an item's own `materialsPerTier` adds that many per tier number (the slayer helmet's slayer cores: 5 for tier I up to 25 for tier V). Forged ids are 53000 + 5 x the item's index + (tier - 1): `echoTier` is the Idle World's sixth tier, paid with the Echo bosses' shards (plugins/echogate): its ids are `echoBaseId` + the item's index. Only ever APPEND items, never reorder or remove them, or saved items change identity.",
+ "valuePricing": { "from": 10000000, "max": 10, "roundTo": 50000 },
  "baseId": 53000,
  "tabs": [
   "Weapons",
@@ -304,7 +305,7 @@
   },
   {
    "id": 22322,
-   "name": "Avernic defender",
+   "name": "Avernic defender", "worth": 60000000,
    "tab": "Armour",
    "skill": "DEFENCE"
   },
@@ -586,7 +587,7 @@
   },
   {
    "id": 21295,
-   "name": "Infernal cape",
+   "name": "Infernal cape", "worth": 90000000,
    "tab": "Accessories",
    "skill": "STRENGTH"
   },
@@ -670,7 +671,7 @@
   },
   {
    "id": 25484,
-   "name": "Soulreaper axe",
+   "name": "Soulreaper axe", "worth": 90000000,
    "tab": "Weapons",
    "skill": "ATTACK"
   },
@@ -712,19 +713,19 @@
   },
   {
    "id": 24423,
-   "name": "Harmonised nightmare staff",
+   "name": "Harmonised nightmare staff", "worth": 90000000,
    "tab": "Weapons",
    "skill": "MAGIC"
   },
   {
    "id": 24424,
-   "name": "Volatile nightmare staff",
+   "name": "Volatile nightmare staff", "worth": 60000000,
    "tab": "Weapons",
    "skill": "MAGIC"
   },
   {
    "id": 24425,
-   "name": "Eldritch nightmare staff",
+   "name": "Eldritch nightmare staff", "worth": 40000000,
    "tab": "Weapons",
    "skill": "MAGIC"
   },
@@ -742,7 +743,7 @@
   },
   {
    "id": 27610,
-   "name": "Venator bow",
+   "name": "Venator bow", "worth": 60000000,
    "tab": "Weapons",
    "skill": "RANGED"
   },
@@ -760,7 +761,7 @@
   },
   {
    "id": 25981,
-   "name": "Keris partisan of breaching",
+   "name": "Keris partisan of breaching", "worth": 40000000,
    "tab": "Weapons",
    "skill": "ATTACK"
   },
@@ -934,7 +935,7 @@
   },
   {
    "id": 22981,
-   "name": "Ferocious gloves",
+   "name": "Ferocious gloves", "worth": 40000000,
    "tab": "Accessories",
    "skill": "STRENGTH"
   },
@@ -946,25 +947,25 @@
   },
   {
    "id": 25485,
-   "name": "Ultor ring",
+   "name": "Ultor ring", "worth": 90000000,
    "tab": "Accessories",
    "skill": "STRENGTH"
   },
   {
    "id": 25488,
-   "name": "Bellator ring",
+   "name": "Bellator ring", "worth": 40000000,
    "tab": "Accessories",
    "skill": "ATTACK"
   },
   {
    "id": 25486,
-   "name": "Magus ring",
+   "name": "Magus ring", "worth": 90000000,
    "tab": "Accessories",
    "skill": "MAGIC"
   },
   {
    "id": 25487,
-   "name": "Venator ring",
+   "name": "Venator ring", "worth": 40000000,
    "tab": "Accessories",
    "skill": "RANGED"
   },

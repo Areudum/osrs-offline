@@ -23,8 +23,3 @@ To decide first:
 - Tickets per task: a harder boss should pay more than an easy one with many kills.
 - The unique rewards. They must be worth the grind and not sold anywhere else.
 - Whether tasks only pick bosses the player has beaten, (away kills count toward the task).
-
-## Forge coins that grow with the item's value (proposed, waiting for a yes)
-
-Each tier's coins times the square root of (item value / 10M), at least 1 and at most 10. Materials stay as they
-are. An item worth up to 10M costs what it does now; four times the value costs twice the coins.
