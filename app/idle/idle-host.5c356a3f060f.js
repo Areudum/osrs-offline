@@ -1256,12 +1256,13 @@ footer{display:flex;border-top:1px solid #0d0b08}footer button{flex:1;background
  * app has its own files). Once you're in the world: the site's files first (idle/offline.json names
  * them all), then the game's art the client hasn't fetched yet (window.__idleStoreArt, phones).
  *
- * A version is kept in its own cache, `idle-offline-<version>`, with index.html stored last: the
+ * A version is kept in its own cache, `idle-offline-<site path>-<version>`, with index.html stored last: the
  * service worker opens a copy only once it has that, and the older copy goes after it. A download
  * cut short goes on where it stopped at the next start.
  */
 window.IdleOfflineCopy = function idleOfflineCopy(root) {
-  const COPY = "idle-offline-", ASSETS = "idle-assets";
+  // Named by the site's path: two sites on one host share their storage.
+  const COPY = `idle-offline-${root}-`, ASSETS = "idle-assets";
   const RETRY_MS = 60_000, START_MS = 15_000;
   const HASHED = /^(idle\/.*\.[0-9a-f]{8,}\.|static\/)/;
   if (window.__IDLE_APP__ || !("serviceWorker" in navigator) || !("caches" in window)) return;
@@ -1309,7 +1310,7 @@ window.IdleOfflineCopy = function idleOfflineCopy(root) {
     await copy.put(`${root}index.html`, new Response(index, { headers }));
     for (const key of await caches.keys()) if (key.startsWith(COPY) && key !== COPY + version) await caches.delete(key);
     const keep = new Set(files.map(([file]) => new URL(`${root}${file}`, location.href).href));
-    for (const request of await assets.keys()) if (!keep.has(request.url)) await assets.delete(request);
+    for (const request of await assets.keys()) if (request.url.startsWith(new URL(root, location.href).href) && !keep.has(request.url)) await assets.delete(request);
     return true;
   }
 
