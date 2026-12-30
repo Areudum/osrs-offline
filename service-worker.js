@@ -1,33 +1,23 @@
-// Idle World service worker: the app opens offline after the first visit.
-//  - idle/* files are content-hashed: cache first, kept until a new version replaces them.
-//  - static/* (hashed client bundles): cache first.
-//  - pages: network first, cached copy when offline.
-// The OSRS cache itself is stored by the client (IndexedDB), not here.
-const VERSION = "1047c8bf0817";
-const SHELL = `idle-shell-${VERSION}`;
+// Idle World service worker: opens the game without internet, from the copy the page keeps
+// (offline-copy.js: one whole version of the site, swapped only once the next one is complete).
+//  - pages: network first, the kept page when that fails or takes too long (plane wifi).
+//  - idle/* and static/* (hashed names): kept copy first.
+//  - the rest of the site: network first, kept copy behind it.
+// The game's art is stored by the client (Js5Persistence), not here.
+const VERSION = "244990add7ec"; // a new version is a new file, so browsers pick it up
 const ASSETS = "idle-assets";
+const PAGE_WAIT_MS = 5000, FILE_WAIT_MS = 6000;
 const scope = new URL(self.registration.scope);
+const COPY = `idle-offline-${scope.pathname}-`; // two sites on one host share their storage
+const INDEX = `${scope.pathname}index.html`;
+/** Until when this page load counts as offline: no waiting for the network file by file. */
+let offlineUntil = 0;
 
-self.addEventListener("install", (event) => {
-  self.skipWaiting();
-  event.waitUntil(caches.open(SHELL).then((c) => c.addAll([scope.pathname, `${scope.pathname}index.html`])).catch(() => {}));
-});
-
-self.addEventListener("activate", (event) => {
-  event.waitUntil((async () => {
-    for (const key of await caches.keys()) if (key.startsWith("idle-shell-") && key !== SHELL) await caches.delete(key);
-    // Drop hashed files no longer named by this version's file list.
-    try {
-      const files = await (await fetch(`${scope.pathname}idle/files.json`, { cache: "no-store" })).json();
-      const keep = new Set(Object.values(files).map((f) => new URL(`idle/${f}`, scope).href));
-      const assets = await caches.open(ASSETS);
-      for (const request of await assets.keys()) {
-        if (request.url.includes("/idle/") && !keep.has(request.url)) await assets.delete(request);
-      }
-    } catch {}
-    await self.clients.claim();
-  })());
-});
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil((async () => {
+  for (const key of await caches.keys()) if (key.startsWith("idle-shell-")) await caches.delete(key); // the old worker's
+  await self.clients.claim();
+})()));
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
@@ -37,37 +27,62 @@ self.addEventListener("notificationclick", (event) => {
   }));
 });
 
-async function cacheFirst(request) {
+/** A file of the kept copy. A copy without its index.html (stored last) isn't complete. */
+async function kept(url) {
+  for (const key of await caches.keys()) {
+    if (!key.startsWith(COPY)) continue;
+    const copy = await caches.open(key);
+    if (await copy.match(INDEX)) return copy.match(url, { ignoreSearch: true });
+  }
+  return undefined;
+}
+
+/** The network's answer, or undefined when it fails, isn't right, or takes longer than `ms`. */
+async function network(request, ms) {
+  let timer;
+  const late = new Promise((resolve) => { timer = setTimeout(resolve, ms); });
+  try {
+    const response = await Promise.race([fetch(request), late]);
+    return response?.ok ? response : undefined;
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function page(request) {
+  const copy = await kept(INDEX);
+  if (!copy) return fetch(request);
+  const response = await network(request, PAGE_WAIT_MS);
+  offlineUntil = response ? 0 : Date.now() + 120_000;
+  return response ?? copy;
+}
+
+async function hashed(request) {
   const assets = await caches.open(ASSETS);
   const hit = await assets.match(request, { ignoreSearch: true });
   if (hit) return hit;
   const response = await fetch(request);
-  if (response.ok && response.status === 200) assets.put(request, response.clone()).catch(() => {});
+  if (response.status === 200) assets.put(request, response.clone()).catch(() => {});
   return response;
 }
 
+async function other(request) {
+  const copy = await kept(request.url);
+  if (!copy) return fetch(request);
+  if (Date.now() < offlineUntil) return copy;
+  return await network(request, FILE_WAIT_MS) ?? copy;
+}
+
 self.addEventListener("fetch", (event) => {
-  const request = event.request;
-  if (request.method !== "GET") return;
+  const { request } = event;
+  if (request.method !== "GET" || request.headers.has("X-Idle-Store")) return;
   const url = new URL(request.url);
   if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
   const rel = url.pathname.slice(scope.pathname.length);
-  if (request.mode === "navigate") {
-    event.respondWith(fetch(request).then((response) => {
-      const copy = response.clone();
-      caches.open(SHELL).then((c) => c.put(`${scope.pathname}index.html`, copy)).catch(() => {});
-      return response;
-    }).catch(async () => (await caches.match(`${scope.pathname}index.html`)) ?? Response.error()));
-    return;
-  }
-  if (rel === "idle/files.json") return; // always fresh (network; the page falls back itself)
-  if ((rel.startsWith("idle/") && /\.[0-9a-f]{8,}\./.test(rel)) || rel.startsWith("static/")) {
-    event.respondWith(cacheFirst(request));
-    return;
-  }
-  // Everything else under the site (images, fonts, json data): network, falling back to cache.
-  event.respondWith(fetch(request).then((response) => {
-    if (response.ok && response.status === 200) caches.open(ASSETS).then((c) => c.put(request, response.clone())).catch(() => {});
-    return response;
-  }).catch(async () => (await caches.match(request, { ignoreSearch: true })) ?? Response.error()));
+  if (request.mode === "navigate") event.respondWith(page(request));
+  else if (rel === "idle/files.json" || rel === "idle/offline.json") return; // the network's, always
+  else if (/^idle\/.*\.[0-9a-f]{8,}\./.test(rel) || rel.startsWith("static/")) event.respondWith(hashed(request));
+  else event.respondWith(other(request));
 });
