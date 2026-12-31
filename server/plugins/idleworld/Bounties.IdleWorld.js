@@ -6,7 +6,7 @@
  *
  * Each week three bosses get a bounty (four with Sacrifice's Bounty Hunter). The week starts Monday
  * 00:00 in the player's own time where the game runs on their device (the browser and iPhone
- * builds), in UTC elsewhere. The bosses come from those you can idle (a Boss trial won, or unlocked
+ * builds), in UTC elsewhere. The bosses come from those you can idle (killed for real once, or unlocked
  * before trials), not raids or waves, none of last week's where there are enough others, picked
  * the same way every time for the same account and week; short of unlocked bosses, tier I bosses
  * fill the list (their kill is their trial). The list is kept for the week once picked.

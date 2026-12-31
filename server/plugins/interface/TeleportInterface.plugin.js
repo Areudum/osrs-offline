@@ -106,6 +106,7 @@ function wildernessLine(entry) {
  * fills the panel the moment a row is clicked (Layout's list.select) instead of a tick later.
  */
 function panelText(player, entry, favouriteKeys) {
+  const description = Skilling.describe(entry);
   // The Wilderness and kill-count lines fill from the top, so a missing one leaves no gap.
   const [info = "", info2 = ""] = [Skilling.questLine(player, entry), Skilling.unlockLine(player, entry), wildernessLine(entry), killCountLine(player, entry)].filter(Boolean);
   // A monster or boss shows its numbers beside its model; its rarest drops take the lower area.
@@ -115,8 +116,8 @@ function panelText(player, entry, favouriteKeys) {
     subtitle: monster ? `Combat level: <col=ffffff>${monster.level}</col>` : entry.group ?? TAB_LABELS[entry.tabs[0]],
     info: monster ? `Hitpoints: <col=ffffff>${Number(monster.hitpoints).toLocaleString("en-US")}</col>` : info,
     // Its kill count (or Wilderness line), then the destination's own note in muted text.
-    info2: monster ? [info, info2, entry.description ? `<col=b8ab94>${entry.description}</col>` : ""].filter(Boolean).join("<br>") : info2,
-    description: monster ? "" : entry.description ?? "",
+    info2: monster ? [info, info2, description ? `<col=b8ab94>${description}</col>` : ""].filter(Boolean).join("<br>") : info2,
+    description: monster ? "" : description,
     favourite: favouriteKeys.includes(entry.key) ? "Unfavourite" : "Favourite",
   };
 }

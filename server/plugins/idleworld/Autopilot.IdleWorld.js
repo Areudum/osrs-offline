@@ -366,7 +366,7 @@ const isGear = (id) => Number(core.ItemDefinition.forId(id)?.getEquipmentType?.(
 const isPotion = (id) => /\([1-4]\)$/.test(core.ItemDefinition.forId(id).getName?.() ?? "");
 
 /** "Attack" clicked: fight this kind of monster until told otherwise; a boss is a simulated fight. */
-/** May the autopilot idle this boss (Trial.IdleWorld.js: its trial won, or killed before trials)? */
+/** May the autopilot idle this boss (Trial.IdleWorld.js: killed for real once)? */
 function bossGate(player, npcId, boss = null) {
   const gate = { player, boss: boss ?? BossAway.target(player, { [npcId]: 1 })?.boss, allowed: true, reason: null };
   if (gate.boss) api.emitCustomEvent("boss-trial:can-idle", gate);

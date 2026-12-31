@@ -132,6 +132,11 @@ function draw(list, count, random = Math.random) {
 function start(player, name, tier, random = Math.random) {
   const raid = raidOf(name);
   if (!IdleWorld.active() || !raid || !raid.tiers[tier] || runOf(player)) return null;
+  const { lock } = ask("boss-quest:lock", { player, boss: name, lock: null });
+  if (lock) {
+    player.sendMessage(`${shown(name)} needs ${lock.quest}. Buy it at the Quest Broker in the hub.`);
+    return null;
+  }
   const rooms = draw(raid.pool, raid.rooms, random).map((room) => ({ key: room.key, name: room.name }));
   const chance = uniqueChance(name, tier);
   const request = {

@@ -438,6 +438,7 @@ function taskFrom(player, session) {
   // run killed most, or the one the Boss log sent it to.
   const killedBoss = session.kills > 0 ? BossAway.target(player, Object.fromEntries(session.killed ?? [])) : null;
   const boss = IdleWorld.active() && !(taskKills > 0) ? killedBoss ?? (session.bossRun ? { ...session.bossRun } : null) : null;
+  if (boss && !bossOpen(player, boss)) return null; // it wouldn't be paid: only won in a trial so far
   const activity = boss ? `fighting ${boss.boss}` : taskKills > 0 ? "doing your Slayer task" : session.kills > 0 ? `fighting (${mainSkill(session)})` : activityOf(session);
   return {
     id: `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
@@ -522,6 +523,10 @@ function awayStatus(player) {
   const fresh = session?.gathering || session?.bossRun || laps ? DATA.sessionGapMinutes * MINUTE : BADGE_FRESH_MS;
   if (!session?.announced || Date.now() - session.last > fresh) return null;
   if (fixedOnlyRun(session) && !taskFrom(player, session)) return null;
+  if (IdleWorld.active() && session.kills > 0 && !(session.taskKills > 0)) {
+    const target = BossAway.target(player, Object.fromEntries(session.killed ?? []));
+    if (target && !bossOpen(player, target)) return null;
+  }
   return session.bossRun ? `fighting ${session.bossRun.boss}` : activityOf(session);
 }
 
@@ -553,6 +558,13 @@ function updateBadge(player, force = false) {
   badges.set(player, key);
   const status = second ? { safe: activity !== null, activity, second } : { safe: activity !== null, activity };
   show(note ? { ...status, note } : status);
+}
+
+/** Whether this boss keeps going while you're away (Trial.IdleWorld.js: killed for real once). */
+function bossOpen(player, { boss, npcId }) {
+  const gate = { player, boss, npcId, allowed: true, reason: null };
+  api.emitCustomEvent("boss-trial:can-idle", gate);
+  return gate.allowed !== false;
 }
 
 function leavingTask(player) {

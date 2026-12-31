@@ -17,11 +17,13 @@
  * "bosstrial:won" { player, boss, difficulty, first }; "bosstrial:wins" { player, wins } is filled with
  * each boss's best difficulty won.
  *
- * Attacking a boss you haven't unlocked starts its trial; "boss-trial:start" { player, boss } (the
- * Boss log's Trial button) readies a trial on an unlocked boss, for Hard and Master. Bosses you
- * had already killed before trials stay unlocked (migrated once); bosses with no working trial yet
+ * A trial is practice: "boss-trial:start" { player, boss } (the Boss log's Trial button) readies one,
+ * the next fight with the boss is it, and a knock-out readies it again until it's cancelled. Winning
+ * one doesn't unlock idling: one real kill of your own does (the gear locks' "gear-locks:beaten").
+ * Bosses killed before trials stay unlocked (migrated once); bosses with no working trial yet
  * (data/boss-trial.json `byKillCount`) unlock by kill count. Idling a boss, live or away, asks
- * "boss-trial:can-idle" { player, boss } -> allowed, reason.
+ * "boss-trial:can-idle" { player, boss, since } -> allowed, reason. A boss behind a quest
+ * (plugins/bossmastery Quests.BossMastery.js) has no trial until the quest is done.
  *
  * A trial's kill time doesn't count for kill-time medals (Medals.IdleWorld.js): while an attempt
  * runs, the fight's line at the top says so ("Boss trial (Normal): not timed for medals") and
@@ -81,10 +83,20 @@ const hasTrial = (boss) => !DATA.byKillCount.includes(boss);
 /** What unlocks a boss with no trial: "kill all six brothers once" for Barrows, else "N kills". */
 const unlockWords = (boss) => DATA.unlockText?.[boss] ?? `${DATA.unlockKills} kill${DATA.unlockKills === 1 ? "" : "s"}`;
 
-/** Whether idling `boss` is unlocked: a trial won, killed before trials, or (no trial yet) enough kills. */
+/** Runs started before this still count a trial's win as the unlock: that was the rule then. */
+const TRIAL_UNLOCKED_UNTIL = Date.UTC(2027, 0, 1);
+
+/** Whether the player killed `boss` for real themselves (boss gear's own record). */
+function beaten(player, boss) {
+  const request = { player, boss, beaten: false };
+  api.emitCustomEvent("gear-locks:beaten", request);
+  return request.beaten === true;
+}
+
+/** Whether idling `boss` is unlocked: a real kill, killed before trials, or (no trial yet) enough kills. */
 function isUnlocked(player, boss) {
   if (!IdleWorld.active()) return true;
-  if (wins(player)[boss] || unlockedList(player).includes(boss)) return true;
+  if (beaten(player, boss) || unlockedList(player).includes(boss)) return true;
   return !hasTrial(boss) && killsOf(player, boss) >= DATA.unlockKills;
 }
 
@@ -206,8 +218,8 @@ function end(player, attempt) {
 }
 
 /**
- * "boss-trial:attack" { player, npc } -> claimed: attacking this NPC is a trial attempt (a locked
- * boss, or the boss readied from the Boss log). The autopilot then leaves the fight to you.
+ * "boss-trial:attack" { player, npc } -> claimed: attacking this NPC is a trial attempt (the
+ * boss readied from the Boss log). The autopilot then leaves the fight to you.
  */
 function attack(request) {
   const { player, npc } = request ?? {};
@@ -215,7 +227,7 @@ function attack(request) {
   if (current(player, npc)) { request.claimed = true; return; }
   const boss = bossOf(player, npc);
   if (!boss || !hasTrial(boss)) return;
-  if (isUnlocked(player, boss) && readied.get(player) !== boss) return;
+  if (readied.get(player) !== boss) return;
   const previous = trials.get(player);
   if (previous) end(player, previous);
   begin(player, npc, boss);
@@ -243,6 +255,7 @@ function knockedOut(event) {
   if (!attempt) return;
   event.preventDeath = true;
   end(player, attempt);
+  readied.set(player, attempt.boss); // the trial goes on: its next attack is no real death either
   player.getCombat().reset();
   // The boss stops its fight too: the entrance is often within its reach.
   const bossCombat = attempt.npc?.getCombat?.();
@@ -287,8 +300,9 @@ function record(player, boss, earned) {
   const best = earned[earned.length - 1];
   const fresh = earned.filter((difficulty) => !before[difficulty]);
   if (!before.normal) {
-    player.sendMessage(`<col=2f8f2f>${boss} trial won! You can now idle ${boss}.</col>`);
-    celebrate(player, `${boss} unlocked`, "You can now idle it");
+    const idles = isUnlocked(player, boss);
+    player.sendMessage(`<col=2f8f2f>${boss} trial won!${idles ? "" : ` Now kill ${boss} for real once to idle it.`}</col>`);
+    celebrate(player, `${boss} trial won`, idles ? "Well practised" : "Now kill it for real to idle it");
   }
   if (fresh.includes("hard") || fresh.includes("master")) {
     player.sendMessage(`<col=2f8f2f>${boss}: ${DIFFICULTY_NAMES[best]} won!</col>`);
@@ -314,8 +328,8 @@ function hint(player, npc, style) {
 
 function attackStarting({ attacker, target, combatType }) {
   if (!attacker?.isNpc?.() || !isRealPlayer(target)) return;
-  // A locked boss attacking first (an aggressive one, or again after a knock-out) is a trial
-  // attempt as well, so its hits never kill you for real.
+  // A boss whose trial is ready attacking first (an aggressive one, or again after a knock-out)
+  // starts the attempt as well, so its hits don't kill you for real.
   if (!current(target, attacker)) attack({ player: target, npc: attacker, claimed: false });
   const attempt = trials.get(target);
   if (attempt && attempt.npc === attacker && AutoPrayer.isOn(target)) attempt.hinted = true;
@@ -323,9 +337,20 @@ function attackStarting({ attacker, target, combatType }) {
   hint(target, attacker, STYLE_OF().get(combatType));
 }
 
-/** "boss-trial:start" { player, boss }: ready a trial (Hard or Master) on a boss already unlocked. */
+function questLock(player, boss) {
+  const request = { player, boss, lock: null };
+  api.emitCustomEvent("boss-quest:lock", request);
+  return request;
+}
+
+/** "boss-trial:start" { player, boss }: ready a trial on a boss whose quest is done. */
 function ready({ player, boss }) {
   if (!player || !boss) return;
+  const { lock } = questLock(player, boss);
+  if (lock) {
+    player.sendMessage(`<col=a35400>${boss} needs ${lock.quest}.</col> Buy it at the Quest Broker in the hub.`);
+    return;
+  }
   if (!hasTrial(boss)) {
     player.sendMessage(DATA.unlockText?.[boss] ? `${boss} has no trial: to unlock it, ${unlockWords(boss)}.` : `${boss} has no trial yet: it unlocks at ${unlockWords(boss)}.`);
     return;
@@ -406,9 +431,10 @@ function winsQuery(request) {
 function canIdle(request) {
   const { player, boss } = request ?? {};
   if (!player || !boss || isEchoName(boss) || isUnlocked(player, boss)) return; // an Echo's own rule: plugins/echogate
+  if (Number(request.since) < TRIAL_UNLOCKED_UNTIL && wins(player)[boss]) return;
   request.allowed = false;
   request.reason = hasTrial(boss)
-    ? `You haven't unlocked idling ${boss} yet: win its Boss trial first (attack it yourself, or use the Boss log).`
+    ? `You haven't unlocked idling ${boss} yet: kill it yourself once first (a trial is only practice).`
     : DATA.unlockText?.[boss] ? `You haven't unlocked idling ${boss} yet: ${unlockWords(boss)}.` : `You haven't unlocked idling ${boss} yet: it unlocks at ${unlockWords(boss)}.`;
 }
 

@@ -123,6 +123,7 @@ test("a Boss trial fought with auto-prayer on counts as hinted (no Hard win)", (
   p.setAttribute("boss-trial:hints-off", true);
   AutoPrayer.set(p, true);
   const npc = vorkathNpc();
+  Trial._test.readied.set(p, "Vorkath");
   PM.emitCustomEvent("boss-trial:attack", { player: p, npc, claimed: false });
   const won = [];
   const emit = PM.emitCustomEvent;
@@ -208,7 +209,7 @@ test("Momentum maths: kills in a span and the time kills take agree", () => {
 
 test("the Boss log shows Momentum on the card and in the details", (t) => {
   const p = vorkathSetup(t);
-  p.setAttribute("boss-trial:wins", { Vorkath: { normal: Date.now() } });
+  p.setAttribute("gear-locks:beaten", { Vorkath: 1 });
   Momentum._test.setFor(p, "Vorkath", 3 * HOUR);
   const BossLog = require("../plugins/bossmastery/mastery/BossLog.BossMastery");
   const boss = BossLog.BOSSES.find((entry) => entry.name === "Vorkath");

@@ -73,6 +73,10 @@ function player(t) {
     RaidRuns._test.runs.delete(p);
     p.setRegistered(false);
   });
+  // The raid is locked behind its quest (Quests.BossMastery.js).
+  const known = { player: p };
+  PM.emitCustomEvent("quests:admin", known);
+  PM.emitCustomEvent("quests:admin", { player: p, action: "complete", key: known.quests.find((quest) => quest.name === "While Guthix Sleeps").key });
   return p;
 }
 function ticker(t) {

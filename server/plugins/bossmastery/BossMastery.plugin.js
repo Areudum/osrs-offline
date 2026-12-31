@@ -8,6 +8,7 @@ const Interface = require("./mastery/Interface.BossMastery");
 const Times = require("./mastery/Times.BossMastery");
 const BossLog = require("./mastery/BossLog.BossMastery");
 const Rewards = require("./mastery/Rewards.BossMastery");
+const Quests = require("./mastery/Quests.BossMastery");
 const GearLock = require("./mastery/GearLock.BossMastery");
 const IdleWorld = require("../idleworld/IdleWorld");
 
@@ -21,6 +22,7 @@ module.exports = {
     if (IdleWorld.active()) {
       BossLog.attach(api); // the Boss log: trials, stars and idling
       Rewards.attach(api); // star rewards: the trophy and the shiny pet
+      Quests.attach(api); // bosses locked until their quest is bought
       GearLock.attach(api); // boss gear locked until the boss is beaten once
     }
   },

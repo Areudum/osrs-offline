@@ -607,7 +607,7 @@ function payOut(player, task, away, limit, killStop, deps) {
     killTokens: {}, stopped, activity: task.activity, slayer: { left: null, kills: 0, completed: false }, kills: 0,
     planDone: false, timeUp: false, credited: [],
   });
-  const gate = { player, boss: task.boss.boss, npcId, allowed: true, reason: null };
+  const gate = { player, boss: task.boss.boss, npcId, since: Date.now() - away, allowed: true, reason: null };
   api.emitCustomEvent("boss-trial:can-idle", gate);
   if (!gate.allowed) return empty(gate.reason ?? `You can't idle ${task.boss.boss} yet.`);
   const first = estimate(player, npcId);

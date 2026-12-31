@@ -225,10 +225,13 @@ const WINDOW = createKitWindow({
   },
 });
 
-function open(player) {
+/** Opens the broker, on `wanted`'s own page when it's named. */
+function open(player, wanted = null) {
   // Quest XP still to choose comes first: the broker opens again once it's chosen.
   if (Rewards.openPick(player)) return;
-  WINDOW.open(player, { tab: selectedTab(player) });
+  if (wanted) rows(player); // the catalogue is built on first use
+  const quest = wanted ? byName(wanted) : null;
+  WINDOW.open(player, { tab: selectedTab(player), ...(quest ? { quest: keyOf(quest) } : {}) });
 }
 
 /** Buys the quest: requirements, then coins from the inventory; refunds if completing fails. Returns the message. */
@@ -270,7 +273,7 @@ function attach(pluginApi, questList) {
   Rewards.attach(pluginApi);
   pluginApi.persistAttribute(TAB_ATTRIBUTE, 0);
   pluginApi.registerCommand("questbroker", ({ player }) => { open(player); return true; }, undefined, "Open the Quest Broker");
-  pluginApi.onCustomEvent("quest-broker:open", ({ player }) => open(player));
+  pluginApi.onCustomEvent("quest-broker:open", ({ player, quest = null }) => open(player, quest));
 }
 
 module.exports = { attach, open, buy, lockReason, skillChecks, rows, WINDOW, GROUP_ID, catalogue: () => quests };

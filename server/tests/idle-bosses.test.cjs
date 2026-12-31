@@ -306,9 +306,11 @@ test("a boss run's check-in card shows the maths' kills an hour and what runs ou
 // ---------------------------------------------------------------- the Boss trial (Trial.IdleWorld.js)
 
 const Trial = require("../plugins/idleworld/Trial.IdleWorld");
+const GearLockKill = (p, boss) => p.setAttribute("gear-locks:beaten", { ...(p.getAttribute("gear-locks:beaten") ?? {}), [boss]: 1 });
+const readyTrial = (p) => Trial._test.readied.set(p, "Vorkath");
 const vorkathNpc = () => new core.NPC(VORKATH, new core.Location(2272, 4065, 0));
 
-test("bosses killed before trials stay unlocked; others can't be idled until their trial is won", (t) => {
+test("bosses killed before trials stay unlocked; others can't be idled until a real kill; a trial's win is only practice", (t) => {
   const p = vorkathSetup(t);
   p.setAttribute("combat-achievements:kills", { "King Black Dragon": 5 });
   Trial.migrate(p);
@@ -320,7 +322,15 @@ test("bosses killed before trials stay unlocked; others can't be idled until the
   const task = { logoutAt: Date.now() - HOUR, span: HOUR, xp: {}, items: {}, activity: "fighting Vorkath", kills: 20, taskKills: 0, damageTaken: 0, killed: { [VORKATH]: 20 }, tokens: {}, boss: { npcId: VORKATH, boss: "Vorkath" } };
   const result = Idle._test.payOut(p, task, HOUR);
   assert.equal(result.kills, 0);
-  assert.match(result.stopped, /haven't unlocked idling Vorkath yet: win its Boss trial/);
+  assert.match(result.stopped, /haven't unlocked idling Vorkath yet: kill it yourself once/);
+  p.setAttribute("boss-trial:wins", { Vorkath: { normal: Date.now() } });
+  assert.equal(Trial.isUnlocked(p, "Vorkath"), false, "a trial's win doesn't unlock it");
+  const gate = (since) => { const g = { player: p, boss: "Vorkath", since, allowed: true }; PM.emitCustomEvent("boss-trial:can-idle", g); return g.allowed; };
+  assert.equal(gate(undefined), false);
+  assert.equal(gate(Date.UTC(2026, 11, 30)), true, "a run begun under the old rule still pays");
+  assert.equal(gate(Date.UTC(2027, 5, 1)), false);
+  GearLockKill(p, "Vorkath");
+  assert.equal(Trial.isUnlocked(p, "Vorkath"), true, "one real kill does");
 });
 
 test("a trial attempt: knocked out at the entrance with food back, and the damage stays on the boss", (t) => {
@@ -328,7 +338,10 @@ test("a trial attempt: knocked out at the entrance with food back, and the damag
   const npc = vorkathNpc();
   const request = { player: p, npc, claimed: false };
   PM.emitCustomEvent("boss-trial:attack", request);
-  assert.equal(request.claimed, true, "a locked boss's attack is its trial");
+  assert.equal(request.claimed, false, "no trial readied: a real fight");
+  readyTrial(p);
+  PM.emitCustomEvent("boss-trial:attack", request);
+  assert.equal(request.claimed, true, "readied: its trial");
   const entrance = p.getLocation().clone();
   p.getInventory().delete(SHARK, 3); // ate three
   p.moveTo(new core.Location(2272, 4060, 0));
@@ -347,13 +360,16 @@ test("a trial attempt: knocked out at the entrance with food back, and the damag
   assert.equal(again.getHitpoints(), again.getMaxHitpoints() - 120);
   Trial._test.npcDied({ killer: p, npc: again });
   assert.deepEqual(won.filter((e) => e.player === p).map((e) => [e.boss, e.difficulty, e.first]), [["Vorkath", "normal", true]]);
-  assert.equal(Trial.isUnlocked(p, "Vorkath"), true);
+  assert.equal(Trial.isUnlocked(p, "Vorkath"), false, "practice only");
   assert.equal(p.getAttribute(Trial.STICKY_ATTRIBUTE) ?? null, null, "the damage is spent");
 });
 
-test("a locked boss attacking first is a trial attempt; a knock-out ends the boss's fight too", (t) => {
+test("a boss attacking first starts its readied trial; a knock-out ends the boss's fight too", (t) => {
   const p = vorkathSetup(t);
   const npc = vorkathNpc();
+  Trial._test.attackStarting({ attacker: npc, target: p, combatType: core.CombatType.MELEE });
+  assert.equal(Trial._test.trials.has(p), false, "none readied");
+  readyTrial(p);
   Trial._test.attackStarting({ attacker: npc, target: p, combatType: core.CombatType.MELEE });
   assert.equal(Trial._test.trials.get(p)?.npc, npc, "its first attack starts the attempt");
   let reset = 0;
@@ -376,6 +392,7 @@ test("hints off in one attempt wins the Hard and Master trials; hints show the p
   const mounted = [];
   const sub = sender.sendSubInterface.bind(sender);
   sender.sendSubInterface = (target, group, type, ...rest) => { mounted.push([target, group, type]); return sub(target, group, type, ...rest); };
+  readyTrial(p);
   PM.emitCustomEvent("boss-trial:attack", { player: p, npc, claimed: false });
   Trial._test.hint(p, npc, "magic");
   assert.deepEqual(icons, [2], "Protect from Magic over the boss");
@@ -400,7 +417,8 @@ test("hints off in one attempt wins the Hard and Master trials; hints show the p
   assert.equal(PrayerHint.statusOf(p), "Boss trial (Normal): not timed for medals");
   Trial._test.npcDied({ killer: p, npc });
   assert.equal(sender.isSubInterfaceOpen(PrayerHint.GROUP_ID), false);
-  // Unlocked now; ready it from the Boss log with hints off.
+  // Ready it again from the Boss log with hints off.
+  GearLockKill(p, "Vorkath");
   const toggle = { player: p };
   PM.emitCustomEvent("boss-trial:toggle-hints", toggle);
   assert.equal(toggle.on, false);
@@ -437,6 +455,7 @@ test("the Boss log: a card per boss with its stars and lock, and an unlocked bos
   const p = vorkathSetup(t);
   p.setAttribute("combat-achievements:kills", { "King Black Dragon": 5, Vorkath: 260 });
   p.setAttribute("boss-trial:wins", { Vorkath: { normal: Date.now() } });
+  GearLockKill(p, "Vorkath");
   Trial.migrate(p);
   const rows = BossLog.rows(p);
   assert.equal(rows.length, BossLog.BOSSES.length);
@@ -465,8 +484,10 @@ test("the Boss log: a card per boss with its stars and lock, and an unlocked bos
   assert.equal(plain([panel.medals]), "Bronze Silver Gold No best yet, bronze at 2:30", "no medal yet: all three dimmed, the first target");
   assert.match(plain(panel.idling), /Idle speed: 60% \(no medal\)/);
   const zulrah = BossLog.panelOf(p, BossLog.BOSSES.find((boss) => boss.name === "Zulrah"));
-  assert.match(plain(zulrah.status), /Trial: locked: win its trial/);
-  assert.match(plain(zulrah.idling), /^Win its trial first: attack it yourself/);
+  assert.match(plain(zulrah.status), /Quest: needs Regicide Trial: not won yet/);
+  assert.match(plain(zulrah.idling), /^Locked: buy Regicide at the Quest Broker first/);
+  const kbd = BossLog.panelOf(player(t), BossLog.BOSSES.find((boss) => boss.name === "King Black Dragon"));
+  assert.match(plain(kbd.idling), /^Kill it yourself once to idle it. Its trial is only practice/);
   const help = plain(BossLog._test.helpLines(p));
   assert.match(help, /2 stars: its Hard variant and fewer supplies\. 3: its Elite variant and trophy\. 4: a shiny pet/);
   assert.match(help, /base rates per kill, before drop-rate bonuses/);
@@ -578,6 +599,7 @@ test("the Boss log's details and loot fit their widgets for every boss, uniques 
 test("the Boss log's Idle button: off to the boss, and logging out at once keeps fighting it with no kill made", (t) => {
   const p = vorkathSetup(t);
   p.setAttribute("boss-trial:wins", { Vorkath: { normal: Date.now() } });
+  GearLockKill(p, "Vorkath");
   Trial.migrate(p);
   // A bank too small for one kill: the plan knows it before you leave.
   assert.ok(BossAway.plan(p, VORKATH).lastsKills < 1);

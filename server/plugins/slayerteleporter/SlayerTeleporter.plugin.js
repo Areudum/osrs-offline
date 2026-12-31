@@ -252,7 +252,22 @@ function landingTile(spot) {
   return new core.Location(x, y, z);
 }
 
+/** The quest a boss's place is still locked behind (Idle World, plugins/bossmastery), or null. */
+function questOf(player, place) {
+  const known = { player, npcName: core.CacheDefinitions.getNpc(place.npcId)?.name ?? null, boss: null };
+  api.emitCustomEvent("boss-mastery:against-npc", known);
+  if (!known.boss) return null;
+  const request = { player, boss: known.boss, lock: null };
+  api.emitCustomEvent("boss-quest:lock", request);
+  return request.lock?.quest ?? null;
+}
+
 function go(player, place, taskName) {
+  const quest = questOf(player, place);
+  if (quest) {
+    player.sendMessage(`<col=ef1020>That boss needs ${quest}.</col> Buy it at the Quest Broker in the hub.`);
+    return;
+  }
   const destination = landingTile(place.spot);
   if (!core.TeleportHandler.checkReqs(player, destination)) return;
   core.TeleportHandler.confirm(player, destination, () => core.TeleportHandler.teleport(player, destination, core.TeleportType.NORMAL, false,

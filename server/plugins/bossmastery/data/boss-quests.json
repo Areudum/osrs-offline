@@ -1,0 +1,56 @@
+{
+  "$comment": "Idle World only (Quests.BossMastery.js): the quest each boss is locked behind, by Boss log name, from the OSRS Wiki's boss pages (Morytania bosses: Priest in Peril; Varlamore ones: Children of the Sun; God Wars: Troll Stronghold; Prifddinas: Song of the Elves). Bosses not listed need no quest. A quest this game doesn't have would lock nothing: it couldn't be bought. `inQuest`: the quest's own story fights this boss, so a player who has started it may attack it. `teleports`: destinations with no Boss log boss of their own, with the kill counts that open them.",
+  "bosses": {
+    "Vorkath": { "quest": "Dragon Slayer II", "inQuest": true },
+    "Barrows": { "quest": "Priest in Peril" },
+    "Grotesque Guardians": { "quest": "Priest in Peril" },
+    "Araxxor": { "quest": "Priest in Peril" },
+    "Nightmare, The": { "quest": "Priest in Peril" },
+    "Phosani's Nightmare": { "quest": "Priest in Peril" },
+    "EM: Theatre of Blood": { "quest": "Priest in Peril" },
+    "Theatre of Blood": { "quest": "Priest in Peril" },
+    "HM: Theatre of Blood": { "quest": "Priest in Peril" },
+    "Shellbane Gryphon": { "quest": "Troubled Tortugans", "inQuest": true },
+    "Brutus": { "quest": "The Ides of Milk", "inQuest": true },
+    "Moons of Peril": { "quest": "Perilous Moons", "inQuest": true },
+    "Amoxliatl": { "quest": "The Heart of Darkness", "inQuest": true },
+    "Hueycoatl, The": { "quest": "Children of the Sun" },
+    "Fortis Colosseum": { "quest": "Children of the Sun" },
+    "Kree'arra": { "quest": "Troll Stronghold" },
+    "General Graardor": { "quest": "Troll Stronghold" },
+    "Commander Zilyana": { "quest": "Troll Stronghold" },
+    "K'ril Tsutsaroth": { "quest": "Troll Stronghold" },
+    "Nex": { "quest": "The Frozen Door" },
+    "Zulrah": { "quest": "Regicide" },
+    "Phantom Muspah": { "quest": "Secrets of the North", "inQuest": true },
+    "Duke Sucellus": { "quest": "Desert Treasure II - The Fallen Empire", "inQuest": true },
+    "Vardorvis": { "quest": "Desert Treasure II - The Fallen Empire", "inQuest": true },
+    "Leviathan, The": { "quest": "Desert Treasure II - The Fallen Empire", "inQuest": true },
+    "Whisperer, The": { "quest": "Desert Treasure II - The Fallen Empire", "inQuest": true },
+    "Crystalline Hunllef": { "quest": "Song of the Elves" },
+    "Corrupted Hunllef": { "quest": "Song of the Elves" },
+    "EM: Tombs of Amascut": { "quest": "Beneath Cursed Sands" },
+    "Tombs of Amascut": { "quest": "Beneath Cursed Sands" },
+    "XM: Tombs of Amascut": { "quest": "Beneath Cursed Sands" },
+    "Yama": { "quest": "A Kingdom Divided" },
+    "Doom of Mokhaiotl": { "quest": "The Final Dawn", "inQuest": true },
+    "Fractured Archive, The": { "quest": "While Guthix Sleeps" }
+  },
+  "teleports": {
+    "God Wars Dungeon": {
+      "quest": "Troll Stronghold",
+      "bosses": [
+        "General Graardor",
+        "Commander Zilyana",
+        "K'ril Tsutsaroth",
+        "Kree'arra"
+      ]
+    },
+    "Tormented Demons": {
+      "quest": "While Guthix Sleeps",
+      "bosses": [
+        "Tormented Demons"
+      ]
+    }
+  }
+}

@@ -52,12 +52,27 @@ function isUnlocked(player, entry) {
 /**
  * The quest that still blocks a spot for this player, or null. `quest` in the data is only set where the
  * game itself refuses the training without it. `sold`: the quest exists here, so the Quest Broker has it.
+ * A boss's quest (Idle World) is answered by plugins/bossmastery ("boss-quest:lock").
  */
-function questLock(player, { quest }) {
-  if (!quest) return null;
+function questLock(player, entry) {
+  const { quest } = entry;
+  if (!quest) {
+    if (!entry.kc && ![].concat(entry.tab ?? []).includes("bosses")) return null;
+    const asked = { player, teleport: { kc: entry.kc ?? null, name: entry.name }, lock: null };
+    api?.emitCustomEvent?.("boss-quest:lock", asked);
+    return asked.lock ? { quest: asked.lock.quest, sold: true } : null;
+  }
   const request = { player, name: quest, complete: null };
   api?.emitCustomEvent?.("quest:is-complete", request);
   return request.complete === true ? null : { quest, sold: request.complete === false };
+}
+
+/** A destination's note. The Idle World's bosses do need their quest, so what says otherwise is left out. */
+function describe({ description = "" }) {
+  if (!IdleWorld.active()) return description;
+  return description.replace(/No quest needed[.;]\s*/g, "").replace("No quest or sacrifice needed", "No sacrifice needed")
+    .replace("No Slayer task, level or quest needed", "No Slayer task or level needed").replace("No quest, rope,", "No rope,")
+    .replace(" The Moons can be faced without Perilous Moons.", "").trim();
 }
 
 /** The panel line naming the blocking quest. */
@@ -263,7 +278,7 @@ function init(pluginApi) {
 }
 
 module.exports = {
-  LIVE_EVENT, UNLOCKED_ATTRIBUTE, skillingDestinations, init, landing, isUnlocked, unlockLine, questLock, questLine, offerUnlock, formatCoins,
+  LIVE_EVENT, UNLOCKED_ATTRIBUTE, skillingDestinations, init, landing, isUnlocked, unlockLine, questLock, questLine, describe, offerUnlock, formatCoins,
   byKey: (key) => BY_KEY.get(key),
   _test: { nearestObject },
 };

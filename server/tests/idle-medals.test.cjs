@@ -76,7 +76,7 @@ function vorkathSetup(t, { unlocked = true } = {}) {
   bank(p, EXT_SUPER_ANTIFIRE, 2000);
   bank(p, DIVINE_RANGING, 2000);
   core.BonusManager.update(p);
-  if (unlocked) p.setAttribute("boss-trial:wins", { Vorkath: { normal: Date.now() } });
+  if (unlocked) p.setAttribute("gear-locks:beaten", { Vorkath: 1 });
   Medals.migrate(p);
   return p;
 }
@@ -183,9 +183,10 @@ test("a normal kill is timed for medals: said at its start, a new medal announce
 test("Boss trial kills don't count for medals, and their fight says so in chat and at the top", (t) => {
   const p = vorkathSetup(t, { unlocked: false });
   const npc = vorkathNpc();
+  require("../plugins/idleworld/Trial.IdleWorld")._test.readied.set(p, "Vorkath");
   const request = { player: p, npc, claimed: false };
   PM.emitCustomEvent("boss-trial:attack", request);
-  assert.equal(request.claimed, true, "a locked boss: its trial");
+  assert.equal(request.claimed, true, "readied: its trial");
   assert.ok(p.messages.some((m) => /Vorkath trial \(Normal\): .*doesn't count for medals/.test(plain(m))), p.messages.join("\n"));
   assert.equal(PrayerHint.statusOf(p), "Boss trial (Normal): not timed for medals");
   const probe = { player: p, npc, trial: false };

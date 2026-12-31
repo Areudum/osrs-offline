@@ -80,6 +80,8 @@ function ask(name, request) {
 /** Momentum stored for the boss (ms), 0 outside the Idle World. */
 const momentumOf = (player, boss) => Number(ask("idleworld:momentum", { player, boss, ms: 0 }).ms) || 0;
 const trialOf = (player, boss) => ask("boss-trial:status", { player, boss, unlocked: true, hasTrial: false, wins: {}, sticky: 0, hints: true, readied: false, readyDifficulty: null });
+/** The quest the boss is still locked behind (Quests.BossMastery.js), or null. */
+const questOf = (player, boss) => ask("boss-quest:lock", { player, boss, lock: null }).lock?.quest ?? null;
 /** Kill-time medals (Idle World): Medals.IdleWorld.js, or null when it can't load. */
 const Medals = () => {
   try {
@@ -214,8 +216,7 @@ function trialLine(trial, unlocked) {
   if (!trial.hasTrial) return unlocked ? "unlocked by kill count" : (trial.unlockText ? `unlock: ${trial.unlockText}` : `no trial yet: unlocks at ${plural(trial.unlockKills, "kill")}`);
   const won = ["master", "hard", "normal"].find((difficulty) => trial.wins?.[difficulty]);
   if (won) return `won${won === "normal" ? "" : ` (${won === "hard" ? "Hard" : "Master"})`}`;
-  if (unlocked) return "unlocked (killed before trials)";
-  return `${colour(COLOR.red, "locked")}: win its trial to idle it${trial.sticky > 0 ? ` (it's ${fmt(trial.sticky)} HP down)` : ""}`;
+  return `not won yet${trial.sticky > 0 ? ` (it's ${fmt(trial.sticky)} HP down)` : ""}`;
 }
 
 /** The star rewards, short: what stars 2, 3 and 4 give in the Idle World (the (?) help). */
@@ -244,9 +245,11 @@ function panelOf(player, boss, withPlan = true) {
   const veteran = Data.veteranMark(kills, boss.name);
   const trial = trialOf(player, boss.name);
   const unlocked = trial.unlocked !== false;
+  const quest = questOf(player, boss.name);
   const next = Data.nextMilestone(kills, boss.name);
   const momentum = momentumOf(player, boss.name);
   const status = [
+    ...(quest ? [`${label("Quest:")} ${colour(COLOR.red, `needs ${quest}`)}`] : []),
     `${label("Trial:")} ${trialLine(trial, unlocked)}`,
     `${label("Kills:")} ${fmt(kills)}${veteran ? `  ${colour(COLOR.green, `Veteran's Mark +${veteran}% drops`)}` : ""}`,
     `${label("Stars:")} ${stars} of ${line.length}${next === null ? ", all reached" : `, next at ${fmt(next)} kills`}`,
@@ -257,10 +260,12 @@ function panelOf(player, boss, withPlan = true) {
   const idling = [];
   // The kill-time medal's share of the idle speed (Medals.IdleWorld.js), null for a boss with no medals.
   const speed = unlocked ? Medals()?.speedOf(player, boss.name) ?? null : null;
-  if (!unlocked) {
+  if (quest) {
+    idling.push(`Locked: buy ${quest} at the Quest Broker first. Then you can teleport here, practise its trial and kill it.`);
+  } else if (!unlocked) {
     idling.push(trial.hasTrial === false
       ? `To unlock idling: ${trial.unlockText ?? `get ${plural(trial.unlockKills, "kill")}`}.`
-      : "Win its trial first: attack it yourself to start it. You can't lose, and its damage stays for 30 minutes.");
+      : "Kill it yourself once to idle it. Its trial is only practice: you can't lose, but a win there doesn't count.");
   } else if (plan && !plan.canIdle) {
     idling.push(`${colour(COLOR.red, "Idle locked:")} ${plan.reason}`);
     if (speed) idling.push(`${label("Idle speed:")} ${speed.text}`);
@@ -287,6 +292,7 @@ function panelOf(player, boss, withPlan = true) {
     plan,
     beside,
     unlocked,
+    quest,
   };
 }
 
@@ -301,6 +307,7 @@ function cardOf(player, boss) {
   return {
     maxed: stars >= line.length,
     name: shortName(boss.name),
+    quest: questOf(player, boss.name),
     stars, starsOf: line.length, kills, locked, momentum,
     npcId: modelOf(boss.name),
   };
@@ -335,7 +342,8 @@ function drawCard(cell, player, boss) {
   cell.panel(0, 0, width, height, card.maxed ? "done" : "card");
   cell.npc(card.npcId, 4, 4, width - 8, height - CARD.foot, { locked: card.locked });
   Styles.drawSymbols(cell, boss.name, width - 5, height - CARD.foot + 1);
-  if (card.momentum > 0) cell.badge(`+${Math.ceil(card.momentum / HOUR)}h`, 6, 6);
+  if (card.quest) cell.badge("Quest", 6, 6, { look: "danger" });
+  else if (card.momentum > 0) cell.badge(`+${Math.ceil(card.momentum / HOUR)}h`, 6, 6);
   cell.text(card.name, 3, height - CARD.foot + 5, width - 6, 28, { font: "small", color: "orange", align: "centre", lines: 2 });
   cell.stars(card.stars, STARS, 6, height - 18, 13);
   const left = 6 + STARS * 14 + 2;
@@ -534,8 +542,9 @@ function drawBoss(pen, ctx, boss) {
 /** The (?) help: what the log's numbers mean, once instead of on every boss. */
 function helpLines() {
   return [
-    `${label("Trials:")} win a boss's trial to idle it. Attack a locked boss yourself to start it: you can't lose, and its damage stays for 30 minutes.`,
-    `${label("Idle:")} sends you to the boss and keeps fighting it while you're away, on your bank's supplies.`,
+    `${label("Trials:")} practice. Tap Trial, then attack the boss: you can't lose, and its damage stays for 30 minutes. A win doesn't unlock idling.`,
+    `${label("Idle:")} kill a boss yourself once and it opens. It sends you to the boss and keeps fighting it while you're away, on your bank's supplies.`,
+    `${label("Quest:")} a boss marked Quest opens once you buy that quest at the Quest Broker.`,
     `${label("Stars:")} they come with kills. ${rewardsLine()} Past the last, Veteran's Mark adds to its drop rates.`,
     `${label("Momentum:")} each kill you make yourself stores 1h of +25% idle kill speed for that boss (up to 24h).`,
     ...(Medals() ? [`${label("Medals:")} ${Medals().helpLine()}`] : []),
@@ -587,6 +596,15 @@ const kit = createKitWindow({
     }
     const boss = byKey(view.selected);
     if (boss) {
+      // Locked behind its quest: nothing to do here but buy it.
+      if (panel.quest) {
+        pen.buttons([
+          { words: "Trial", fn: () => clickTrial(player), dim: true },
+          { words: "Teleport", fn: () => clickTeleport(player), dim: true },
+          { words: "Buy quest", fn: () => buyQuest(player, panel.quest), tone: "primary" },
+        ]);
+        return;
+      }
       const readied = trialOf(player, boss.name).readied;
       const can = panel.unlocked && !!panel.plan;
       pen.buttons([
@@ -642,6 +660,19 @@ function selectedBoss(player) {
   return boss;
 }
 
+/** The Quest Broker, on that quest's page. */
+function buyQuest(player, quest) {
+  player.getPacketSender().closeInterface?.(GROUP_ID);
+  ask("quest-broker:open", { player, quest });
+}
+
+/** Says which quest still locks the boss; false when none does. */
+function questLocked(player, boss) {
+  const quest = questOf(player, boss.name);
+  if (quest) player.sendMessage(`${colour(COLOR.red, `${shortName(boss.name)} needs ${quest}.`)} Buy it at the Quest Broker in the hub.`);
+  return quest !== null;
+}
+
 /** Trial readies the boss's trial; with one readied for it, Cancel drops it (the next fight is a normal kill). */
 function clickTrial(player) {
   const boss = selectedBoss(player);
@@ -658,6 +689,7 @@ const cancelTrial = (player) => ask("boss-trial:cancel", { player, cancelled: nu
  * boss-mastery.json, TzTok-Jad's Jad-only run); false when it has none.
  */
 function teleportTo(player, boss) {
+  if (questLocked(player, boss)) return true; // there is one; the message says what it needs
   const enter = Data.DATA.enter?.[boss.name] ?? null;
   const request = ask("teleports:to-boss", { player, boss: Data.teleportName(boss.name), enter, found: false });
   if (!request.found) player.sendMessage(`There's no teleport to ${shortName(boss.name)} yet.`);
@@ -667,7 +699,7 @@ function teleportTo(player, boss) {
 
 function clickTeleport(player) {
   const boss = selectedBoss(player);
-  if (!boss) return;
+  if (!boss || questLocked(player, boss)) return;
   cancelTrial(player);
   teleportTo(player, boss);
 }
@@ -682,7 +714,7 @@ function clickIdle(player) {
   if (!boss) return;
   const panel = panelOf(player, boss);
   if (!panel.unlocked || !panel.plan?.canIdle) {
-    player.sendMessage(panel.plan?.reason ?? `You can't idle ${shortName(boss.name)} yet.`);
+    player.sendMessage(panel.unlocked ? panel.plan?.reason ?? `You can't idle ${shortName(boss.name)} yet.` : `Kill ${shortName(boss.name)} yourself once to idle it (a trial doesn't count).`);
     return;
   }
   cancelTrial(player);

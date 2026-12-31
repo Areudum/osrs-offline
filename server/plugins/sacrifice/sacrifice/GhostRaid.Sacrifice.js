@@ -111,7 +111,7 @@ function choose({ player }) {
   }
   const open = raids(player);
   if (!open.length) {
-    player.sendMessage("Clear a raid once (or win its Boss trial) and the ghosts can clear it for you.");
+    player.sendMessage("Clear a raid once and the ghosts can clear it for you.");
     return;
   }
   const options = [];
