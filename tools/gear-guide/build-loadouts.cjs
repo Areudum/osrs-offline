@@ -273,4 +273,6 @@ async function main() {
   if (process.argv.includes("--show")) for (const [boss, styles] of Object.entries(result)) for (const [style, levels] of Object.entries(styles)) for (const [level, sets] of Object.entries(levels)) sets.forEach((set, budget) => set && process.stderr.write(`OUT ${boss} ${style} ${level} ${RULES.budgets[budget].key} ${set.ticks}t ${(set.cost / 1e6).toFixed(1)}M: ${Object.entries(set.gear).map(([slot, id]) => byId.get(id)?.name ?? `${slot} ${id}`).join(", ")}\n`));
   process.exit(0);
 }
-main().catch((error) => { console.error(error); process.exit(1); });
+if (require.main === module) main().catch((error) => { console.error(error); process.exit(1); });
+
+module.exports = { start, setLevel, allItems, front, rough, RULES, WORN, ROOT, SERVER, player: () => player };

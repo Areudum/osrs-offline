@@ -1,14 +1,15 @@
 "use strict";
 
 /**
- * The gear guide's window: sets for each boss, sets by level, and lists (what to buy next, Slayer,
- * tank, Prayer, special attacks). A set shows as on the Worn Equipment tab (green: you own it; the
+ * The gear guide's window: sets for each boss, sets by level (and for tanking and Prayer), what to
+ * buy next for the gear you wear, and weapons by Slayer task and by special attack. A set shows as on the Worn Equipment tab (green: you own it; the
  * client puts a padlock on what a boss still locks), with a card about the item you tap and a "Gear up" button.
  */
 const { createKitWindow } = require("../interface/designKit");
 const Guide = require("./Guide.GearGuide");
 const Measure = require("./Measure.GearGuide");
 const GearUp = require("./GearUp.GearGuide");
+const Upgrades = require("./Upgrades.GearGuide");
 
 const GROUP_ID = 30189;
 const SLOT = 40;
@@ -17,11 +18,13 @@ const ROWS = 5;
 const SET_WIDTH = 3 * SLOT + 2 * GAP;
 const SET_HEIGHT = ROWS * SLOT + (ROWS - 1) * GAP;
 
-const TABS = [{ key: "boss", label: "Bosses" }, { key: "level", label: "By level" }, { key: "more", label: "More" }];
+const TABS = [{ key: "boss", label: "Bosses" }, { key: "level", label: "Gear sets" }, { key: "upgrades", label: "Upgrades" }, { key: "slayer", label: "Slayer" }, { key: "specials", label: "Specials" }];
 const TIERS = ["Easier bosses", "Hard bosses", "Hardest bosses and raids"];
-const LISTS = [["next", "Buy next"], ["slayer", "Slayer"], ["tank", "Tank"], ["prayer", "Prayer"], ["specials", "Specials"], ["skip", "Skip these"]];
+/** Sets without a level: { key, label, words }. */
+const OUTFITS = [{ key: "tank", label: "Tank", words: "Armour that keeps you alive the longest. It hits less hard." }, { key: "prayer", label: "Prayer", words: "Armour that makes your prayers last longer." }];
 
 let api = null;
+let core = null;
 
 /** "850K", "12.9M", "1.47B". */
 function short(coins) {
@@ -47,7 +50,7 @@ function viewed(player, view) {
   const all = styles.map(({ key }) => guess(key));
   const chosen = all.find(({ style }) => style === view.style) ?? (boss ? [...all].sort((a, b) => speed(a) - speed(b))[0] : all[0]);
   const set = chosen.sets[chosen.budget] ?? null;
-  const others = set ? [...(set.switches ?? []).map((entry) => ({ ...entry, why: `Switch for ${entry.for}` })), ...set.others.map((entry) => ({ ...entry, why: `${entry.share}% of the damage` })), ...(boss ? [] : Guide.SETS.general[chosen.style][chosen.level].weapons)] : [];
+  const others = set ? [...(set.switches ?? []).map((entry) => ({ ...entry, why: `Switch for ${entry.for}` })), ...set.others.map((entry) => ({ ...entry, why: `${entry.share}% of the damage` })), ...(boss ? [] : Guide.SETS.general[chosen.style][chosen.level].weapons.map((entry) => ({ ...entry, why: `Better against: ${entry.why.toLowerCase()}` })))].filter(({ id }, index, all) => all.findIndex((entry) => entry.id === id) === index) : [];
   const items = set ? [...Object.values(set.gear), ...others.map(({ id }) => id)] : [];
   return { boss, styles, ...chosen, set, others, item: items.includes(view.item) ? view.item : set?.gear.weapon ?? null };
 }
@@ -109,8 +112,8 @@ function wayTo(player, source) {
   return null;
 }
 
-/** `lower`: the same slot of the set one budget down, when it is another item. */
-function drawItem(pen, ctx, item, lower = null) {
+/** `lower`: the same slot of the set one budget down, when it is another item. `bare`: under the item's own row. */
+function drawItem(pen, ctx, item, lower = null, bare = false) {
   const { player } = ctx;
   const source = Guide.source(player, item);
   const way = wayTo(player, source);
@@ -118,13 +121,13 @@ function drawItem(pen, ctx, item, lower = null) {
   pen.card({}, (c) => {
     c.item(item, 0, 2);
     const wide = c.width - 46 - (way ? 88 : 0);
-    c.text(Guide.nameOf(item), 46, 0, wide, 18, { font: "bold", color: "orange", cut: true });
+    c.text(bare ? "To wear it" : Guide.nameOf(item), 46, 0, wide, 18, { font: "bold", color: "orange", cut: true });
     const needs = Guide.requirements(player, item);
     c.text(needs.length ? needs.slice(0, 2).map(({ skill, level }) => `${level} ${skill}`).join(", ") : "No level needed", 46, 19, wide, 16, { color: needs.some(({ met }) => !met) ? "red" : "text" });
     if (way) c.button(way.words, c.width - 80, 1, 80, 34, way.fn, { font: "body" });
     c.y = 42;
     const costs = source.price > 0 ? `Grand Exchange: ${short(source.price)}` : null;
-    c.line(owned ? "You own it" : costs ?? source.text ?? "", { color: owned ? "lime" : "white", lines: 2 });
+    c.line(owned ? "You own it" : costs ?? (source.boss && source.text ? `Drops from ${source.text}` : source.text ?? ""), { color: owned ? "lime" : "white", lines: 2 });
     if (!owned && costs && source.text && !source.locked) c.line(`Or: ${source.text}`, { color: "muted", lines: 2 });
     if (source.locked) c.line(`Beat ${source.boss.name} once to wear it.`, { color: "red", lines: 2 });
     if (!lower) return;
@@ -138,34 +141,46 @@ function drawItem(pen, ctx, item, lower = null) {
   });
 }
 
-/** Items with a few words each, tapped for their card. */
-function drawItems(pen, ctx, rows, open, { minWidth = 150, words = 1 } = {}) {
-  pen.grid(rows, { minWidth, maxColumns: 3, height: 28 + words * 16 }, (cell, { id, why }) => {
-    cell.panel(0, 0, cell.width, cell.height, id === open ? "on" : Guide.owns(ctx.player, id) ? "done" : "card");
-    cell.item(id, 5, Math.round((cell.height - 32) / 2));
-    cell.text(Guide.nameOf(id), 45, 4, cell.width - 50, 18, { color: "orange", cut: true });
-    cell.text(why, 45, 22, cell.width - 50, words * 15, { font: "small", color: "muted", lines: words, valign: "top" });
-    cell.hit(0, 0, cell.width, cell.height, () => ctx.show({ ...ctx.view, item: id }));
-  });
+/** One item a row, with a few words and what `right` says of it; the one tapped shows its card under it. */
+function drawItems(pen, ctx, rows) {
+  const { view } = ctx;
+  const price = (id) => { const cost = Guide.price(id); return cost > 0 ? short(cost) : ""; };
+  for (const { id, why, name = Guide.nameOf(id), gain = null, right = price(id), number = null } of rows) {
+    pen.grid([id], { columns: 1, height: 44, gap: 4 }, (cell) => {
+      const x = number === null ? 0 : 20;
+      cell.panel(0, 0, cell.width, cell.height, id === view.open ? "on" : "card");
+      if (number !== null) cell.text(String(number), 4, 0, 18, 44, { font: "bold", color: "white", align: "center" });
+      cell.item(id, x + 6, 6);
+      const wide = cell.width - x - 48 - 82;
+      cell.text(name, x + 46, 4, wide, 18, { color: Guide.owns(ctx.player, id) ? "lime" : "orange", cut: true });
+      cell.text(why, x + 46, 23, wide, 16, { font: "small", color: "text", cut: true });
+      if (gain) cell.text(gain, cell.width - 84, 4, 78, 18, { font: "bold", color: "lime", align: "right" });
+      cell.text(Guide.owns(ctx.player, id) ? "You own it" : right, cell.width - 84, gain ? 23 : 0, 78, gain ? 16 : 44, { font: gain ? "small" : "body", color: Guide.owns(ctx.player, id) ? "lime" : "white", align: "right" });
+      cell.hit(0, 0, cell.width, cell.height, () => ctx.show({ ...view, open: view.open === id ? null : id }));
+    });
+    if (id === view.open) drawItem(pen, ctx, id, null, true);
+  }
 }
 
 /** A row of choices, the open one lit: [[value, words]]. */
 function drawChoices(pen, ctx, name, open, options, columns = options.length) {
   pen.grid(options, { columns, height: 32, gap: 4 }, (cell, [value, words]) => {
-    cell.button(words, 0, 0, cell.width, 32, () => ctx.show({ ...ctx.view, [name]: value, item: null }), { tone: value === open ? "primary" : "normal", font: "body" });
+    cell.button(words, 0, 0, cell.width, 32, () => ctx.show({ ...ctx.view, [name]: value, item: null, open: null }), { tone: value === open ? "primary" : "normal", font: "body" });
   });
 }
 
 function drawChosen(pen, ctx, now) {
-  if (now.styles.length > 1) drawChoices(pen, ctx, "style", now.style, now.styles.map(({ key, label }) => [key, label]));
+  if (now.boss && now.styles.length > 1) drawChoices(pen, ctx, "style", now.style, now.styles.map(({ key, label }) => [key, label]));
+  pen.line(`Your ${now.style} level`, { font: "small", color: "muted", gap: 2 });
   drawChoices(pen, ctx, "level", now.level, Guide.SETS.levels.map((level) => [level, String(level)]));
-  drawChoices(pen, ctx, "budget", now.budget, Guide.SETS.budgets.map(({ label, coins }, index) => [index, coins < 1e11 ? `${label}: ${short(coins)}` : label]));
+  pen.line("Budget", { font: "small", color: "muted", gap: 2 });
+  drawChoices(pen, ctx, "budget", now.budget, Guide.SETS.budgets.map(({ label }, index) => [index, label]));
   if (!now.set) { pen.card({}, (c) => c.line(`No set at level ${now.level} on this budget can win this fight.`, { lines: 3 })); return; }
   drawSet(pen, ctx, { ...now, gear: now.set.gear });
   const slot = Object.keys(now.set.gear).find((key) => now.set.gear[key] === now.item);
   const lower = slot ? now.sets[now.budget - 1]?.gear[slot] : null;
   drawItem(pen, ctx, now.item, lower && lower !== now.item ? lower : null);
-  if (now.others.length) { pen.heading("Other weapons"); drawItems(pen, ctx, now.others, now.item); }
+  if (now.others.length) { pen.heading("Weapons you can use instead"); drawItems(pen, ctx, now.others); }
 }
 
 function drawBosses(pen, ctx) {
@@ -173,7 +188,7 @@ function drawBosses(pen, ctx) {
     const bosses = Guide.SETS.bosses.filter((boss) => boss.tier === tier);
     if (!bosses.length) return;
     pen.heading(title);
-    pen.grid(bosses, { minWidth: 150, maxColumns: 3, height: 36, gap: 6 }, (cell, { key, name }) => cell.button(name, 0, 0, cell.width, 36, () => ctx.show({ ...ctx.view, boss: key, style: null, budget: null, item: null }), { font: "body" }));
+    pen.grid(bosses, { minWidth: 150, maxColumns: 3, height: 36, gap: 6 }, (cell, { key, name }) => cell.button(name, 0, 0, cell.width, 36, () => ctx.show({ ...ctx.view, boss: key, style: null, budget: null, item: null, open: null }), { font: "body" }));
   });
 }
 
@@ -201,35 +216,70 @@ function drawBoss(pen, ctx, now) {
   say("How to", notes.tips ?? []);
   say("Avoid", [notes.avoid].filter(Boolean));
   say("Idling", [notes.idle].filter(Boolean));
-  if (notes.specials?.length) { pen.heading("Special attacks"); drawItems(pen, ctx, notes.specials, null, { minWidth: 220, words: 2 }); }
+  if (notes.specials?.length) { pen.heading("Special attack weapons"); drawItems(pen, ctx, notes.specials); }
 }
 
-function drawMore(pen, ctx) {
+function drawSets(pen, ctx) {
   const { view } = ctx;
-  const { more } = Guide.SETS;
-  const open = view.list ?? "next";
-  drawChoices(pen, ctx, "list", open, LISTS, 3);
-  const card = (rows) => { if (rows.some(({ id }) => id === view.item)) drawItem(pen, ctx, view.item); };
-  const list = (rows) => drawItems(pen, ctx, rows, view.item, { minWidth: 220, words: 2 });
-  if (open === "tank" || open === "prayer") {
-    const budget = view.dear ? 1 : 0;
-    const gear = more[open][budget];
-    drawChoices(pen, ctx, "dear", budget, [[0, "Budget"], [1, "Best"]]);
-    const item = Object.values(gear).includes(view.item) ? view.item : gear.body;
-    drawSet(pen, ctx, { gear, item });
-    drawItem(pen, ctx, item);
-  } else if (open === "slayer") {
-    drawChoices(pen, ctx, "task", view.task ?? 0, more.slayer.map(({ kind }, index) => [index, kind]), pen.width >= 420 ? 3 : 2);
-    const { items } = more.slayer[view.task ?? 0];
-    card(items);
-    list(items);
-  } else {
-    if (open === "next") drawChoices(pen, ctx, "style", view.style ?? "melee", Guide.STYLES.map(({ key, label }) => [key, label]));
-    const rows = open === "next" ? more.next[view.style ?? "melee"] : more[open].map(({ id, why, better }) => ({ id, why: better ? `Better: ${better}` : why }));
-    if (open === "specials") pen.line("Idle fights don't use special attacks.", { color: "muted", gap: 4 });
-    card(rows);
-    list(rows);
+  const outfit = OUTFITS.find(({ key }) => key === view.style);
+  const now = outfit ? null : viewed(ctx.player, view);
+  drawChoices(pen, ctx, "style", outfit?.key ?? now.style, [...Guide.STYLES, ...OUTFITS].map(({ key, label }) => [key, label]));
+  if (now) { drawChosen(pen, ctx, now); return; }
+  pen.line(outfit.words, { lines: 2, gap: 6 });
+  const best = view.dear ? 1 : 0;
+  drawChoices(pen, ctx, "dear", best, [[0, "Cheap"], [1, "Best"]]);
+  const gear = Guide.SETS.more[outfit.key][best];
+  const item = Object.values(gear).includes(view.item) ? view.item : gear.body;
+  drawSet(pen, ctx, { gear, item });
+  drawItem(pen, ctx, item);
+}
+
+/** What a player's own steps were worked out for: they are kept until gear or levels change. */
+const kept = new WeakMap();
+function stepsFor(player, style) {
+  const levels = Guide.STYLES.concat({ skill: "STRENGTH" }, { skill: "DEFENCE" }).map(({ skill }) => player.getSkillManager().getMaxLevel(core.Skill[skill]));
+  const key = [style, ...levels, ...player.getEquipment().getItems().map((item) => item?.getId?.() ?? -1)].join();
+  if (kept.get(player)?.key !== key) kept.set(player, { key, steps: Upgrades.nextFor(player, style, Guide.SETS.upgrades[style].candidates) });
+  return kept.get(player).steps;
+}
+
+function drawUpgrades(pen, ctx) {
+  const { player, view } = ctx;
+  const worn = Guide.STYLES.find(({ key }) => Measure.measureSlots(player, key, []) > 0)?.key;
+  const style = Guide.STYLES.some(({ key }) => key === view.style) ? view.style : worn ?? "melee";
+  drawChoices(pen, ctx, "style", style, Guide.STYLES.map(({ key, label }) => [key, label]));
+  const row = ({ gear, gain, why }, index) => {
+    const ids = Object.values(gear);
+    const cost = ids.filter((id) => !Guide.owns(player, id)).reduce((sum, id) => sum + Guide.price(id), 0);
+    return { id: gear.weapon ?? ids[0], number: index + 1, name: ids.map(Guide.nameOf).join(" + "), why, gain: `+${gain}%`, right: cost > 0 ? short(cost) : "Not for sale" };
+  };
+  const instead = (ids) => (ids.length ? `Instead of ${ids.map(Guide.nameOf).join(", ")}` : "In an empty slot");
+  const steps = worn === style ? stepsFor(player, style) : null;
+  if (steps) {
+    pen.line("For the gear you wear now. The first gives the most extra damage for your coins.", { lines: 3, gap: 6 });
+    if (!steps.length) pen.card({}, (c) => c.line("Nothing at your level adds much to what you wear.", { lines: 2 }));
+    drawItems(pen, ctx, steps.slice(0, 8).map(({ gear, gain, from }, index) => row({ gear, gain: Math.round(gain * 100), why: instead(Object.keys(gear).map((slot) => from[slot]).filter((id) => id && !Object.values(gear).includes(id))) }, index)));
+    return;
   }
+  const level = Guide.levelFor(player, style);
+  const way = Guide.SETS.upgrades[style].paths[level];
+  pen.line(`Wear your ${style} gear to see the best upgrades for it. Until then, this is the way from the cheap set at level ${level}.`, { lines: 4, gap: 6 });
+  if (!way.steps.length) pen.card({}, (c) => c.line("The cheap set is already close to the best at this level.", { lines: 2 }));
+  drawItems(pen, ctx, way.steps.map((step, index) => row({ ...step, why: instead(step.replaces) }, index)));
+}
+
+function drawSlayer(pen, ctx) {
+  const kinds = Guide.SETS.more.slayer;
+  const open = kinds[ctx.view.task] ? ctx.view.task : 0;
+  pen.line("Wear your normal gear with a Slayer helmet. These are better for one kind of task.", { lines: 3, gap: 6 });
+  drawChoices(pen, ctx, "task", open, kinds.map(({ kind }, index) => [index, kind]), 3);
+  pen.line(kinds[open].note, { color: "white", lines: 4, gap: 6 });
+  for (const { title, items } of kinds[open].groups) { pen.heading(title); drawItems(pen, ctx, items); }
+}
+
+function drawSpecials(pen, ctx) {
+  pen.line("Weapons you switch to for one strong special attack, cheapest first. Idle fights don't use them.", { lines: 3, gap: 6 });
+  for (const { title, items } of Guide.SETS.more.specials) { pen.heading(title); drawItems(pen, ctx, items); }
 }
 
 const WINDOW = createKitWindow({
@@ -238,23 +288,24 @@ const WINDOW = createKitWindow({
   desktop: { maxWidth: 560, maxHeight: 640 },
   tabs: () => TABS,
   draw(pen, ctx) {
-    if (ctx.view.tab === "more") { drawMore(pen, ctx); return; }
-    if (ctx.view.tab !== "level" && !Guide.bossOf(ctx.view.boss)) { drawBosses(pen, ctx); return; }
-    const now = viewed(ctx.player, ctx.view);
-    if (now.boss) drawBoss(pen, ctx, now);
-    else drawChosen(pen, ctx, now);
+    const page = { level: drawSets, upgrades: drawUpgrades, slayer: drawSlayer, specials: drawSpecials }[ctx.view.tab];
+    if (page) { page(pen, ctx); return; }
+    const now = Guide.bossOf(ctx.view.boss) ? viewed(ctx.player, ctx.view) : null;
+    if (now) drawBoss(pen, ctx, now);
+    else drawBosses(pen, ctx);
   },
 });
 
 function open({ player, style = null, level = null, boss = null }) {
   if (!player) return;
   const view = WINDOW.stateOf(player).view;
-  const asked = boss ? { tab: "boss", boss, style: null, budget: null, item: null } : style || level ? { tab: "level", style, level, item: null } : {};
+  const asked = boss ? { tab: "boss", boss, style: null, budget: null, item: null, open: null } : style || level ? { tab: "level", style, level, item: null, open: null } : {};
   WINDOW.open(player, { ...view, ...asked });
 }
 
 function attach(pluginApi) {
   api = pluginApi;
+  core = pluginApi.core;
   WINDOW.attach(pluginApi);
 }
 

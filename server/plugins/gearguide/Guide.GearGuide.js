@@ -24,6 +24,7 @@ function bind(pluginApi) { api = pluginApi; core = pluginApi.core; }
 
 /** The guide's boss by its Boss log key, or undefined. */
 const bossOf = (key) => SETS.bosses.find((boss) => boss.key === key);
+const twoHanded = (itemId) => core.ItemDefinition.forId(itemId)?.isDoubleHanded?.() === true;
 const nameOf = (itemId) => core.ItemDefinition.forId(itemId)?.getName?.() ?? "";
 
 function owns(player, itemId) {
@@ -81,4 +82,4 @@ function source(player, itemId) {
   return { price: cost, boss, locked: lock.locked, armoury, text: where };
 }
 
-module.exports = { DATA, SETS, SLOTS, STYLES, FORGED, bind, bossOf, nameOf, owns, levelFor, budgetFor, requirements, price, source };
+module.exports = { DATA, SETS, SLOTS, STYLES, FORGED, bind, bossOf, nameOf, twoHanded, owns, levelFor, budgetFor, requirements, price, source };

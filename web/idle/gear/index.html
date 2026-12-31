@@ -50,8 +50,8 @@ ul.gear { list-style: none; padding: 0; margin: 0; }
 .gear li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid #33291e; min-height: 46px; }
 .gear li:first-child { border-top: 0; }
 .gear .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.gear small, .muted { color: var(--muted); }
-.gear small { display: block; font-size: 13px; line-height: 1.3; }
+.name small, .muted { color: var(--muted); }
+.name small { display: block; font-size: 13px; line-height: 1.3; }
 .cost { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 14px; }
 .facts.two-facts { grid-template-columns: repeat(2, 1fr); }
@@ -60,17 +60,34 @@ ul.gear { list-style: none; padding: 0; margin: 0; }
 .facts span { color: var(--muted); font-size: 13px; }
 .tips { margin: 6px 0 0; padding-left: 20px; } .tips li { margin: 4px 0; }
 section { margin-bottom: 14px; }
-.gear small.lock { color: var(--bad); }
 .tag { display: inline-block; border: 1px solid var(--edge); border-radius: 3px; padding: 1px 7px; font-size: 13px; margin: 2px 4px 2px 0; }
 .back { color: var(--gold); display: inline-flex; min-height: 40px; align-items: center; text-decoration: none; }
 .note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
 .empty { color: var(--muted); padding: 24px 0; text-align: center; }
-@media (max-width: 560px) { nav { width: 100%; } nav a { flex: 1; } }
+.intro { margin: 0 0 14px; color: var(--text); max-width: 62ch; }
+.intro b { color: var(--white); }
+.name small.why { color: var(--text); font-size: 14px; }
+.name small.lock { color: #e0a35c; }
+.gain { display: block; color: var(--good); font-weight: 600; }
+.gear .cost, .steps .cost { text-align: right; }
+.two { align-items: start; }
+.gear .cost small { font-size: 13px; }
+ol.steps { list-style: none; margin: 0; padding: 0; }
+.steps li { display: grid; grid-template-columns: 26px 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 11px 0; border-top: 1px solid #33291e; }
+.steps li:first-child { border-top: 0; }
+.steps .at { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--edge); display: grid; place-items: center; font-size: 13px; color: var(--white); }
+.start { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 0; }
+.start .slot { width: 40px; height: 40px; }
+.meter { height: 8px; background: var(--well); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; margin-top: 10px; }
+.meter i { display: block; height: 100%; background: #b58a3a; }
+.packed { margin: 10px 0 0; } .packed b { color: var(--white); font-weight: 600; }
+.group + .group { margin-top: 18px; }
+@media (max-width: 560px) { nav { width: 100%; gap: 4px; } nav a { flex: 1 1 auto; padding: 0 4px; font-size: 14px; } }
 </style>
 </head>
 <body>
 <div class="page">
-<header><div class="bar"><h1>Gear guide</h1><nav aria-label="Sections"><a href="#/bosses">Bosses</a><a href="#/gear">By level</a><a href="#/more">More</a></nav></div></header>
+<header><div class="bar"><h1>Gear guide</h1><nav aria-label="Sections"><a href="#/bosses">Bosses</a><a href="#/gear">Gear sets</a><a href="#/upgrades">Upgrades</a><a href="#/slayer">Slayer</a><a href="#/specials">Specials</a></nav></div></header>
 <main id="main"></main>
 </div>
 <script src="data.js"></script>

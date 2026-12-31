@@ -10,19 +10,19 @@
  "budgets": [
   {
    "key": "low",
-   "label": "Low",
+   "label": "Up to 10M",
    "coins": 10000000,
    "lockTier": 0
   },
   {
    "key": "mid",
-   "label": "Mid",
+   "label": "Up to 150M",
    "coins": 150000000,
    "lockTier": 1
   },
   {
    "key": "high",
-   "label": "High",
+   "label": "No limit",
    "coins": 1000000000000,
    "lockTier": 2
   }

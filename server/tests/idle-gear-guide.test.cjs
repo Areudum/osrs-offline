@@ -144,3 +144,37 @@ test("Gear up wears what you own from the bank, banks what comes off and loses n
   assert.deepEqual(GearUp.gearUp(p, { weapon: WHIP }).full, [WHIP]);
   assert.deepEqual([worn(3), count(WHIP)], [1319, 1]);
 });
+
+test("Upgrades: each step fits the gear it goes on, adds damage, and is worked out from what you wear", (t) => {
+  const Upgrades = require("../plugins/gearguide/Upgrades.GearGuide");
+  for (const [style, { candidates, paths }] of Object.entries(Guide.SETS.upgrades)) {
+    for (const { gear } of candidates) for (const [key, id] of Object.entries(gear)) assert.equal(core.ItemDefinition.forId(id).getEquipmentType().getSlot(), slotOf(key), Guide.nameOf(id));
+    for (const [level, { from, steps }] of Object.entries(paths)) {
+      let on = Guide.SETS.general[style][level].budgets.find(Boolean).gear;
+      let share = from;
+      for (const step of steps) {
+        if (step.gear.shield && !step.gear.weapon) assert.ok(!Guide.twoHanded(on.weapon), `${style} ${level}: a shield with ${Guide.nameOf(on.weapon)}`);
+        for (const id of step.replaces) assert.ok(Object.values(on).includes(id), `${style} ${level}: replaces ${Guide.nameOf(id)}`);
+        assert.ok(step.gain >= 2 && step.share >= share, `${style} ${level}: ${JSON.stringify(step)}`);
+        on = Upgrades.wearing(on, { gear: step.gear });
+        share = step.share;
+      }
+    }
+  }
+  const p = player(t, 80);
+  const { candidates } = Guide.SETS.upgrades.melee;
+  assert.equal(Upgrades.nextFor(p, "ranged", Guide.SETS.upgrades.ranged.candidates), null, "no bow worn");
+  p.getEquipment().set(core.Equipment.WEAPON_SLOT, new core.Item(4151, 1));
+  core.BonusManager.update(p);
+  const at = Date.now();
+  const steps = Upgrades.nextFor(p, "melee", candidates);
+  t.diagnostic(`${candidates.length} candidates in ${Date.now() - at} ms`);
+  assert.ok(steps.length >= 5);
+  const slots = steps.map(({ gear }) => (gear.weapon ? "weapon" : Object.keys(gear)[0]));
+  assert.equal(new Set(slots).size, slots.length, "one a slot");
+  for (const { gear, gain } of steps) {
+    assert.ok(gain > 0 && !Object.values(gear).includes(4151));
+    for (const id of Object.values(gear)) assert.ok(Guide.requirements(p, id).every(({ met }) => met), `${Guide.nameOf(id)} can't be worn at 80`);
+  }
+  assert.equal(p.getEquipment().getItems()[3].getId(), 4151, "the worn gear stays as it was");
+});

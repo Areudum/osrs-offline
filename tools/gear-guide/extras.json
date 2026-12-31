@@ -1,697 +1,346 @@
 {
  "$comment": "The gear guide's extra lists, items by name (hand-written from the live Wiki of 31 December 2026). Prices are never written here: the exporter adds the game's own.",
- "next": {
-  "melee": [
-   {
-    "item": "Fighter torso",
-    "why": "Free; same strength as Bandos"
-   },
-   {
-    "item": "Dragon defender",
-    "why": "Free; best cheap off-hand"
-   },
-   {
-    "item": "Barrows gloves",
-    "why": "Quest gloves for every style"
-   },
-   {
-    "item": "Fire cape",
-    "why": "Free strength and accuracy"
-   },
-   {
-    "item": "Belle's folly",
-    "why": "Strong stab weapon for almost nothing"
-   },
-   {
-    "item": "Zombie axe",
-    "why": "Covers slash and crush at 65"
-   },
-   {
-    "item": "Abyssal whip",
-    "why": "Standard slash weapon at 70"
-   },
-   {
-    "item": "Dragon boots",
-    "why": "Only 1 strength behind Primordial"
-   },
-   {
-    "item": "Berserker ring (i)",
-    "why": "+8 strength"
-   },
-   {
-    "item": "Burning claws",
-    "why": "Best cheap damage special"
-   },
-   {
-    "item": "Blood Moon tassets",
-    "why": "Same strength as Bandos tassets"
-   },
-   {
-    "item": "Ferocious gloves",
-    "why": "+14 strength; needs 80 Attack and Defence"
-   },
-   {
-    "item": "Osmumten's fang",
-    "why": "Best value against high Defence"
-   },
-   {
-    "item": "Amulet of torture",
-    "why": "Accuracy and strength in one slot"
-   },
-   {
-    "item": "Ghrazi rapier",
-    "why": "Cheap level-80 weapon after its 2026 buff"
-   },
-   {
-    "item": "Neitiznot faceguard",
-    "why": "+3 strength over the Helm of Neitiznot"
-   },
-   {
-    "item": "Emberlight",
-    "why": "Huge on every demon"
-   },
-   {
-    "item": "Avernic defender",
-    "why": "Best defender for one-handed weapons"
-   },
-   {
-    "item": "Amulet of rancour",
-    "why": "Best neck; sell the torture"
-   },
-   {
-    "item": "Dragon hunter lance",
-    "why": "Buy once you farm dragons"
-   },
-   {
-    "item": "Dragon claws",
-    "why": "Better special for bosses"
-   },
-   {
-    "item": "Primordial boots",
-    "why": "Small gain, but needed for Avernic treads"
-   },
-   {
-    "item": "Infernal cape",
-    "why": "Free, hard; +4 strength"
-   },
-   {
-    "item": "Ultor ring",
-    "why": "+4 strength over the Berserker ring"
-   },
-   {
-    "item": "Oathplate chest",
-    "why": "Oathplate set; best slash armour"
-   },
-   {
-    "item": "Avernic treads (pr)",
-    "why": "Best boots; reused by every style"
-   },
-   {
-    "item": "Soulreaper axe",
-    "why": "Best non-megarare; drains no Hitpoints now"
-   },
-   {
-    "item": "Scythe of Vitur",
-    "why": "Megarare for large bosses"
-   },
-   {
-    "item": "Torva platebody",
-    "why": "Torva set; stab strength and Defence"
-   },
-   {
-    "item": "Obligator",
-    "why": "Crush megarare; most expensive weapon"
-   }
-  ],
-  "ranged": [
-   {
-    "item": "Hunters' sunlight crossbow",
-    "why": "Fast, cheap; the best start at 66"
-   },
-   {
-    "item": "Ava's accumulator",
-    "why": "Quest cape that saves ammo"
-   },
-   {
-    "item": "Black d'hide body",
-    "why": "Same accuracy as Karil's"
-   },
-   {
-    "item": "Necklace of Fangs",
-    "why": "Accuracy and strength for 30K"
-   },
-   {
-    "item": "Rune crossbow",
-    "why": "Ruby then diamond bolts (e) for bosses"
-   },
-   {
-    "item": "Dragon crossbow",
-    "why": "Better crossbow under 1M"
-   },
-   {
-    "item": "Odium ward",
-    "why": "+4 ranged strength off-hand"
-   },
-   {
-    "item": "Hueycoatl hide body",
-    "why": "Hueycoatl set; Defence and Prayer"
-   },
-   {
-    "item": "Archers ring (i)",
-    "why": "Cheap accuracy"
-   },
-   {
-    "item": "Ava's assembler",
-    "why": "Quest cape, +2 ranged strength"
-   },
-   {
-    "item": "Toxic blowpipe",
-    "why": "Biggest early jump"
-   },
-   {
-    "item": "Dexterous prayer scroll",
-    "why": "Unlocks Rigour: about 5% more damage than Deadeye"
-   },
-   {
-    "item": "Necklace of anguish",
-    "why": "+5 ranged strength"
-   },
-   {
-    "item": "Twisted buckler",
-    "why": "Best off-hand; +10 ranged strength"
-   },
-   {
-    "item": "Bow of Faerdhinen",
-    "why": "Total includes full crystal armour, which it needs"
-   },
-   {
-    "item": "Dragon hunter crossbow",
-    "why": "Buy once you farm dragons"
-   },
-   {
-    "item": "Scorching bow",
-    "why": "Demons, on one tormented synapse"
-   },
-   {
-    "item": "Dizana's quiver",
-    "why": "Free, hard; best cape"
-   },
-   {
-    "item": "Venator ring",
-    "why": "+2 ranged strength"
-   },
-   {
-    "item": "Masori body",
-    "why": "Masori set; fortify later"
-   },
-   {
-    "item": "Zaryte vambraces",
-    "why": "+2 ranged strength; best gloves"
-   },
-   {
-    "item": "Necklace of rupture",
-    "why": "Best neck; sell the anguish"
-   },
-   {
-    "item": "Avernic treads (pe)",
-    "why": "Best boots; skip if already owned"
-   },
-   {
-    "item": "Ascension crossbows",
-    "why": "Raid-level blowpipe with heavy bolts"
-   },
-   {
-    "item": "Zaryte crossbow",
-    "why": "Special weapon for opening bosses"
-   },
-   {
-    "item": "Twisted bow",
-    "why": "Many skip here straight from the Bow of Faerdhinen"
-   }
-  ],
-  "magic": [
-   {
-    "item": "Imbued Saradomin cape",
-    "why": "Free; Mage Arena II; +2% damage"
-   },
-   {
-    "item": "Occult necklace",
-    "why": "+5% damage; best value in magic"
-   },
-   {
-    "item": "Trident of the Seas",
-    "why": "Cheap level-75 built-in spell"
-   },
-   {
-    "item": "Ancient staff",
-    "why": "Opens burst and barrage"
-   },
-   {
-    "item": "Bloodbark body",
-    "why": "Bloodbark set; +1% damage a piece"
-   },
-   {
-    "item": "Trident of the Swamp",
-    "why": "Stronger spell plus venom"
-   },
-   {
-    "item": "Ahrim's robetop",
-    "why": "Ahrim's set; far more accuracy"
-   },
-   {
-    "item": "Arcane prayer scroll",
-    "why": "Unlocks Augury: permanent damage and accuracy"
-   },
-   {
-    "item": "Elidinis' ward",
-    "why": "+3% damage, equal to Arcane"
-   },
-   {
-    "item": "Eternal boots",
-    "why": "+1% damage; later part of treads"
-   },
-   {
-    "item": "Virtus mask",
-    "why": "Cheap for +2% damage"
-   },
-   {
-    "item": "Sanguinesti staff",
-    "why": "Buffed 2026: heals more, costs less"
-   },
-   {
-    "item": "Tormented bracelet",
-    "why": "+5% damage"
-   },
-   {
-    "item": "Magus ring",
-    "why": "+15 accuracy, +2% damage"
-   },
-   {
-    "item": "Nightmare staff",
-    "why": "+15% damage for barrage"
-   },
-   {
-    "item": "Virtus robe top",
-    "why": "Rest of Virtus; best for Ancients"
-   },
-   {
-    "item": "Eye of Ayak",
-    "why": "Fast; best one-handed built-in spell"
-   },
-   {
-    "item": "Dragon hunter wand",
-    "why": "Dragons; good with elemental spells"
-   },
-   {
-    "item": "Confliction gauntlets",
-    "why": "+7% damage; sell the bracelet"
-   },
-   {
-    "item": "Zorya's tome",
-    "why": "Strong special against magic-weak bosses"
-   },
-   {
-    "item": "Purging staff",
-    "why": "Demons, on one tormented synapse"
-   },
-   {
-    "item": "Ancestral robe top",
-    "why": "Ancestral set; best outside Ancients"
-   },
-   {
-    "item": "Elidinis' ward (f)",
-    "why": "+5% damage; needs an arcane sigil"
-   },
-   {
-    "item": "Avernic treads (et)",
-    "why": "Best boots; skip if already owned"
-   },
-   {
-    "item": "Tumeken's shadow",
-    "why": "Best magic weapon; needs damage gear first"
-   },
-   {
-    "item": "Harmonised Nightmare staff",
-    "why": "Fast elemental spells"
-   }
-  ]
- },
  "slayer": [
   {
-   "kind": "Groups, with barrage",
-   "style": "magic",
-   "items": [
+   "kind": "One at a time",
+   "note": "Most tasks: fight single monsters with your best melee weapon.",
+   "groups": [
     {
-     "item": "Slayer helmet (i)",
-     "why": "Only the imbued one boosts Magic on task"
+     "title": "Weapon, cheapest first",
+     "items": [
+      {
+       "item": "Sarachnis cudgel",
+       "why": "For monsters weak to crush, such as gargoyles"
+      },
+      {
+       "item": "Abyssal whip",
+       "why": "The standard choice"
+      },
+      {
+       "item": "Ghrazi rapier",
+       "why": "Close to the best for a fraction of the price"
+      },
+      {
+       "item": "Soulreaper axe",
+       "why": "Best on small and medium monsters"
+      },
+      {
+       "item": "Scythe of Vitur",
+       "why": "Best on large monsters"
+      }
+     ]
     },
     {
-     "item": "Virtus robe top",
-     "why": "Extra Magic damage on Ancient spells; beats Ancestral here"
-    },
-    {
-     "item": "Virtus robe bottom",
-     "why": "Same Ancient-spell bonus"
-    },
-    {
-     "item": "Kodai wand",
-     "why": "+15% damage, free water runes, saves some runes"
-    },
-    {
-     "item": "Nightmare staff",
-     "why": "Same +15% damage for far less money"
-    },
-    {
-     "item": "Ancient sceptre",
-     "why": "+10% damage; the mid-budget step"
-    },
-    {
-     "item": "Ancient staff",
-     "why": "Cheapest staff that autocasts Ancients"
-    },
-    {
-     "item": "Elidinis' ward",
-     "why": "+3% damage"
-    },
-    {
-     "item": "Bracelet of slaughter",
-     "why": "Makes good tasks longer; swap on for kills"
-    },
-    {
-     "item": "Proselyte hauberk",
-     "why": "Prayer beats accuracy on weak targets such as dust devils"
-    },
-    {
-     "item": "Devout boots",
-     "why": "Best boots for Prayer when treads add no max hit"
-    },
-    {
-     "item": "Dinh's bulwark",
-     "why": "Special pulls the whole group; swap gear"
+     "title": "Always wear",
+     "items": [
+      {
+       "item": "Slayer helmet (i)",
+       "why": "More damage and accuracy on every task"
+      }
+     ]
     }
    ]
   },
   {
-   "kind": "Groups, with melee",
-   "style": "melee",
-   "items": [
+   "kind": "Groups",
+   "note": "Monsters that stand together, such as dust devils and nechryaels.",
+   "groups": [
     {
-     "item": "Hallowfell",
-     "why": "Hits several monsters round you"
+     "title": "Magic: Burst and Barrage",
+     "items": [
+      {
+       "item": "Ancient staff",
+       "why": "Cheapest staff that casts them by itself"
+      },
+      {
+       "item": "Ancient sceptre",
+       "why": "+10% damage"
+      },
+      {
+       "item": "Nightmare staff",
+       "why": "+15% damage"
+      },
+      {
+       "item": "Virtus robe top",
+       "why": "Extra damage on these spells"
+      },
+      {
+       "item": "Virtus robe bottom",
+       "why": "Extra damage on these spells"
+      },
+      {
+       "item": "Elidinis' ward",
+       "why": "+3% damage"
+      }
+     ]
     },
     {
-     "item": "Lightbearer",
-     "why": "More special energy for halberd or bulwark specials"
+     "title": "Ranged",
+     "items": [
+      {
+       "item": "Red chinchompa",
+       "why": "Hits everything packed together"
+      },
+      {
+       "item": "Black chinchompa",
+       "why": "The stronger chinchompa"
+      },
+      {
+       "item": "Venator bow",
+       "why": "Arrows bounce to two more monsters"
+      }
+     ]
     },
     {
-     "item": "Crystal halberd",
-     "why": "Special sweeps stacked monsters for melee experience"
-    }
-   ]
-  },
-  {
-   "kind": "Groups, with ranged",
-   "style": "ranged",
-   "items": [
-    {
-     "item": "Venator bow",
-     "why": "Arrows bounce to two more monsters; low effort"
-    },
-    {
-     "item": "Black chinchompa",
-     "why": "Area damage; best on packed skeletons"
-    },
-    {
-     "item": "Red chinchompa",
-     "why": "Cheaper area damage"
-    }
-   ]
-  },
-  {
-   "kind": "Cannon",
-   "style": "melee",
-   "items": [
-    {
-     "item": "Slayer helmet (i)",
-     "why": "Boosts your own hits on task"
-    },
-    {
-     "item": "Proselyte hauberk",
-     "why": "Pray through multi-combat damage for longer"
-    },
-    {
-     "item": "Proselyte cuisse",
-     "why": "More Prayer"
-    },
-    {
-     "item": "Osmumten's fang",
-     "why": "Good when monsters have high Defence"
-    },
-    {
-     "item": "Expeditious bracelet",
-     "why": "Finishes tasks you dislike sooner"
-    }
-   ]
-  },
-  {
-   "kind": "Melee: one at a time",
-   "style": "melee",
-   "items": [
-    {
-     "item": "Slayer helmet (i)",
-     "why": "Best helmet on any task"
-    },
-    {
-     "item": "Soulreaper axe",
-     "why": "Best on most small and medium monsters"
-    },
-    {
-     "item": "Scythe of Vitur",
-     "why": "Best on 3x3 and larger monsters"
-    },
-    {
-     "item": "Ghrazi rapier",
-     "why": "Nearly as good for a fraction of the price"
-    },
-    {
-     "item": "Abyssal whip",
-     "why": "Cheap default"
-    },
-    {
-     "item": "Sarachnis cudgel",
-     "why": "Very cheap for crush-weak monsters such as gargoyles"
-    },
-    {
-     "item": "Dragon claws",
-     "why": "Best single-target special"
-    },
-    {
-     "item": "Saradomin godsword",
-     "why": "Special restores Hitpoints and Prayer"
+     "title": "Melee",
+     "items": [
+      {
+       "item": "Hallowfell",
+       "why": "Hits several monsters around you"
+      }
+     ]
     }
    ]
   },
   {
    "kind": "Dragons",
-   "style": "melee",
-   "items": [
+   "note": "Bring antifire, or a shield against dragonfire. These weapons hit dragons far harder.",
+   "groups": [
     {
-     "item": "Dragon hunter lance",
-     "why": "Large accuracy and damage bonus on dragonkind"
+     "title": "Melee",
+     "items": [
+      {
+       "item": "Belle's folly",
+       "why": "Cheap stab weapon"
+      },
+      {
+       "item": "Zamorakian hasta",
+       "why": "Better stab weapon"
+      },
+      {
+       "item": "Dragon hunter lance",
+       "why": "Large bonus on dragons"
+      }
+     ]
     },
     {
-     "item": "Osmumten's fang",
-     "why": "Good without the lance"
+     "title": "Ranged",
+     "items": [
+      {
+       "item": "Hunters' sunlight crossbow",
+       "why": "Cheap and fast, for metal dragons"
+      },
+      {
+       "item": "Dragon hunter crossbow",
+       "why": "Large bonus on dragons"
+      }
+     ]
     },
     {
-     "item": "Zamorakian hasta",
-     "why": "Cheap stab option"
+     "title": "Magic",
+     "items": [
+      {
+       "item": "Dragon hunter wand",
+       "why": "Large bonus on dragons"
+      },
+      {
+       "item": "Tome of Water",
+       "why": "For coloured dragons, with water spells"
+      },
+      {
+       "item": "Tome of Earth",
+       "why": "For metal dragons, wyrms and drakes, with earth spells"
+      }
+     ]
     },
     {
-     "item": "Belle's folly",
-     "why": "Cheapest strong stab weapon"
-    },
-    {
-     "item": "Dragonfire shield",
-     "why": "Blocks dragonfire if you skip super antifire"
-    },
-    {
-     "item": "Avernic defender",
-     "why": "Use with extended super antifire instead of a shield"
-    }
-   ]
-  },
-  {
-   "kind": "Dragons",
-   "style": "ranged",
-   "items": [
-    {
-     "item": "Dragon hunter crossbow",
-     "why": "Accuracy and damage bonus on dragonkind"
-    },
-    {
-     "item": "Dragonfire ward",
-     "why": "Fire protection plus ranged strength"
-    },
-    {
-     "item": "Twisted buckler",
-     "why": "More damage; needs super antifire"
-    },
-    {
-     "item": "Hunters' sunlight crossbow",
-     "why": "Very cheap fast option on metal dragons"
-    }
-   ]
-  },
-  {
-   "kind": "Dragons",
-   "style": "magic",
-   "items": [
-    {
-     "item": "Dragon hunter wand",
-     "why": "+75% accuracy and +40% damage on dragonkind"
-    },
-    {
-     "item": "Tome of Earth",
-     "why": "For metal dragons, wyrms and drakes: earth weakness"
-    },
-    {
-     "item": "Tome of Water",
-     "why": "For chromatic dragons: water weakness"
-    },
-    {
-     "item": "Elemental amulet",
-     "why": "+2 max hit on elemental spells, for the standard book only"
+     "title": "Against dragonfire",
+     "items": [
+      {
+       "item": "Dragonfire shield",
+       "why": "For melee"
+      },
+      {
+       "item": "Dragonfire ward",
+       "why": "For ranged"
+      }
+     ]
     }
    ]
   },
   {
    "kind": "Demons",
-   "style": "melee",
-   "items": [
+   "note": "Such as greater demons, hellhounds and abyssal demons.",
+   "groups": [
     {
-     "item": "Emberlight",
-     "why": "+70% accuracy and damage on demons, never degrades"
+     "title": "Melee",
+     "items": [
+      {
+       "item": "Arclight",
+       "why": "Large bonus on demons, uses charges"
+      },
+      {
+       "item": "Emberlight",
+       "why": "+70% damage and accuracy, no charges"
+      }
+     ]
     },
     {
-     "item": "Arclight",
-     "why": "Same bonus, weaker stats, uses charges; the free step"
+     "title": "Ranged",
+     "items": [
+      {
+       "item": "Scorching bow",
+       "why": "Bonus on demons"
+      }
+     ]
     },
     {
-     "item": "Burning claws",
-     "why": "Cheap special, +5% on demons"
-    }
-   ]
-  },
-  {
-   "kind": "Demons",
-   "style": "ranged or magic",
-   "items": [
-    {
-     "item": "Scorching bow",
-     "why": "Demonbane bow for safespots; special binds demons"
-    },
-    {
-     "item": "Purging staff",
-     "why": "Dark Demonbane plus Mark of Darkness: +80% accuracy, +50% damage"
-    },
-    {
-     "item": "Tome of Water",
-     "why": "Most fiery demons are weak to water"
+     "title": "Magic",
+     "items": [
+      {
+       "item": "Purging staff",
+       "why": "Bonus on demons with its own spells"
+      }
+     ]
     }
    ]
   },
   {
    "kind": "Undead",
-   "style": "any",
-   "items": [
+   "note": "Such as ankou, aberrant spectres and Vorkath. A salve amulet and a Slayer helmet don't add up: wear the salve with a strong helmet.",
+   "groups": [
     {
-     "item": "Salve amulet (e)",
-     "why": "+20% melee accuracy and damage on undead"
+     "title": "Amulet",
+     "items": [
+      {
+       "item": "Salve amulet (e)",
+       "why": "+20% for melee only"
+      },
+      {
+       "item": "Salve amulet(ei)",
+       "why": "+20% for every style"
+      }
+     ]
     },
     {
-     "item": "Salve amulet(ei)",
-     "why": "Also works for Ranged and Magic"
-    },
-    {
-     "item": "Neitiznot faceguard",
-     "why": "Salve and Slayer helmet do not stack, so a strength helmet is free"
+     "title": "Helmet beside it",
+     "items": [
+      {
+       "item": "Neitiznot faceguard",
+       "why": "Strong helmet for melee"
+      }
+     ]
     }
    ]
   },
   {
-   "kind": "Kurask and turoth",
-   "style": "any",
-   "items": [
+   "kind": "Kurask, turoth",
+   "note": "Only leaf-bladed weapons, broad ammunition and Magic Dart hurt them.",
+   "groups": [
     {
-     "item": "Leaf-bladed battleaxe",
-     "why": "Only leaf-bladed weapons hurt them; +17.5% damage"
-    },
-    {
-     "item": "Rune crossbow",
-     "why": "With broad bolts"
-    },
-    {
-     "item": "Slayer's staff (e)",
-     "why": "Magic Dart"
+     "title": "One of these",
+     "items": [
+      {
+       "item": "Leaf-bladed battleaxe",
+       "why": "Best: +17.5% damage"
+      },
+      {
+       "item": "Rune crossbow",
+       "why": "With broad bolts"
+      },
+      {
+       "item": "Slayer's staff (e)",
+       "why": "Casts Magic Dart"
+      }
+     ]
     }
    ]
   },
   {
-   "kind": "Kalphites and scarabites",
-   "style": "melee",
-   "items": [
+   "kind": "Kalphites",
+   "note": "Keris weapons are made for kalphites and scarabites.",
+   "groups": [
     {
-     "item": "Keris partisan of breaching",
-     "why": "Beats much dearer weapons on kalphites"
-    },
-    {
-     "item": "Keris partisan",
-     "why": "The version before Tombs of Amascut"
+     "title": "Weapon, cheapest first",
+     "items": [
+      {
+       "item": "Keris partisan",
+       "why": "The basic one"
+      },
+      {
+       "item": "Keris partisan of breaching",
+       "why": "Beats far dearer weapons here"
+      }
+     ]
     }
    ]
   },
   {
    "kind": "Vampyres",
-   "style": "melee",
-   "items": [
+   "note": "Vyrewatch can only be hurt by these weapons.",
+   "groups": [
     {
-     "item": "Sunspear",
-     "why": "Best on vyrewatch and venators: +25% accuracy, +50% damage"
-    },
-    {
-     "item": "Hallowed flail",
-     "why": "Runner-up, one-handed, after The Blood Moon Rises"
-    },
-    {
-     "item": "Blisterwood flail",
-     "why": "Earlier quest option"
-    },
-    {
-     "item": "Blisterwood stake",
-     "why": "Cheap ranged option"
+     "title": "Weapon, best first",
+     "items": [
+      {
+       "item": "Sunspear",
+       "why": "+50% damage"
+      },
+      {
+       "item": "Hallowed flail",
+       "why": "Leaves room for a shield"
+      },
+      {
+       "item": "Blisterwood flail",
+       "why": "From an earlier quest"
+      }
+     ]
     }
    ]
   },
   {
    "kind": "Wilderness",
-   "style": "ranged or melee",
-   "items": [
+   "note": "These weapons are much stronger in the Wilderness than anywhere else.",
+   "groups": [
     {
-     "item": "Webweaver bow",
-     "why": "+50% accuracy and damage in the Wilderness"
-    },
+     "title": "One per style",
+     "items": [
+      {
+       "item": "Ursine chainmace",
+       "why": "Melee"
+      },
+      {
+       "item": "Webweaver bow",
+       "why": "Ranged"
+      },
+      {
+       "item": "Accursed sceptre (a)",
+       "why": "Magic, also casts Barrage"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "Cannon",
+   "note": "The cannon does most of the work. Pray and stay alive.",
+   "groups": [
     {
-     "item": "Ursine chainmace",
-     "why": "Melee version"
-    },
-    {
-     "item": "Accursed sceptre (a)",
-     "why": "Magic version that also casts Barrage"
-    },
-    {
-     "item": "Black d'hide body",
-     "why": "Cheap to lose"
+     "title": "Wear",
+     "items": [
+      {
+       "item": "Slayer helmet (i)",
+       "why": "Boosts your own hits"
+      },
+      {
+       "item": "Proselyte hauberk",
+       "why": "Prayer lasts longer"
+      },
+      {
+       "item": "Proselyte cuisse",
+       "why": "Prayer lasts longer"
+      }
+     ]
     }
    ]
   }
@@ -753,245 +402,109 @@
  },
  "specials": [
   {
-   "item": "Dragon dagger(p++)",
-   "why": "Two quick hits on low-Defence targets"
+   "title": "Hit hard",
+   "items": [
+    {
+     "item": "Dragon dagger(p++)",
+     "why": "Two quick hits, on weak targets"
+    },
+    {
+     "item": "Burning claws",
+     "why": "Three hits and a burn"
+    },
+    {
+     "item": "Dragon claws",
+     "why": "Up to four hits"
+    },
+    {
+     "item": "Voidwaker",
+     "why": "Never misses"
+    },
+    {
+     "item": "Crimson kisten",
+     "why": "For bosses weak to crush"
+    }
+   ]
   },
   {
-   "item": "Burning claws",
-   "why": "Three hits; 35% energy; best cheap damage special"
+   "title": "Hit hard from range",
+   "items": [
+    {
+     "item": "Magic shortbow (i)",
+     "why": "Two quick arrows"
+    },
+    {
+     "item": "Dragon knife",
+     "why": "Two quick throws"
+    },
+    {
+     "item": "Dark bow",
+     "why": "Two heavy arrows"
+    },
+    {
+     "item": "Zaryte crossbow",
+     "why": "Huge hit on a boss at full health"
+    }
+   ]
   },
   {
-   "item": "Arkan blade",
-   "why": "One hit, +50% accuracy and damage, then a burn; 30% energy, quest reward"
+   "title": "Lower the boss's Defence",
+   "items": [
+    {
+     "item": "Dragon warhammer",
+     "why": "By 30% when it hits"
+    },
+    {
+     "item": "Bandos godsword",
+     "why": "By as much as it hits"
+    },
+    {
+     "item": "Elder maul",
+     "why": "By 35% when it hits"
+    },
+    {
+     "item": "Accursed sceptre",
+     "why": "By 15%, with Magic"
+    }
+   ]
   },
   {
-   "item": "Dragon claws",
-   "why": "Up to four hits; reliable big damage"
+   "title": "Heal or restore",
+   "items": [
+    {
+     "item": "Saradomin godsword",
+     "why": "Hitpoints and Prayer"
+    },
+    {
+     "item": "Ancient mace",
+     "why": "Prayer"
+    },
+    {
+     "item": "Toxic blowpipe",
+     "why": "Hitpoints"
+    },
+    {
+     "item": "Eldritch Nightmare staff",
+     "why": "Prayer"
+    }
+   ]
   },
   {
-   "item": "Voidwaker",
-   "why": "Never misses; magic damage; for high-Defence targets"
-  },
-  {
-   "item": "Crimson kisten",
-   "why": "Four rolls in one hit; crush-weak bosses"
-  },
-  {
-   "item": "Osmumten's fang",
-   "why": "Extra accuracy and full damage range when already your weapon"
-  },
-  {
-   "item": "Dragon mace",
-   "why": "Cheap crush special; 25% energy"
-  },
-  {
-   "item": "Abyssal dagger (p++)",
-   "why": "Two stab hits; cheap stab special"
-  },
-  {
-   "item": "Sunspear",
-   "why": "Finisher, best on vampyres"
-  },
-  {
-   "item": "Dragon warhammer",
-   "why": "Cuts current Defence by 30% if it hits"
-  },
-  {
-   "item": "Elder maul",
-   "why": "Cuts Defence by 35%, more accurate"
-  },
-  {
-   "item": "Bandos godsword",
-   "why": "Lowers Defence by the damage dealt"
-  },
-  {
-   "item": "Tonalztics of Ralos",
-   "why": "Lowers Defence of high-Magic targets from range; team raids"
-  },
-  {
-   "item": "Bone dagger (p++)",
-   "why": "Never misses if you did not hit the target last; lowers Defence"
-  },
-  {
-   "item": "Barrelchest anchor",
-   "why": "Cheap drain of Defence by a tenth of damage"
-  },
-  {
-   "item": "Accursed sceptre",
-   "why": "Cuts Defence and Magic by 15%, once"
-  },
-  {
-   "item": "Emberlight",
-   "why": "Drains combat stats of demons"
-  },
-  {
-   "item": "Arclight",
-   "why": "Same drain on demons, weaker"
-  },
-  {
-   "item": "Eye of Ayak",
-   "why": "Double accuracy, +30% max hit"
-  },
-  {
-   "item": "Toxic blowpipe",
-   "why": "Heals while damaging"
-  },
-  {
-   "item": "Zaryte crossbow",
-   "why": "Sure ruby bolt effect, up to 110 damage on full-health bosses"
-  },
-  {
-   "item": "Armadyl crossbow",
-   "why": "Double accuracy and double bolt effect chance"
-  },
-  {
-   "item": "Dragon knife",
-   "why": "Two quick throws; cheap ranged finisher"
-  },
-  {
-   "item": "Webweaver bow",
-   "why": "Four hits; Wilderness"
-  },
-  {
-   "item": "Dark bow",
-   "why": "Two heavy arrows; low-Defence targets"
-  },
-  {
-   "item": "Magic shortbow (i)",
-   "why": "Two quick arrows"
-  },
-  {
-   "item": "Zorya's tome",
-   "why": "Boosts four casts in a row against magic-weak bosses"
-  },
-  {
-   "item": "Volatile Nightmare staff",
-   "why": "One large magic hit; needs orb"
-  },
-  {
-   "item": "Eldritch Nightmare staff",
-   "why": "Restores Prayer from damage; needs orb"
-  },
-  {
-   "item": "Purging staff",
-   "why": "Demons: energy back if the target dies"
-  },
-  {
-   "item": "Saradomin godsword",
-   "why": "Restores Hitpoints and Prayer"
-  },
-  {
-   "item": "Ancient godsword",
-   "why": "Delayed blood damage that heals; hits hard"
-  },
-  {
-   "item": "Zamorak godsword",
-   "why": "Freezes the target"
-  },
-  {
-   "item": "Ancient mace",
-   "why": "Restores Prayer by damage dealt; uses all energy"
-  },
-  {
-   "item": "Dinh's bulwark",
-   "why": "Hits and pulls a group"
-  },
-  {
-   "item": "Crystal halberd",
-   "why": "Hits large targets twice; sweeps stacks"
-  },
-  {
-   "item": "Dragon halberd",
-   "why": "Budget crystal halberd"
-  },
-  {
-   "item": "Scorching bow",
-   "why": "Binds demons"
-  },
-  {
-   "item": "Staff of the Dead",
-   "why": "Halves melee damage taken for a while"
-  },
-  {
-   "item": "Keris partisan of the sun",
-   "why": "Heals in the Tombs of Amascut"
-  }
- ],
- "skip": [
-  {
-   "item": "Blade of Saeldor",
-   "why": "Same numbers as the Ghrazi rapier, only slash, for far more money",
-   "better": "Ghrazi rapier, unless the target is weak to slash"
-  },
-  {
-   "item": "Bandos chestplate",
-   "why": "Same +4 strength as the free torso; you pay for Defence",
-   "better": "Fighter torso or Blood Moon chestplate"
-  },
-  {
-   "item": "Bandos tassets",
-   "why": "Same +2 strength as Blood Moon tassets, for more money",
-   "better": "Blood Moon tassets"
-  },
-  {
-   "item": "Mage's book",
-   "why": "+2% damage, dearer than wards that match or beat it",
-   "better": "Malediction ward or Elidinis' ward"
-  },
-  {
-   "item": "Kodai wand",
-   "why": "Same +15% damage as the Nightmare staff; you pay for accuracy and runes",
-   "better": "Nightmare staff"
-  },
-  {
-   "item": "Bellator ring",
-   "why": "Looks cheap for an ancient ring, but only helps slash",
-   "better": "Berserker ring (i) for all styles, then Ultor ring"
-  },
-  {
-   "item": "Zaryte crossbow",
-   "why": "Bought as a main weapon, but its value is the special",
-   "better": "Bow of Faerdhinen or Ascension crossbows as main"
-  },
-  {
-   "item": "Crystal body",
-   "why": "Weak unless paired with a crystal bow",
-   "better": "Buy it together with the Bow of Faerdhinen"
-  },
-  {
-   "item": "Twisted bow",
-   "why": "Weak on targets with low Magic; poor first big buy",
-   "better": "Bow of Faerdhinen, then fill the other slots"
-  },
-  {
-   "item": "Scythe of Vitur",
-   "why": "Only hits fully on large targets and costs a lot to run",
-   "better": "Ghrazi rapier or Soulreaper axe"
-  },
-  {
-   "item": "Tumeken's shadow",
-   "why": "Multiplies your other gear, so weak in cheap robes",
-   "better": "Eye of Ayak and damage gear first"
-  },
-  {
-   "item": "Tonalztics of Ralos",
-   "why": "Shines only in teams against high-Magic bosses",
-   "better": "Dragon warhammer or Bandos godsword"
-  },
-  {
-   "item": "Obsidian platebody",
-   "why": "Set bonus works only with obsidian weapons",
-   "better": "Fighter torso with normal weapons"
-  },
-  {
-   "item": "Elemental amulet",
-   "why": "Great for standard elemental spells, useless for tridents and barrage",
-   "better": "Occult necklace for those"
-  },
-  {
-   "item": "Seeking dragon arrow",
-   "why": "Fine to use, but minor: accuracy and a minimum hit of 3",
-   "better": "Amethyst arrow while learning"
+   "title": "Groups",
+   "items": [
+    {
+     "item": "Dragon halberd",
+     "why": "Hits several at once"
+    },
+    {
+     "item": "Crystal halberd",
+     "why": "Large bosses twice, or several at once"
+    },
+    {
+     "item": "Dinh's bulwark",
+     "why": "Hits and pulls up to ten"
+    }
+   ]
   }
  ],
  "weapons": {
