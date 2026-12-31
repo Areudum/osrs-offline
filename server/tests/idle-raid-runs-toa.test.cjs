@@ -384,7 +384,7 @@ test("idling ToA: one idle kill is a run, three average path bosses and the Ward
   assert.deepEqual([fight.speed.medal, fight.speed.percent], [null, 60], "no medal: 60%");
   const silver = fight.killsPerHour / 0.6;
   t.diagnostic(`maxed (fang, Torva): ${silver.toFixed(2)} runs an hour at silver, ${fight.killsPerHour.toFixed(2)} without a medal; ${(fight.ticksPerKill * 0.6 / 60).toFixed(1)} min a run`);
-  assert.ok(silver > 1 && silver < 2, `${silver} runs an hour at silver`);
+  assert.ok(silver > 1 && silver < 2.2, `${silver} runs an hour at silver`);
   const times = Medals.timesOf(TOA);
   assert.deepEqual([times.bronze, times.silver, times.gold], [22 * 60_000, 16 * 60_000, 12 * 60_000]);
   PM.emitCustomEvent("idle-medals:run-timed", { player: p, boss: TOA, ms: 11 * 60_000 });

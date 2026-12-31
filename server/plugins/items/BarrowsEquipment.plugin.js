@@ -340,6 +340,13 @@ function defilerRoll(event) {
   defilerHits.add(event.attacker);
 }
 
+/** "combat:expected-swing": Defiler on average, for the Idle World's fight maths. */
+function defilerSwing(request) {
+  const { player, target, maxHit, chance: lands } = request;
+  if (!player || !target?.isNpc?.() || !(maxHit > 0) || !(lands > 0) || !pluginApi.getCombatFactory().fullVeracs(player)) return;
+  request.factor *= (0.25 * (1 + 2 / maxHit) + 0.75 * lands) / lands;
+}
+
 /** "When the effect activates against monsters, the attack will do 1 extra damage." */
 function defilerDamage({ attacker, target, damage }) {
   if (!defilerHits.delete(attacker) || !target?.isNpc?.()) return;
@@ -410,6 +417,7 @@ module.exports = {
     const tasks = new WeakMap();
     const TaskManager = api.getTaskManager();
     const CombatFactory = api.getCombatFactory();
+    api.onCustomEvent("combat:expected-swing", defilerSwing);
 
     api.registerBonusProvider({
       apply({ player, bonuses }) {

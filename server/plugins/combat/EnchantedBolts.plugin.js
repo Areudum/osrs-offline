@@ -209,6 +209,49 @@ function procs(bolt, shot) {
   return Math.random() < proc.chance;
 }
 
+/** The chance of a bolt's effect on an ordinary shot at a monster, with what raises it (procs). */
+function npcChance(bolt, player, target) {
+  if (!(bolt.chance.npc > 0)) return 0;
+  const base = bolt.chance.npc * (hasKandarinHard(player) ? KANDARIN_HARD_CHANCE_MULTIPLIER : 1) * (core.WeaponProfiles.get(player)?.boltEffectChanceMultiplier ?? 1);
+  const request = { player, target, effect: bolt.effect, chance: base };
+  pluginApi.emitCustomEvent("combat:bolt-effect-chance", request);
+  const proc = { player, target, itemId: player.getCombat().getAmmunition()?.getItemId?.() ?? -1, chance: Number.isFinite(request.chance) ? request.chance : base };
+  pluginApi.emitCustomEvent("combat:bolt-proc-chance", proc);
+  return Math.max(0, Math.min(1, Number(proc.chance) || 0));
+}
+
+/** A share of the monster's hitpoints left (Blood Forfeit), on average over a whole kill, at most `most` a hit. */
+function averageForfeit(hitpoints, share, most) {
+  const capped = most / share;
+  return hitpoints <= capped ? (hitpoints * share) / 2 : most - (most * capped) / (2 * hitpoints);
+}
+
+/**
+ * "combat:expected-swing" { player, target, maxHit, chance, factor }: what the bolts' effects add to
+ * an average shot at a monster, for the Idle World's fight maths. Two shots a swing count one effect.
+ */
+function expectedSwing(request) {
+  const { player, target, maxHit, chance } = request;
+  if (!player || !target || target.isPlayer?.() || !(maxHit > 0) || !(chance > 0)) return;
+  if (core.CombatFactory.getMethod(player)?.type?.() !== core.CombatType.RANGED || !core.WeaponProfiles.get(player)?.boltEffects) return;
+  const bolt = equippedBolt(player);
+  if (!bolt) return;
+  const zaryte = player.getCombat().getRangedWeapon() === core.RangedWeapon.ZARYTE_CROSSBOW;
+  const p = npcChance(bolt, player, target);
+  if (!(p > 0) || EFFECTS[bolt.effect].blocked?.({ player, target, pvp: false, zaryte })) return;
+  const plain = (chance * maxHit) / 2;
+  const level = rangedLevel(player);
+  const added = {
+    "lucky-lightning": () => p * Math.trunc(level / (zaryte ? 9 : 10)),
+    "sea-curse": () => p * Math.trunc(level / ((npcHasAttribute(target, "fiery") ? 15 : 20) - (zaryte ? 2 : 0))),
+    "blood-forfeit": () => p * (averageForfeit(target.getMaxHitpoints?.() ?? target.getHitpoints(), zaryte ? 0.22 : 0.2, zaryte ? 110 : 100) - plain),
+    "armour-piercing": () => p * ((maxHit * (zaryte ? 1.26 : 1.15)) / 2 - plain),
+    "dragons-breath": () => p * chance * Math.floor((level * (zaryte ? 22 : 20)) / 100),
+    "life-leech": () => p * chance * ((maxHit * (zaryte ? 0.32 : 0.2)) / 2),
+  }[bolt.effect]?.() ?? 0;
+  request.factor *= Math.max(0, 1 + added / plain);
+}
+
 /** Live sends both on the shot, delayed by the hit's flight time in ticks (rsprox captures). */
 function showProc(bolt, shot) {
   const delay = shot.event.hit.getDelay();
@@ -268,7 +311,8 @@ module.exports = {
     attach(api);
     api.onCombatHitDamage(rollBoltEffect);
     api.onCombatHitResolved(landBoltEffect);
+    api.onCustomEvent("combat:expected-swing", expectedSwing);
     api.registerCommand("boltproc", forceNextProc, api.core.PlayerRights.DEVELOPER, "Force the next enchanted bolt effect");
   },
-  _test: { rollBoltEffect, landBoltEffect, EFFECTS, attach },
+  _test: { expectedSwing, averageForfeit, rollBoltEffect, landBoltEffect, EFFECTS, attach },
 };

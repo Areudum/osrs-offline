@@ -39,6 +39,7 @@ function playerWithTome({ id = I.ZORYAS_TOME, charges = 0, special = 0 } = {}) {
     let castSpell = null;
     const messages = [];
     const player = {
+        getSkillManager: () => ({ getCurrentLevel: () => 85 }),
         isPlayer: () => true,
         getAsPlayer: () => player,
         getLocation: () => ({ getX: () => 0, getY: () => 0 }),

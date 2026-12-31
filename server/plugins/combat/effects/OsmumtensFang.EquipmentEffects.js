@@ -6,6 +6,7 @@
  * - Damage: a normal successful hit deals 15% to 85% of the max hit, not 0 to max. Eviscerate
  *   keeps its own 15% to 100% range (OsmumtensFang.SpecialAttack.js).
  */
+const { secondRollFactor } = require("../AccuracyRolls");
 const { asPlayer, weaponName } = require("./GearChecks.EquipmentEffects");
 
 const FANG_NAME = "osmumten's fang";
@@ -50,9 +51,17 @@ function narrowedDamage(rolled) {
   rolled.damage = shrink + rollUpTo(rolled.maximum - shrink);
 }
 
+/** "combat:expected-swing": the second accuracy roll on average, for the Idle World's fight maths (15-85% of the max averages the same half). */
+function expectedSwing(request) {
+  const player = fangWielder(request.player);
+  if (!player || !request.target || player.getFightType?.()?.getBonusType?.() !== core.BonusManager.ATTACK_STAB) return;
+  request.factor *= secondRollFactor(core, player, request.target, core.CombatType.MELEE, request.chance);
+}
+
 module.exports = function registerOsmumtensFangEffects(api) {
   core = api.core;
   pluginApi = api;
   api.onCustomEvent("combat:accuracy-rolled", secondAccuracyRoll);
   api.onCustomEvent("combat:hit-rolled", narrowedDamage);
+  api.onCustomEvent("combat:expected-swing", expectedSwing);
 };

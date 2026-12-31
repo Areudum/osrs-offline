@@ -111,6 +111,18 @@ function buildSpecial(api) {
   };
 }
 
+/** "combat:expected-swing": five soul stacks, which a fight soon has and keeps, for the Idle World's fight maths. */
+function expectedSwing(request) {
+  const { player } = request;
+  if (!player || !(request.maxHit > 0) || !wieldsAxe(player)) return;
+  const held = player.getAttribute(STACKS_ATTRIBUTE);
+  const now = core.DamageFormulas.sourceMaxHit(player, core.CombatType.MELEE);
+  player.setAttribute(STACKS_ATTRIBUTE, MAX_STACKS);
+  const full = core.DamageFormulas.sourceMaxHit(player, core.CombatType.MELEE);
+  player.setAttribute(STACKS_ATTRIBUTE, held);
+  if (now > 0 && full > now) request.factor *= full / now;
+}
+
 function registerSoulreaperAxeSpecialAttack(api) {
   core = api.core;
   const { ItemIdentifiers } = core;
@@ -120,6 +132,7 @@ function registerSoulreaperAxeSpecialAttack(api) {
   api.registerMeleeStrengthPercentModifier(soulStackStrength);
   api.onCombatHitDamage(afterHitRolled);
   api.onPlayerLogin(resumeStacks);
+  api.onCustomEvent("combat:expected-swing", expectedSwing);
 }
 
 module.exports = registerSoulreaperAxeSpecialAttack;

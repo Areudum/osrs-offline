@@ -35,6 +35,12 @@ function attackSpeed(event) {
   }
 }
 
+/** "combat:expected-swing": the set's burns (20% of landed hits, 10 damage) on average, for the Idle World's fight maths. */
+function expectedSwing(request) {
+  const { player, maxHit } = request;
+  if (player && maxHit > 0 && usingAtlatl(player) && hasFullSet(player)) request.factor *= 1 + (0.2 * 10) / (maxHit / 2);
+}
+
 function resolveMethod(attacker) {
   if (!attacker.isPlayer()) return null;
   const player = attacker.getAsPlayer();
@@ -98,6 +104,7 @@ module.exports = {
     registerAtlatlProfile(api);
     api.registerCombatMethodResolver({ resolve: resolveMethod });
     api.onAttackSpeed(attackSpeed);
+    api.onCustomEvent("combat:expected-swing", expectedSwing);
     api.onCustomEvent("eclipse-atlatl:full-set", fullSetQuery);
     api.onCustomEvent("equipment:effects", addSetText);
   },

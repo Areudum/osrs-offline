@@ -335,6 +335,12 @@ function scaleMaxHit(api, attacker, _target, maxHit) {
   return Math.floor((Math.max(0, maxHit) * MAX_HIT_PERCENT) / 100);
 }
 
+/** "combat:expected-swing": a charged throw's second hit, for the Idle World's fight maths. */
+function expectedSwing(api, request) {
+  const item = request.player ? weaponItem(api, request.player) : null;
+  if (Number(item?.getId?.()) === api.core.ItemIdentifiers.TONALZTICS_OF_RALOS) request.factor *= 2;
+}
+
 function scaleAttackRoll() {
   return null;
 }
@@ -350,6 +356,7 @@ module.exports = {
     api.onItemOnItem("Sunfire splinters", "Tonalztics of Ralos (uncharged)", chargeWithSplinters.bind(null, api), { noted: false });
     api.onItemOnItem("Sunfire splinters", "Tonalztics of Ralos", chargeWithSplinters.bind(null, api), { noted: false });
     api.onCustomEvent(SHOT_EVENT, handleShot.bind(null, api));
+    api.onCustomEvent("combat:expected-swing", expectedSwing.bind(null, api));
     api.onPlayerLogout(clearShot);
     api.registerWeaponProfile({
       itemIds: [api.core.ItemIdentifiers.TONALZTICS_OF_RALOS_UNCHARGED_],

@@ -9,6 +9,7 @@
  * - Never with a two-handed weapon (Wiki: Tormented bracelet#Upgrading), nor for ice spells cast
  *   on players (Wiki citing a DMM video; Mod Ash found the check only for smoke, shadow and blood).
  */
+const { secondRollFactor } = require("../AccuracyRolls");
 const { asPlayer, wornName } = require("./GearChecks.EquipmentEffects");
 
 const GAUNTLETS_NAME = "confliction gauntlets";
@@ -74,9 +75,21 @@ function noteOutcome(event) {
   else missed.set(attack.player, { target: attack.target, spell: attack.spell });
 }
 
+/**
+ * "combat:expected-swing": the passive on average, for the Idle World's fight maths. A cast lands at a,
+ * or b after a miss, so in the long run a share m = (1 - a) / (1 - a + b) of casts miss.
+ */
+function expectedSwing(request) {
+  const { player, target, chance } = request;
+  if (!target || !(chance > 0) || !wearer(player) || core.CombatFactory.getMethod(player)?.type?.() !== core.CombatType.MAGIC) return;
+  const twice = chance * secondRollFactor(core, player, target, core.CombatType.MAGIC, chance);
+  request.factor *= (1 - (1 - chance) / (1 - chance + twice)) / chance;
+}
+
 module.exports = function registerConflictionGauntletsEffects(api) {
   core = api.core;
   api.onCustomEvent("combat:accuracy-rolled", secondAccuracyRoll);
   api.onCombatHitDamage(noteOutcome);
+  api.onCustomEvent("combat:expected-swing", expectedSwing);
 };
 module.exports.missed = missed;

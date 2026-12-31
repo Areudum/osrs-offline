@@ -22,7 +22,8 @@ const MAX_CHARGES = 20000;
 const ASTRAL_PER_CHARGE = 3;
 const NATURE_PER_CHARGE = 2;
 const CHARGES_META_KEY = "zoryas-tome-charges";
-const BASE_MAX_HIT = 18;
+/** Wiki: a third of the Magic level, rounded down, less 10 (18 at the level it needs, 85). */
+const MAX_HIT_OFFSET = -10;
 const ATTACK_SPEED = 3;
 const BUFFED_ATTACK_SPEED = 2;
 const ATTACK_RANGE = 7;
@@ -89,7 +90,7 @@ function spellFor(player) {
   const female = () => player.getAppearance?.().isMale?.() === false;
   spell = new CombatNormalSpell({
     spellId: () => ids().ZORYAS_TOME,
-    maximumHit: () => BASE_MAX_HIT,
+    maximumHit: () => Math.max(1, Math.floor(player.getSkillManager().getCurrentLevel(core.Skill.MAGIC) / 3) + MAX_HIT_OFFSET),
     castAnimation: () => new Animation(female() ? gfx.FEMALE_ANIMATION : gfx.ANIMATION),
     startGraphic: () => new Graphic(female() ? gfx.FEMALE_START : gfx.START, GraphicHeight.HIGH),
     castProjectile: (cast, castOn) => Projectile.createProjectile(cast, castOn, gfx.PROJECTILE, 0, 20, 43, 31),
@@ -97,6 +98,7 @@ function spellFor(player) {
     baseExperience: () => 0,
     levelRequired: () => 1,
   });
+  spell.poweredStaffSpell = true;
   byKind.set(kind, spell);
   spellKinds.set(spell, kind);
   return spell;
@@ -176,7 +178,11 @@ function tomeMethod() {
       combat.setCastSpell(null);
     }
   })();
-  return TomeCombatMethod;
+  // What the Idle World's fight maths read off a powered staff (PoweredStaff.js).
+  return Object.assign(TomeCombatMethod, {
+    poweredStaff: true, builtInSpell: spellFor,
+    poweredStaffCharged: (player) => wieldsTome(player, true) && chargesOf(weaponOf(player)) > 0,
+  });
 }
 
 function resolveTome(attacker) {
@@ -191,6 +197,19 @@ function onHitResolved({ attacker, hit }) {
   if (!hit.isAccurate?.()) return;
   const repeated = buffAttacks(attacker) > 0;
   buffs.set(attacker, { attacks: repeated ? BUFF_ATTACKS_REPEATED : BUFF_ATTACKS, expires: Date.now() + BUFF_DURATION_MS });
+}
+
+/** "powered-staff:spell" { player } -> spell, item, chargesOf, setCharges, useCharge: the Idle World spends the tome's charges with these (PoweredStaff.js). */
+function answerSpell(request) {
+  const player = request?.player;
+  if (!player || request.spell != null || !wieldsTome(player)) return;
+  const item = weaponOf(player);
+  request.spell = spellFor(player);
+  request.charges = chargesOf(item);
+  request.useCharge = () => useCharge(player);
+  request.item = item;
+  request.chargesOf = () => chargesOf(item);
+  request.setCharges = (value) => setCharges(player, item, value);
 }
 
 function boosted(request) {
@@ -323,6 +342,7 @@ module.exports = {
     api.onCombatHitResolved(onHitResolved);
     api.onCustomEvent("combat:magic-max-hit", onMaxHit);
     api.onCustomEvent("combat:magic-attack-roll-modify", onAttackRoll);
+    api.onCustomEvent("powered-staff:spell", answerSpell);
     api.registerCombatMethodResolver({ resolve: resolveTome });
     api.registerCombatSpecial(flowSpecial());
   },

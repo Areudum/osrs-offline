@@ -108,12 +108,17 @@ function playerLogout({ player }) {
  * "combat:expected-swing" { player, target, maxHit, chance, factor }: on average an ordinary swing's
  * second half lands only after an accurate first (each rolls its own accuracy), so a swing is worth
  * (first + chance x second) / max of one full hit (the Idle World's away and simulated fights).
+ * The Blood Moon set's 33% a landed hit to attack a tick sooner counts as that many more swings.
  */
 function expectedSwing(request) {
   const { player, maxHit, chance } = request ?? {};
   if (!player || !(maxHit > 0) || !resolveOrdinary(player)) return;
   const first = Math.floor(maxHit / 2);
-  request.factor *= (first + Math.max(0, Math.min(1, Number(chance) || 0)) * (maxHit - first)) / maxHit;
+  const lands = Math.max(0, Math.min(1, Number(chance) || 0));
+  request.factor *= (first + lands * (maxHit - first)) / maxHit;
+  if (!hasFullBloodMoonArmour(player)) return;
+  const ticks = Math.max(2, Number(player.getBaseAttackSpeed?.()) || 4);
+  request.factor *= ticks / (ticks - lands * ((1 - lands) * 0.33 + lands * (1 - 0.67 * 0.67)));
 }
 
 function resolveOrdinary(attacker) {

@@ -200,6 +200,19 @@ function createMethod() {
   })();
 }
 
+/**
+ * "combat:expected-swing": the best of a charged Thrust's full rolls and its bonus against large
+ * targets, for the Idle World's fight maths. With a hit chance c, a roll is 0 or up to the max; the
+ * best of n averages max * (1 - (1 - (1 - c)^(n + 1)) / ((n + 1) * c)), where one roll averages max * c / 2.
+ */
+function expectedSwing(request) {
+  const { player, target, chance } = request;
+  if (!player || !target || !(chance > 0) || isSmash(player) || !(charges(wieldedObligator(player)) > 0)) return;
+  const n = rollCount(target);
+  const best = 1 - (1 - Math.pow(1 - chance, n + 1)) / ((n + 1) * chance);
+  request.factor *= (best / (chance / 2)) * sizeMultiplier(target);
+}
+
 function resolveObligator(attacker) {
   if (!attacker?.isPlayer?.() || !wieldedObligator(attacker.getAsPlayer())) return null;
   return (method ??= createMethod());
@@ -308,6 +321,7 @@ module.exports = {
     api.onItemAction("Obligator (uncharged)", { Charge: chargeOption });
     api.onItemOnItem(chargeObligator, { noted: false });
     api.registerCombatMethodResolver({ resolve: resolveObligator });
+    api.onCustomEvent("combat:expected-swing", expectedSwing);
   },
   _test: {
     charges,

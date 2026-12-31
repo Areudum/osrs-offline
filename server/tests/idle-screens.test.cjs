@@ -49,6 +49,7 @@ const WINDOWS = {
   Tasks: command("tasks"),
   "Rested bounty": command("bounty"),
   Armoury: command("armoury"),
+  "Gear guide": command("gearguide"),
   Sacrifice: command("sacrifice"),
   Forge: command("forge"),
   "Forge, Enchant tab": (p) => {

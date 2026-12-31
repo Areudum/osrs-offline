@@ -15,6 +15,7 @@
  * - Burn: a 25% chance on a landed hit to start a burn (Burns plugin, its usual damage). Ours:
  *   not from a pact echo (no attack of the pipe's).
  */
+const { hitChance, secondRollFactor } = require("../combat/AccuracyRolls");
 const BURN_CHANCE = 0.25;
 const ATTACK_SEQUENCE = "drygore_blowpipe_attack";
 
@@ -29,21 +30,6 @@ function inLeagueSix(player) {
 function wieldsDrygore(player) {
   const weapon = player?.getEquipment?.().get?.(core.Equipment.WEAPON_SLOT);
   return weapon?.getId?.() === core.ItemIdentifiers.DRYGORE_BLOWPIPE && inLeagueSix(player);
-}
-
-/**
- * The chance a uniform attack roll in [0, attack] beats a uniform defence roll in [0, defence]
- * (the core's roll: attack > defence) when the attack is rolled `rolls` times and the highest kept.
- * P(miss) is the mean over the defence roll d of P(every attack roll <= d) = ((min(d, attack) + 1) / (attack + 1))^rolls.
- */
-function hitChance(attack, defence, rolls) {
-  const a = Math.max(0, Math.floor(attack));
-  const d = Math.max(0, Math.floor(defence));
-  const below = Math.min(d, a) + 1;
-  // sum over k = 1..below of k^rolls, then (d - a) more defence rolls that every attack roll is under.
-  const powerSum = rolls === 1 ? (below * (below + 1)) / 2 : (below * (below + 1) * (2 * below + 1)) / 6;
-  const rest = Math.max(0, d - a) * Math.pow(a + 1, rolls);
-  return 1 - (powerSum + rest) / (Math.pow(a + 1, rolls) * (d + 1));
 }
 
 /** Two attack rolls against one defence roll: forces the hit at the extra chance the second roll gives. */
@@ -66,11 +52,7 @@ const BURN_DAMAGE = 10;
 function expectedSwing(request) {
   const { player, target, maxHit } = request;
   if (!(maxHit > 0) || !target || !wieldsDrygore(player)) return;
-  const rolls = core.AccuracyFormulasDpsCalc.specialRolls(player, target, core.CombatType.RANGED, undefined, undefined, undefined, true);
-  if (rolls) {
-    const single = hitChance(rolls.attack, rolls.defence, 1);
-    if (single > 0) request.factor *= Math.min(1 / Math.max(single, request.chance), hitChance(rolls.attack, rolls.defence, 2) / single);
-  }
+  request.factor *= secondRollFactor(core, player, target, core.CombatType.RANGED, request.chance);
   request.factor *= 1 + (BURN_CHANCE * BURN_DAMAGE) / (maxHit / 2);
 }
 
