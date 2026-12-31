@@ -129,15 +129,6 @@
       "note": "Trials and kills"
     },
     {
-      "name": "Gear guide",
-      "icon": 4151,
-      "event": "gear-guide:open",
-      "idleWorldOnly": true,
-      "text": "The best melee, ranged and magic gear at each level, what to swap in for less, and where to get it.",
-      "section": "Gear and items",
-      "note": "Best gear by level"
-    },
-    {
       "name": "Armoury",
       "icon": 12954,
       "event": "gear-unlocks:open",
@@ -145,6 +136,15 @@
       "text": "Boss gear you have unlocked or not, minigame gear and skilling outfits, with teleports.",
       "section": "Gear and items",
       "note": "Gear to unlock"
+    },
+    {
+      "name": "Gear guide",
+      "icon": 4151,
+      "event": "gear-guide:open",
+      "idleWorldOnly": true,
+      "text": "The best melee, ranged and magic gear at each level, what to swap in for less, and where to get it.",
+      "section": "Gear and items",
+      "note": "Best gear by level"
     },
     {
       "name": "Trading",
