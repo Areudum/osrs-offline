@@ -53,6 +53,41 @@ test("a bank trip banks the loot, keeps tools and refills the food it started wi
   assert.equal(inBank(p, SHRIMPS), 7);
 });
 
+test("a setup that fills the whole inventory leaves room for loot, so it isn't one bank trip after another", (t) => {
+  const p = player(t);
+  const [SHARK, PRAYER_POTION] = [385, 2434];
+  const inv = p.getInventory();
+  inv.adds(SHARK, 20); inv.adds(PRAYER_POTION, 8);
+  const { bank, mustBank } = Autopilot._test;
+  const run = { kind: "combat", setup: new Map([[SHARK, 20], [PRAYER_POTION, 8]]) };
+  assert.equal(mustBank(p, run), true, "full before the first kill");
+  bank(p, run);
+  assert.equal(inv.getFreeSlots(), 4);
+  assert.deepEqual([inv.getAmount(SHARK), inv.getAmount(PRAYER_POTION)], [16, 8], "food makes the room");
+  assert.equal(mustBank(p, run), false);
+  // Loot fills it; the next trip leaves the same way.
+  inv.adds(BONES, 4);
+  assert.equal(mustBank(p, run), true);
+  bank(p, run);
+  assert.equal(inBank(p, BONES), 4);
+  assert.equal(inv.getFreeSlots(), 4);
+  // Only potions: they make the room.
+  const q = player(t);
+  q.getInventory().adds(PRAYER_POTION, 28);
+  bank(q, { kind: "boss", setup: new Map([[PRAYER_POTION, 28]]) });
+  assert.equal(q.getInventory().getAmount(PRAYER_POTION), 24);
+  // Nothing to put away (all carried gear): it banks once, then goes on until a slot frees up.
+  const g = player(t);
+  g.getInventory().adds(BRONZE_SWORD, 28);
+  const gear = { kind: "combat", setup: new Map([[BRONZE_SWORD, 28]]), noRoom: true };
+  bank(g, gear);
+  assert.equal(mustBank(g, gear), false);
+  g.getInventory().delete(BRONZE_SWORD, 1);
+  assert.equal(mustBank(g, gear), false);
+  g.getInventory().adds(BONES, 1);
+  assert.equal(mustBank(g, gear), true);
+});
+
 test("eatSlot eats food and heals", (t) => {
   const p = player(t);
   p.getInventory().adds(SHRIMPS, 1);

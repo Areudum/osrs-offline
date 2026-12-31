@@ -510,7 +510,7 @@ function simulatedOnly({ player, hit }) {
 function bossFight(player, run) {
   if (run.fight.respawnAt !== null) {
     if (loot(player, run)) return;
-    if (inventoryFull(player)) return bankTrip(player, run, "the inventory is full");
+    if (mustBank(player, run)) return bankTrip(player, run, "the inventory is full");
   }
   switchFor(player, run, run.npcId); // once per run, and again after a bank trip put your own gear back
   const stopped = BossFight.tick(player, run.fight, tick);
@@ -677,7 +677,7 @@ function fight(player, run) {
   if (run.npcIds) setKilled(run);
   if (holding) return attack(player, run, holding);
   if (loot(player, run)) return;
-  if (inventoryFull(player)) return bankTrip(player, run, "the inventory is full");
+  if (mustBank(player, run)) return bankTrip(player, run, "the inventory is full");
   const next = nextNpc(player, run);
   if (!next) return;
   if (run.npcIds) run.target = next;
@@ -753,7 +753,7 @@ function loot(player, run) {
 }
 
 function gather(player, run) {
-  if (inventoryFull(player)) return bankTrip(player, run, "the inventory is full");
+  if (mustBank(player, run)) return bankTrip(player, run, "the inventory is full");
   if (player.getMovementQueue().size() > 0 || tick - run.lastClick < 2) return;
   // Straight on when the rock is mined out, the tree fell or the spot moved; after a while with no XP otherwise.
   // Not while the skill is still at it: clicking again restarts a fishing cast (its first roll comes
@@ -818,7 +818,7 @@ function nextSpot(player, run) {
 
 /** A trap line: Hunter does the trap work ("hunter:autopilot"), the autopilot banks the catches. */
 function hunt(player, run) {
-  if (inventoryFull(player)) return bankTrip(player, run, "the inventory is full");
+  if (mustBank(player, run)) return bankTrip(player, run, "the inventory is full");
   const request = { player, kind: run.trapKind, anchor: run.anchor, acted: false, why: null };
   run.issuing = true;
   try {
@@ -896,7 +896,7 @@ function courseTarget(run) {
 }
 
 function course(player, run) {
-  if (inventoryFull(player)) return bankTrip(player, run, "the inventory is full");
+  if (mustBank(player, run)) return bankTrip(player, run, "the inventory is full");
   const busy = Agility()?.isBusy?.(player) === true;
   if (busy || player.getMovementQueue().size() > 0 || tick - run.lastClick < 2) return;
   if (run.awaiting && tick - run.lastClick < COURSE_GIVE_UP_TICKS) return;
@@ -965,6 +965,37 @@ function inventoryFull(player) {
   return player.getInventory().getFreeSlots() === 0;
 }
 
+/** Full, and not just because the last trip had nothing left to bank (`noRoom`, until a slot frees up). */
+function mustBank(player, run) {
+  if (inventoryFull(player)) return !run.noRoom;
+  run.noRoom = false;
+  return false;
+}
+
+/**
+ * What a bank trip leaves with: the setup, less some of its food (then potions) when it would leave
+ * fewer than LOOT_ROOM slots free. A setup that filled every slot was "full" again on arrival, so
+ * the run went from bank trip to bank trip. Production fills the inventory on purpose.
+ */
+const LOOT_ROOM = 4;
+function packing(player, run) {
+  const pack = new Map(run.setup);
+  if (run.kind === "craft") return pack;
+  const stacks = (id) => core.ItemDefinition.forId(id).isStackable?.() === true;
+  let over = LOOT_ROOM - player.getInventory().capacity();
+  for (const [id, amount] of pack) over += stacks(id) ? 1 : amount;
+  for (const kind of [(id) => Food.isFoodItem(id), isPotion]) {
+    while (over > 0) {
+      // One at a time off the most plentiful, never the last one.
+      const [id, amount] = [...pack].filter(([id]) => kind(id) && !stacks(id)).sort((a, b) => b[1] - a[1])[0] ?? [];
+      if (!(amount > 1)) break;
+      pack.set(id, amount - 1);
+      over -= 1;
+    }
+  }
+  return pack;
+}
+
 function bankTotal(player, id) {
   return (player.getBanks?.() ?? []).reduce((sum, tab) => sum + (tab?.getAmount?.(id) ?? 0), 0);
 }
@@ -1012,6 +1043,7 @@ function moveItems(from, to, id, amount, stateFirst = false) {
 
 function bank(player, run) {
   const inventory = player.getInventory();
+  const pack = packing(player, run);
   // Boss gear you can't wear yet stays in the bank: the setup's other items are restocked as usual.
   const lockedIds = [...run.setup.keys()].filter((id) => lockedGear(player, id));
   if (lockedIds.length && !run.lockedSaid) {
@@ -1019,13 +1051,13 @@ function bank(player, run) {
     message(player, `Autopilot leaves in the bank the setup's boss gear you haven't unlocked: ${lockedIds.map(nameOf).join(", ")}.`);
   }
   for (const [id, held] of contents(player)) {
-    const extra = held - (run.setup.get(id) ?? 0);
+    const extra = held - (pack.get(id) ?? 0);
     if (extra <= 0) continue;
     const tab = player.getBank(core.Bank.getTabForItem(player, id));
     if (!tab.contains(id) && tab.getFreeSlots() === 0) continue;
     moveItems(inventory, tab, id, extra);
   }
-  for (const [id, wanted] of run.setup) {
+  for (const [id, wanted] of pack) {
     if (lockedIds.includes(id)) continue;
     const missing = wanted - inventory.getAmount(id);
     let taken = 0;
@@ -1076,6 +1108,11 @@ function bankTrip(player, run, why) {
     message(player, run.kind === "craft" ? `Autopilot banked your products and restocked (${why}).` : `Autopilot banked your loot (${why}).`);
     run.phase = "run";
     run.lastXpTick = tick;
+    // Still full: nothing here can be banked. A fight goes on without its loot; anything else is done.
+    run.noRoom = run.kind !== "craft" && inventoryFull(player);
+    if (!run.noRoom) return;
+    if (run.kind === "combat" || run.kind === "boss") message(player, "Autopilot: your inventory has no room for loot, so it keeps fighting without it.");
+    else stop(player, "your inventory has no free space: bank something first");
   };
   api.getTaskManager().submit(task);
 }
@@ -1254,4 +1291,4 @@ function attach(pluginApi) {
   });
 }
 
-module.exports = { attach, _test: { describe, resume, seeking, seek, RESUME_ATTRIBUTE, runs, bank, defaultSetup, saveSetup, nextNpc, loot, skipped, drink, attackClicked, canAttack, process, fight, fightBoss, setRun, setKilled } };
+module.exports = { attach, _test: { describe, resume, seeking, seek, RESUME_ATTRIBUTE, runs, bank, mustBank, bankTrip, defaultSetup, saveSetup, nextNpc, loot, skipped, drink, attackClicked, canAttack, process, fight, fightBoss, setRun, setKilled } };
