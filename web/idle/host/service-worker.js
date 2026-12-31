@@ -52,7 +52,9 @@ async function network(request, ms) {
 }
 
 async function page(request) {
-  const copy = await kept(INDEX);
+  // The gear guide is a page of its own; every other address is the game.
+  const guide = new URL(request.url).pathname.startsWith(`${scope.pathname}gear/`);
+  const copy = await kept(guide ? `${scope.pathname}gear/index.html` : INDEX);
   if (!copy) return fetch(request);
   const response = await network(request, PAGE_WAIT_MS);
   offlineUntil = response ? 0 : Date.now() + 120_000;

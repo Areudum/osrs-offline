@@ -1,7 +1,8 @@
 "use strict";
 
-/** The gear guide's data (data/gear-guide.json), and what a player has of it. */
+/** The gear guide's data (data/gear-guide.json, and the sets in data/boss-guide.json), and what a player has of it. */
 const DATA = require("./data/gear-guide.json");
+const SETS = require("./data/boss-guide.json");
 const Common = require("../gearunlocks/unlocks/Common.GearUnlocks");
 const GearLocks = require("../bossmastery/mastery/GearLocks.BossMastery");
 
@@ -21,7 +22,8 @@ let core = null;
 let api = null;
 function bind(pluginApi) { api = pluginApi; core = pluginApi.core; }
 
-const setOf = (style, stage) => DATA.styles[style][stage];
+/** The guide's boss by its Boss log key, or undefined. */
+const bossOf = (key) => SETS.bosses.find((boss) => boss.key === key);
 const nameOf = (itemId) => core.ItemDefinition.forId(itemId)?.getName?.() ?? "";
 
 function owns(player, itemId) {
@@ -29,12 +31,16 @@ function owns(player, itemId) {
   return Common.owns(player, name) || FORGED.some((tier) => Common.owns(player, `${name} ${tier}`));
 }
 
-/** The highest stage this player's level in the style's skill reaches; Late game at 99. */
-function stageFor(player, style) {
-  const { skill } = STYLES.find(({ key }) => key === style);
-  const level = player.getSkillManager().getMaxLevel(core.Skill[skill]);
-  const reached = DATA.stages.filter((stage) => stage.level <= level && stage.key !== "end");
-  return (reached[reached.length - 1] ?? DATA.stages[0]).key;
+/** The highest of the guide's levels this player's level in the style's skill reaches. */
+function levelFor(player, style) {
+  const own = player.getSkillManager().getMaxLevel(core.Skill[STYLES.find(({ key }) => key === style).skill]);
+  return SETS.levels.filter((level) => level <= own).pop() ?? SETS.levels[0];
+}
+
+/** The dearest of a level's sets (one a budget, null: none) with nothing in it a boss still locks for this player. */
+function budgetFor(player, sets) {
+  const open = sets.map((set) => !!set && Object.values(set.gear).every((itemId) => owns(player, itemId) || !source(player, itemId).locked));
+  return Math.max(open.lastIndexOf(true), sets.findIndex(Boolean), 0);
 }
 
 /** [{ skill, level, met }], the hardest first. */
@@ -46,8 +52,10 @@ function requirements(player, itemId) {
     .sort((a, b) => b.level - a.level);
 }
 
-/** What it costs on the Grand Exchange, for a charged weapon its uncharged form; 0 when it isn't sold there. */
+/** What it costs on the Grand Exchange: a charged weapon as its uncharged form, an item that is made as its parts; 0 when it isn't sold there. */
 function price(itemId) {
+  const parts = DATA.madeOf[itemId];
+  if (parts) return parts.reduce((sum, [part, count]) => sum + price(part) * count, 0);
   const definition = core.ItemDefinition.forId(DATA.soldAs[itemId] ?? itemId);
   return definition?.isTradeable?.() ? Math.max(0, Number(definition.getGrandExchangeValue()) || 0) : 0;
 }
@@ -73,4 +81,4 @@ function source(player, itemId) {
   return { price: cost, boss, locked: lock.locked, armoury, text: where };
 }
 
-module.exports = { DATA, SLOTS, STYLES, STAGES: DATA.stages, bind, setOf, nameOf, owns, stageFor, requirements, price, source };
+module.exports = { DATA, SETS, SLOTS, STYLES, FORGED, bind, bossOf, nameOf, owns, levelFor, budgetFor, requirements, price, source };

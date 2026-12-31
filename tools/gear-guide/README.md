@@ -1,0 +1,9 @@
+# Gear guide data
+
+The gear guide is a window in the Idle World (`server/plugins/gearguide`) and a web page (`web/idle/gear`, `gear/` on the site). Both read what is generated here:
+
+1. `build-loadouts.cjs` works out the best set per boss, style, level and budget with the game's own fight maths (`rules.json`: budgets, items that aren't sold, outfits). About 25 s a boss; `--boss "A,B" --out file.json --show`, and `--part 1/4` to split it. "General" is the gear by level. Results go in `sets/sets.json` (boss -> style -> level -> [low, mid, high]).
+2. `notes/*.json`: tips, prayers, inventories and special attacks per boss, hand-written from the live Wiki, items by name. `extras.json`: the lists under More.
+3. `export.cjs` joins them into `server/plugins/gearguide/data/boss-guide.json` and `web/idle/gear/data.js`, and draws the page's pictures (`pictures.ts`). It lists item names it doesn't know.
+
+Run `yarn build` in `server/` first. Afterwards: `node --test tests/idle-gear-guide.test.cjs`.

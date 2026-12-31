@@ -1,0 +1,490 @@
+{
+ "$comment": "Rules of build-loadouts.cjs. `reach`: items that aren't sold (or are sold in another form, with that form's `price`), and the first budget they count in: 0 Low, 1 Mid, 2 High. `lockTier`: the highest boss tier (0 to 2) whose locked gear a budget may use. `outfits`: sets with an effect of their own, tried as a whole. `thrift` and `defence` settle near ties. `level`: the lowest level it makes sense at. `effort`: what an unsold item counts as in a near tie. `point`: what a point of strength or accuracy counts on top of the measured gain. `onlyTogether`: pieces that only count in their `outfits`.",
+ "levels": [
+  60,
+  70,
+  80,
+  90,
+  99
+ ],
+ "budgets": [
+  {
+   "key": "low",
+   "label": "Low",
+   "coins": 10000000,
+   "lockTier": 0
+  },
+  {
+   "key": "mid",
+   "label": "Mid",
+   "coins": 150000000,
+   "lockTier": 1
+  },
+  {
+   "key": "high",
+   "label": "High",
+   "coins": 1000000000000,
+   "lockTier": 2
+  }
+ ],
+ "thrift": 0.001,
+ "defence": 1e-05,
+ "never": "\\((bh|deadman|nz|beta|last man.*|broken|damaged|inactive|uncharged|empty|c|or|cr|g|t\\d?|h\\d|p|p\\+|p\\+\\+|kp|\\d+|perfected|attuned|basic|wrapped|u|l)\\)|deadman|corrupted|broken|locked|max cape|Vesta|Statius|Morrigan|Zuriel|3rd age|Gilded|Uncharged",
+ "echo": [
+  33251,
+  33249,
+  33243,
+  33245,
+  33253,
+  33255,
+  33247,
+  34719
+ ],
+ "ammo": [
+  21944,
+  21946,
+  9242,
+  9243,
+  11212,
+  892,
+  19484,
+  830,
+  21326,
+  21316,
+  28872,
+  34708,
+  34696,
+  33595,
+  28991,
+  4740,
+  9144,
+  9143,
+  884,
+  888,
+  890
+ ],
+ "outfits": [
+  {
+   "name": "Obsidian",
+   "style": "melee",
+   "gear": {
+    "head": 21298,
+    "body": 21301,
+    "legs": 21304,
+    "neck": 11128,
+    "weapon": 6528
+   }
+  },
+  {
+   "name": "Void",
+   "style": "melee",
+   "gear": {
+    "head": 11665,
+    "body": 8839,
+    "legs": 8840,
+    "hands": 8842
+   }
+  },
+  {
+   "name": "Void",
+   "style": "ranged",
+   "gear": {
+    "head": 11664,
+    "body": 8839,
+    "legs": 8840,
+    "hands": 8842
+   }
+  },
+  {
+   "name": "Elite void",
+   "style": "melee",
+   "gear": {
+    "head": 11665,
+    "body": 13072,
+    "legs": 13073,
+    "hands": 8842
+   }
+  },
+  {
+   "name": "Elite void",
+   "style": "ranged",
+   "gear": {
+    "head": 11664,
+    "body": 13072,
+    "legs": 13073,
+    "hands": 8842
+   }
+  },
+  {
+   "name": "Inquisitor's",
+   "style": "melee",
+   "gear": {
+    "head": 24419,
+    "body": 24420,
+    "legs": 24421
+   }
+  },
+  {
+   "name": "Crystal",
+   "style": "ranged",
+   "gear": {
+    "head": 23971,
+    "body": 23975,
+    "legs": 23979,
+    "weapon": 25865
+   }
+  }
+ ],
+ "reach": {
+  "34715": {
+   "from": 2,
+   "price": 3887069069
+  },
+  "34725": {
+   "from": 2,
+   "price": 92698000
+  },
+  "6570": {
+   "from": 0,
+   "level": 70
+  },
+  "21295": {
+   "from": 2,
+   "level": 90
+  },
+  "12954": {
+   "from": 0
+  },
+  "8850": {
+   "from": 0
+  },
+  "22322": {
+   "from": 1
+  },
+  "7462": {
+   "from": 0
+  },
+  "10551": {
+   "from": 0
+  },
+  "24271": {
+   "from": 1
+  },
+  "22981": {
+   "from": 1
+  },
+  "12931": {
+   "from": 1
+  },
+  "11773": {
+   "from": 0
+  },
+  "28307": {
+   "from": 1
+  },
+  "28313": {
+   "from": 1
+  },
+  "28310": {
+   "from": 1
+  },
+  "11771": {
+   "from": 0
+  },
+  "11770": {
+   "from": 0
+  },
+  "11772": {
+   "from": 0
+  },
+  "25865": {
+   "from": 1
+  },
+  "23971": {
+   "from": 1
+  },
+  "23975": {
+   "from": 1
+  },
+  "23979": {
+   "from": 1
+  },
+  "22109": {
+   "from": 0,
+   "level": 70
+  },
+  "28951": {
+   "from": 2,
+   "level": 90
+  },
+  "28955": {
+   "from": 2,
+   "level": 90
+  },
+  "12006": {
+   "from": 1
+  },
+  "23995": {
+   "from": 1
+  },
+  "22325": {
+   "from": 2,
+   "price": 1149750000
+  },
+  "12926": {
+   "from": 1,
+   "price": 10030809
+  },
+  "23983": {
+   "from": 1
+  },
+  "27610": {
+   "from": 1
+  },
+  "22323": {
+   "from": 1,
+   "price": 13670236
+  },
+  "27275": {
+   "from": 2,
+   "price": 683165204
+  },
+  "31113": {
+   "from": 2
+  },
+  "12904": {
+   "from": 1
+  },
+  "11905": {
+   "from": 1
+  },
+  "11907": {
+   "from": 1
+  },
+  "12899": {
+   "from": 1
+  },
+  "27665": {
+   "from": 1
+  },
+  "24423": {
+   "from": 2
+  },
+  "21791": {
+   "from": 0
+  },
+  "27251": {
+   "from": 2
+  },
+  "11664": {
+   "from": 0
+  },
+  "11665": {
+   "from": 0
+  },
+  "11663": {
+   "from": 0
+  },
+  "13072": {
+   "from": 1
+  },
+  "13073": {
+   "from": 1
+  },
+  "8839": {
+   "from": 0
+  },
+  "8840": {
+   "from": 0
+  },
+  "8842": {
+   "from": 0
+  },
+  "27624": {
+   "from": 1
+  },
+  "20714": {
+   "from": 0
+  },
+  "25574": {
+   "from": 0
+  },
+  "30064": {
+   "from": 0
+  },
+  "11283": {
+   "from": 1
+  },
+  "22002": {
+   "from": 1
+  },
+  "21633": {
+   "from": 0
+  },
+  "29591": {
+   "from": 1
+  },
+  "28922": {
+   "from": 1
+  },
+  "2412": {
+   "from": 0
+  },
+  "31097": {
+   "from": 2
+  },
+  "10499": {
+   "from": 0
+  },
+  "4081": {
+   "from": 0
+  },
+  "19675": {
+   "from": 0
+  },
+  "25979": {
+   "from": 0
+  },
+  "28792": {
+   "from": 0
+  },
+  "28794": {
+   "from": 0
+  },
+  "28796": {
+   "from": 0
+  },
+  "28585": {
+   "from": 0
+  },
+  "12658": {
+   "from": 0
+  },
+  "27021": {
+   "from": 0
+  },
+  "25641": {
+   "from": 0
+  },
+  "12788": {
+   "from": 0
+  },
+  "12017": {
+   "from": 0
+  },
+  "12018": {
+   "from": 1
+  },
+  "29589": {
+   "from": 1
+  },
+  "25981": {
+   "from": 1
+  },
+  "30955": {
+   "from": 1
+  },
+  "22545": {
+   "from": 1
+  },
+  "22550": {
+   "from": 1
+  },
+  "22555": {
+   "from": 1
+  },
+  "28945": {
+   "from": 1
+  },
+  "12691": {
+   "from": 1
+  },
+  "12692": {
+   "from": 1
+  },
+  "29594": {
+   "from": 1
+  },
+  "23987": {
+   "from": 1
+  },
+  "27660": {
+   "from": 2
+  },
+  "27655": {
+   "from": 2
+  },
+  "27679": {
+   "from": 2
+  },
+  "24424": {
+   "from": 2
+  },
+  "24425": {
+   "from": 2
+  },
+  "27291": {
+   "from": 2
+  },
+  "10498": {
+   "from": 0
+  }
+ },
+ "effort": 1000000,
+ "point": 0.0008,
+ "onlyTogether": [
+  8839,
+  8840,
+  8842,
+  13072,
+  13073,
+  11663,
+  11664,
+  11665
+ ],
+ "labels": {
+  "4081": "Salve amulet",
+  "19675": "Arclight",
+  "25979": "Keris partisan",
+  "28792": "Bone mace",
+  "28794": "Bone shortbow",
+  "28796": "Bone staff",
+  "28585": "Warped sceptre",
+  "12658": "Iban's staff (u)",
+  "27021": "Colossal blade",
+  "25641": "Barronite mace",
+  "12788": "Magic shortbow (i)",
+  "12017": "Salve amulet(i)",
+  "12018": "Salve amulet(ei)",
+  "29589": "Emberlight",
+  "25981": "Keris partisan of breaching",
+  "30955": "Arkan blade",
+  "22545": "Viggora's chainmace",
+  "22550": "Craw's bow",
+  "22555": "Thammaron's sceptre",
+  "28945": "Echo boots",
+  "12691": "Tyrannical ring (i)",
+  "12692": "Treasonous ring (i)",
+  "29594": "Purging staff",
+  "23987": "Crystal halberd",
+  "27660": "Ursine chainmace",
+  "27655": "Webweaver bow",
+  "27679": "Accursed sceptre (a)",
+  "24424": "Volatile Nightmare staff",
+  "24425": "Eldritch Nightmare staff",
+  "27291": "Keris partisan of the sun"
+ },
+ "always": [
+  4081,
+  12017,
+  12018
+ ],
+ "notFor": {
+  "29289": [
+   "ranged"
+  ]
+ },
+ "portraits": {
+  "Barrows": 1677
+ }
+}

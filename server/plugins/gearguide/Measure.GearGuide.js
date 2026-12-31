@@ -17,7 +17,10 @@ const DRAGON_DART = 11230;
 const CHARGES = [
   "trident-charges", "tumekens-shadow-charges", "sanguinesti-staff-charges", "scythe-of-vitur-charges", "eye-of-ayak-charges",
   "bow-of-faerdhinen:charges", "blade-of-saeldor:charges", "dizanas-quiver:charges", "zoryas-tome-charges", "lithic-sceptre-charges", "obligator-charges",
+  "warped-sceptre", "accursed-sceptre-charges", "ibans-staff:charges", "revenant-weapon:charges", "webweaver-bow:charges",
 ];
+/** Wilderness weapons also need their ether deposit paid. */
+const ACTIVATED = ["accursed-sceptre-deposit", "revenant-weapon:deposit", "webweaver-bow:deposit"];
 
 let core = null;
 function bind(api) { core = api.core; }
@@ -26,6 +29,7 @@ function filled(itemId, slot) {
   const pile = slot === core.Equipment.AMMUNITION_SLOT || slot === core.Equipment.WEAPON_SLOT;
   const item = new core.Item(itemId, pile && core.ItemDefinition.forId(itemId)?.isStackable?.() ? 5000 : 1);
   for (const key of CHARGES) item.setMetaValue(key, 10000);
+  for (const key of ACTIVATED) item.setMetaValue(key, true);
   if (itemId === TOXIC_BLOWPIPE) item.setMetaValue("toxic-blowpipe", { scales: 9000, dartId: DRAGON_DART, dartAmount: 5000 });
   return item;
 }
@@ -55,4 +59,4 @@ function measure(player, style, gear, targets = TARGETS) {
   return measureSlots(player, style, Guide.SLOTS.map(({ key, slot }) => [slot, gear[key] ? filled(gear[key], slot) : null]), targets);
 }
 
-module.exports = { bind, measure, measureSlots, TARGETS };
+module.exports = { bind, filled, measure, measureSlots, TARGETS };

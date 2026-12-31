@@ -1,0 +1,276 @@
+#!/usr/bin/env node
+/**
+ * Works out the gear guide's boss sets: for each boss, style, level and budget the gear that kills
+ * it fastest by the Idle World's own fight maths (SlayerAway.IdleWorld.js). Run after `yarn build`:
+ *   node tools/gear-guide/build-loadouts.cjs [--boss "Vorkath,Zulrah"] [--part 1/4] [--out file]
+ * Rules (tools/gear-guide/rules.json): each budget's coins, and from which budget an item that isn't
+ * sold counts as within reach. Low and Mid leave out what the boss itself drops, and gear locked
+ * behind bosses of a higher tier. Same inputs, same output.
+ */
+process.env.IDLE_WORLD = "1";
+const fs = require("node:fs");
+const path = require("node:path");
+const ROOT = path.resolve(__dirname, "../..");
+const SERVER = path.join(ROOT, "server");
+process.chdir(SERVER);
+const arg = (name, fallback = null) => { const at = process.argv.indexOf(`--${name}`); return at < 0 ? fallback : process.argv[at + 1]; };
+const RULES = require("./rules.json");
+
+require(path.join(SERVER, "dist/Server")).Server.installProductionPathResolver();
+const { CachePipeline } = require(path.join(SERVER, "dist/game/cache/CachePipeline"));
+const { PluginManager: PM } = require(path.join(SERVER, "dist/plugins/PluginManager"));
+const { Player } = require(path.join(SERVER, "dist/game/entity/impl/player/Player"));
+const { PlayerSession } = require(path.join(SERVER, "dist/net/PlayerSession"));
+const { NpcDefinitionLoader } = require(path.join(SERVER, "dist/game/definition/loader/impl/NpcDefinitionLoader"));
+const plugin = (file) => require(path.join(SERVER, "plugins", file));
+
+const SLOTS = { head: 0, cape: 1, neck: 2, weapon: 3, body: 4, shield: 5, legs: 7, hands: 9, feet: 10, ring: 12, ammo: 13 };
+const WORN = ["head", "cape", "neck", "body", "shield", "legs", "hands", "feet", "ring"];
+const RUNES = [554, 555, 556, 557, 558, 560, 562, 563, 564, 565, 566, 21880, 28929];
+
+let core, GearSwitch, SlayerAway, BossAway, GearLocks, Measure, Styles, Mastery;
+let player;
+
+async function start() {
+  await CachePipeline.initialize(SERVER);
+  PM.loadFromDirectory(path.join(SERVER, "plugins"));
+  core = PM.getCoreApi();
+  PM.emitServerStartup({});
+  new NpcDefinitionLoader().load();
+  GearSwitch = plugin("idleworld/GearSwitch.IdleWorld");
+  SlayerAway = plugin("idleworld/SlayerAway.IdleWorld");
+  BossAway = plugin("idleworld/BossAway.IdleWorld");
+  GearLocks = plugin("bossmastery/mastery/GearLocks.BossMastery");
+  Measure = plugin("gearguide/Measure.GearGuide");
+  Styles = plugin("bossmastery/data/boss-styles.json").bosses;
+  Mastery = plugin("bossmastery/data/boss-mastery.json");
+  const channel = { kind: "tool", remoteAddress: "127.0.0.1", isOpen: () => true, send: () => true, close() {}, onData() {}, onError() {}, onClose() {} };
+  player = new Player(new PlayerSession(channel));
+  player.setIndex(9000); player.setUsername("gearguide"); player.setRegistered(true);
+  player.setAttribute("bot-skip-persistence", true);
+  player.sendMessage = () => {};
+  player.setLocation(new core.Location(3233, 3295, 0));
+  for (const rune of RUNES) player.getInventory().adds(rune, 1000000);
+}
+
+function setLevel(level) {
+  const manager = player.getSkillManager();
+  for (const skill of core.Skill.values()) manager.setMaxLevel(skill, level).setCurrentLevel(skill, level, true);
+}
+
+// ---------------------------------------------------------------- the items
+
+const PRICES = require(path.join(SERVER, "data/definitions/item-prices.json")).data;
+const Guide = () => plugin("gearguide/Guide.GearGuide");
+const NEVER = new RegExp(RULES.never, "i");
+let items = null;
+/** Every wearable combat item: { id, name, key, bonuses, requirements, price, tier, bosses }. */
+function allItems() {
+  if (items) return items;
+  items = [];
+  const names = new Set();
+  for (let id = 1; id < core.ItemDefinition.definitions.size + 60000 && id < 60000; id += 1) {
+    const definition = core.ItemDefinition.forId(id);
+    const slot = definition?.getEquipmentType?.()?.getSlot?.();
+    const key = Object.keys(SLOTS).find((name) => SLOTS[name] === slot);
+    const name = definition?.getName?.();
+    const bonuses = definition?.getBonuses?.();
+    if (!key || !name || !bonuses || definition.isNoted?.()) continue;
+    const reach = RULES.reach[id];
+    if (reach === undefined && (NEVER.test(name) || RULES.echo.includes(id))) continue;
+    // Sold on the Grand Exchange at a real price, or listed in the rules: a league's items are neither.
+    const price = definition.isTradeable() && PRICES[id] ? Number(definition.getGrandExchangeValue()) || 0 : 0;
+    if (!(price > 0) && reach === undefined) continue;
+    if (reach === undefined && names.has(`${key} ${name}`)) continue;
+    names.add(`${key} ${name}`);
+    items.push({ id, name, key, bonuses: [...bonuses], requirements: [...(definition.getRequirements() ?? [])], two: definition.isDoubleHanded() === true, price: reach?.price ?? (Guide().price(id) || price), budget: reach?.from ?? 0, bosses: GearLocks.bossesOf(id) });
+  }
+  return items;
+}
+
+const tierOf = (boss) => Mastery.tiers.findIndex(({ bosses }) => bosses.includes(boss));
+
+function allowed(item, boss, level, budget) {
+  const rule = RULES.budgets[budget];
+  if (item.price > rule.coins || item.budget > budget) return false;
+  if (level < (RULES.reach[item.id]?.level ?? 0)) return false;
+  if (item.requirements.some((needed) => needed > level)) return false;
+  if (!item.bosses.length || budget === RULES.budgets.length - 1) return true;
+  if (item.bosses.includes(boss)) return false;
+  return item.bosses.some((locking) => tierOf(locking) <= rule.lockTier);
+}
+
+const rough = {
+  melee: ({ bonuses: b }) => b[10] + Math.max(b[0], b[1], b[2]) / 2,
+  ranged: ({ bonuses: b }) => b[11] + b[4] / 2,
+  magic: ({ bonuses: b }) => b[12] * 3 + b[3] / 2,
+};
+const defence = ({ bonuses: b }) => b[5] + b[6] + b[7] + b[8] + b[9];
+
+/** The items of a slot nothing cheaper beats, best first. */
+function front(all, style, most) {
+  const list = all.filter((item) => !RULES.notFor[item.id]?.includes(style));
+  const score = rough[style];
+  const kept = [];
+  let best = -Infinity;
+  for (const item of [...list].sort((a, b) => a.price - b.price || score(b) - score(a) || defence(b) - defence(a) || a.id - b.id)) {
+    if (score(item) <= best && kept.length) continue;
+    best = score(item);
+    kept.push(item);
+  }
+  // An amulet that only works on some monsters has no stats to be chosen by: it is always tried.
+  const always = list.filter((item) => RULES.always.includes(item.id) && !kept.includes(item));
+  return [...kept.reverse().slice(0, most), ...always];
+}
+
+// ---------------------------------------------------------------- the maths
+
+const GENERAL = "General";
+/** The monsters a kill of the boss fights: [{ npcId, weight, override }]. */
+function targetsOf(boss) {
+  // The gear by level: a mix of ordinary monsters and bosses, each counting the same.
+  if (boss === GENERAL) return Measure.TARGETS.map((npcId) => ({ name: core.NpcDefinition.forId(npcId).getName(), npcId, weight: 100 / core.NpcDefinition.forId(npcId).getHitpoints() }));
+  const set = BossAway.setOf(boss);
+  if (set) return set.members.map((member) => ({ name: member.name, npcId: member.npcId, weight: member.weight, estimateFor: member.estimateFor }));
+  const npcId = plugin("bossmastery/mastery/BossLog.BossMastery").idleNpcOf(boss);
+  const other = Number(plugin("idleworld/data/boss-supplies.json").bosses[boss]?.fightNpc);
+  return Number.isInteger(npcId) ? [{ name: boss, npcId: Number.isInteger(other) ? other : npcId, weight: 1 }] : [];
+}
+
+let cache = new Map();
+let runs = 0;
+/** Ticks this set takes for `targets`, one style; Infinity when it can't. */
+function ticks(set, style, targets) {
+  const key = Object.keys(SLOTS).map((slot) => set[slot] ?? 0).join();
+  if (cache.has(key)) return cache.get(key);
+  runs += 1;
+  const slots = Object.entries(SLOTS).map(([slot, index]) => [index, set[slot] ? Measure.filled(set[slot], index) : null]);
+  let options = [{}];
+  let best = Infinity;
+  GearSwitch.wearing(player, { slots }, () => { options = GearSwitch.attacks(player, { books: true }) ?? [{}]; });
+  for (const option of options) {
+    const sum = GearSwitch.wearing(player, { slots, ...option }, (method) => {
+      if (GearSwitch.styleOfType(method?.type?.()) !== style) return Infinity;
+      if (style === "ranged" && !core.CombatFactory.checkAmmo(player, 1, true)) return Infinity;
+      return targets.reduce((total, { npcId, weight, estimateFor }) => {
+        const { fightTicks } = SlayerAway._test.fightWith(player, npcId, estimateFor?.(player) ?? undefined);
+        return total + (fightTicks > 0 ? fightTicks * weight : Infinity);
+      }, 0);
+    });
+    if (sum < best) best = sum;
+  }
+  cache.set(key, best);
+  return best;
+}
+
+/** Whether the set's weapon shoots what's in its ammo slot. */
+function firesFromSlot(set) {
+  const slots = [[SLOTS.weapon, Measure.filled(set.weapon, SLOTS.weapon)], [SLOTS.ammo, Measure.filled(set.ammo, SLOTS.ammo)]];
+  return GearSwitch.wearing(player, { slots }, () => core.Ammunition.firesFromAmmoSlot(player));
+}
+
+const costOf = (set) => Object.values(set).reduce((sum, id) => sum + (byId.get(id)?.price ?? 0), 0);
+const byId = new Map();
+
+/** Spends `coins` over the worn slots for the most speed: gains of single swaps, then a knapsack over them. */
+function dress(base, fixed, choices, coins, style, targets) {
+  const start = ticks(base, style, targets);
+  if (!Number.isFinite(start)) return null;
+  const steps = 200;
+  let table = Array.from({ length: steps + 1 }, () => ({ gain: 0, picks: {} }));
+  for (const slot of WORN) {
+    if (fixed.has(slot) || !(choices[slot]?.length)) continue;
+    const swaps = choices[slot].map((item) => ({ item, gain: Math.log(start / ticks({ ...base, [slot]: item.id }, style, targets)) }))
+      .filter(({ gain }) => Number.isFinite(gain));
+    table = table.map((_, room) => {
+      let best = null;
+      for (const { item, gain } of swaps) {
+        const cost = coins === Infinity ? 0 : Math.ceil((item.price / Math.max(1, coins)) * steps - 1e-9);
+        if (cost > room) continue;
+        const under = table[room - cost];
+        // A hair for the cheaper of two that are as good as equal, for bonuses that only raise the
+        // maximum hit together with others, and for defence.
+        const total = under.gain + gain - RULES.thrift * Math.log10((item.price || RULES.effort) / 1000 + 1) + rough[style](item) * RULES.point + Math.max(0, defence(item)) * RULES.defence;
+        if (!best || total > best.gain) best = { gain: total, picks: { ...under.picks, [slot]: item.id } };
+      }
+      return best ?? table[room];
+    });
+  }
+  return { ...base, ...table[steps].picks };
+}
+
+function bestSet(boss, style, level, budget, targets) {
+  setLevel(level);
+  cache = new Map();
+  const pool = allItems().filter((item) => allowed(item, boss, level, budget));
+  const of = (slot) => pool.filter((item) => item.key === slot);
+  const choices = Object.fromEntries(WORN.map((slot) => [slot, front(of(slot).filter((item) => !RULES.onlyTogether.includes(item.id) && rough[style](item) > 0 || defence(item) > 0), style, 7)]));
+  const coins = RULES.budgets[budget].coins;
+  const cheap = (slot) => choices[slot].at(-1)?.id;
+  const base = Object.fromEntries(WORN.map((slot) => [slot, cheap(slot)]).filter(([, id]) => id));
+  const middle = Object.fromEntries(WORN.map((slot) => [slot, choices[slot][Math.min(2, choices[slot].length - 1)]?.id]).filter(([, id]) => id));
+  const ammo = style === "ranged" ? RULES.ammo.filter((id) => pool.some((item) => item.id === id)) : [];
+  const armed = [];
+  for (const weapon of of("weapon")) {
+    let found = null;
+    for (const shot of [null, ...ammo]) {
+      const set = { ...middle, weapon: weapon.id, ...(shot ? { ammo: shot } : {}) };
+      if (weapon.two) delete set.shield;
+      const time = ticks(set, style, targets);
+      if (shot && Number.isFinite(time) && !firesFromSlot(set)) break;
+      if (Number.isFinite(time) && (!found || time < found.time * 0.995)) found = { weapon, shot, time };
+    }
+    if (found) armed.push(found);
+  }
+  armed.sort((a, b) => a.time - b.time || a.weapon.price - b.weapon.price || a.weapon.id - b.weapon.id);
+  const starts = armed.slice(0, 4).map(({ weapon, shot }) => ({ weapon: weapon.id, ...(shot ? { ammo: shot } : {}) }));
+  for (const outfit of RULES.outfits) if (outfit.style === style && Object.values(outfit.gear).every((id) => pool.some((item) => item.id === id))) starts.push(...(outfit.gear.weapon ? [outfit.gear] : starts.slice(0, 2).map((begin) => ({ ...begin, ...outfit.gear }))));
+  let best = null;
+  for (const begin of starts) {
+    const left = coins === Infinity ? Infinity : coins - costOf(begin);
+    if (left < 0) continue;
+    const from = { ...base, ...begin };
+    const fixed = new Set(Object.keys(begin));
+    if (byId.get(begin.weapon).two) { delete from.shield; fixed.add("shield"); }
+    const set = dress(from, fixed, choices, left, style, targets);
+    if (!set) continue;
+    const time = ticks(set, style, targets);
+    if (!best || time < best.time * 0.995) best = { set, time };
+  }
+  if (!best) return null;
+  // A boss of several monsters (not the general mix): the weapon that is best on each, where one other than the set's is.
+  const switches = targets.length < 2 || boss === GENERAL ? [] : targets.map((target) => {
+    const time = ({ weapon, shot }) => { cache = new Map(); const set = { ...best.set, weapon: weapon.id, ...(shot ? { ammo: shot } : {}) }; if (weapon.two) delete set.shield; return ticks(set, style, [target]); };
+    const own = time(armed.find(({ weapon }) => weapon.id === best.set.weapon));
+    const [other] = armed.slice(0, 40).map((entry) => ({ entry, time: time(entry) })).sort((a, b) => a.time - b.time || a.entry.weapon.id - b.entry.weapon.id);
+    return other.time < own * 0.93 ? { for: target.name, id: other.entry.weapon.id, ...(other.entry.shot ? { ammo: other.entry.shot } : {}), share: Math.round((100 * own) / other.time) } : null;
+  }).filter(Boolean);
+  return { gear: best.set, ...(switches.length ? { switches } : {}), ticks: Math.round(best.time * 10) / 10, cost: costOf(best.set), others: armed.filter(({ weapon }) => weapon.id !== best.set.weapon).slice(0, 5).map(({ weapon, shot, time }) => ({ id: weapon.id, ...(shot ? { ammo: shot } : {}), share: Math.round((100 * armed.find((entry) => entry.weapon.id === best.set.weapon)?.time) / time) || null })) };
+}
+
+async function main() {
+  await start();
+  for (const item of allItems()) byId.set(item.id, item);
+  const wanted = arg("boss")?.split(",");
+  const [part, parts] = (arg("part") ?? "1/1").split("/").map(Number);
+  const bosses = [GENERAL, ...Mastery.tiers.flatMap((tier) => tier.bosses)].filter((boss) => !wanted || wanted.includes(boss)).filter((_, index) => index % parts === part - 1);
+  const result = {};
+  for (const boss of bosses) {
+    const at = Date.now();
+    const targets = targetsOf(boss);
+    const styles = boss === GENERAL ? ["melee", "ranged", "magic"] : [...(Styles[boss]?.bring ?? []), ...(Styles[boss]?.also ?? [])];
+    if (!targets.length || !styles.length) { process.stderr.write(`OUT ${boss}: nothing to measure\n`); continue; }
+    result[boss] = {};
+    for (const style of styles) {
+      result[boss][style] = {};
+      for (const level of RULES.levels) result[boss][style][level] = RULES.budgets.map((_, budget) => bestSet(boss, style, level, budget, targets));
+    }
+    process.stderr.write(`OUT ${boss}: ${styles.join(", ")}, ${((Date.now() - at) / 1000).toFixed(1)} s, ${runs} runs\n`);
+    runs = 0;
+  }
+  const out = arg("out");
+  if (out) fs.writeFileSync(out, JSON.stringify(result));
+  if (process.argv.includes("--show")) for (const [boss, styles] of Object.entries(result)) for (const [style, levels] of Object.entries(styles)) for (const [level, sets] of Object.entries(levels)) sets.forEach((set, budget) => set && process.stderr.write(`OUT ${boss} ${style} ${level} ${RULES.budgets[budget].key} ${set.ticks}t ${(set.cost / 1e6).toFixed(1)}M: ${Object.entries(set.gear).map(([slot, id]) => byId.get(id)?.name ?? `${slot} ${id}`).join(", ")}\n`));
+  process.exit(0);
+}
+main().catch((error) => { console.error(error); process.exit(1); });

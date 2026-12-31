@@ -1,0 +1,132 @@
+#!/usr/bin/env node
+/**
+ * Joins the gear guide's parts: the sets of build-loadouts.cjs (sets/*.json), the hand-written boss
+ * notes (notes/*.json, items by name) and the gear by level (server/plugins/gearguide/data/gear-guide.json).
+ *   node tools/gear-guide/export.cjs
+ * Writes server/plugins/gearguide/data/boss-guide.json for the game and web/idle/gear/data.js for the
+ * web page, and draws the page's pictures (pictures.ts).
+ */
+process.env.IDLE_WORLD = "1";
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const ROOT = path.resolve(__dirname, "../..");
+const SERVER = path.join(ROOT, "server");
+const PAGE = path.join(ROOT, "web/idle/gear");
+process.chdir(SERVER);
+const json = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+const every = (dir) => Object.assign({}, ...fs.readdirSync(path.join(__dirname, dir)).filter((name) => name.endsWith(".json")).sort().map((name) => json(path.join(__dirname, dir, name))));
+const plugin = (file) => require(path.join(SERVER, "plugins", file));
+const RULES = require("./rules.json");
+const LEFT_OUT = / ?Automatic kills don't use special attacks[^.]*\./;
+
+require(path.join(SERVER, "dist/Server")).Server.installProductionPathResolver();
+const { CachePipeline } = require(path.join(SERVER, "dist/game/cache/CachePipeline"));
+const { PluginManager: PM } = require(path.join(SERVER, "dist/plugins/PluginManager"));
+
+async function main() {
+  await CachePipeline.initialize(SERVER);
+  PM.loadFromDirectory(path.join(SERVER, "plugins"));
+  const core = PM.getCoreApi();
+  PM.emitServerStartup({});
+  const Guide = plugin("gearguide/Guide.GearGuide");
+  const GearLocks = plugin("bossmastery/mastery/GearLocks.BossMastery");
+  const BossLog = plugin("bossmastery/mastery/BossLog.BossMastery");
+  const mastery = plugin("bossmastery/data/boss-mastery.json");
+  const styles = plugin("bossmastery/data/boss-styles.json").bosses;
+  const quests = plugin("bossmastery/data/boss-quests.json").bosses;
+  const supplies = plugin("idleworld/data/boss-supplies.json");
+  const prices = json(path.join(SERVER, "data/definitions/item-prices.json")).data;
+  const sets = every("sets");
+  const notes = every("notes");
+
+  const byName = new Map();
+  for (let id = 1; id < 60000; id += 1) {
+    const definition = core.ItemDefinition.forId(id);
+    const name = definition?.getName?.();
+    if (!name || definition.isNoted?.()) continue;
+    const known = byName.get(name.toLowerCase());
+    if (known === undefined || (!prices[known] && prices[id])) byName.set(name.toLowerCase(), id);
+  }
+  const missing = new Set();
+  const idOf = (name) => { const id = RULES.names?.[name] ?? byName.get(name.toLowerCase()); if (!id) missing.add(name); return id; };
+  const priceOf = (id) => RULES.reach[id]?.price ?? Guide.price(id);
+
+  function bagsOf(note) {
+    const bag = (list) => (list ?? []).map(([name, amount, stack]) => [idOf(name), amount, ...(stack ? [1] : [])]).filter(([id]) => id);
+    const low = bag(note.inventory?.budget);
+    const high = bag(note.inventory?.best);
+    // Mid packs like High, without what costs more than its share of the budget.
+    return [low, high.filter(([id]) => priceOf(id) <= RULES.budgets[1].coins * 0.3), high];
+  }
+  const used = new Set();
+  const use = (ids) => { for (const id of ids) if (id) used.add(id); };
+  const bosses = [];
+  mastery.tiers.forEach(({ bosses: names }, tier) => names.forEach((key) => {
+    if (!sets[key]) return;
+    const settings = { ...supplies.defaults, ...(supplies.bosses[key] ?? {}) };
+    const overhead = settings.respawnSeconds / 0.6 + settings.bankTripSeconds / 0.6 / settings.killsPerTrip;
+    const boss = { key, name: BossLog.shortName(key).replace(/^EM: (.*)$/, "$1 (Entry mode)").replace(/^(CM|HM|XM): (.*)$/, (_, mode, name) => `${name} (${{ CM: "Challenge", HM: "Hard", XM: "Expert" }[mode]} mode)`), tier, quest: quests[key]?.quest ?? null, bring: styles[key]?.bring ?? [], sets: {} };
+    for (const [style, levels] of Object.entries(sets[key])) {
+      if (!Object.values(levels).some((budgets) => budgets.some(Boolean))) continue;
+      boss.sets[style] = Object.fromEntries(Object.entries(levels).map(([level, budgets]) => [level, budgets.map((set) => {
+        if (!set) return null;
+        const others = set.others.filter(({ share }) => share >= 70 && share <= 100).slice(0, 3);
+        use([...Object.values(set.gear), ...others.map(({ id }) => id), ...(set.switches ?? []).map(({ id }) => id)]);
+        return { gear: set.gear, ticks: set.ticks, kph: Math.round((6000 / (set.ticks + overhead)) * 10) / 10, cost: set.cost, others, ...(set.switches ? { switches: set.switches } : {}) };
+      })]));
+    }
+    const note = notes[key];
+    if (note) {
+      const named = (list) => (list ?? []).map(({ item, why, optional, budget }) => ({ id: idOf(item), why, ...(optional ? { optional: true } : {}), ...(budget ? { budget } : {}) })).filter(({ id }) => id);
+      boss.notes = { prayers: note.prayers ?? [], prayerNote: note.prayerNote ?? null, tips: note.tips ?? [], idle: note.idleNote?.replace(LEFT_OUT, "").trim() || null, avoid: note.avoid ?? null, bring: named(note.mustBring), specials: named(note.specialWeapons), bags: bagsOf(note), levels: note.levels ?? null };
+      use([...boss.notes.bring, ...boss.notes.specials].map(({ id }) => id));
+      for (const bag of boss.notes.bags) use(bag.map(([id]) => id));
+    }
+    bosses.push(boss);
+  }));
+  // Gear by level: the sets for a mix of monsters, with the hand-picked other weapons of that level.
+  const extras = require("./extras.json");
+  const general = Object.fromEntries(Object.entries(sets.General ?? {}).map(([style, levels]) => [style, Object.fromEntries(Object.entries(levels).map(([level, budgets]) => {
+    const best = Math.min(...budgets.filter(Boolean).map(({ ticks }) => ticks));
+    return [level, { budgets: budgets.map((set) => { if (!set) return null; const others = set.others.filter(({ share }) => share >= 70 && share <= 100).slice(0, 3); use([...Object.values(set.gear), ...others.map(({ id }) => id)]); return { gear: set.gear, cost: set.cost, share: Math.round((100 * best) / set.ticks), others }; }), weapons: (extras.weapons[style][level] ?? []).map(({ id, for: why, ammo }) => ({ id, why, ...(ammo ? { ammo } : {}) })) }];
+  }))]));
+  for (const levels of Object.values(general)) for (const { weapons } of Object.values(levels)) use(weapons.map(({ id }) => id));
+  const rows = (list) => list.map(({ item, why, better }) => ({ id: idOf(item), why, ...(better ? { better } : {}) })).filter(({ id }) => id);
+  const outfit = (gear) => Object.fromEntries(Object.entries(gear).map(([slot, item]) => [slot, idOf(item)]).filter(([, id]) => id));
+  const more = {
+    next: Object.fromEntries(Object.entries(extras.next).map(([style, list]) => [style, rows(list)])),
+    slayer: extras.slayer.map(({ kind, style, items: list }) => ({ kind, style, items: rows(list) })),
+    tank: [outfit(extras.tank.cheap), outfit(extras.tank.best)], prayer: [outfit(extras.prayer.cheap), outfit(extras.prayer.best)],
+    specials: rows(extras.specials), skip: rows(extras.skip),
+  };
+  use([...Object.values(more.next).flat(), ...more.slayer.flatMap(({ items: list }) => list), ...more.specials, ...more.skip].map(({ id }) => id));
+  for (const gear of [...more.tank, ...more.prayer]) use(Object.values(gear));
+  if (missing.size) console.log(`No item by these names: ${[...missing].join(", ")}`);
+
+  const game = { $comment: "The gear guide's boss sets and notes. Generated by tools/gear-guide/export.cjs from its sets/ and notes/; don't edit by hand.", levels: RULES.levels, budgets: RULES.budgets.map(({ key, label, coins }) => ({ key, label, coins })), general, more, bosses };
+  fs.writeFileSync(path.join(SERVER, "plugins/gearguide/data/boss-guide.json"), `{\n${Object.entries(game).map(([key, value]) => (key === "bosses" ? `"bosses": [\n${value.map((boss) => JSON.stringify(boss)).join(",\n")}\n]` : `${JSON.stringify(key)}: ${JSON.stringify(value)}`)).join(",\n")}\n}\n`);
+
+  const skills = ["Attack", "Defence", "Strength", "Hitpoints", "Ranged", "Prayer", "Magic"];
+  const items = {};
+  for (const id of [...used].sort((a, b) => a - b)) {
+    const definition = core.ItemDefinition.forId(id);
+    const needs = skills.map((skill, index) => [skill, Number(definition.getRequirements?.()?.[index]) || 0]).filter(([, level]) => level > 1).sort((a, b) => b[1] - a[1]).slice(0, 2);
+    const locks = GearLocks.bossesOf(id);
+    const { text } = Guide.source(null, id);
+    items[id] = { n: definition.getName(), ...(priceOf(id) ? { p: priceOf(id) } : {}), ...(needs.length ? { q: needs.map(([skill, level]) => `${level} ${skill}`).join(", ") } : {}), ...(text ? { f: text.replace(/^EM: (.*)$/, "$1 (Entry mode)") } : {}), ...(locks.length ? { b: BossLog.shortName(locks[0]).replace(/^EM: (.*)$/, "$1 (Entry mode)") } : {}) };
+  }
+  const list = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "gear-")), "list.json");
+  fs.writeFileSync(list, JSON.stringify({ items: [...used], bosses: bosses.map(({ key }) => ({ key, npcId: RULES.portraits?.[key] ?? BossLog.modelOf(key) ?? BossLog.idleNpcOf(key) })) }));
+  console.log(execFileSync(process.execPath, ["node_modules/tsx/dist/cli.mjs", "../tools/gear-guide/pictures.ts", list, PAGE], { cwd: path.join(ROOT, "client"), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim());
+  const picturesFile = path.join(PAGE, "pictures.json");
+  const pictures = json(picturesFile);
+  fs.rmSync(picturesFile);
+  const time = (ticks) => { const seconds = Math.round(ticks * 0.6); return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`; };
+  const shown = bosses.map(({ quest, ...boss }) => ({ ...boss, needs: quest ? `Needs ${quest}` : "", sets: Object.fromEntries(Object.entries(boss.sets).map(([style, levels]) => [style, Object.fromEntries(Object.entries(levels).map(([level, budgets]) => [level, budgets.map((set) => set && { ...set, time: time(set.ticks) })]))])) }));
+  fs.writeFileSync(path.join(PAGE, "data.js"), `window.GEAR=${JSON.stringify({ levels: RULES.levels, budgets: game.budgets, tiers: ["Easier bosses", "Hard bosses", "Hardest bosses and raids"], bosses: shown, items, pictures, general, more })};\n`);
+  console.log(`${bosses.length} bosses, ${used.size} items, ${Math.round(fs.statSync(path.join(PAGE, "data.js")).size / 1024)} KB`);
+  process.exit(0);
+}
+main().catch((error) => { console.error(error); process.exit(1); });

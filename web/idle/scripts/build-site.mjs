@@ -127,6 +127,9 @@ if (NEUTRAL) {
   for (const file of fs.readdirSync(icons)) fs.copyFileSync(path.join(icons, file), path.join(OUT, "favicon", file));
 }
 
+// The gear guide's own page (gear/), for a browser without a save.
+if (!APP && !NEUTRAL) fs.cpSync(path.join(HERE, "../gear"), path.join(OUT, "gear"), { recursive: true });
+
 if (!APP) fs.writeFileSync(path.join(OUT, "service-worker.js"), fs.readFileSync(path.join(HERE, "../host/service-worker.js"), "utf8").replace("__VERSION__", version));
 fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
 

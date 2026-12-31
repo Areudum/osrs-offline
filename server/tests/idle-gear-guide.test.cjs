@@ -13,6 +13,8 @@ const { PlayerSession } = require("../dist/net/PlayerSession");
 const Guide = require("../plugins/gearguide/Guide.GearGuide");
 const Measure = require("../plugins/gearguide/Measure.GearGuide");
 const Window = require("../plugins/gearguide/Window.GearGuide");
+const GearUp = require("../plugins/gearguide/GearUp.GearGuide");
+const { refreshOwned } = require("../plugins/gearunlocks/unlocks/Common.GearUnlocks");
 
 const RUNES = [554, 555, 556, 557, 558, 560, 562, 563, 564, 565, 566, 21880, 28929];
 let core;
@@ -32,84 +34,113 @@ function player(t, level) {
   p.setIndex(next++); p.setUsername(`guide${next}`); p.setRegistered(true); p.setAttribute("bot-skip-persistence", true);
   p.setLocation(new core.Location(3233, 3295, 0));
   p.sendMessage = () => {};
-  levels(p, level);
+  setLevels(p, level);
   for (const rune of RUNES) p.getInventory().adds(rune, 1000000);
   t.after(() => p.setRegistered(false));
   return p;
 }
-function levels(p, level) {
+function setLevels(p, level) {
   for (const skill of core.Skill.values()) p.getSkillManager().setMaxLevel(skill, level).setCurrentLevel(skill, level, true);
 }
 const twoHanded = (id) => core.ItemDefinition.forId(id)?.isDoubleHanded?.() === true;
-/** [{ style, stage, set }] */
-const sets = () => Guide.STAGES.flatMap((stage) => Guide.STYLES.map(({ key }) => ({ style: key, stage, set: Guide.setOf(key, stage.key) })));
+const slotOf = (key) => Guide.SLOTS.find((slot) => slot.key === key).slot;
+/** Every set: [{ where, style, level, budget, set }], the general ones with boss null. */
+function sets() {
+  const list = [];
+  const add = (boss, style, level, budgets) => budgets.forEach((set, budget) => { if (set) list.push({ where: `${boss?.key ?? "general"} ${style} ${level} ${budget}`, boss, style, level: Number(level), budget, set }); });
+  for (const [style, levels] of Object.entries(Guide.SETS.general)) for (const [level, { budgets }] of Object.entries(levels)) add(null, style, level, budgets);
+  for (const boss of Guide.SETS.bosses) for (const [style, levels] of Object.entries(boss.sets)) for (const [level, budgets] of Object.entries(levels)) add(boss, style, level, budgets);
+  return list;
+}
 
-test("every item goes in its slot, can be worn at its stage, and says where it comes from", (t) => {
+test("every item goes in its slot, can be worn at its level, fits its budget and says where it comes from", (t) => {
   const p = player(t, 99);
-  for (const { style, stage, set } of sets()) {
-    const where = `${style} ${stage.key}`;
+  for (const { where, level, budget, set, boss } of sets()) {
     if (twoHanded(set.gear.weapon)) assert.equal(set.gear.shield, undefined, `${where}: a shield with a two-handed weapon`);
-    const worn = [...Object.entries(set.gear), ...Object.entries(set.cheaper).map(([key, { id }]) => [key, id]), ...set.weapons.map(({ id }) => ["weapon", id])];
-    for (const [key, id] of worn) {
+    for (const [key, id] of Object.entries(set.gear)) {
       const definition = core.ItemDefinition.forId(id);
       const what = `${where}: ${definition?.getName?.()} (${id})`;
-      assert.equal(definition.getEquipmentType().getSlot(), Guide.SLOTS.find((slot) => slot.key === key).slot, what);
-      for (const { skill, level } of Guide.requirements(p, id)) assert.ok(level <= stage.level || (set.weapons.some((entry) => entry.id === id) && level <= stage.level + 9), `${what} needs ${level} ${skill}`);
-      const { price, text } = Guide.source(p, id);
+      assert.equal(definition.getEquipmentType().getSlot(), slotOf(key), what);
+      for (const { skill, level: needed } of Guide.requirements(p, id)) assert.ok(needed <= level, `${what} needs ${needed} ${skill}`);
+      const { price, text, boss: lock } = Guide.source(p, id);
       assert.ok(price > 0 || text, `${what}: no price and no source`);
+      if (boss && budget < 2 && lock) assert.notEqual(lock.key, boss.key, `${what} comes from this very boss`);
     }
+    assert.ok(set.cost <= Guide.SETS.budgets[budget].coins, `${where}: costs ${set.cost}`);
   }
 });
 
-test("each stage hits harder than the one before, and a swap keeps the damage it says", (t) => {
+test("gear by level hits harder with each level and budget", (t) => {
   const p = player(t, 99);
-  const last = {};
-  for (const { style, stage, set } of sets()) {
-    levels(p, stage.level);
-    const full = Measure.measure(p, style, set.gear);
-    assert.ok(full > (last[style] ?? 0), `${style} ${stage.key}: ${full} after ${last[style]}`);
-    last[style] = full;
-    for (const [slot, { id, ammo, share }] of Object.entries(set.cheaper)) {
-      const gear = { ...set.gear, [slot]: id, ...(slot === "weapon" ? { ammo } : {}) };
-      if (twoHanded(gear.weapon)) gear.shield = undefined;
-      const kept = Math.min(100, (Measure.measure(p, style, gear) / full) * 100);
-      assert.ok(Math.abs(kept - share) <= 1.5, `${style} ${stage.key}, ${Guide.nameOf(id)}: ${kept.toFixed(1)}%, the guide says ${share}%`);
+  for (const [style, levels] of Object.entries(Guide.SETS.general)) {
+    const last = [0, 0, 0];
+    for (const [level, { budgets }] of Object.entries(levels)) {
+      setLevels(p, Number(level));
+      const dealt = budgets.map(({ gear }) => Measure.measure(p, style, gear));
+      dealt.forEach((value, budget) => {
+        assert.ok(value > last[budget], `${style} ${level}, budget ${budget}: ${value} after ${last[budget]}`);
+        if (budget) assert.ok(value >= dealt[budget - 1] * 0.99, `${style} ${level}: budget ${budget} ${value} under ${dealt[budget - 1]}`);
+        last[budget] = value;
+      });
     }
   }
 });
 
-test("the weapons for dragons, demons and bosses beat the set's own there", (t) => {
-  const p = player(t, 99);
-  const against = { Dragons: [239, 8061], Demons: [3129, 415], Bosses: [2215, 319, 11278], "Big bosses": [2215, 319, 11278], "Echo bosses": [2215, 319, 11278], "With crystal armour": null, "High Magic bosses": [7554] };
-  const spare = { melee: 22322, ranged: 11926, magic: 25985 };
-  for (const { style, stage, set } of sets()) {
-    levels(p, stage.level);
-    for (const { id, ammo, for: use } of set.weapons) {
-      const targets = against[use];
-      if (targets === null) continue;
-      assert.ok(targets, `${style} ${stage.key}: nothing to try "${use}" on`);
-      const gear = { ...set.gear, weapon: id, ammo: ammo ?? set.gear.ammo, shield: twoHanded(id) ? undefined : set.gear.shield ?? spare[style] };
-      const own = Measure.measure(p, style, set.gear, targets);
-      const other = Measure.measure(p, style, gear, targets);
-      if (process.env.SHOW) console.log(`OUT ${style} ${stage.key} ${use}: ${Guide.nameOf(id)} ${(other / own).toFixed(2)}`);
-      else assert.ok(other >= own, `${style} ${stage.key}, ${use}: ${Guide.nameOf(id)} ${(other / own).toFixed(2)} of the set's weapon`);
+test("a boss page has tips, an inventory that fits and names the guide knows", () => {
+  assert.ok(Guide.SETS.bosses.length >= 10);
+  for (const { key, notes, sets: styles } of Guide.SETS.bosses) {
+    assert.ok(Object.keys(styles).length, key);
+    assert.ok(notes?.tips.length, `${key}: no tips`);
+    for (const bag of notes.bags) {
+      const slots = bag.reduce((sum, [, amount, stack]) => sum + (stack ? 1 : amount), 0);
+      assert.ok(slots > 0 && slots <= 28, `${key}: ${slots} slots`);
     }
+    for (const id of [...notes.bags.flat().map(([item]) => item), ...notes.bring.map((entry) => entry.id), ...notes.specials.map((entry) => entry.id)]) assert.ok(Guide.nameOf(id), `${key}: item ${id}`);
   }
 });
 
-test("the window opens at your level's stage, marks what you own and compares your gear", (t) => {
+test("the window opens on your level and a set no boss locks, and compares your gear", (t) => {
   const p = player(t, 82);
-  Window.open({ player: p });
-  let now = Window.viewed(p, {});
-  assert.deepEqual([now.style, now.stage, now.item], ["melee", "80", Guide.setOf("melee", "80").gear.weapon]);
-  assert.equal(Guide.owns(p, 4151), false);
-  assert.equal(Window.compared(p, "ranged", Guide.setOf("ranged", "80")), null, "no bow worn");
+  Window.open({ player: p, style: "melee" });
+  const now = Window.viewed(p, { tab: "level" });
+  assert.deepEqual([now.style, now.level, now.item], ["melee", 80, now.set.gear.weapon]);
+  assert.ok(now.budget === 0 || Object.values(now.set.gear).every((id) => !Guide.source(p, id).locked));
+  const vorkath = Window.viewed(p, { tab: "boss", boss: "Vorkath" });
+  assert.equal(vorkath.boss.key, "Vorkath");
+  assert.equal(Window.compared(p, "ranged", now.set.gear), null, "no bow worn");
   p.getEquipment().set(core.Equipment.WEAPON_SLOT, new core.Item(4151, 1));
-  require("../plugins/gearunlocks/unlocks/Common.GearUnlocks").refreshOwned(p);
+  refreshOwned(p);
   core.BonusManager.update(p);
   assert.equal(Guide.owns(p, 4151), true);
-  const { gear } = Guide.setOf("melee", "80");
-  const share = Window.compared(p, "melee", { gear });
+  const share = Window.compared(p, "melee", now.sets[1].gear);
   assert.ok(share > 0.3 && share < 0.95, `a bare whip: ${share}`);
-  assert.deepEqual([849600, 12.9e6, 1.47e9, 2e6, 950].map(Window.short), ["850K", "12.9M", "1.47B", "2M", "950"]);
+  assert.deepEqual([849600, 12.9e6, 1.47e9, 2e6, 950, 150e6, 1.5e9].map(Window.short), ["850K", "12.9M", "1.47B", "2M", "950", "150M", "1.5B"]);
+});
+
+test("Gear up wears what you own from the bank, banks what comes off and loses nothing", (t) => {
+  const p = player(t, 99);
+  const [WHIP, SCIMITAR, SHIELD, TORSO, BOLTS, OLD] = [4151, 4587, 1201, 10551, 9242, 1127];
+  const bank = p.getBank(0);
+  for (const [id, amount] of [[WHIP, 1], [TORSO, 1], [BOLTS, 500]]) bank.adds(id, amount);
+  p.getEquipment().set(core.Equipment.WEAPON_SLOT, new core.Item(SCIMITAR, 1));
+  p.getEquipment().set(core.Equipment.BODY_SLOT, new core.Item(OLD, 1));
+  p.getInventory().adds(SHIELD, 1);
+  refreshOwned(p);
+  const count = (id) => [p.getInventory(), p.getEquipment(), ...p.getBanks().slice(0, core.Bank.BANK_SEARCH_TAB_INDEX)].reduce((sum, box) => sum + (box?.getAmount?.(id) ?? 0), 0);
+  const free = p.getInventory().getFreeSlots();
+  const result = GearUp.gearUp(p, { weapon: WHIP, body: TORSO, shield: SHIELD, ammo: BOLTS, ring: 28307 });
+  assert.deepEqual(result.missing, [28307]);
+  const worn = (slot) => p.getEquipment().getItems()[slot].getId();
+  assert.deepEqual([worn(3), worn(4), worn(5), worn(13)], [WHIP, TORSO, SHIELD, BOLTS]);
+  assert.equal(p.getEquipment().getItems()[13].getAmount(), 500);
+  for (const id of [WHIP, SCIMITAR, SHIELD, TORSO, OLD]) assert.equal(count(id), 1, Guide.nameOf(id));
+  assert.equal(p.getInventory().getAmount(SCIMITAR) + p.getInventory().getAmount(OLD), 0, "the old gear is banked");
+  assert.equal(p.getInventory().getFreeSlots(), free + 1);
+  // A two-handed weapon sends the shield to the bank too; a full inventory changes nothing.
+  bank.adds(1319, 1);
+  GearUp.gearUp(p, { weapon: 1319 });
+  assert.deepEqual([worn(3), count(SHIELD), count(WHIP), p.getInventory().getAmount(SHIELD)], [1319, 1, 1, 0]);
+  p.getInventory().adds(1511, 28);
+  assert.deepEqual(GearUp.gearUp(p, { weapon: WHIP }).full, [WHIP]);
+  assert.deepEqual([worn(3), count(WHIP)], [1319, 1]);
 });

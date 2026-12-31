@@ -600,6 +600,7 @@ const kit = createKitWindow({
       if (panel.quest) {
         pen.buttons([
           { words: "Trial", fn: () => clickTrial(player), dim: true },
+          ...(inGuide(boss.name) ? [{ words: "Gear", fn: () => openGear(player, boss.name) }] : []),
           { words: "Teleport", fn: () => clickTeleport(player), dim: true },
           { words: "Buy quest", fn: () => buyQuest(player, panel.quest), tone: "primary" },
         ]);
@@ -609,6 +610,7 @@ const kit = createKitWindow({
       const can = panel.unlocked && !!panel.plan;
       pen.buttons([
         { words: readied ? "Cancel trial" : "Trial", fn: () => clickTrial(player), tone: readied ? "danger" : "normal" },
+        ...(inGuide(boss.name) ? [{ words: "Gear", fn: () => openGear(player, boss.name) }] : []),
         { words: "Teleport", fn: () => clickTeleport(player) },
         // Greyed out while a requirement is missing (the details say which, and so does a click).
         { words: "Idle", fn: () => clickIdle(player), tone: "primary", dim: !can || panel.plan.canIdle !== true },
@@ -683,6 +685,17 @@ function clickTrial(player) {
 
 /** Teleport and Idle drop a readied trial: going there to kill or idle it is a normal fight. */
 const cancelTrial = (player) => ask("boss-trial:cancel", { player, cancelled: null });
+
+/** The gear guide's page for a boss (plugins/gearguide, Idle World only). */
+function inGuide(boss) {
+  const request = { boss, has: false };
+  api.emitCustomEvent("gear-guide:has", request);
+  return request.has === true;
+}
+function openGear(player, boss) {
+  player.getPacketSender().closeInterface?.(GROUP_ID);
+  api.emitCustomEvent("gear-guide:open", { player, boss });
+}
 
 /**
  * Teleports to the boss (its entrance used on landing, or the boss's own way in: `enter` in

@@ -1,0 +1,2209 @@
+{
+ "Scurrius": {
+  "styles": [
+   {
+    "style": "melee",
+    "role": "main",
+    "attackType": "crush",
+    "why": "Simple and strong; his defence is even against all three"
+   },
+   {
+    "style": "ranged",
+    "role": "alternative",
+    "attackType": null,
+    "why": "Lets you step off falling rubble early"
+   },
+   {
+    "style": "magic",
+    "role": "alternative",
+    "attackType": null,
+    "why": "Slightly his weakest defence, good with powered staves"
+   }
+  ],
+  "levels": {
+   "min": {
+    "Attack": 60,
+    "Strength": 60,
+    "Defence": 60,
+    "Ranged": 60,
+    "Magic": 60,
+    "Hitpoints": 60,
+    "Prayer": 43
+   },
+   "comfortable": {
+    "Attack": 75,
+    "Strength": 75,
+    "Defence": 70,
+    "Ranged": 75,
+    "Magic": 75,
+    "Hitpoints": 75,
+    "Prayer": 70
+   }
+  },
+  "prayers": [
+   "Protect from Melee",
+   "Piety"
+  ],
+  "prayerNote": "Protect from Melee until 30% health. After that he only uses ranged and magic: switch by projectile.",
+  "mustBring": [
+   {
+    "item": "Bronze knife",
+    "why": "Fast hits to clear the giant rats",
+    "optional": true
+   },
+   {
+    "item": "Prayer potion(4)",
+    "why": "Protection prayer stays on all fight",
+    "optional": false
+   },
+   {
+    "item": "Super defence(4)",
+    "why": "Fewer hits get through at lower levels",
+    "optional": true
+   }
+  ],
+  "specialWeapons": [
+   {
+    "item": "Dragon dagger(p++)",
+    "budget": "budget",
+    "why": "Cheap burst; his defence is low"
+   },
+   {
+    "item": "Arkan blade",
+    "budget": "mid",
+    "why": "Quest reward with a useful special"
+   },
+   {
+    "item": "Burning claws",
+    "budget": "mid",
+    "why": "Strong burst for the final phase"
+   },
+   {
+    "item": "Dragon claws",
+    "budget": "best",
+    "why": "Best burst alongside the crimson kisten"
+   },
+   {
+    "item": "Zaryte crossbow",
+    "budget": "best",
+    "why": "Special for ranged and magic setups"
+   }
+  ],
+  "weapons": {
+   "budget": [
+    "Dragon scimitar",
+    "Zombie axe",
+    "Sarachnis cudgel",
+    "Magic shortbow (i)",
+    "Hunters' sunlight crossbow",
+    "Iban's staff",
+    "Warped sceptre"
+   ],
+   "mid": [
+    "Abyssal whip",
+    "Abyssal tentacle",
+    "Rosewood blowpipe",
+    "Trident of the Seas",
+    "Bone mace",
+    "Bone shortbow",
+    "Bone staff"
+   ],
+   "best": [
+    "Scythe of Vitur",
+    "Soulreaper axe",
+    "Inquisitor's mace",
+    "Ascension crossbows",
+    "Toxic blowpipe",
+    "Tumeken's shadow",
+    "Eye of Ayak"
+   ]
+  },
+  "spells": "Resurrect a greater thrall if you can. On magic without a powered staff, use your best autocast spell.",
+  "avoid": "Dwarf multicannon can't be placed. Bone mace, Bone shortbow and Bone staff come from his spine, so only after the first kill.",
+  "inventory": {
+   "budget": [
+    [
+     "Bronze knife",
+     50,
+     "stack"
+    ],
+    [
+     "Dragon dagger(p++)",
+     1
+    ],
+    [
+     "Super attack(4)",
+     1
+    ],
+    [
+     "Super strength(4)",
+     1
+    ],
+    [
+     "Super defence(4)",
+     1
+    ],
+    [
+     "Prayer potion(4)",
+     4
+    ],
+    [
+     "Cooked karambwan",
+     18
+    ],
+    [
+     "Teleport to house",
+     1,
+     "stack"
+    ]
+   ],
+   "best": [
+    [
+     "Dragon claws",
+     1
+    ],
+    [
+     "Divine super combat potion(4)",
+     2
+    ],
+    [
+     "Prayer potion(4)",
+     8
+    ],
+    [
+     "Super restore(4)",
+     2
+    ],
+    [
+     "Saradomin brew(4)",
+     3
+    ],
+    [
+     "Cooked karambwan",
+     9
+    ],
+    [
+     "Book of the Dead",
+     1
+    ],
+    [
+     "Divine rune pouch",
+     1
+    ],
+    [
+     "Teleport to house",
+     1,
+     "stack"
+    ]
+   ]
+  },
+  "tips": [
+   "Keep moving when he jumps: one rock always lands where you stand.",
+   "Kill the rats fast; their bites add up and block the food pile.",
+   "The food pile fills your health for free, once every ten minutes."
+  ],
+  "idleNote": "Damage is light here, so a few prayer potions and little food go far. Skip the knives: no rats need clearing. Automatic kills don't use special attacks or cast thralls, so pack food and potions in place of a special attack weapon.",
+  "sources": [
+   "https://oldschool.runescape.wiki/w/Scurrius/Strategies",
+   "https://oldschool.runescape.wiki/w/Scurrius"
+  ],
+  "unsure": [
+   "Bone mace, Bone shortbow and Bone staff in the mid list are made from Scurrius' own spine drop, so they need the first-kill lock check.",
+   "Item name 'Divine rune pouch': only in ItemIdentifiers.ts, not item-gameplay.json.",
+   "Minimum and comfortable levels are partly my judgement from weapon requirements; the wiki gives one suggested set at most.",
+   "Potion and food counts are adapted from the page's inventory, not copied."
+  ]
+ },
+ "Giant Mole": {
+  "styles": [
+   {
+    "style": "melee",
+    "role": "main",
+    "attackType": "stab",
+    "why": "Stab is her weakest melee defence"
+   },
+   {
+    "style": "magic",
+    "role": "alternative",
+    "attackType": null,
+    "why": "50% weak to earth; missed casts never make her dig"
+   },
+   {
+    "style": "ranged",
+    "role": "alternative",
+    "attackType": null,
+    "why": "Twisted bow is among the fastest; same defence as stab"
+   }
+  ],
+  "levels": {
+   "min": {
+    "Attack": 60,
+    "Strength": 60,
+    "Defence": 60,
+    "Ranged": 60,
+    "Magic": 60,
+    "Hitpoints": 60,
+    "Prayer": 43
+   },
+   "comfortable": {
+    "Attack": 70,
+    "Strength": 70,
+    "Defence": 70,
+    "Ranged": 75,
+    "Magic": 75,
+    "Hitpoints": 70,
+    "Prayer": 70
+   }
+  },
+  "prayers": [
+   "Protect from Melee",
+   "Piety"
+  ],
+  "prayerNote": null,
+  "mustBring": [
+   {
+    "item": "Prayer potion(4)",
+    "why": "Protect from Melee blocks everything she does",
+    "optional": false
+   },
+   {
+    "item": "Falador shield 3",
+    "why": "Finds her after she digs away",
+    "optional": true
+   },
+   {
+    "item": "Bullseye lantern",
+    "why": "Light for the dark lair; digging can't put it out",
+    "optional": true
+   },
+   {
+    "item": "Spade",
+    "why": "To dig in from Falador Park on foot",
+    "optional": true
+   },
+   {
+    "item": "Stamina potion(4)",
+    "why": "Lots of running after she digs",
+    "optional": true
+   }
+  ],
+  "specialWeapons": [
+   {
+    "item": "Dragon dagger",
+    "budget": "budget",
+    "why": "Stab burst before she can dig"
+   },
+   {
+    "item": "Arkan blade",
+    "budget": "mid",
+    "why": "Cheap quest-reward special"
+   },
+   {
+    "item": "Burning claws",
+    "budget": "mid",
+    "why": "Top special pick for melee here"
+   },
+   {
+    "item": "Voidwaker",
+    "budget": "best",
+    "why": "Reliable damage to finish from half health"
+   },
+   {
+    "item": "Zaryte crossbow",
+    "budget": "best",
+    "why": "Best special for ranged"
+   }
+  ],
+  "weapons": {
+   "budget": [
+    "Dragon shortsword",
+    "Leaf-bladed sword",
+    "Zombie axe",
+    "Belle's folly",
+    "Mystic dust staff"
+   ],
+   "mid": [
+    "Abyssal dagger",
+    "Zamorakian hasta",
+    "Dharok's greataxe",
+    "Twinflame staff",
+    "Mystic smoke staff",
+    "Crystal bow",
+    "Armadyl crossbow"
+   ],
+   "best": [
+    "Osmumten's fang",
+    "Noxious halberd",
+    "Ghrazi rapier",
+    "Tumeken's shadow",
+    "Harmonised Nightmare staff",
+    "Twisted bow",
+    "Ascension crossbows",
+    "Bow of Faerdhinen"
+   ]
+  },
+  "spells": "Cast earth spells (Earth Blast, Wave or Surge). Skip thralls when playing by hand: their hits can make her dig.",
+  "avoid": "Crush weapons: it is her best melee defence. Dharok's greataxe only pays off with the full set at very low health.",
+  "inventory": {
+   "budget": [
+    [
+     "Dragon dagger",
+     1
+    ],
+    [
+     "Super combat potion(4)",
+     2
+    ],
+    [
+     "Prayer potion(4)",
+     8
+    ],
+    [
+     "Stamina potion(4)",
+     4
+    ],
+    [
+     "Falador shield 3",
+     1
+    ],
+    [
+     "Bullseye lantern",
+     1
+    ],
+    [
+     "Spade",
+     1
+    ],
+    [
+     "Shark",
+     8
+    ],
+    [
+     "Teleport to house",
+     1,
+     "stack"
+    ]
+   ],
+   "best": [
+    [
+     "Voidwaker",
+     1
+    ],
+    [
+     "Divine super combat potion(4)",
+     3
+    ],
+    [
+     "Prayer potion(4)",
+     13
+    ],
+    [
+     "Stamina potion(4)",
+     4
+    ],
+    [
+     "Falador shield 4",
+     1
+    ],
+    [
+     "Bullseye lantern",
+     1
+    ],
+    [
+     "Spade",
+     1
+    ],
+    [
+     "Rune pouch",
+     1
+    ],
+    [
+     "Ring of wealth (5)",
+     1
+    ]
+   ]
+  },
+  "tips": [
+   "With Protect from Melee up she can't hurt you, so food is only a backup.",
+   "Poison never makes her dig, so a poisoned weapon speeds up the chase.",
+   "She only digs below half health: save your special attack for then."
+  ],
+  "idleNote": "She never digs away, so leave the Falador shield, stamina potions and spade behind. Fill the space with prayer potions; no food is needed. Automatic kills don't use special attacks or cast thralls, so pack food and potions in place of a special attack weapon.",
+  "sources": [
+   "https://oldschool.runescape.wiki/w/Giant_Mole/Strategies",
+   "https://oldschool.runescape.wiki/w/Giant_Mole"
+  ],
+  "unsure": [
+   "Twinflame staff hits twice per cast, which the wiki says makes her dig twice as often; fine only for automatic kills.",
+   "Minimum and comfortable levels are partly my judgement from weapon requirements; the wiki gives one suggested set at most.",
+   "Potion and food counts are adapted from the page's inventory, not copied."
+  ]
+ },
+ "King Black Dragon": {
+  "styles": [
+   {
+    "style": "melee",
+    "role": "main",
+    "attackType": "stab",
+    "why": "Stab defence 40 against 90 slash and crush"
+   },
+   {
+    "style": "ranged",
+    "role": "main",
+    "attackType": null,
+    "why": "Crossbows hit his weakest ranged defence; keep a shield"
+   },
+   {
+    "style": "magic",
+    "role": "alternative",
+    "attackType": null,
+    "why": "50% weak to water; dragon hunter wand can outheal him"
+   }
+  ],
+  "levels": {
+   "min": {
+    "Attack": 70,
+    "Strength": 70,
+    "Defence": 70,
+    "Ranged": 70,
+    "Magic": 75,
+    "Hitpoints": 70,
+    "Prayer": 43
+   },
+   "comfortable": {
+    "Attack": 80,
+    "Strength": 80,
+    "Defence": 80,
+    "Ranged": 80,
+    "Magic": 94,
+    "Hitpoints": 80,
+    "Prayer": 74
+   }
+  },
+  "prayers": [
+   "Protect from Melee",
+   "Piety"
+  ],
+  "prayerNote": "With a shield, stand next to him and pray melee. With a two-handed weapon and no shield, pray magic instead.",
+  "mustBring": [
+   {
+    "item": "Anti-dragon shield",
+    "why": "Cuts every breath to 15 or less",
+    "optional": false
+   },
+   {
+    "item": "Extended antifire(4)",
+    "why": "With the shield, fire breath does nothing",
+    "optional": false
+   },
+   {
+    "item": "Antidote++(4)",
+    "why": "Toxic breath poisons",
+    "optional": true
+   },
+   {
+    "item": "Teleport to house",
+    "why": "Fast way out; teleports work in the lair",
+    "optional": true
+   }
+  ],
+  "specialWeapons": [
+   {
+    "item": "Dragon dagger(p++)",
+    "budget": "budget",
+    "why": "Stab special from a cheap weapon"
+   },
+   {
+    "item": "Arkan blade",
+    "budget": "mid",
+    "why": "Use at the start of the kill"
+   },
+   {
+    "item": "Burning claws",
+    "budget": "mid",
+    "why": "Use on stab at the start of the kill"
+   },
+   {
+    "item": "Voidwaker",
+    "budget": "best",
+    "why": "Reliable special that suits his high defence"
+   }
+  ],
+  "weapons": {
+   "budget": [
+    "Dragon shortsword",
+    "Belle's folly",
+    "Rune crossbow",
+    "Hunters' sunlight crossbow"
+   ],
+   "mid": [
+    "Zamorakian hasta",
+    "Abyssal dagger (p++)",
+    "Dragon crossbow",
+    "Armadyl crossbow",
+    "Dragon hunter wand"
+   ],
+   "best": [
+    "Dragon hunter lance",
+    "Osmumten's fang",
+    "Ghrazi rapier",
+    "Dragon hunter crossbow",
+    "Twisted bow"
+   ]
+  },
+  "spells": "Water spells hit hardest. With a dragon hunter wand, Blood Barrage heals enough to stay for hours. Thralls work.",
+  "avoid": "No dragonfire protection: a breath hits up to 65. Two-handed weapons lose the shield. Slash and crush are weak here.",
+  "inventory": {
+   "budget": [
+    [
+     "Extended antifire(4)",
+     1
+    ],
+    [
+     "Antidote++(4)",
+     1
+    ],
+    [
+     "Super combat potion(4)",
+     1
+    ],
+    [
+     "Prayer potion(4)",
+     4
+    ],
+    [
+     "Shark",
+     20
+    ],
+    [
+     "Teleport to house",
+     1,
+     "stack"
+    ]
+   ],
+   "best": [
+    [
+     "Voidwaker",
+     1
+    ],
+    [
+     "Extended super antifire(4)",
+     1
+    ],
+    [
+     "Antidote++(4)",
+     1
+    ],
+    [
+     "Divine super combat potion(4)",
+     2
+    ],
+    [
+     "Super restore(4)",
+     6
+    ],
+    [
+     "Anglerfish",
+     14
+    ],
+    [
+     "Book of the Dead",
+     1
+    ],
+    [
+     "Divine rune pouch",
+     1
+    ],
+    [
+     "Teleport to house",
+     1,
+     "stack"
+    ]
+   ]
+  },
+  "tips": [
+   "Shield plus antifire removes his normal fire, but not the three special breaths.",
+   "Stay next to him: he bites more and breathes less, and prayer blocks bites.",
+   "Swap a shield for a defender only with super antifire, and expect more damage."
+  ],
+  "idleNote": "Automatic runs need antifire or a worn dragon shield; bring both, as the shield alone lets extra damage through. Protect from Melee is used. Automatic kills don't use special attacks or cast thralls, so pack food and potions in place of a special attack weapon.",
+  "sources": [
+   "https://oldschool.runescape.wiki/w/King_Black_Dragon/Strategies",
+   "https://oldschool.runescape.wiki/w/King_Black_Dragon",
+   "https://oldschool.runescape.wiki/w/Dragonfire/King_Black_Dragon"
+  ],
+  "unsure": [
+   "Dragon shortsword and Belle's folly are chosen from his stab weakness; the page's own list starts at Abyssal dagger (p++).",
+   "Dragonfire shield uses a visage he can drop himself, so the guide names Anti-dragon shield.",
+   "Item name 'Divine rune pouch': only in ItemIdentifiers.ts, not item-gameplay.json.",
+   "Item name 'Extended antifire(4)': only in ItemIdentifiers.ts, not item-gameplay.json.",
+   "Minimum and comfortable levels are partly my judgement from weapon requirements; the wiki gives one suggested set at most.",
+   "Potion and food counts are adapted from the page's inventory, not copied."
+  ]
+ },
+ "Barrows": {
+  "styles": [
+   {
+    "style": "magic",
+    "role": "main",
+    "attackType": null,
+    "why": "All six are 50% weak to air; armoured brothers can't resist it"
+   },
+   {
+    "style": "ranged",
+    "role": "switch",
+    "attackType": null,
+    "why": "For Ahrim, who has no ranged defence at all"
+   },
+   {
+    "style": "melee",
+    "role": "switch",
+    "attackType": "slash",
+    "why": "For Karil, whose slash defence is his lowest"
+   }
+  ],
+  "levels": {
+   "min": {
+    "Magic": 60,
+    "Ranged": 60,
+    "Attack": 60,
+    "Strength": 60,
+    "Defence": 60,
+    "Hitpoints": 60,
+    "Prayer": 43
+   },
+   "comfortable": {
+    "Magic": 75,
+    "Ranged": 75,
+    "Attack": 70,
+    "Strength": 70,
+    "Defence": 70,
+    "Hitpoints": 75,
+    "Prayer": 70
+   }
+  },
+  "prayers": [
+   "Protect from Melee",
+   "Protect from Magic",
+   "Protect from Missiles",
+   "Mystic Might"
+  ],
+  "prayerNote": "Magic for Ahrim, Missiles for Karil, Melee for Dharok, Guthan, Torag and Verac. One in four Verac hits gets through.",
+  "mustBring": [
+   {
+    "item": "Magic shortbow (i)",
+    "why": "Ranged switch for Ahrim",
+    "optional": true
+   },
+   {
+    "item": "Abyssal whip",
+    "why": "Slash switch for Karil",
+    "optional": true
+   },
+   {
+    "item": "Prayer potion(4)",
+    "why": "Prayer up for all six brothers",
+    "optional": false
+   },
+   {
+    "item": "Super restore(4)",
+    "why": "Ahrim lowers your melee stats",
+    "optional": true
+   }
+  ],
+  "specialWeapons": [
+   {
+    "item": "Dragon dagger",
+    "budget": "budget",
+    "why": "Finishes Karil quickly"
+   },
+   {
+    "item": "Magic shortbow (i)",
+    "budget": "budget",
+    "why": "Two fast arrows into Ahrim"
+   },
+   {
+    "item": "Toxic blowpipe",
+    "budget": "mid",
+    "why": "Hurts Ahrim and heals you"
+   },
+   {
+    "item": "Dragon claws",
+    "budget": "best",
+    "why": "Kills Dharok or Ahrim before they do much"
+   },
+   {
+    "item": "Zorya's tome",
+    "budget": "best",
+    "why": "Huge magic hit on the armoured brothers"
+   }
+  ],
+  "weapons": {
+   "budget": [
+    "Iban's staff (u)",
+    "Smoke battlestaff",
+    "Staff of air",
+    "Magic shortbow (i)",
+    "Yew shortbow"
+   ],
+   "mid": [
+    "Twinflame staff",
+    "Trident of the Seas",
+    "Ancient sceptre",
+    "Rosewood blowpipe",
+    "Hunters' sunlight crossbow",
+    "Abyssal whip"
+   ],
+   "best": [
+    "Eye of Ayak",
+    "Tumeken's shadow",
+    "Harmonised Nightmare staff",
+    "Sanguinesti staff",
+    "Toxic blowpipe",
+    "Ascension crossbows"
+   ]
+  },
+  "spells": "Wind spells; Wind Wave from 62, or Iban Blast if you can't. Twinflame staff turns any element into wind if you carry air runes.",
+  "avoid": "Melee or ranged on Dharok, Guthan, Torag and Verac: their defence is about 250. Barrows sets and weapons only after one full set of six.",
+  "inventory": {
+   "budget": [
+    [
+     "Magic shortbow (i)",
+     1
+    ],
+    [
+     "Rune arrow",
+     200,
+     "stack"
+    ],
+    [
+     "Abyssal whip",
+     1
+    ],
+    [
+     "Dragon dagger",
+     1
+    ],
+    [
+     "Air rune",
+     2000,
+     "stack"
+    ],
+    [
+     "Death rune",
+     500,
+     "stack"
+    ],
+    [
+     "Fire rune",
+     2000,
+     "stack"
+    ],
+    [
+     "Prayer potion(4)",
+     5
+    ],
+    [
+     "Super restore(4)",
+     1
+    ],
+    [
+     "Super attack(4)",
+     1
+    ],
+    [
+     "Super strength(4)",
+     1
+    ],
+    [
+     "Shark",
+     12
+    ],
+    [
+     "Teleport to house",
+     1,
+     "stack"
+    ]
+   ],
+   "best": [
+    [
+     "Toxic blowpipe",
+     1
+    ],
+    [
+     "Dragon claws",
+     1
+    ],
+    [
+     "Necklace of anguish",
+     1
+    ],
+    [
+     "Ava's assembler",
+     1
+    ],
+    [
+     "Saturated heart",
+     1
+    ],
+    [
+     "Ranging potion(4)",
+     1
+    ],
+    [
+     "Super combat potion(4)",
+     1
+    ],
+    [
+     "Prayer potion(4)",
+     6
+    ],
+    [
+     "Super restore(4)",
+     2
+    ],
+    [
+     "Anglerfish",
+     10
+    ],
+    [
+     "Book of the Dead",
+     1
+    ],
+    [
+     "Divine rune pouch",
+     1
+    ],
+    [
+     "Teleport to house",
+     1,
+     "stack"
+    ]
+   ]
+  },
+  "tips": [
+   "Kill Dharok first with full prayer: the lower his health, the harder he hits.",
+   "Wear magic gear and carry one bow; that covers five brothers and Ahrim.",
+   "No bow? Air spells still beat Ahrim, just a little slower."
+  ],
+  "idleNote": "Automatic runs pick the fastest weapon you carry for each brother, so carry a ranged and a slash switch with ammo. Automatic kills don't use special attacks or cast thralls, so pack food and potions in place of a special attack weapon.",
+  "sources": [
+   "https://oldschool.runescape.wiki/w/Barrows/Strategies",
+   "https://oldschool.runescape.wiki/w/Barrows",
+   "https://oldschool.runescape.wiki/w/Ahrim_the_Blighted",
+   "https://oldschool.runescape.wiki/w/Dharok_the_Wretched",
+   "https://oldschool.runescape.wiki/w/Karil_the_Tainted"
+  ],
+  "unsure": [
+   "The spade, lockpick, face prayer drain and tunnel monsters were dropped because this game has the brothers above ground; not checked in play.",
+   "Item name 'Divine rune pouch': only in ItemIdentifiers.ts, not item-gameplay.json.",
+   "Item name 'Saturated heart': only in ItemIdentifiers.ts, not item-gameplay.json.",
+   "Minimum and comfortable levels are partly my judgement from weapon requirements; the wiki gives one suggested set at most.",
+   "Potion and food counts are adapted from the page's inventory, not copied."
+  ]
+ },
+ "Moons of Peril": {
+  "styles": [
+   {
+    "style": "melee",
+    "role": "main",
+    "attackType": "stab",
+    "why": "Eclipse Moon: stab"
+   },
+   {
+    "style": "melee",
+    "role": "switch",
+    "attackType": "crush",
+    "why": "Blue Moon: crush, and fast multi-hit weapons shine"
+   },
+   {
+    "style": "melee",
+    "role": "switch",
+    "attackType": "slash",
+    "why": "Blood Moon: slash, kill her fast as she heals"
+   }
+  ],
+  "levels": {
+   "min": {
+    "Attack": 70,
+    "Strength": 70,
+    "Defence": 70,
+    "Hitpoints": 75,
+    "Prayer": 43
+   },
+   "comfortable": {
+    "Attack": 80,
+    "Strength": 80,
+    "Defence": 80,
+    "Hitpoints": 85,
+    "Prayer": 70
+   }
+  },
+  "prayers": [
+   "Piety"
+  ],
+  "prayerNote": "Protection prayers do nothing here. Use Piety, or Steel Skin, Ultimate Strength and Incredible Reflexes before level 70.",
+  "mustBring": [
+   {
+    "item": "Zamorakian hasta",
+    "why": "One weapon with stab, slash and crush",
+    "optional": true
+   },
+   {
+    "item": "Zombie axe",
+    "why": "Slow heavy hit for Eclipse Moon's clones",
+    "optional": true
+   },
+   {
+    "item": "Prayer potion(4)",
+    "why": "Keeps Piety running",
+    "optional": false
+   }
+  ],
+  "specialWeapons": [
+   {
+    "item": "Dragon dagger",
+    "budget": "budget",
+    "why": "Good on all three, best on Blood Moon"
+   },
+   {
+    "item": "Crystal halberd",
+    "budget": "mid",
+    "why": "Use as the last hit before a phase ends"
+   },
+   {
+    "item": "Voidwaker",
+    "budget": "best",
+    "why": "Strong on Eclipse Moon's armour"
+   },
+   {
+    "item": "Dragon claws",
+    "budget": "best",
+    "why": "Best for Blue and Blood Moon"
+   },
+   {
+    "item": "Crimson kisten",
+    "budget": "best",
+    "why": "Top pick for Eclipse Moon"
+   }
+  ],
+  "weapons": {
+   "budget": [
+    "Zombie axe",
+    "Sarachnis cudgel",
+    "Dragon scimitar",
+    "Dragon shortsword",
+    "Arkan blade"
+   ],
+   "mid": [
+    "Zamorakian hasta",
+    "Abyssal whip",
+    "Abyssal tentacle",
+    "Abyssal dagger",
+    "Glacial temotli",
+    "Abyssal bludgeon",
+    "Sulphur blades"
+   ],
+   "best": [
+    "Soulreaper axe",
+    "Scythe of Vitur",
+    "Obligator",
+    "Ghrazi rapier",
+    "Noxious halberd",
+    "Blade of Saeldor",
+    "Inquisitor's mace"
+   ]
+  },
+  "spells": "Thralls are optional. Death Charge gives nothing here.",
+  "avoid": "Ranged and magic: +500 defence against both. Skip stat-lowering specials (no effect), burn effects and low-defence armour like obsidian.",
+  "inventory": {
+   "budget": [
+    [
+     "Zombie axe",
+     1
+    ],
+    [
+     "Dragon dagger",
+     1
+    ],
+    [
+     "Super combat potion(4)",
+     2
+    ],
+    [
+     "Prayer potion(4)",
+     5
+    ],
+    [
+     "Super defence(4)",
+     1
+    ],
+    [
+     "Shark",
+     17
+    ],
+    [
+     "Teleport to house",
+     1,
+     "stack"
+    ]
+   ],
+   "best": [
+    [
+     "Scythe of Vitur",
+     1
+    ],
+    [
+     "Ghrazi rapier",
+     1
+    ],
+    [
+     "Dragon claws",
+     1
+    ],
+    [
+     "Divine super combat potion(4)",
+     2
+    ],
+    [
+     "Super restore(4)",
+     5
+    ],
+    [
+     "Anglerfish",
+     15
+    ],
+    [
+     "Book of the Dead",
+     1
+    ],
+    [
+     "Divine rune pouch",
+     1
+    ],
+    [
+     "Teleport to house",
+     1,
+     "stack"
+    ]
+   ]
+  },
+  "tips": [
+   "Stand on the glowing symbol or damage builds up very quickly.",
+   "Slash defence keeps you alive, and stops Blood Moon healing off you.",
+   "Face each Eclipse clone as it appears: you block it and hit back for free."
+  ],
+  "idleNote": "Automatic runs use the fastest weapon you carry for each Moon, so bring a stab, a crush and a slash option. No protection prayer is used. Automatic kills don't use special attacks or cast thralls, so pack food and potions in place of a special attack weapon.",
+  "sources": [
+   "https://oldschool.runescape.wiki/w/Moons_of_Peril/Strategies",
+   "https://oldschool.runescape.wiki/w/Moons_of_Peril",
+   "https://oldschool.runescape.wiki/w/Blood_Moon"
+  ],
+  "unsure": [
+   "The page's own inventory uses moonlight potions and food made inside the dungeon; ordinary potions and food are swapped in here, by judgement.",
+   "Dual macuahuitl (Blue Moon) and Eclipse atlatl are Moon drops, so left out of the lists; the dual macuahuitl ranks 2nd for Blue Moon after a first kill.",
+   "Item name 'Divine rune pouch': only in ItemIdentifiers.ts, not item-gameplay.json.",
+   "Minimum and comfortable levels are partly my judgement from weapon requirements; the wiki gives one suggested set at most.",
+   "Potion and food counts are adapted from the page's inventory, not copied."
+  ]
+ },
+ "General Graardor": {
+  "styles": [
+   {
+    "style": "ranged",
+    "role": "main",
+    "attackType": null,
+    "why": "Best for one player who keeps moving"
+   },
+   {
+    "style": "magic",
+    "role": "alternative",
+    "attackType": null,
+    "why": "Fastest, but only with Tumeken's shadow or similar"
+   },
+   {
+    "style": "melee",
+    "role": "alternative",
+    "attackType": "stab",
+    "why": "Simplest to do, but takes the most damage"
+   }
+  ],
+  "levels": {
+   "min": {
+    "Attack": 75,
+    "Strength": 70,
+    "Defence": 70,
+    "Ranged": 75,
+    "Magic": 75,
+    "Hitpoints": 80,
+    "Prayer": 43
+   },
+   "comfortable": {
+    "Attack": 85,
+    "Strength": 85,
+    "Defence": 85,
+    "Ranged": 85,
+    "Magic": 90,
+    "Hitpoints": 90,
+    "Prayer": 74
+   }
+  },
+  "prayers": [
+   "Protect from Melee",
+   "Piety"
+  ],
+  "prayerNote": "Protect from Melee while he can reach you; Missiles if you kite him. After he dies: Magic for Steelwill, then Missiles for Grimspike.",
+  "mustBring": [
+   {
+    "item": "Saradomin brew(4)",
+    "why": "His shockwave hits 15-35 through melee prayer",
+    "optional": false
+   },
+   {
+    "item": "Super restore(4)",
+    "why": "Prayer, and repairs brew stat loss",
+    "optional": false
+   },
+   {
+    "item": "Bones to peaches",
+    "why": "Turns kill bones into about 32 health",
+    "optional": true
+   },
+   {
+    "item": "Amulet of blood fury",
+    "why": "Healing for melee tank setups",
+    "optional": true
+   }
+  ],
+  "specialWeapons": [
+   {
+    "item": "Dragon warhammer",
+    "budget": "mid",
+    "why": "Lowers his very high defence"
+   },
+   {
+    "item": "Saradomin godsword",
+    "budget": "mid",
+    "why": "Heals and restores prayer mid-fight"
+   },
+   {
+    "item": "Voidwaker",
+    "budget": "best",
+    "why": "Top damage special for solo melee"
+   },
+   {
+    "item": "Elder maul",
+    "budget": "best",
+    "why": "Bigger defence drop than the warhammer"
+   },
+   {
+    "item": "Toxic blowpipe",
+    "budget": "best",
+    "why": "Heals off the last bodyguard"
+   }
+  ],
+  "weapons": {
+   "budget": [
+    "Zombie axe",
+    "Abyssal whip",
+    "Rune crossbow",
+    "Dragon crossbow"
+   ],
+   "mid": [
+    "Zamorakian hasta",
+    "Abyssal tentacle",
+    "Armadyl crossbow"
+   ],
+   "best": [
+    "Bow of Faerdhinen",
+    "Osmumten's fang",
+    "Inquisitor's mace",
+    "Ghrazi rapier",
+    "Blade of Saeldor",
+    "Zaryte crossbow",
+    "Tumeken's shadow",
+    "Eye of Ayak"
+   ]
+  },
+  "spells": "Blood Barrage on his bodyguards to heal. Ice Barrage holds him for magic. Greater thralls if you don't need the healing.",
+  "avoid": "Tridents and basic spells: magic defence is 298, though he is 40% weak to earth. Bandos armour and godsword come from him, so not before kill one.",
+  "inventory": {
+   "budget": [
+    [
+     "Super combat potion(4)",
+     2
+    ],
+    [
+     "Super restore(4)",
+     6
+    ],
+    [
+     "Saradomin brew(4)",
+     6
+    ],
+    [
+     "Shark",
+     12
+    ],
+    [
+     "Bones to peaches",
+     50,
+     "stack"
+    ],
+    [
+     "Teleport to house",
+     1,
+     "stack"
+    ]
+   ],
+   "best": [
+    [
+     "Voidwaker",
+     1
+    ],
+    [
+     "Divine super combat potion(4)",
+     2
+    ],
+    [
+     "Super restore(4)",
+     8
+    ],
+    [
+     "Saradomin brew(4)",
+     8
+    ],
+    [
+     "Anglerfish",
+     6
+    ],
+    [
+     "Divine rune pouch",
+     1
+    ],
+    [
+     "Bones to peaches",
+     50,
+     "stack"
+    ],
+    [
+     "Teleport to house",
+     1,
+     "stack"
+    ]
+   ]
+  },
+  "tips": [
+   "Stay above 60 health: his shockwave and a bodyguard can land together.",
+   "Wear high ranged defence; that is what gets through your prayer.",
+   "Kill the magic bodyguard first once he falls, then ranged, then melee."
+  ],
+  "idleNote": "You stand and trade hits with Protect from Melee, so the kiting bow method has no edge. Bring much more food than usual: this is a food-heavy boss. Automatic kills don't use special attacks or cast thralls, so pack food and potions in place of a special attack weapon.",
+  "sources": [
+   "https://oldschool.runescape.wiki/w/General_Graardor/Strategies",
+   "https://oldschool.runescape.wiki/w/General_Graardor"
+  ],
+  "unsure": [
+   "The strategy page was last edited 13 November 2026, the oldest of the ten.",
+   "The 298 magic defence is an armour bonus with a low Magic level (80), so accurate magic fares better than the number suggests.",
+   "Item name 'Divine rune pouch': only in ItemIdentifiers.ts, not item-gameplay.json.",
+   "Minimum and comfortable levels are partly my judgement from weapon requirements; the wiki gives one suggested set at most.",
+   "Potion and food counts are adapted from the page's inventory, not copied."
+  ]
+ },
+ "Zulrah": {
+  "styles": [
+   {
+    "style": "magic",
+    "role": "main",
+    "attackType": null,
+    "why": "Weak in green and red forms; fire hits 50% harder"
+   },
+   {
+    "style": "ranged",
+    "role": "switch",
+    "attackType": null,
+    "why": "Needed for the blue form, which shrugs off magic"
+   },
+   {
+    "style": "melee",
+    "role": "alternative",
+    "attackType": "slash",
+    "why": "Halberds only; just the noxious halberd is worth it"
+   }
+  ],
+  "levels": {
+   "min": {
+    "Magic": 75,
+    "Ranged": 75,
+    "Defence": 70,
+    "Hitpoints": 75,
+    "Prayer": 44
+   },
+   "comfortable": {
+    "Magic": 85,
+    "Ranged": 85,
+    "Defence": 80,
+    "Hitpoints": 85,
+    "Prayer": 77
+   }
+  },
+  "prayers": [
+   "Protect from Missiles",
+   "Protect from Magic",
+   "Mystic Might",
+   "Eagle Eye"
+  ],
+  "prayerNote": "Missiles for green, Magic for blue, dodge red. In the late green phase it alternates the two: swap after each shot.",
+  "mustBring": [
+   {
+    "item": "Anti-venom+(4)",
+    "why": "Every hit that lands gives venom",
+    "optional": false
+   },
+   {
+    "item": "Ring of recoil",
+    "why": "Kills the small snakes for you",
+    "optional": false
+   },
+   {
+    "item": "Cooked karambwan",
+    "why": "Fast second bite after a big hit",
+    "optional": false
+   },
+   {
+    "item": "Ring of dueling(8)",
+    "why": "Bank and refill between kills",
+    "optional": true
+   },
+   {
+    "item": "Zul-andra teleport",
+    "why": "Back to the dock quickly",
+    "optional": true
+   }
+  ],
+  "specialWeapons": [
+   {
+    "item": "Magic shortbow (i)",
+    "budget": "budget",
+    "why": "Cheap burst on the blue form"
+   },
+   {
+    "item": "Rosewood blowpipe",
+    "budget": "mid",
+    "why": "Ranged burst before your first kill"
+   },
+   {
+    "item": "Dragon knife",
+    "budget": "mid",
+    "why": "Fast double hit on the blue form"
+   },
+   {
+    "item": "Crystal halberd",
+    "budget": "mid",
+    "why": "Two hits get around the 50 damage cap"
+   },
+   {
+    "item": "Zorya's tome",
+    "budget": "best",
+    "why": "Big magic special in green and red forms"
+   }
+  ],
+  "weapons": {
+   "budget": [
+    "Iban's staff",
+    "Smoke battlestaff",
+    "Mystic fire staff",
+    "Warped sceptre",
+    "Magic shortbow (i)",
+    "Rune crossbow",
+    "Rosewood blowpipe"
+   ],
+   "mid": [
+    "Twinflame staff",
+    "Trident of the Seas",
+    "Staff of the dead",
+    "Purging staff",
+    "Hunters' sunlight crossbow",
+    "Bow of Faerdhinen"
+   ],
+   "best": [
+    "Tumeken's shadow",
+    "Eye of Ayak",
+    "Harmonised Nightmare staff",
+    "Zorya's tome",
+    "Twisted bow",
+    "Ascension crossbows",
+    "Noxious halberd"
+   ]
+  },
+  "spells": "Fire spells with a Tome of fire suit budget setups. With a powered staff, resurrect a greater thrall instead.",
+  "avoid": "Any melee weapon but a halberd: it can't reach. Toxic blowpipe, Trident of the Swamp and Serpentine helm are Zulrah's drops: after the first kill only.",
+  "inventory": {
+   "budget": [
+    [
+     "Magic shortbow (i)",
+     1
+    ],
+    [
+     "Rune arrow",
+     300,
+     "stack"
+    ],
+    [
+     "Black d'hide body",
+     1
+    ],
+    [
+     "Ava's accumulator",
+     1
+    ],
+    [
+     "Air rune",
+     2000,
+     "stack"
+    ],
+    [
+     "Fire rune",
+     2000,
+     "stack"
+    ],
+    [
+     "Death rune",
+     500,
+     "stack"
+    ],
+    [
+     "Ranging potion(4)",
+     1
+    ],
+    [
+     "Anti-venom+(4)",
+     1
+    ],
+    [
+     "Prayer potion(4)",
+     3
+    ],
+    [
+     "Cooked karambwan",
+     5
+    ],
+    [
+     "Shark",
+     9
+    ],
+    [
+     "Ring of dueling(8)",
+     1
+    ],
+    [
+     "Teleport to house",
+     1,
+     "stack"
+    ]
+   ],
+   "best": [
+    [
+     "Twisted bow",
+     1
+    ],
+    [
+     "Masori body (f)",
+     1
+    ],
+    [
+     "Masori chaps (f)",
+     1
+    ],
+    [
+     "Necklace of anguish",
+     1
+    ],
+    [
+     "Dizana's quiver",
+     1
+    ],
+    [
+     "Zaryte vambraces",
+     1
+    ],
+    [
+     "Divine ranging potion(4)",
+     1
+    ],
+    [
+     "Saturated heart",
+     1
+    ],
+    [
+     "Extended anti-venom+(4)",
+     1
+    ],
+    [
+     "Super restore(4)",
+     2
+    ],
+    [
+     "Cooked karambwan",
+     5
+    ],
+    [
+     "Anglerfish",
+     8
+    ],
+    [
+     "Book of the Dead",
+     1
+    ],
+    [
+     "Divine rune pouch",
+     1
+    ],
+    [
+     "Ring of dueling(8)",
+     1
+    ],
+    [
+     "Zul-andra teleport",
+     1,
+     "stack"
+    ]
+   ]
+  },
+  "tips": [
+   "Green or red: magic. Blue: ranged. That is most of the gear plan.",
+   "Start with few switches; extra food is worth more while you learn.",
+   "No hit can do more than 50, so fast weapons beat single huge hits."
+  ],
+  "idleNote": "Automatic runs must have anti-venom, or a Serpentine helm once unlocked. They pray Magic and pick the fastest setup you carry. Automatic kills don't use special attacks or cast thralls, so pack food and potions in place of a special attack weapon.",
+  "sources": [
+   "https://oldschool.runescape.wiki/w/Zulrah/Strategies",
+   "https://oldschool.runescape.wiki/w/Zulrah"
+  ],
+  "unsure": [
+   "How the automatic fight treats Zulrah's three forms wasn't checked: if only one form is used, one style may be enough.",
+   "Item name 'Divine rune pouch': only in ItemIdentifiers.ts, not item-gameplay.json.",
+   "Item name 'Extended anti-venom+(4)': only in ItemIdentifiers.ts, not item-gameplay.json.",
+   "Item name 'Saturated heart': only in ItemIdentifiers.ts, not item-gameplay.json.",
+   "Minimum and comfortable levels are partly my judgement from weapon requirements; the wiki gives one suggested set at most.",
+   "Potion and food counts are adapted from the page's inventory, not copied."
+  ]
+ },
+ "Vorkath": {
+  "styles": [
+   {
+    "style": "ranged",
+    "role": "main",
+    "attackType": null,
+    "why": "Safest: distance, shield, and low ranged defence"
+   },
+   {
+    "style": "melee",
+    "role": "main",
+    "attackType": "stab",
+    "why": "Dragon hunter lance; stab defence 26 against 108"
+   },
+   {
+    "style": "magic",
+    "role": "alternative",
+    "attackType": null,
+    "why": "40% weak to fire but high magic defence; rarely used"
+   }
+  ],
+  "levels": {
+   "min": {
+    "Ranged": 75,
+    "Attack": 78,
+    "Strength": 75,
+    "Defence": 70,
+    "Hitpoints": 75,
+    "Prayer": 43,
+    "Magic": 39
+   },
+   "comfortable": {
+    "Ranged": 90,
+    "Attack": 85,
+    "Strength": 90,
+    "Defence": 85,
+    "Hitpoints": 90,
+    "Prayer": 74,
+    "Magic": 55
+   }
+  },
+  "prayers": [
+   "Protect from Missiles",
+   "Protect from Magic",
+   "Rigour",
+   "Piety"
+  ],
+  "prayerNote": "Crossbow with a dragon shield: Missiles. Melee, or any setup without that shield: Magic. One breath switches your prayers off: turn them straight back on.",
+  "mustBring": [
+   {
+    "item": "Salve amulet(ei)",
+    "why": "Big boost; Vorkath counts as undead",
+    "optional": false
+   },
+   {
+    "item": "Extended super antifire(4)",
+    "why": "Dragonfire in every rotation",
+    "optional": false
+   },
+   {
+    "item": "Anti-dragon shield",
+    "why": "With antifire, stops nearly all fire damage",
+    "optional": true
+   },
+   {
+    "item": "Anti-venom+(4)",
+    "why": "One of its breaths gives venom",
+    "optional": false
+   },
+   {
+    "item": "Slayer's staff",
+    "why": "Autocast Crumble Undead on the spawn",
+    "optional": false
+   },
+   {
+    "item": "Chaos rune",
+    "why": "For Crumble Undead",
+    "optional": false
+   },
+   {
+    "item": "Dust rune",
+    "why": "Air and earth for Crumble Undead",
+    "optional": false
+   }
+  ],
+  "specialWeapons": [
+   {
+    "item": "Dragon warhammer",
+    "budget": "mid",
+    "why": "Lower his defence first with weaker gear"
+   },
+   {
+    "item": "Bandos godsword",
+    "budget": "mid",
+    "why": "Lower defence; best with a blowpipe"
+   },
+   {
+    "item": "Burning claws",
+    "budget": "mid",
+    "why": "Use on stab at the start"
+   },
+   {
+    "item": "Voidwaker",
+    "budget": "best",
+    "why": "Top melee damage special"
+   },
+   {
+    "item": "Zaryte crossbow",
+    "budget": "best",
+    "why": "Top ranged special"
+   }
+  ],
+  "weapons": {
+   "budget": [
+    "Rune crossbow",
+    "Dragon crossbow",
+    "Zamorakian hasta",
+    "Abyssal dagger",
+    "Belle's folly"
+   ],
+   "mid": [
+    "Toxic blowpipe",
+    "Armadyl crossbow",
+    "Osmumten's fang"
+   ],
+   "best": [
+    "Dragon hunter crossbow",
+    "Dragon hunter lance",
+    "Ascension crossbows",
+    "Bow of Faerdhinen"
+   ]
+  },
+  "spells": "Crumble Undead kills the spawn (standard spellbook). Thralls, Vengeance and recoil do nothing to Vorkath.",
+  "avoid": "Unimbued Salve amulet with ranged: no bonus. Slash and crush weapons, thralls, recoil rings. Magic bonus of -64 or lower makes Crumble Undead miss.",
+  "inventory": {
+   "budget": [
+    [
+     "Slayer's staff",
+     1
+    ],
+    [
+     "Chaos rune",
+     100,
+     "stack"
+    ],
+    [
+     "Dust rune",
+     200,
+     "stack"
+    ],
+    [
+     "Diamond bolts (e)",
+     200,
+     "stack"
+    ],
+    [
+     "Ranging potion(4)",
+     1
+    ],
+    [
+     "Extended super antifire(4)",
+     1
+    ],
+    [
+     "Anti-venom+(4)",
+     1
+    ],
+    [
+     "Prayer potion(4)",
+     4
+    ],
+    [
+     "Cooked karambwan",
+     5
+    ],
+    [
+     "Shark",
+     11
+    ],
+    [
+     "Teleport to house",
+     1,
+     "stack"
+    ]
+   ],
+   "best": [
+    [
+     "Slayer's staff",
+     1
+    ],
+    [
+     "Voidwaker",
+     1
+    ],
+    [
+     "Divine super combat potion(4)",
+     1
+    ],
+    [
+     "Extended super antifire(4)",
+     1
+    ],
+    [
+     "Extended anti-venom+(4)",
+     1
+    ],
+    [
+     "Super restore(4)",
+     4
+    ],
+    [
+     "Cooked karambwan",
+     5
+    ],
+    [
+     "Manta ray",
+     12
+    ],
+    [
+     "Divine rune pouch",
+     1
+    ],
+    [
+     "Teleport to house",
+     1,
+     "stack"
+    ]
+   ]
+  },
+  "tips": [
+   "Walk, don't run, along a clear line during the acid attack.",
+   "When the fire goes high into the air, move two tiles at once.",
+   "Crossbow: ruby bolts first, diamond bolts for about the last third of its health."
+  ],
+  "idleNote": "Automatic runs require antifire and use no protection prayer, so armour and food matter more. Slayer's staff and Crumble Undead runes can stay home. Automatic kills don't use special attacks or cast thralls, so pack food and potions in place of a special attack weapon.",
+  "sources": [
+   "https://oldschool.runescape.wiki/w/Vorkath/Strategies",
+   "https://oldschool.runescape.wiki/w/Vorkath"
+  ],
+  "unsure": [
+   "No current page recommends a magic setup; magic is listed only from the 40% fire weakness.",
+   "Dragonfire ward and Dragonfire shield can come from Vorkath's own visage drops, so Anti-dragon shield is named instead.",
+   "Best inventory is for melee; for a crossbow swap in Zaryte crossbow, Divine ranging potion(4) and Diamond dragon bolts (e).",
+   "Item name 'Divine rune pouch': only in ItemIdentifiers.ts, not item-gameplay.json.",
+   "Item name 'Extended anti-venom+(4)': only in ItemIdentifiers.ts, not item-gameplay.json.",
+   "Minimum and comfortable levels are partly my judgement from weapon requirements; the wiki gives one suggested set at most.",
+   "Potion and food counts are adapted from the page's inventory, not copied."
+  ]
+ },
+ "Cerberus": {
+  "styles": [
+   {
+    "style": "melee",
+    "role": "main",
+    "attackType": "crush",
+    "why": "Crush defence 25, her lowest; demon weapons also excel"
+   },
+   {
+    "style": "ranged",
+    "role": "alternative",
+    "attackType": null,
+    "why": "Scorching bow or twisted bow; lava is easier to dodge"
+   },
+   {
+    "style": "melee",
+    "role": "alternative",
+    "attackType": "stab",
+    "why": "For Arclight and Emberlight, set to stab"
+   }
+  ],
+  "levels": {
+   "min": {
+    "Attack": 75,
+    "Strength": 75,
+    "Defence": 75,
+    "Ranged": 77,
+    "Hitpoints": 80,
+    "Prayer": 70
+   },
+   "comfortable": {
+    "Attack": 85,
+    "Strength": 85,
+    "Defence": 85,
+    "Ranged": 85,
+    "Magic": 76,
+    "Hitpoints": 90,
+    "Prayer": 77
+   }
+  },
+  "prayers": [
+   "Protect from Magic",
+   "Piety"
+  ],
+  "prayerNote": "Magic by default. Her opening trio is magic, ranged, melee. Match each ghost from west to east: red melee, blue magic, green ranged.",
+  "mustBring": [
+   {
+    "item": "Prayer potion(4)",
+    "why": "Each blocked ghost drains 30 prayer",
+    "optional": false
+   },
+   {
+    "item": "Spectral spirit shield",
+    "why": "Halves the ghosts' prayer drain",
+    "optional": true
+   },
+   {
+    "item": "Shark",
+    "why": "Lava and missed ghosts hurt",
+    "optional": false
+   }
+  ],
+  "specialWeapons": [
+   {
+    "item": "Dragon dagger",
+    "budget": "budget",
+    "why": "Cheap burst, her defence level is low"
+   },
+   {
+    "item": "Burning claws",
+    "budget": "mid",
+    "why": "Gets a bonus against demons; use stab"
+   },
+   {
+    "item": "Dragon warhammer",
+    "budget": "mid",
+    "why": "Lowers defence for long kills"
+   },
+   {
+    "item": "Dragon claws",
+    "budget": "best",
+    "why": "Second only to the crimson kisten"
+   },
+   {
+    "item": "Crimson kisten",
+    "budget": "best",
+    "why": "Heavy crush hit, right on her weakness"
+   }
+  ],
+  "weapons": {
+   "budget": [
+    "Arclight",
+    "Sarachnis cudgel",
+    "Colossal blade",
+    "Zombie axe"
+   ],
+   "mid": [
+    "Emberlight",
+    "Abyssal bludgeon",
+    "Scorching bow",
+    "Osmumten's fang"
+   ],
+   "best": [
+    "Obligator",
+    "Scythe of Vitur",
+    "Inquisitor's mace",
+    "Soulreaper axe",
+    "Twisted bow",
+    "Ascension crossbows"
+   ]
+  },
+  "spells": "Greater thrall for damage. Ward of Arceuus cuts ghost prayer drain by a third; Demonic Offering refills prayer.",
+  "avoid": "Slayer helmet and black mask give nothing without a matching task. Slash weapons are poor. Primordial, pegasian and eternal boots need her crystals.",
+  "inventory": {
+   "budget": [
+    [
+     "Dragon dagger",
+     1
+    ],
+    [
+     "Super combat potion(4)",
+     2
+    ],
+    [
+     "Prayer potion(4)",
+     8
+    ],
+    [
+     "Shark",
+     16
+    ],
+    [
+     "Teleport to house",
+     1,
+     "stack"
+    ]
+   ],
+   "best": [
+    [
+     "Crimson kisten",
+     1
+    ],
+    [
+     "Spectral spirit shield",
+     1
+    ],
+    [
+     "Emberlight",
+     1
+    ],
+    [
+     "Divine super combat potion(4)",
+     2
+    ],
+    [
+     "Super restore(4)",
+     8
+    ],
+    [
+     "Anglerfish",
+     12
+    ],
+    [
+     "Book of the Dead",
+     1
+    ],
+    [
+     "Divine rune pouch",
+     1
+    ],
+    [
+     "Teleport to house",
+     1,
+     "stack"
+    ]
+   ]
+  },
+  "tips": [
+   "Ghosts come below 400 health: have about 65 prayer points ready.",
+   "Handle ghosts before lava; mixing the two up is what kills most people.",
+   "Two-handed weapon? Carry a one-hander to use with the spectral shield."
+  ],
+  "idleNote": "No ghosts or lava to answer, so leave the spectral shield out and wear a defender or stronger offhand. The game's automatic runs pray Melee. Automatic kills don't use special attacks or cast thralls, so pack food and potions in place of a special attack weapon.",
+  "sources": [
+   "https://oldschool.runescape.wiki/w/Cerberus/Strategies",
+   "https://oldschool.runescape.wiki/w/Cerberus"
+  ],
+  "unsure": [
+   "The game's automatic run data uses Protect from Melee here, while the page advises Protect from Magic for normal play.",
+   "Sarachnis cudgel and Zombie axe are chosen from her crush weakness; the page doesn't rank them.",
+   "Item name 'Divine rune pouch': only in ItemIdentifiers.ts, not item-gameplay.json.",
+   "Minimum and comfortable levels are partly my judgement from weapon requirements; the wiki gives one suggested set at most.",
+   "Potion and food counts are adapted from the page's inventory, not copied."
+  ]
+ },
+ "TzTok-Jad": {
+  "styles": [
+   {
+    "style": "ranged",
+    "role": "main",
+    "attackType": null,
+    "why": "Stay far off so only two attacks matter"
+   },
+   {
+    "style": "magic",
+    "role": "alternative",
+    "attackType": null,
+    "why": "40% weak to water spells, but Magic level is 480"
+   },
+   {
+    "style": "melee",
+    "role": "alternative",
+    "attackType": "stab",
+    "why": "Works, but adds a bite with no warning"
+   }
+  ],
+  "levels": {
+   "min": {
+    "Ranged": 70,
+    "Defence": 60,
+    "Hitpoints": 70,
+    "Prayer": 44,
+    "Magic": 75,
+    "Attack": 75,
+    "Strength": 75
+   },
+   "comfortable": {
+    "Ranged": 80,
+    "Defence": 75,
+    "Hitpoints": 80,
+    "Prayer": 74,
+    "Magic": 90,
+    "Attack": 85,
+    "Strength": 85
+   }
+  },
+  "prayers": [
+   "Protect from Magic",
+   "Protect from Missiles",
+   "Rigour"
+  ],
+  "prayerNote": "Legs dangling, then fireball: Magic. Front legs slam down: Missiles. In melee range, go back to Melee between attacks.",
+  "mustBring": [
+   {
+    "item": "Super restore(4)",
+    "why": "No prayer means one hit can kill",
+    "optional": false
+   },
+   {
+    "item": "Saradomin brew(4)",
+    "why": "Heals a mistake above normal health",
+    "optional": false
+   },
+   {
+    "item": "Ranging potion(4)",
+    "why": "His Defence level is 480: boosts matter",
+    "optional": false
+   }
+  ],
+  "specialWeapons": [
+   {
+    "item": "Rosewood blowpipe",
+    "budget": "mid",
+    "why": "Cheaper burst from range"
+   },
+   {
+    "item": "Toxic blowpipe",
+    "budget": "best",
+    "why": "Damage and healing in one"
+   },
+   {
+    "item": "Voidwaker",
+    "budget": "best",
+    "why": "Melee setups: strong against high defence"
+   }
+  ],
+  "weapons": {
+   "budget": [
+    "Rune crossbow",
+    "Magic shortbow (i)",
+    "Crystal bow"
+   ],
+   "mid": [
+    "Dragon crossbow",
+    "Karil's crossbow",
+    "Armadyl crossbow",
+    "Toxic blowpipe"
+   ],
+   "best": [
+    "Twisted bow",
+    "Ascension crossbows",
+    "Bow of Faerdhinen",
+    "Zaryte crossbow",
+    "Noxious halberd",
+    "Tumeken's shadow"
+   ]
+  },
+  "spells": "Water Wave or Water Surge if using magic. Blood spells aren't needed with no waves to heal on.",
+  "avoid": "Hunters' sunlight crossbow: slower than a plain rune crossbow on him. Standing next to him without a halberd. Healer tools, as none appear.",
+  "inventory": {
+   "budget": [
+    [
+     "Ranging potion(4)",
+     1
+    ],
+    [
+     "Prayer potion(4)",
+     4
+    ],
+    [
+     "Super restore(4)",
+     2
+    ],
+    [
+     "Saradomin brew(4)",
+     3
+    ],
+    [
+     "Shark",
+     8
+    ],
+    [
+     "Diamond bolts (e)",
+     200,
+     "stack"
+    ]
+   ],
+   "best": [
+    [
+     "Toxic blowpipe",
+     1
+    ],
+    [
+     "Divine ranging potion(4)",
+     1
+    ],
+    [
+     "Super restore(4)",
+     4
+    ],
+    [
+     "Saradomin brew(4)",
+     4
+    ],
+    [
+     "Anglerfish",
+     6
+    ]
+   ]
+  },
+  "tips": [
+   "Watch his legs, not the projectile: the prayer must be up as he attacks.",
+   "Turn auto retaliate off so you never walk into biting range.",
+   "It is one short fight: a rune crossbow and steady prayer are enough."
+  ],
+  "idleNote": "Prayer is switched for you, so prayer potions matter most. Carry more than for one kill, as runs repeat. Automatic kills don't use special attacks or cast thralls, so pack food and potions in place of a special attack weapon.",
+  "sources": [
+   "https://oldschool.runescape.wiki/w/TzHaar_Fight_Cave/Strategies",
+   "https://oldschool.runescape.wiki/w/TzTok-Jad"
+  ],
+  "unsure": [
+   "The page covers the full 63 waves; potion and food counts for Jad alone are my own estimate.",
+   "Crystal bow in budget needs 70 Ranged and has charges.",
+   "Minimum and comfortable levels are partly my judgement from weapon requirements; the wiki gives one suggested set at most.",
+   "Potion and food counts are adapted from the page's inventory, not copied."
+  ]
+ }
+}
