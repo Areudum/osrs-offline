@@ -40,6 +40,7 @@
 
 const Shared = require("./Shared.TheatreOfBlood");
 const Raid = require("./RaidState.TheatreOfBlood");
+const Tiles = require("../../bosscoach/Tiles");
 
 /** Per mode, from the cache and captures (101, 554 Entry; 1764, 1852, 1837 Hard). */
 const NPCS = {
@@ -297,7 +298,9 @@ class MaidenRoom extends Raid.Room {
       const cycles = this.landingCycles(projectile, tile);
       Shared.graphicAt(this.area, GRAPHIC.LINGERING, tile, { delay: cycles });
       Shared.areaSound(this.area, tile, SOUND.BLOOD, cycles);
-      this.later(Math.floor(cycles / 30), () => this.landSplat(tile, volley));
+      const ticks = Math.floor(cycles / 30);
+      Tiles.danger({ npc: this.maiden, players: targets, key: "blood", tiles: [tile], ticks, hits: index < targets.length });
+      this.later(ticks, () => this.landSplat(tile, volley));
     }
   }
 

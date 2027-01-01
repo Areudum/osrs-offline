@@ -35,6 +35,7 @@
 
 const Shared = require("./Shared.TheatreOfBlood");
 const Raid = require("./RaidState.TheatreOfBlood");
+const Tiles = require("../../bosscoach/Tiles");
 
 const NPC = {
   normal: { WAITING: 8338, FEEDING: 8339, FIGHTING: 8340 },
@@ -283,6 +284,7 @@ class XarpusRoom extends Raid.Room {
     const object = this.placeObject(OBJECT.EXHUMED, tile, 22, 0);
     Shared.areaSound(this.area, tile, SOUND.EXHUMED_RISE);
     this.exhumed.push({ object, tile, age: 0, orbs: 0 });
+    Tiles.go({ npc: this.xarpus, players: this.fighters(), key: "exhumed", tiles: [tile], ticks: EXHUMED.lifespan });
     this.later(1, () => this.animateObject(object, ANIMATION.EXHUMED));
   }
 
@@ -395,6 +397,8 @@ class XarpusRoom extends Raid.Room {
   /** A splat lands, poisons round it, stays, and the first one splashes on to the next players. */
   spit(from, tile, target, first) {
     const ticks = Shared.projectile(this.area, from, tile, GRAPHIC.SPIT, first ? PROJECTILE.SPIT : PROJECTILE.SPLASH);
+    const splat = Tiles.square({ ...tile, z: PLANE }).filter((each) => Shared.floorFree(this.area, { x: each[0], y: each[1], z: PLANE }));
+    Tiles.danger({ npc: this.xarpus, players: this.fighters(), key: "spit", tiles: splat, ticks });
     this.later(ticks, () => {
       if (!this.isStarted()) return;
       this.placePool(tile);
@@ -490,6 +494,8 @@ class XarpusRoom extends Raid.Room {
   turn(name) {
     this.staring = name;
     this.turnedAt = Shared.cycle();
+    if (this.ticks < this.nextTurn) Tiles.clear({ key: "stare", npc: this.xarpus });
+    Tiles.danger({ npc: this.xarpus, players: this.fighters(), key: "stare", tiles: quadrantTiles(name), ticks: COUNTER.turnTicks });
     // A forced turn restarts its turning (estimate: the captures' gaps never exceed 8 ticks).
     this.nextTurn = this.ticks + COUNTER.turnTicks;
     const { look } = QUADRANTS[name];
@@ -585,6 +591,11 @@ function passedOver(from, to, walking) {
   }
   if (dx % 2 !== 0 || dy % 2 !== 0) return NOWHERE;
   return { x: from.x + dx / 2, y: from.y + dy / 2 };
+}
+
+/** The arena's tiles in a quadrant. */
+function quadrantTiles(name) {
+  return Tiles.rect(ARENA.minX, ARENA.minY, ARENA.maxX, ARENA.maxY, PLANE).filter(([x, y]) => quadrantOf({ x, y }) === name);
 }
 
 /** Captured: 98 tiles, the same in 3 Hard raids. */

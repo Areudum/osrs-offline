@@ -68,6 +68,7 @@
 
 const Shared = require("./Shared.TombsOfAmascut");
 const Raid = require("./RaidState.TombsOfAmascut");
+const Tiles = require("../../bosscoach/Tiles");
 
 /** Every start tile and direction an unstable orb was captured with. */
 const UNSTABLE_ORB_PATHS = [
@@ -173,6 +174,9 @@ const ELEMENT_HIT = { min: 12, max: 16 };
 const PRAYER_THROUGH = { melee: 0.25, ranged: 0.15, magic: 0.15 };
 const UNSTABLE_PRAYER_THROUGH = 0.75;
 const SHADOW_TIMER = 50;
+/** From an hourglass filling to its blast, and how long before it the floor is marked (plugins/bosscoach). */
+const SHADOW_BLAST_AFTER = 2;
+const SHADOW_MARKED = 5;
 const TRAIL_TICKS = 22;
 const TRAIL_START = 20;
 const DETONATION_TICKS = 10;
@@ -582,8 +586,11 @@ class AkkhaRoom extends Raid.Room {
     // Wiki: each lit quadrant is next to the last, never across from it.
     const order = [Shared.random(0, 3)];
     for (let i = 1; i < iterations; i++) order.push((order[i - 1] + (Shared.random(0, 1) === 0 ? 3 : 1)) % 4);
+    Tiles.clear({ key: "shadow-blast", npc: akkha });
+    const between = this.feelingSpecial ? 2 : 4;
     let shown = 0;
     const light = () => {
+      if (shown === 0) this.markLit(order[0], (iterations - 1) * 2 + (this.feelingSpecial ? 0 : 2));
       const [id, x, y] = QUADRANT_LIGHTS[order[shown++]];
       this.setObject(id, { x, y, z: Z }, 10, 0);
       this.later(2, () => this.setObject(-1, { x, y, z: Z }, 10));
@@ -609,6 +616,8 @@ class AkkhaRoom extends Raid.Room {
       const lit = order[i];
       steps.push([i === iterations - 1 ? 2 : this.feelingSpecial ? 2 : 4, () => {
         this.quadrantBlast(false, [0, 1, 2, 3].filter((quadrant) => quadrant !== lit));
+        // The far half of this blast lands a tick later, so the next quadrant isn't safe before that.
+        if (i < iterations - 1) this.later(1, () => this.markLit(order[i + 1], between - 1));
       }]);
     }
     steps.push([0, () => {
@@ -620,6 +629,26 @@ class AkkhaRoom extends Raid.Room {
     }]);
     this.memory = steps;
     this.memoryDelay = 2;
+  }
+
+  /** The quadrant the coming memory blast leaves alone (only a marker). */
+  markLit(quadrant, ticks) {
+    if (this.standing) return;
+    const tiles = quadrantTiles(quadrant).map((tile) => ({ ...tile, z: Z }));
+    Tiles.safe({ npc: this.akkha, players: this.challengePlayers(), key: "lit-quarter", tiles, ticks });
+  }
+
+  /** The quadrant a shadow is about to blast, its rim a tick before its middle (only a marker). */
+  markShadowBlast(quadrant) {
+    const origin = QUADRANT_ORIGINS[quadrant];
+    const tiles = quadrantTiles(quadrant).map((tile) => ({ ...tile, z: Z }));
+    for (const tick of [0, 1]) {
+      const half = tiles.filter((tile) => {
+        const stepsOut = BLAST_REACH - Math.abs(tile.x - origin.x) - Math.abs(tile.y - origin.y);
+        return (stepsOut > BLAST_REACH / 2 ? 1 : 0) === tick;
+      });
+      Tiles.danger({ npc: this.akkha, players: this.challengePlayers(), key: "shadow-blast", tiles: half, ticks: SHADOW_MARKED + tick });
+    }
   }
 
   tickMemory() {
@@ -721,6 +750,7 @@ class AkkhaRoom extends Raid.Room {
         state.counter++;
         const stage = state.counter >= SHADOW_TIMER ? "full" : state.counter >= SHADOW_TIMER / 2 ? "half" : "empty";
         this.setHourglass(state.index, stage, state.counter * HOURGLASS_BAR_PER_TICK);
+        if (SHADOW_TIMER - state.counter + SHADOW_BLAST_AFTER === SHADOW_MARKED) this.markShadowBlast(state.index);
         if (state.counter >= SHADOW_TIMER) {
           state.counter = 0;
           state.delay = 4;
@@ -779,6 +809,7 @@ class AkkhaRoom extends Raid.Room {
     orb.setUntargetable(true);
     orb.getMovementQueue().setBlockMovement(true);
     this.trailOrbs.set(orb, { life: TRAIL_ORB_LIFE, quadrant, victim: null });
+    Tiles.danger({ npc: this.akkha, players: this.challengePlayers(), key: "trail-orb", tiles: [location], ticks: TRAIL_ORB_LIFE, hits: false });
     Shared.sound(owner, SOUND.TRAIL);
     this.raid.failTask(TASK.ORBS, "You dropped an orb.", owner);
     this.raid.tally(owner, "orbsDropped");
@@ -833,6 +864,7 @@ class AkkhaRoom extends Raid.Room {
       NORTH: [0, 1], SOUTH: [0, -1], EAST: [1, 0], WEST: [-1, 0],
       NORTH_EAST: [1, 1], NORTH_WEST: [-1, 1], SOUTH_EAST: [1, -1], SOUTH_WEST: [-1, -1],
     };
+    const ahead = [];
     for (const orb of [...this.unstableOrbs]) {
       const location = orb.getLocation();
       const victims = this.challengePlayers().filter((player) => player.getLocation().equals(location));
@@ -854,7 +886,10 @@ class AkkhaRoom extends Raid.Room {
         continue;
       }
       Shared.walkStraight(orb, next);
+      ahead.push(next, next.transform(dx, dy));
     }
+    const lanes = ahead.filter((tile) => Shared.floorFree(this.area, tile));
+    Tiles.danger({ npc: this.akkha, players: this.challengePlayers(), key: "rolling-orb", tiles: lanes, ticks: 1, hits: false });
   }
 
   // -------------------------------------------------------------- effects

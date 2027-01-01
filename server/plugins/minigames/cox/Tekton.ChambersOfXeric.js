@@ -51,6 +51,7 @@
 
 const Shared = require("./Shared.ChambersOfXeric");
 const Raid = require("./RaidState.ChambersOfXeric");
+const Tiles = require("../../bosscoach/Tiles");
 const Monsters = require("./Monsters.ChambersOfXeric");
 const Achievements = require("./CombatAchievements.ChambersOfXeric");
 
@@ -380,6 +381,7 @@ class TektonRoom extends Raid.Room {
     // The spark burns on the tick it lands, not the one before (#1862).
     const landsIn = Projectile.ticksToLand(end);
     const delay = Shared.random(0, 5);
+    Tiles.danger({ npc: this.tekton, players: this.raiders(), key: "sparks", tiles: Tiles.walkable(Tiles.square(to), this.map), ticks: landsIn });
     Shared.later(this.raid, landsIn, () => {
       if (!this.alive()) return;
       Shared.graphicAt(this.raiders(), SPARK.GFX, to, { delay });

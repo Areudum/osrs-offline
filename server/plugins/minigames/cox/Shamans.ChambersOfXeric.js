@@ -33,6 +33,7 @@
 
 const Shared = require("./Shared.ChambersOfXeric");
 const Raid = require("./RaidState.ChambersOfXeric");
+const Tiles = require("../../bosscoach/Tiles");
 const Monsters = require("./Monsters.ChambersOfXeric");
 const Achievements = require("./CombatAchievements.ChambersOfXeric");
 const CameraShake = require("../../interface/CameraShake.plugin");
@@ -42,6 +43,8 @@ const OBJECT = { TENDRIL: 29768 };
 const BASE = { RANGED: 21, MELEE: 31 };
 const BLOB = { MIN: 31, MAX: 39, POISON: 12 };
 const SPAWN_BLAST = { RADIUS: 2, MIN: 5, MAX: 10, PER_TILE: 2.5 };
+/** A spawn raises its hands this long after it appears, and bursts this long after that. */
+const SPAWN_FUSE = { RAISE: 6, BURST: 2 };
 const AGGRESSION_RANGE = 8;
 const ANIM = { RANGED: 7193, MELEE: 7158, JUMP: 7152, LAND: 6946, SPAWN_EXPLODE: 7159 };
 const JUMP_TICKS = 6;
@@ -187,12 +190,13 @@ class ShamansRoom extends Raid.Room {
       const spawn = this.spawnNpc(NPC.SPAWN, tile, { scale: false });
       if (!spawn) continue;
       spawn.setPositionToFace(at);
-      Shared.later(this.raid, 6, () => this.explode(spawn));
+      Tiles.danger({ npc: spawn, players: this.raiders(), key: "spawn", tiles: Tiles.walkable(Tiles.square(tile, SPAWN_BLAST.RADIUS), this.map), ticks: SPAWN_FUSE.RAISE + SPAWN_FUSE.BURST });
+      Shared.later(this.raid, SPAWN_FUSE.RAISE, () => this.explode(spawn));
     }
   }
 
   /** Wiki (surface shamans): 5-10 by proximity, 2 tiles round. The exit's blockers do no harm. */
-  explode(spawn, harmful = true, burstAfter = 2) {
+  explode(spawn, harmful = true, burstAfter = SPAWN_FUSE.BURST) {
     if (!spawn.isRegistered()) return;
     Shared.animate(spawn, ANIM.SPAWN_EXPLODE);
     Shared.areaSound(this.raiders(), 665, spawn.getLocation(), { range: 7 });
@@ -227,6 +231,7 @@ class ShamansRoom extends Raid.Room {
     if (style === 4) {
       const tile = player.getLocation().clone();
       const delay = spit(this.map, npc, tile, 1293, 30, 1, (tiles) => (tiles <= 8 ? 150 : 180));
+      Tiles.danger({ npc, players: this.raiders(), key: "acid", tiles: Tiles.walkable(Tiles.square(tile, 2), this.map), ticks: delay });
       Shared.later(this.raid, delay, () => {
         if (!npc.isRegistered()) return;
         Shared.graphicAt(this.raiders(), 1294, tile);
@@ -261,6 +266,7 @@ class ShamansRoom extends Raid.Room {
     // the target with 6946 and sound 1695, the move and the landing on one tick.
     Shared.animate(npc, ANIM.JUMP);
     Shared.areaSound(this.raiders(), 2467, npc.getLocation(), { range: 8 });
+    Tiles.danger({ npc, players: this.raiders(), key: "jump", tiles: Tiles.walkable(Tiles.square(at), this.map), ticks: JUMP_TICKS });
     Shared.later(this.raid, JUMP_TICKS, () => {
       if (!npc.isRegistered()) return;
       npc.moveTo(landing);

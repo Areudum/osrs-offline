@@ -51,6 +51,7 @@
 
 const Shared = require("./Shared.ChambersOfXeric");
 const Raid = require("./RaidState.ChambersOfXeric");
+const Tiles = require("../../bosscoach/Tiles");
 const Monsters = require("./Monsters.ChambersOfXeric");
 const Achievements = require("./CombatAchievements.ChambersOfXeric");
 
@@ -67,6 +68,7 @@ const SPECIAL = { TELEPORT: 3, EXPLODE: 8, BLAST: 12, AIM: 13 };
 const WAKE = { FIRE: 4, SWIRL: 5 };
 const PULSE = 4;
 const BOULDER_EVERY = 3;
+const BOULDER_LANDS = 2;
 const CRYSTAL_TIMER = [66, 67];
 const BOULDER_BASE = 18;
 /** From the teleport: 3389 still refused a prayer 15 ticks after 7409. */
@@ -79,6 +81,10 @@ const STAT_RESTORE_TICKS = { VASA: 10, CRYSTAL: 9 };
 /** From his centre: those beside him, and those by the walls. */
 const NEAR_RANGE = 3;
 const FAR_RANGE = [10, 14];
+/** From his centre: everyone this near is caught in the blast. */
+const BLAST_RANGE = 4;
+/** His next crystal's tile marker (plugins/bosscoach) lasts at most this long; it ends with the crystal. */
+const CRYSTAL_MARKED_TICKS = 120;
 
 /** Cache tiles by version. */
 const CRYSTAL_TILES = [
@@ -229,6 +235,10 @@ class VasaRoom extends Raid.Room {
     this.blast = 0;
     this.teleports++;
     if (raiders.length === 0) return;
+    Tiles.danger({
+      npc: this.vasa, players: raiders, key: "blast", ticks: SPECIAL.BLAST - SPECIAL.TELEPORT,
+      tiles: Tiles.walkable(Tiles.square(this.centre(), BLAST_RANGE), this.map),
+    });
     this.near.push(raiders.shift());
     for (const player of raiders) (this.far.length < this.near.length ? this.far : this.near).push(player);
     const { CombatFactory, PrayerHandler } = Shared.core();
@@ -260,7 +270,7 @@ class VasaRoom extends Raid.Room {
     this.ring().forEach((tile, index) => Shared.graphicAt(viewers, GFX.EXPLOSION, tile, { delay: index * 3 }));
     Shared.areaSound(viewers, SOUND.BLAST, middle, { delay: 5, range: 15 });
     const far = this.far ?? [];
-    const close = viewers.filter((player) => player.getLocation().getDistance(middle) <= 4);
+    const close = viewers.filter((player) => player.getLocation().getDistance(middle) <= BLAST_RANGE);
     // The blast is shared between everyone caught in it.
     if (close.length > 0 && this.blast > 0) {
       const damage = Math.min(99, Math.floor(this.blast / close.length));
@@ -301,6 +311,8 @@ class VasaRoom extends Raid.Room {
     this.stepped = 0;
     this.siphoned = 0;
     Shared.core().PathFinder.calculateEntityRoute(this.vasa, this.crystals[this.current]);
+    const crystal = this.crystals[this.current];
+    if (crystal) Tiles.go({ npc: this.vasa, players: this.raiders(), key: "crystal", tiles: Tiles.walkable(Tiles.around(crystal), this.map), ticks: CRYSTAL_MARKED_TICKS });
   }
 
   lightCrystal(index) {
@@ -369,6 +381,7 @@ class VasaRoom extends Raid.Room {
     this.state = "returning";
     this.specialNext = special;
     this.waited = 0;
+    Tiles.clear({ key: "crystal", npc: this.vasa });
     Shared.core().PathFinder.calculateWalkRoute(this.vasa, this.home.getX(), this.home.getY());
   }
 
@@ -407,7 +420,8 @@ class VasaRoom extends Raid.Room {
         .withAngle(5)
         .withProgress(30)
         .sendProjectile();
-      Shared.later(this.raid, 2, () => {
+      Tiles.danger({ npc: this.vasa, players: this.raiders(), key: "boulder", tiles: Tiles.walkable(Tiles.square(tile), this.map), ticks: BOULDER_LANDS });
+      Shared.later(this.raid, BOULDER_LANDS, () => {
         if (!this.alive()) return;
         Shared.graphicAt(this.raiders(), GFX.BOULDER_HIT, tile);
         Shared.areaSound(this.raiders(), SOUND.BOULDER_HIT, tile, { range: 8 });
@@ -461,6 +475,8 @@ class VasaRoom extends Raid.Room {
     }
     this.state = "dead";
     this.completed = true;
+    Tiles.clear({ key: "crystal", npc: this.vasa });
+    Tiles.clear({ key: "blast", npc: this.vasa });
     if (killer) {
       for (const player of this.raid.players) Shared.raidMessage(player, `As Vasa Nistirio is slain by ${Shared.displayName(killer)}, supplies are dropped for all.`);
     }

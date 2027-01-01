@@ -232,6 +232,7 @@ class MuttadileRoom extends Raid.Room {
       return;
     }
     if (npc === this.tree) {
+      for (const player of this.raiders()) Shared.api().emitCustomEvent("cox:meat-tree-felled", { player });
       Shared.replaceObject(this.map, this.treeBase, OBJECT.FELLED_TREE);
       return;
     }

@@ -32,6 +32,7 @@
 
 const Shared = require("./Shared.FracturedArchive");
 const Raid = require("./RaidState.FracturedArchive");
+const Tiles = require("../../bosscoach/Tiles");
 
 const { named, anim, spot } = Shared;
 
@@ -186,6 +187,7 @@ class DreadnothRoom extends Raid.Room {
           if (!tile) continue;
           landed.push(tile);
           Shared.projectile(this.area, this.boss, tile, named("spotanim", "vfx_dreadnoth_ranged_proj01"), { ...flight, angle: 25, progress: 200, startHeight: 450, endHeight: 30 });
+          this.mark({ key: "spit", tiles: [tile], ticks: Math.ceil(flight.end / 30) });
           this.later(Math.ceil(flight.end / 30), () => {
             if (this.dead) return;
             Shared.graphicAt(this.area, named("spotanim", "tob_bloat_blood_splat"), tile);
@@ -299,10 +301,16 @@ class DreadnothRoom extends Raid.Room {
     this.boss.performAnimation(anim("dreadnoth_jump02"));
     Shared.graphicAt(this.area, named("spotanim", "tfa_boss_jelly_5x5_jump"), { x: landing.getX() + 2, y: landing.getY() + 2, z: 0 });
     this.boss.exactMove(landing, { endCycles: TIME.JUMP_CYCLES });
+    this.mark({ key: "slam", tiles: Tiles.rect(landing.getX(), landing.getY(), landing.getX() + 4, landing.getY() + 4), ticks: Math.ceil(TIME.JUMP_CYCLES / 30) });
     this.later(Math.ceil(TIME.JUMP_CYCLES / 30), () => {
       this.slam(landing);
       this.spit();
     });
+  }
+
+  /** Tiles about to be hit, for everyone fighting (plugins/bosscoach). */
+  mark({ tiles, ...options }) {
+    Tiles.danger({ npc: this.boss, players: this.fighters(), tiles: Tiles.walkable(tiles, this.area), ...options });
   }
 
   spit() {
@@ -314,6 +322,7 @@ class DreadnothRoom extends Raid.Room {
       this.strike(this.boss, player, "ranged", DAMAGE.SPIT, 3, { prayerMultiplier: 0 });
       Shared.projectile(this.area, this.boss, tile, named("spotanim", "vfx_dreadnoth_ranged_proj02"), { end: 180, angle: 30, startHeight: 650, endHeight: 60 });
       Shared.areaSound(this.area, this.boss, 12362);
+      this.mark({ key: "spit", tiles: [tile], ticks: TIME.PROJ02_TILE });
       this.later(TIME.PROJ02_TILE, () => this.addDamageTile(tile));
     }
   }
@@ -357,6 +366,7 @@ class DreadnothRoom extends Raid.Room {
   jellyDies(jelly) {
     if (jelly.__dying) return;
     jelly.__dying = true;
+    for (const player of this.fighters()) Shared.api().emitCustomEvent("tfa:jelly-killed", { player });
     jelly.getCombat().reset();
     jelly.setHitpoints(1);
     jelly.performAnimation(anim("jelly_death"));
@@ -374,6 +384,7 @@ class DreadnothRoom extends Raid.Room {
     this.boss.setHitpoints(1);
     this.boss.performAnimation(anim("dreadnoth_death01"));
     this.spawning = [];
+    for (const key of ["spit", "slam"]) Tiles.clear({ key, npc: this.boss });
     this.hideBars();
     const centre = Shared.tileOf(this.boss);
     this.later(TIME.DEATH_SPLIT, () => {

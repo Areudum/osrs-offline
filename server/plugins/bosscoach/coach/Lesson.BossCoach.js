@@ -7,10 +7,11 @@
  * itself after a while. Nothing can be lost: a boss with a trial is fought as one, and at 0 HP
  * outside it (a raid, the Moons, a general's guards once he's dead) you wake at the hub with your
  * food and potions back, until you leave the boss. The boss stays the real one, so it can die
- * before the last step; the lesson goes on with its next.
+ * before the last step; the lesson goes on with its next. A boss with several parts (a raid's rooms,
+ * the Moons) is learned one part at a time: the parts you finished stay finished, run after run.
  *
  * "boss-coach:start" { player, boss } -> started, "boss-coach:stop" { player },
- * "boss-coach:status" { player, boss } -> has, steps, on, learned.
+ * "boss-coach:status" { player, boss } -> has, steps, on, learned, parts, partsDone.
  */
 const Data = require("./Data.BossCoach");
 const Markers = require("./Markers.BossCoach");
@@ -18,6 +19,7 @@ const PrayerHint = require("../../idleworld/PrayerHint.IdleWorld");
 const Trial = require("../../idleworld/Trial.IdleWorld");
 
 const LEARNED_ATTRIBUTE = "boss-coach:learned"; // [boss]
+const PARTS_ATTRIBUTE = "boss-coach:parts"; // { boss: [names of the parts finished so far] }
 /** A step nothing happened in for this long moves on (ticks at the boss, 3 minutes). */
 const PATIENCE = 300;
 /** Away from the boss this long (ticks), the lesson ends. */
@@ -35,6 +37,14 @@ const finished = new WeakMap(); // player -> { boss, food, away }: learned, and 
 const lessonOf = (player) => lessons.get(player) ?? null;
 const isReal = (player) => player?.isPlayer?.() === true && player.isPlayerBot?.() !== true;
 const learnedOf = (player) => (Array.isArray(player.getAttribute(LEARNED_ATTRIBUTE)) ? player.getAttribute(LEARNED_ATTRIBUTE) : []);
+const partsDoneOf = (player, boss) => {
+  const all = player.getAttribute(PARTS_ATTRIBUTE);
+  return Array.isArray(all?.[boss]) ? all[boss] : [];
+};
+function keepParts(player, boss, names) {
+  const { [boss]: _, ...others } = player.getAttribute(PARTS_ATTRIBUTE) ?? {};
+  player.setAttribute(PARTS_ATTRIBUTE, names.length > 0 ? { ...others, [boss]: names } : others);
+}
 const shortName = (boss) => String(boss).replace(/^(.*), The$/, "$1");
 
 const partOf = (lesson) => (lesson.at === null ? null : Data.BOSSES.get(lesson.boss).parts[lesson.at]);
@@ -54,13 +64,17 @@ function start(request) {
   if (!isReal(player) || !entry || Data.stepsOf(boss) === 0) return;
   const status = { player, boss, hasTrial: false };
   api.emitCustomEvent("boss-trial:status", status);
-  const lesson = { boss, trial: status.hasTrial === true, at: null, done: entry.parts.map(() => 0), count: 0, held: 0, quiet: 0, away: 0, cheer: 0, clock: 0, prayedAt: -SAME_ATTACK, tiles: [], line: null, food: Trial._test.consumables(player) };
+  const known = entry.parts.length > 1 ? partsDoneOf(player, boss) : [];
+  const lesson = { boss, trial: status.hasTrial === true, at: null, done: entry.parts.map((part) => (known.includes(part.name) ? part.steps.length : 0)), count: 0, held: 0, quiet: 0, away: 0, cheer: 0, clock: 0, prayedAt: -SAME_ATTACK, tiles: [], line: null, food: Trial._test.consumables(player) };
   lessons.set(player, lesson);
   finished.delete(player);
   if (lesson.trial) keepTrial(player, lesson);
   api.emitCustomEvent("autopilot:stop", { player, why: null });
   const total = Data.stepsOf(boss);
-  player.sendMessage(`<col=a35400>${boss} lesson: ${total} short step${total === 1 ? "" : "s"}.</col> You can't lose anything. Green: stand here. Blue: go here next. Red: stay off.`);
+  const size = entry.parts.length > 1
+    ? `${entry.parts.length} parts, one at a time${known.length > 0 ? ` (${known.length} learned)` : ". A part you've learned stays learned"}`
+    : `${total} short step${total === 1 ? "" : "s"}`;
+  player.sendMessage(`<col=a35400>${boss} lesson: ${size}.</col> You can't lose anything. Green: stand here. Blue: go here next. Red: stay off.`);
   request.started = true;
 }
 
@@ -79,6 +93,7 @@ function stop(player, { learned = false, quiet = false } = {}) {
   finished.set(player, { boss: lesson.boss, food: lesson.food, away: 0 });
   const known = learnedOf(player);
   const first = !known.includes(lesson.boss);
+  keepParts(player, lesson.boss, []);
   if (first) player.setAttribute(LEARNED_ATTRIBUTE, [...known, lesson.boss]);
   player.sendMessage(`<col=2f8f2f>${lesson.boss} lesson done!</col> ${lesson.trial ? "Finish this fight for practice, then kill it for real to idle it." : "You're still safe until you leave. After that, beat it for real."}`);
   require("../../interface/celebrate").celebrate(api, player, { title: `${shortName(lesson.boss)} lesson done`, text: "You know this fight now", big: true });
@@ -127,9 +142,11 @@ function advance(player, lesson) {
   lesson.done[lesson.at] += 1;
   Object.assign(lesson, { count: 0, held: 0, quiet: 0, cheer: 0, tiles: [] });
   const parts = Data.BOSSES.get(lesson.boss).parts;
-  if (parts.every((part, index) => lesson.done[index] >= part.steps.length)) return stop(player, { learned: true });
+  const done = parts.filter((part, index) => lesson.done[index] >= part.steps.length).map((part) => part.name);
+  if (done.length === parts.length) return stop(player, { learned: true });
   if (stepOf(lesson)) return showStep(player, lesson);
-  write(player, lesson, `<col=3ddc5a>${partOf(lesson).name ?? "This part"} learned!</col>`);
+  keepParts(player, lesson.boss, done);
+  write(player, lesson, `<col=3ddc5a>${partOf(lesson).name} learned! (${done.length}/${parts.length})</col>`);
   return undefined;
 }
 
@@ -186,9 +203,12 @@ function playerTick({ player }) {
   lesson.clock++;
   const here = Markers.hereOf(player);
   if (!here || here.boss !== lesson.boss) {
+    // Taken off to a place of its own by the attack you're learning (Sotetseg's maze): still that step.
+    const now = stepOf(lesson);
+    if (now && Markers.showing(player, now.reach ?? now.dodge)) { lesson.away = 0; return; }
     if (++lesson.away > AWAY) { stop(player); return; }
-    // The way in is yours to walk (through bars, down a rope): the line says where it starts.
-    if (lesson.away === AWAY_LINE) write(player, lesson, `Lesson starts at ${shortName(lesson.boss)}`);
+    // The way in is yours to walk (through bars, down a rope): the line says what to do there.
+    if (lesson.away === AWAY_LINE) write(player, lesson, Data.startOf(lesson.boss) ?? `Lesson starts at ${shortName(lesson.boss)}`);
     return;
   }
   if (lesson.away >= AWAY_LINE && lesson.at === here.index && stepOf(lesson)) showStep(player, lesson);
@@ -277,6 +297,7 @@ function saved(event) {
   for (const skill of [core.Skill.HITPOINTS, core.Skill.PRAYER]) skills.setCurrentLevel(skill, skills.getMaxLevel(skill), true);
   api.emitCustomEvent("combat:clear-burn", { target: player });
   Trial._test.giveBack(player, lesson.food);
+  api.emitCustomEvent("boss-coach:knocked-out", { player }); // a raid takes you off its party
   const home = { location: null };
   api.emitCustomEvent("home:destination", home);
   player.moveTo((home.location ?? core.GameConstants.DEFAULT_LOCATION).clone());
@@ -287,7 +308,9 @@ function status(request) {
   const { player, boss } = request ?? {};
   if (!player) return;
   const lesson = lessons.get(player);
+  const parts = Data.BOSSES.get(boss)?.parts ?? [];
   Object.assign(request, {
+    parts: parts.length, partsDone: partsDoneOf(player, boss).length,
     has: Data.stepsOf(boss) > 0, steps: Data.stepsOf(boss), on: lesson?.boss === boss, learned: learnedOf(player).includes(boss),
   });
 }
@@ -296,6 +319,7 @@ function attach(pluginApi) {
   api = pluginApi;
   core = pluginApi.core;
   pluginApi.persistAttribute(LEARNED_ATTRIBUTE, []);
+  pluginApi.persistAttribute(PARTS_ATTRIBUTE, {});
   pluginApi.onCustomEvent("boss-coach:start", start);
   pluginApi.onCustomEvent("boss-coach:stop", ({ player }) => player && stop(player));
   pluginApi.onCustomEvent("boss-coach:status", status);
@@ -322,4 +346,4 @@ function attach(pluginApi) {
   });
 }
 
-module.exports = { attach, lessonOf, learnedOf, sourceTile, gap, LEARNED_ATTRIBUTE, _test: { lessons, finished, start, stop, playerTick, progress, attacked, dealt, npcDied, saved, stepOf, PATIENCE } };
+module.exports = { attach, lessonOf, learnedOf, sourceTile, gap, LEARNED_ATTRIBUTE, PARTS_ATTRIBUTE, _test: { lessons, finished, start, stop, playerTick, progress, attacked, dealt, npcDied, saved, stepOf, PATIENCE } };

@@ -44,6 +44,7 @@
 
 const Shared = require("./Shared.TheatreOfBlood");
 const Raid = require("./RaidState.TheatreOfBlood");
+const Tiles = require("../../bosscoach/Tiles");
 
 /** Her forms and minions by mode. Captured: all three modes share the pillars' 8377-8379. */
 const NPC_BY_MODE = {
@@ -177,6 +178,8 @@ const P1 = {
   /** Captured: a pillar falls 4 ticks after the hit that breaks it, fades at +4 and goes at +6. */
   fallsAfter: 4, fadesAfter: 4, gonePastFade: 2, block: 5, pushed: 2,
 };
+/** Tile markers (plugins/bosscoach): cover is lit this long before each blast, which looks who's hidden 2 ticks in. */
+const SHELTER = { before: 5, looks: 2 };
 /** Hard: rubble at 0, 1, 3 and 4 ticks from the pillar's hit (1852 tick 2918), landing 3 ticks on. */
 const RUBBLE = { waves: [[0, 5], [1, 4], [3, 4], [4, 4]], reach: 3, lands: 3, max: 35, stun: 5, markDelay: 0, landDelay: 90 };
 const P2 = {
@@ -422,6 +425,8 @@ class VerzikRoom extends Raid.Room {
   // -------------------------------------------------------------- phase 1
 
   tickPhase1() {
+    const untilBlast = this.ticks < P1.first ? P1.first - this.ticks : P1.every - ((this.ticks - P1.first) % P1.every);
+    if (untilBlast === SHELTER.before) this.markShelter(SHELTER.before + SHELTER.looks);
     if (this.ticks !== P1.first && (this.ticks < P1.first || (this.ticks - P1.first) % P1.every !== 0)) return;
     const { Animation } = Shared.core();
     const npc = this.verzik;
@@ -434,6 +439,7 @@ class VerzikRoom extends Raid.Room {
           sheltering.add(pillar);
           continue;
         }
+        Shared.api().emitCustomEvent("boss-trial:attack-style", { player, npc, style: "magic" });
         const ticks = Shared.projectile(this.area, npc, player, GRAPHIC.BLAST, PROJECTILE.BLAST);
         Shared.areaSound(this.area, player, SOUND.BLAST_HIT, ticks * 30);
         this.later(ticks, () => {
@@ -478,6 +484,32 @@ class VerzikRoom extends Raid.Room {
     return null;
   }
 
+  /** Each player's nearest cover: the tiles right behind a standing pillar (only a marker). */
+  markShelter(ticks) {
+    const covers = this.pillars.filter((pillar) => !pillar.falling).map((pillar) => this.beside(pillar, 1)
+      .filter((tile) => this.pillarCovering({ getLocation: () => Shared.loc(tile) }) === pillar)).filter((tiles) => tiles.length > 0);
+    for (const player of this.fighters()) {
+      const at = Shared.tileOf(player);
+      const away = (tiles) => Math.min(...tiles.map((tile) => Math.max(Math.abs(tile.x - at.x), Math.abs(tile.y - at.y))));
+      const tiles = covers.reduce((best, each) => (!best || away(each) < away(best) ? each : best), null);
+      if (tiles) Tiles.safe({ npc: this.verzik, players: [player], key: "pillar", tiles, ticks });
+    }
+  }
+
+  /** The floor within `reach` tiles of a pillar. */
+  beside(pillar, reach) {
+    const { x, y } = pillar.tile;
+    return Tiles.rect(x - reach, y - reach, x + PILLAR_SIZE - 1 + reach, y + PILLAR_SIZE - 1 + reach)
+      .map(([tx, ty]) => ({ x: tx, y: ty, z: 0 }))
+      .filter((tile) => inArena(tile) && Shared.floorFree(this.area, tile)
+        && !(tile.x >= x && tile.x < x + PILLAR_SIZE && tile.y >= y && tile.y < y + PILLAR_SIZE));
+  }
+
+  /** Where falling pillars hurt: within a tile of the 5x5 each comes down on. */
+  markFalling(pillars) {
+    Tiles.danger({ npc: this.verzik, players: this.fighters(), key: "pillar-falls", tiles: pillars.flatMap((pillar) => this.beside(pillar, 2)), ticks: P1.fallsAfter });
+  }
+
   /** Hard: rubble round the pillar just hit. */
   dropRubble(pillar) {
     for (const [delay, count] of RUBBLE.waves) {
@@ -506,6 +538,7 @@ class VerzikRoom extends Raid.Room {
     Shared.graphicAt(this.area, GRAPHIC.RUBBLE_MARK, tile, { delay: RUBBLE.markDelay });
     Shared.graphicAt(this.area, GRAPHIC.RUBBLE_LAND, tile, { delay: RUBBLE.landDelay });
     Shared.areaSound(this.area, tile, SOUND.URN_LAND, RUBBLE.landDelay);
+    Tiles.danger({ npc: this.verzik, players: this.fighters(), key: "rubble", tiles: [tile], ticks: RUBBLE.lands });
     this.later(RUBBLE.lands, () => {
       for (const player of this.fighters()) {
         if (key(Shared.tileOf(player)) !== key(tile)) continue;
@@ -523,6 +556,7 @@ class VerzikRoom extends Raid.Room {
     for (const pillar of this.pillars) {
       if (pillar.falling || (pillar.npc.getHitpoints() > 0 && pillar.npc.isRegistered())) continue;
       pillar.falling = true;
+      this.markFalling([pillar]);
       this.later(P1.fallsAfter, () => this.collapse(pillar));
     }
   }
@@ -622,6 +656,7 @@ class VerzikRoom extends Raid.Room {
     this.raid.refreshHealthBars();
     for (const player of this.roomPlayers()) this.takeDawnbringer(player);
     this.clearLooseDawnbringers();
+    this.markFalling(this.pillars);
     // Captured: her next form 4 ticks on, her line a tick later, in the middle 13 after the form.
     this.later(4, () => {
       npc.setNpcTransformationId(this.ids.TO_PHASE2);
@@ -747,7 +782,9 @@ class VerzikRoom extends Raid.Room {
     this.animate(ANIMATION.P2_ATTACK);
     for (const player of this.fighters()) {
       const tile = Shared.tileOf(player);
+      Shared.api().emitCustomEvent("boss-trial:attack-style", { player, npc: this.verzik, style: "ranged" });
       const ticks = Shared.projectile(this.area, this.verzik, tile, GRAPHIC.URN, PROJECTILE.URN);
+      Tiles.danger({ npc: this.verzik, players: [player], key: "urn", tiles: [tile], ticks });
       this.later(ticks, () => {
         Shared.graphicAt(this.area, GRAPHIC.URN_LAND, tile);
         Shared.areaSound(this.area, tile, SOUND.URN_LAND);
@@ -847,6 +884,7 @@ class VerzikRoom extends Raid.Room {
     if (!target) return;
     const tile = Shared.tileOf(target);
     const ticks = Shared.projectile(this.area, this.verzik, tile, GRAPHIC.PURPLE, PROJECTILE.PURPLE);
+    Tiles.danger({ npc: this.verzik, players: [target], key: "purple-ball", tiles: [tile], ticks });
     Shared.areaSound(this.area, this.verzik, SOUND.PURPLE, PROJECTILE.PURPLE.delay);
     this.later(ticks, () => {
       if (this.phase !== 2 || this.transition) return;
@@ -907,6 +945,7 @@ class VerzikRoom extends Raid.Room {
     if (!target) return;
     this.animate(ANIMATION.P2_ATTACK);
     Shared.areaSound(this.area, this.verzik, SOUND.BLOOD, PROJECTILE.BLOOD.delay);
+    Shared.api().emitCustomEvent("boss-trial:attack-style", { player: target, npc: this.verzik, style: "magic" });
     const ticks = Shared.projectile(this.area, this.verzik, target, GRAPHIC.BLOOD, PROJECTILE.BLOOD);
     const prayed = new Set(this.fighters().filter((player) => Shared.isProtected(player, "magic")));
     this.later(ticks, () => {
@@ -1192,6 +1231,7 @@ class VerzikRoom extends Raid.Room {
     const max = this.enraged ? this.damages.enraged : this.damages[style];
     this.animate(style === "magic" ? ANIMATION.P3_MAGIC : ANIMATION.P3_RANGED);
     for (const player of fighters) {
+      Shared.api().emitCustomEvent("boss-trial:attack-style", { player, npc, style });
       const ticks = style === "magic"
         ? Shared.projectile(this.area, npc, player, GRAPHIC.P3_MAGIC, PROJECTILE.P3_MAGIC)
         : Shared.projectile(this.area, npc, player, GRAPHIC.P3_RANGED, PROJECTILE.P3_RANGED);
@@ -1251,7 +1291,7 @@ class VerzikRoom extends Raid.Room {
         const target = players[Math.floor(i / 3) % players.length];
         if (!this.fighters().includes(target)) return;
         const end = Shared.tileOf(target);
-        this.shootWeb(end);
+        this.shootWeb(end, target);
         for (let extra = 1; extra < WEBS.perTick; extra++) {
           this.shootWeb({ x: end.x + Shared.random(-3, 3), y: end.y + Shared.random(-3, 3), z: 0 });
         }
@@ -1263,10 +1303,11 @@ class VerzikRoom extends Raid.Room {
     });
   }
 
-  shootWeb(tile) {
+  shootWeb(tile, aimedAt = null) {
     if (!inArena(tile) || this.webs.has(key(tile)) || !Shared.floorFree(this.area, tile) || Shared.covers(this.verzik, tile)) return;
     this.webs.set(key(tile), null);
     const ticks = Shared.projectile(this.area, this.verzik, tile, GRAPHIC.WEB, { ...PROJECTILE.WEB, delay: Shared.random(0, WEB_MAX_DELAY) });
+    Tiles.danger({ npc: this.verzik, players: this.fighters(), key: "web", tiles: [tile], ticks, hits: aimedAt !== null });
     this.later(ticks, () => {
       if (this.phase !== 3 || this.transition) {
         this.webs.delete(key(tile));
@@ -1352,6 +1393,7 @@ class VerzikRoom extends Raid.Room {
     const window = { enraged: this.enraged, hurt: false, players: fighters.length };
     this.dotsWindow = window;
     const lastStrike = strikes[strikes.length - 1];
+    Tiles.safe({ npc, players: fighters, key: "safe-spot", tiles: spots, ticks: strikes[0] });
     for (const shownAt of DOTS.shownAt) {
       if (shownAt >= lastStrike) break;
       this.later(shownAt, () => spots.forEach((spot) => Shared.graphicAt(this.area, GRAPHIC.DOT, spot)));
@@ -1365,7 +1407,11 @@ class VerzikRoom extends Raid.Room {
       this.later(strike, () => {
         if (this.phase !== 3 || this.transition) return;
         this.strikeSpots(spots, window);
-        if (strike !== lastStrike) return;
+        if (strike !== lastStrike) {
+          // Each strike uses up the spots stood on.
+          Tiles.safe({ npc, players: this.fighters(), key: "safe-spot", tiles: spots, ticks: strikes[strikes.indexOf(strike) + 1] - strike });
+          return;
+        }
         this.immune = false;
         this.dotsWindow = null;
         if (window.enraged && !window.hurt && this.fighters().length >= 2) this.raid.completeTask("Team Work Makes the Dream Work");

@@ -56,6 +56,7 @@
 
 const Shared = require("./Shared.FracturedArchive");
 const Raid = require("./RaidState.FracturedArchive");
+const Tiles = require("../../bosscoach/Tiles");
 
 const { named, anim, spot } = Shared;
 
@@ -101,6 +102,8 @@ const TIME = {
   BURN_EVERY: 4,
   BURN_HITS: 5,
 };
+/** Dazed, the tower's shadow is marked (plugins/bosscoach) this long before he stomps. */
+const SHADOW_EARLY = 6;
 const FLIGHT = [150, 120, 90, 90];
 /**
  * Flat armour (Wiki): Bork's 8 against melee and ranged rises 2 for each quarter of the Smorks'
@@ -311,12 +314,13 @@ class BorkRoom extends Raid.Room {
       Shared.areaSound(this.area, this.smork, 12240);
       Shared.graphicAt(this.area, named("spotanim", "gargboss_debris_shadow_120"), at);
       Shared.projectile(this.area, this.smork, at, named("spotanim", "vfx_smork_napalm_fire_projanim01"), { end: 120, angle: 30, progress: 100, startHeight: 270, endHeight: 0 });
-      this.later(TIME.NAPALM_LANDS, () => this.napalmLands(at));
+      const tiles = splash(at);
+      Tiles.danger({ npc: this.smork, players: this.fighters(), key: "napalm", tiles: Tiles.walkable(tiles, this.area), ticks: TIME.NAPALM_LANDS });
+      this.later(TIME.NAPALM_LANDS, () => this.napalmLands(at, tiles));
     });
   }
 
-  napalmLands(at) {
-    const tiles = splash(at);
+  napalmLands(at, tiles = splash(at)) {
     const splats = ["vfx_smork_napalm_splat_spotanim01", "vfx_smork_napalm_splat_spotanim01_90", "vfx_smork_napalm_splat_spotanim01_180", "vfx_smork_napalm_splat_spotanim01_270"];
     for (const tile of tiles) {
       const delay = 3 * Math.max(Math.abs(tile.x - at.x), Math.abs(tile.y - at.y));
@@ -392,6 +396,7 @@ class BorkRoom extends Raid.Room {
       Shared.areaSound(this.area, this.smork, 12248, 15);
       Shared.graphicAt(this.area, named("spotanim", "gargboss_debris_shadow_150"), at);
       Shared.projectile(this.area, this.smork, at, named("spotanim", "cannonball_travel_big"), { delay: 15, end: 150, angle: 30, progress: 100, startHeight: 270, endHeight: 0 });
+      Tiles.danger({ npc: this.smork, players: this.fighters(), key: "cannonball", tiles: Tiles.walkable(Tiles.square(at), this.area), ticks: TIME.BOMB_LANDS });
       this.later(TIME.BOMB_LANDS, () => this.cannonballLands(at));
     });
   }
@@ -419,6 +424,8 @@ class BorkRoom extends Raid.Room {
     this.bork.forceChat("Oof.");
     if (!this.smorkDead) this.smork.forceChat(Shared.randomOf(LINES.sorry));
     for (const sound of [3201, 12273, 12758, 12249]) Shared.areaSound(this.area, this.bork, sound);
+    for (const player of this.fighters()) Shared.api().emitCustomEvent("tfa:bork-dazed", { player });
+    this.later(TIME.STOMP_IN - SHADOW_EARLY, () => this.markShadow(SHADOW_EARLY));
     this.later(TIME.STOMP_IN, () => this.stomp("Bork very angry!!", 0));
     // The Smorks' next cycle starts 39 ticks after the daze (captured).
     this.smorkCycle(TIME.AFTER_DAZE);
@@ -436,6 +443,7 @@ class BorkRoom extends Raid.Room {
       this.stunned = false;
       this.bork.getMovementQueue().reset();
       this.bork.forceChat(line);
+      this.markShadow(0);
       this.bork.performAnimation(anim("npc_bork_enraged_stomp_attack_in01"));
       this.later(TIME.STOMP, () => {
         if (this.borkDead) return;
@@ -511,6 +519,16 @@ class BorkRoom extends Raid.Room {
     return origins.every(([ox, oy]) => targets.every(([tx, ty]) => overTower(ox, oy, tx, ty)));
   }
 
+  /** The tower's shadow, safe until the last shockwave, `early` ticks before he stomps (only a marker). */
+  markShadow(early) {
+    Tiles.clear({ key: "shadow", npc: this.bork });
+    if (this.borkDead || this.smorkDead) return;
+    const { arena } = LAYOUT;
+    const safe = Tiles.rect(arena.minX, arena.minY, arena.maxX, arena.maxY, arena.z)
+      .filter(([x, y]) => inArena({ x, y }) && !onTower({ x, y }) && this.shadowed({ x, y }));
+    Tiles.safe({ npc: this.bork, players: this.fighters(), key: "shadow", tiles: Tiles.walkable(safe, this.area), ticks: early + TIME.SHOCKWAVES[TIME.SHOCKWAVES.length - 1] });
+  }
+
   checkTempo() {
     if (this.smorkDead || this.tempo >= TEMPO_AT.length) return;
     const percent = Math.floor((100 * this.smork.getHitpoints()) / Math.max(1, this.smork.getMaxHitpoints()));
@@ -566,6 +584,7 @@ class BorkRoom extends Raid.Room {
   borkFalls() {
     if (this.borkDead) return;
     this.borkDead = true;
+    Tiles.clear({ key: "shadow", npc: this.bork });
     this.bork.setHitpoints(1);
     this.bork.getMovementQueue().reset();
     this.bork.setMobileInteraction(null);
@@ -599,6 +618,7 @@ class BorkRoom extends Raid.Room {
   smorkFalls() {
     if (this.smorkDead) return;
     this.smorkDead = true;
+    Tiles.clear({ key: "shadow", npc: this.bork });
     this.smork.setHitpoints(1);
     this.smork.__tfaUntargetable = true;
     this.smork.forceChat("Uh oh.");

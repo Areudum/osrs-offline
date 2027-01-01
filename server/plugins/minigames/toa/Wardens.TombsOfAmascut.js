@@ -84,6 +84,7 @@
 
 const Shared = require("./Shared.TombsOfAmascut");
 const Raid = require("./RaidState.TombsOfAmascut");
+const Tiles = require("../../bosscoach/Tiles");
 const Data = require("./WardensData.TombsOfAmascut");
 
 const Z = 1;
@@ -114,6 +115,8 @@ const OBELISK_BONUSES = [70, 70, 70, 50, 20];
 /** Percent of a full platform: a tick and an orb, with and without Ancient Haste. */
 const CHARGE = { TICK: 100 / 60, ORB: 3, HASTE_TICK: 100 / 41, HASTE_ORB: 4, PAUSE: 3 };
 const ORB_DAMAGE = 3;
+/** The blades cut from this long after the platform fills, for this many ticks. */
+const BLADES_CUT = { FROM: 7, FOR: 4 };
 const ORB_INTERVAL = 2;
 const PERCENT_PER_STAGE = 5;
 const MAX_HIT = { elidinis: 20, tumeken: 22, FINAL: 26 };
@@ -233,11 +236,13 @@ const FAST_SLAM_AT = 4;
 const SLAM_GRAPHIC_DELAY = { SLOW: 90, FAST: 60 };
 const FIRST_SLAM = 9;
 const SLAM_AFTER_SIPHONS = 9;
+/** The skulls stand this long after the Warden sends them. */
+const SKULLS_LAND = 6;
 const SIPHON_REFLECT = 0.05;
 const THRESHOLDS = [0.8, 0.6, 0.4, 0.2];
 const ENRAGE_AT = 0.05;
 const ENRAGE_HEAL = 0.2;
-const COLLAPSE = { FIRST: 6, EVERY: 18, EVERY_INSANITY: 12, TICKS: 4 };
+const COLLAPSE = { MARKED: 6, FIRST: 6, EVERY: 18, EVERY_INSANITY: 12, TICKS: 4 };
 const THUNDER = { FIRST: 5, EVERY: 6, WARNING_TICKS: 3, LAND: 3, TILES_EARLY: 9, TILES_LATE: 20 };
 const FAILED_SIPHON_BASE = { NORMAL: 11, INSANITY: 33 };
 const CRYSTAL_AFTER = 13;
@@ -270,6 +275,7 @@ function tile(x, y) {
 }
 
 function tileOf(entry) {
+  if (entry.getX) return entry;
   return Array.isArray(entry) ? tile(entry[0], entry[1]) : tile(entry.x, entry.y);
 }
 
@@ -322,6 +328,12 @@ class WardenRoomBase extends Raid.Room {
   graphic(id, location, options) {
     const viewer = this.roomPlayers()[0];
     if (viewer) Shared.graphicAt(viewer, id, location.getX ? location : tileOf(location), options);
+  }
+
+  /** Marks the floor an attack is about to hit (plugins/bosscoach); nothing in the fight reads it. */
+  mark({ tiles, ...options }) {
+    const floor = tiles.map(tileOf).filter((location) => Shared.floorFree(this.area, location));
+    Tiles.danger({ npc: this.obelisk ?? this.warden, players: this.challengePlayers(), tiles: floor, ...options });
   }
 
   soundAll(id, delay = 0) {
@@ -659,6 +671,9 @@ class WardensRoom extends WardenRoomBase {
   sendTraps(key) {
     const tiles = key === "elidinis" ? Data.ELIDINIS_TRAPS : Data.TUMEKEN_TRAPS;
     const id = TRAP_OBJECTS[key];
+    const blades = tiles.flatMap(([x, y]) => Tiles.rect(x, y, x + 2, y + 2, Z));
+    this.mark({ key: "blades", tiles: blades, ticks: BLADES_CUT.FROM });
+    this.later(BLADES_CUT.FROM, () => this.mark({ key: "blades", tiles: blades, ticks: BLADES_CUT.FOR - 1, hits: false }));
     this.later(3, () => {
       for (const [x, y] of tiles) this.setObject(id, { x, y, z: Z }, 10, 0);
       this.soundAll(SOUND.TRAP_LAND);
@@ -924,6 +939,13 @@ class WardensRoom extends WardenRoomBase {
       player.sendMessage(kind.message);
       player.sendMessage("<col=ff3045>Your protection prayers have been disabled!</col>");
     }
+    // It deals its damage without a combat hit, so the prayer hint and the lesson are told here.
+    this.later(3, () => {
+      if (!this.movingCanAttack) return;
+      for (const player of this.challengePlayers().filter((member) => players.includes(member))) {
+        Shared.api().emitCustomEvent("boss-trial:attack-style", { player, npc: moving, style: kind.style });
+      }
+    });
     this.later(4, () => {
       if (!this.movingCanAttack) return;
       for (const player of this.challengePlayers().filter((member) => players.includes(member))) {
@@ -948,6 +970,7 @@ class WardensRoom extends WardenRoomBase {
       Shared.tileProjectile(this.area, moving, location, PROJECTILE.IMPRISON, { delay: 0, duration: 120, perTile: 0, startHeight: 100, endHeight: 10, angle: 12 });
       this.graphic(GRAPHIC.INCOMING, location);
     }
+    this.mark({ key: "stone", tiles, ticks: 4 });
     this.later(4, () => {
       if (!this.movingCanAttack) return;
       for (const location of tiles) {
@@ -1171,6 +1194,7 @@ class WardensRoom extends WardenRoomBase {
   stopObeliskAttack() {
     if (!this.obeliskBusy || !this.obelisk) return;
     this.obeliskToken++;
+    Tiles.clear({ key: "obelisk", npc: this.obelisk });
     this.obeliskBusy = true;
     this.later(OBELISK_CLEAR, () => this.closeObelisk());
   }
@@ -1203,9 +1227,7 @@ class WardensRoom extends WardenRoomBase {
       this.graphic(GRAPHIC.WHEEL_END, middle.transform(vertical ? 0 : distance, vertical ? distance : 0), { delay: distance * 2 });
       this.graphic(GRAPHIC.WHEEL_END, middle.transform(vertical ? 0 : -distance, vertical ? -distance : 0), { delay: distance * 2 });
     }
-    let delta = reach;
-    this.repeat(1, () => {
-      if (!live() || delta < 1) return false;
+    const closing = (delta) => {
       const first = middle.transform(vertical ? 0 : delta, vertical ? delta : 0);
       const second = middle.transform(vertical ? 0 : -delta, vertical ? -delta : 0);
       const tiles = [first, second];
@@ -1216,7 +1238,13 @@ class WardensRoom extends WardenRoomBase {
           tiles.push(first.transform(spread, spread), first.transform(spread, -spread), second.transform(-spread, spread), second.transform(-spread, -spread));
         }
       }
-      for (const location of tiles) {
+      return tiles;
+    };
+    for (let ahead = reach; ahead >= 1; ahead--) this.mark({ key: "obelisk", tiles: closing(ahead), ticks: reach - ahead + 1 });
+    let delta = reach;
+    this.repeat(1, () => {
+      if (!live() || delta < 1) return false;
+      for (const location of closing(delta)) {
         this.graphic(GRAPHIC.ISOLATION, location);
         for (const player of this.challengePlayers()) if (standingOn(player, location)) this.obeliskHit(player, DAMAGE.BEAM);
       }
@@ -1233,6 +1261,9 @@ class WardensRoom extends WardenRoomBase {
       const target = this.skullBombTile();
       Shared.tileProjectile(this.area, this.obelisk, target, PROJECTILE.SKULL_BOMB, { delay: 23, duration: 97, perTile: 0, startHeight: 100, endHeight: 3 });
       this.graphic(GRAPHIC.INCOMING, target);
+      const { inner, outer } = this.skullBombTiles(target);
+      this.mark({ key: "obelisk", tiles: inner, ticks: 4 });
+      this.mark({ key: "obelisk", tiles: outer, ticks: 5 });
       this.later(4, () => live() && this.explodeSkullBomb(target));
       return true;
     };
@@ -1253,7 +1284,8 @@ class WardensRoom extends WardenRoomBase {
     return tile(SKULL_BOMB_AREA.minX, SKULL_BOMB_AREA.minY);
   }
 
-  explodeSkullBomb(centre) {
+  /** What a skull's blast covers: its inner tiles, and the rim a tick later. */
+  skullBombTiles(centre) {
     const inner = [];
     const outer = [];
     for (let dx = -3; dx <= 3; dx++) {
@@ -1264,6 +1296,11 @@ class WardensRoom extends WardenRoomBase {
         (Math.abs(dx) === 3 || Math.abs(dy) === 3 ? outer : inner).push(location);
       }
     }
+    return { inner, outer };
+  }
+
+  explodeSkullBomb(centre) {
+    const { inner, outer } = this.skullBombTiles(centre);
     for (const location of inner) this.graphic(GRAPHIC.THUNDER, location, { delay: chebyshev(centre, location) * 10 });
     for (const location of outer) this.graphic(GRAPHIC.THUNDER, location, { delay: 30 });
     const strike = (tiles) => {
@@ -1292,6 +1329,7 @@ class WardensRoom extends WardenRoomBase {
       }
       if (++turns > WHEEL_TURNS) return false;
       for (const entry of Data.WHEELS[index]) this.graphic(GRAPHIC.WHEEL_START, tileOf(entry), { delay: 30 });
+      this.mark({ key: "obelisk", tiles: Data.WHEELS[index], ticks: WHEEL_INTERVAL });
       previous = index;
       index = (index + 1) % Data.WHEELS.length;
       return true;
@@ -1307,6 +1345,7 @@ class WardensRoom extends WardenRoomBase {
     if (this.phase !== 1) return;
     this.phase = 2;
     this.obeliskToken++;
+    Tiles.clear({ key: "obelisk", npc: this.obelisk });
     const { Animation } = Shared.core();
     if (this.core) {
       this.graphic(GRAPHIC.PATH_END, this.core.getLocation());
@@ -1547,6 +1586,7 @@ class WardensFinalRoom extends WardenRoomBase {
     });
     this.floorRotation = (this.floorRotation + 1) % Data.FLOOR_ATTACKS.length;
     for (const [tick, tiles] of lands) {
+      this.mark({ key: "floor-slam", tiles, ticks: tick });
       this.later(tick, () => {
         if (this.skullAttack || this.phase !== 2) return;
         for (const location of tiles) {
@@ -1586,6 +1626,7 @@ class WardensFinalRoom extends WardenRoomBase {
     const warden = this.warden;
     this.skullAttack = true;
     this.siphons = [];
+    Tiles.clear({ key: "floor-slam", npc: this.warden });
     // Everyone stops attacking the Warden, free to strike the siphons at once.
     for (const player of this.challengePlayers()) Shared.skipAttackDelay(player);
     if (!this.insanity) this.floorRotation = 0;
@@ -1595,6 +1636,7 @@ class WardensFinalRoom extends WardenRoomBase {
     for (const player of players) player.getCombat().reset();
     this.soundAll(SOUND.SKULL_SEND);
     const tiles = Data.SKULLS[players.length >= 2 ? 1 : 0][index].map(tileOf);
+    Tiles.go({ npc: warden, players, key: "skulls", tiles, ticks: SKULLS_LAND });
     this.later(2, () => {
       for (const location of tiles) {
         this.graphic(GRAPHIC.INCOMING, location);
@@ -1603,7 +1645,7 @@ class WardensFinalRoom extends WardenRoomBase {
       if (index === 1) this.spawnPhantom(this.tumeken ? I.ZEBAKS_PHANTOM : I.AKKHAS_PHANTOM, PHANTOM_SPOTS[0], "FIRST");
       else if (index === 2) this.spawnPhantom(this.tumeken ? I.BA_BAS_PHANTOM : I.KEPHRIS_PHANTOM, PHANTOM_SPOTS[1], "SECOND");
     });
-    this.later(6, () => this.spawnSiphons(tiles));
+    this.later(SKULLS_LAND, () => this.spawnSiphons(tiles));
   }
 
   spawnSiphons(tiles) {
@@ -1838,6 +1880,7 @@ class WardensFinalRoom extends WardenRoomBase {
       if (!tiles.some((other) => other.getX() === location.getX() && other.getY() === location.getY())) tiles.push(location.clone());
     }
     for (const location of tiles) this.graphic(this.insanity ? GRAPHIC.RUBBLE_FASTER : GRAPHIC.RUBBLE, location, { delay: 20 });
+    this.mark({ key: "phantom-rock", tiles, ticks: this.insanity ? 3 : 5 });
     this.later(this.insanity ? 3 : 5, () => {
       for (const location of tiles) {
         for (const player of this.challengePlayers()) {
@@ -1867,6 +1910,7 @@ class WardensFinalRoom extends WardenRoomBase {
         }
       }
       for (const location of tiles) this.graphic(GRAPHIC.INCOMING, location);
+      this.mark({ key: "phantom-bomb", tiles, ticks: 3 });
       this.later(3, () => {
         const top = this.maxHit(PHANTOM_DAMAGE.KEPHRI) * (this.aerialAssault ? PHANTOM_DAMAGE.AERIAL_ASSAULT : 1);
         for (const location of tiles) {
@@ -1892,6 +1936,7 @@ class WardensFinalRoom extends WardenRoomBase {
     this.skullAttack = false;
     this.skullTimer = 0;
     const warden = this.warden;
+    Tiles.clear({ key: "floor-slam", npc: warden });
     this.clearSiphons();
     this.soundAll(SOUND.SELF_HEAL);
     warden.setHitpoints(Math.min(warden.getMaxHitpoints(), warden.getHitpoints() + Math.floor(warden.getMaxHitpoints() * ENRAGE_HEAL)));
@@ -1918,6 +1963,7 @@ class WardensFinalRoom extends WardenRoomBase {
    * are "no longer forced into unwalkable terrain" (1 Sep 2022).
    */
   tickCollapse() {
+    if (this.floorIndex < Data.FLOOR_COLLAPSE.length && this.floorTicks === COLLAPSE.MARKED) this.markFallingRow();
     if (this.floorIndex >= Data.FLOOR_COLLAPSE.length || --this.floorTicks > 0) return;
     this.floorTicks = this.insanity ? COLLAPSE.EVERY_INSANITY : COLLAPSE.EVERY;
     const row = FLOOR_TOP_ROW - Math.floor(this.floorIndex / COLLAPSE.TICKS);
@@ -1937,6 +1983,13 @@ class WardensFinalRoom extends WardenRoomBase {
     };
     fall();
     this.repeat(1, fall);
+  }
+
+  /** The row that falls next (only a marker: falling doesn't hurt, it pushes you south). */
+  markFallingRow() {
+    const row = FLOOR_TOP_ROW - Math.floor(this.floorIndex / COLLAPSE.TICKS);
+    const tiles = Array.from({ length: 21 }, (_, x) => tile(FLOOR_MIN.x + x, row));
+    this.mark({ key: "falling-floor", tiles, ticks: this.floorTicks - 1, hits: false });
   }
 
   /** Steps a player straight to the nearest floor south of the fallen row. */
@@ -1974,6 +2027,7 @@ class WardensFinalRoom extends WardenRoomBase {
       this.graphic(GRAPHIC.THUNDER_INCOMING, location);
       this.thunderTaken.add(`${location.getX()},${location.getY()}`);
     }
+    this.mark({ key: "lightning", tiles: strikes, ticks: THUNDER.LAND });
     this.later(THUNDER.LAND, () => {
       if (this.phase !== 3) return;
       this.soundAll(SOUND.THUNDER);
@@ -2097,6 +2151,7 @@ function struckSiphon(event) {
   const { player, target, hit } = event;
   if (!target?.__toaSiphon || !finalRoom(target)) return;
   if (hit?.getCombatType?.() !== Shared.core().CombatType.MELEE) return;
+  if (player) Shared.api().emitCustomEvent("toa:skull-struck", { player });
   Shared.skipAttackDelay(player, target);
 }
 

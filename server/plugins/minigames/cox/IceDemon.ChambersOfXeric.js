@@ -62,6 +62,7 @@
 
 const Shared = require("./Shared.ChambersOfXeric");
 const Raid = require("./RaidState.ChambersOfXeric");
+const Tiles = require("../../bosscoach/Tiles");
 const Achievements = require("./CombatAchievements.ChambersOfXeric");
 
 const NPC = { FROZEN: 7584, DEMON: 7585, ICEFIEND: 7586 };
@@ -263,6 +264,7 @@ class IceDemonRoom extends Raid.Room {
     player.getInventory().delete(KINDLING, have);
     const lit = Shared.replaceObject(this.map, object, OBJECT.LIT_BRAZIER);
     this.braziers.set(index, { object: lit, kindling: have, burn: BURN_TICKS });
+    Shared.api().emitCustomEvent("cox:brazier-lit", { player });
     Shared.addXp(player, "FIREMAKING", XP.LIGHT);
     this.kindlingRewards(player, have, true);
   }
@@ -403,6 +405,7 @@ class IceDemonRoom extends Raid.Room {
       const cycles = boulderCycles(edge + 1);
       this.projectile(at, PROJECTILE.BOULDER, cycles);
       Shared.areaSound(this.raiders(), SOUND.BOULDER, demon.getLocation(), { range: 10 });
+      this.markBlast(at, Math.ceil(cycles / 30));
       Shared.later(this.raid, Math.ceil(cycles / 30), () => {
         if (!demon.isRegistered()) return;
         Shared.graphicAt(this.raiders(), GFX.BOULDER_HIT, at, { height: 10 });
@@ -416,6 +419,7 @@ class IceDemonRoom extends Raid.Room {
     const cycles = burstCycles(edge);
     this.projectile(at, PROJECTILE.BURST, cycles);
     Shared.areaSound(this.raiders(), SOUND.BURST, demon.getLocation(), { range: 10 });
+    this.markBlast(at, cycles / 30);
     Shared.later(this.raid, cycles / 30, () => {
       if (!demon.isRegistered()) return;
       const { Location } = Shared.core();
@@ -433,6 +437,11 @@ class IceDemonRoom extends Raid.Room {
         });
       }
     });
+  }
+
+  /** The 3x3 about to be hit (only a marker). */
+  markBlast(at, ticks) {
+    Tiles.danger({ npc: this.demon, players: this.raiders(), key: "ice", tiles: Tiles.walkable(Tiles.square(at), this.map), ticks });
   }
 
   /** The raiders on the 3x3 around a tile. */

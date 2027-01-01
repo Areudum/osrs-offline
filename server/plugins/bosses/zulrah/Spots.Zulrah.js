@@ -6,21 +6,27 @@
  *
  * Green is this phase's spot, blue the next one, shown a few ticks before green goes out. Every
  * spot is out of the phase's venom clouds, can attack Zulrah from 7 tiles or less, and is reached
- * before the clouds of the phase before close the way there: that's what `leave` is for. In a red
- * phase the spot is one the tail can't reach, or has a second one (`dodge`) two tiles away to step
- * to when the tail is aimed at the first.
+ * before the clouds of the phase before close the way there: that's what `leave` is for. Zulrah can
+ * attack every spot back, so none is a free safe spot: in a red phase it's never a tile the tail
+ * can't reach, and has a second one (`dodge`) two tiles away to step to when the tail is aimed at it.
  */
 
 const Tiles = require("../../bosscoach/Tiles");
 
 const NORTH_EAST = [2274, 3077];
 const NORTH_EAST_INNER = [2272, 3077];
-/** Beside the east and west pillars: the tail never reaches these two (TAIL.safe). */
+/** Beside the east and west pillars. The tail never reaches these two (TAIL.safe), so not for a red phase. */
 const EAST = [2273, 3072];
 const WEST = [2263, 3072];
+/** A little north of them, for the red form. */
+const EAST_RED = [2273, 3073];
+const EAST_RED_DODGE = [2273, 3075];
+const WEST_RED = [2263, 3073];
+const WEST_RED_DODGE = [2263, 3075];
 const EAST_LOW = [2273, 3071];
 const SOUTH_WEST = [2264, 3070];
-const SOUTH_EAST = [2271, 3069];
+/** From a tile further east, Zulrah in the middle can be attacked but can't attack back. */
+const SOUTH_EAST = [2270, 3069];
 
 const DIVE_TICKS = 3; // from a dive until Zulrah is up again
 const LEAVE = 3; // green goes out this many ticks before the dive, after the phase's last attack
@@ -37,7 +43,7 @@ const SPOTS = [
     spot(NORTH_EAST, { dodge: NORTH_EAST_INNER }),
     spot(NORTH_EAST_INNER),
     spot(SOUTH_WEST, { leave: 12 }),
-    spot(WEST),
+    spot(WEST_RED, { dodge: WEST_RED_DODGE }),
     spot(WEST),
     spot(EAST_LOW),
     spot(EAST_LOW, { leave: 17 }),
@@ -49,7 +55,7 @@ const SPOTS = [
     spot(NORTH_EAST_INNER),
     spot(SOUTH_WEST),
     spot(SOUTH_WEST, { leave: 12 }),
-    spot(WEST, { leave: 1 }),
+    spot(WEST_RED, { dodge: WEST_RED_DODGE, leave: 1 }),
     spot([2270, 3070]),
     spot(SOUTH_WEST),
     spot(SOUTH_WEST, { leave: 15 }),
@@ -71,7 +77,7 @@ const SPOTS = [
     spot(NORTH_EAST),
     spot(SOUTH_WEST, { leave: 6 }),
     spot(WEST, { headsUp: 0 }),
-    spot(EAST),
+    spot(EAST_RED, { dodge: EAST_RED_DODGE }),
     spot(EAST),
     spot(EAST, { leave: 9 }),
     spot(SOUTH_WEST, { headsUp: 0 }),

@@ -57,6 +57,7 @@
 
 const Shared = require("./Shared.TombsOfAmascut");
 const Raid = require("./RaidState.TombsOfAmascut");
+const Tiles = require("../../bosscoach/Tiles");
 
 const SPAWN = { x: 3815, y: 5406, z: 0 };
 const BOULDER_STARTS = [{ x: 3813, y: 5401 }, { x: 3813, y: 5404 }, { x: 3813, y: 5407 }, { x: 3813, y: 5410 }, { x: 3813, y: 5413 }];
@@ -336,6 +337,26 @@ class BaBaRoom extends Raid.Room {
       }
     });
     for (const player of this.challengePlayers()) Shared.sound(player, SOUND.DARKNESS);
+    Tiles.danger({ npc: baba, players: this.challengePlayers(), key: "slam", tiles: this.slamTiles(centre, fast), ticks: this.landsIn(this.state.slam.ticks) });
+  }
+
+  /** When a countdown of `ticks` ends: a tick sooner if she attacks before the room's own turn this tick. */
+  landsIn(ticks) {
+    return this.raid.lastCycle === Shared.cycle() ? ticks : ticks - 1;
+  }
+
+  /** The floor a slam hits: a square without its corners' reach, a tile wider when shaken or under her. */
+  slamTiles(centre, fast) {
+    const length = this.settingsCache.shaking || fast ? 3 : 2;
+    const tiles = [];
+    for (let dx = -length; dx <= length; dx++) {
+      for (let dy = -length; dy <= length; dy++) {
+        if ((Math.abs(dx) === length && dy !== 0) || (Math.abs(dy) === length && dx !== 0)) continue;
+        const tile = centre.transform(dx, dy);
+        if (Shared.floorFree(this.area, tile)) tiles.push(tile);
+      }
+    }
+    return tiles;
   }
 
   /** The slam lands: hardest in the middle, weaker each ring out. */
@@ -344,19 +365,13 @@ class BaBaRoom extends Raid.Room {
     const { centre, fast, target } = this.state.slam;
     this.state.slam = null;
     this.baba.performAnimation(new Animation(ANIMATION.ATTACK));
-    const length = this.settingsCache.shaking || fast ? 3 : 2;
-    for (let dx = -length; dx <= length; dx++) {
-      for (let dy = -length; dy <= length; dy++) {
-        if ((Math.abs(dx) === length && dy !== 0) || (Math.abs(dy) === length && dx !== 0)) continue;
-        const tile = centre.transform(dx, dy);
-        if (!Shared.floorFree(this.area, tile)) continue;
-        const distance = Math.max(Math.abs(dx), Math.abs(dy));
-        this.graphic(GRAPHIC.SHADOW_END, tile, { delay: distance * 6 });
-        for (const player of players) {
-          if (!player.getLocation().equals(tile)) continue;
-          Shared.damage(player, this.maxHit(SLAM_BY_RING[distance]));
-          this.failPerfect(`${Shared.displayName(player)} was hit by Ba-Ba's slam.`);
-        }
+    for (const tile of this.slamTiles(centre, fast)) {
+      const distance = Math.max(Math.abs(tile.getX() - centre.getX()), Math.abs(tile.getY() - centre.getY()));
+      this.graphic(GRAPHIC.SHADOW_END, tile, { delay: distance * 6 });
+      for (const player of players) {
+        if (!player.getLocation().equals(tile)) continue;
+        Shared.damage(player, this.maxHit(SLAM_BY_RING[distance]));
+        this.failPerfect(`${Shared.displayName(player)} was hit by Ba-Ba's slam.`);
       }
     }
     if (target?.getHitpoints?.() > 0 && this.inChallenge(target)) this.baba.getCombat().attack(target);
@@ -384,6 +399,7 @@ class BaBaRoom extends Raid.Room {
       }
     }
     for (const tile of this.rockTiles) this.graphic(faster ? GRAPHIC.RUBBLE_FALL + 1 : GRAPHIC.RUBBLE_FALL, tile, { delay: 20 });
+    Tiles.danger({ npc: this.baba, players: this.challengePlayers(), key: "rockfall", tiles: this.rockTiles, ticks: this.rubbleTicks });
     this.state.rockDue = Shared.cycle() + ROCK_AFTER_FALL;
   }
 
@@ -446,6 +462,7 @@ class BaBaRoom extends Raid.Room {
     const { Animation } = Shared.core();
     this.baba.performAnimation(new Animation(ANIMATION.THROW_ROCK));
     this.state.rockImpact = ROCK_LANDS;
+    Tiles.safe({ npc: this.baba, players, key: "cover", tiles: this.coverTiles(), ticks: this.landsIn(ROCK_LANDS) });
     for (const player of players) {
       player.sendMessage("<col=ff289d>Ba-Ba throws a large boulder at you.</col>");
       Shared.sound(player, SOUND.THROW_ROCK, 10);
@@ -491,6 +508,15 @@ class BaBaRoom extends Raid.Room {
     }
     if (destroyed) this.state.fallTicks = FALL_AFTER_ROCK;
     else this.state.rockDue = Shared.cycle() + ROCK_AGAIN;
+  }
+
+  /** The floor beside the rubble, or beside the closed sarcophagi when there is none (only a marker). */
+  coverTiles() {
+    const rubble = this.rubble.filter(Boolean).map((npc) => [npc.getLocation(), npc.getSize()]);
+    const blocks = rubble.length > 0 ? rubble : this.sarcophagi.filter((entry) => !entry.open).map((entry) => [Shared.loc(entry.tile, 0), 2]);
+    return blocks.flatMap(([at, size]) => Tiles.rect(at.getX() - 1, at.getY() - 1, at.getX() + size, at.getY() + size, at.getZ())
+      .map(([x, y, z]) => Shared.loc({ x, y }, z))
+      .filter((tile) => adjacentNoDiagonal(tile, at.getX(), at.getY(), size) && Shared.floorFree(this.area, tile)));
   }
 
   coverFor(player) {
@@ -539,6 +565,7 @@ class BaBaRoom extends Raid.Room {
       }
       for (const tile of Shared.shuffle(tiles).slice(0, Shared.random(SARCOPHAGUS_SHOTS.min, SARCOPHAGUS_SHOTS.max))) {
         Shared.tileProjectile(this.area, origin, tile, PROJECTILE.SARCO, { duration: 90, perTile: 0, startHeight: 37, endHeight: 0, angle: 44 });
+        Tiles.danger({ npc: this.baba, players: this.challengePlayers(), key: "sarcophagus", tiles: [tile], ticks: SARCOPHAGUS_LANDS });
         this.later(SARCOPHAGUS_LANDS, () => {
           this.graphic(GRAPHIC.SARCO_IMPACT, tile, { delay: 5 });
           for (const player of this.challengePlayers()) {

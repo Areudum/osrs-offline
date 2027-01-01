@@ -1,1 +1,1529 @@
-{}
+{
+ "Theatre of Blood": {
+  "parts": [
+   {
+    "name": "Maiden",
+    "npcs": [
+     8360,
+     8361,
+     8362,
+     8363,
+     10814,
+     10815,
+     10816,
+     10817,
+     10822,
+     10823,
+     10824,
+     10825
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Magic",
+      "more": "Her blood storm never misses. Protect from Magic halves it, so leave it on for the whole fight.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Step off the red tiles",
+      "more": "She throws blood at your feet. Move off it, and don't stand in the pools it leaves: they hurt you and heal her.",
+      "dodge": "blood",
+      "times": 2
+     },
+     {
+      "text": "Kill the red spiders",
+      "more": "At about 70, 50 and 30% of her health, spiders walk to her from the walls. Any that reach her heal her.",
+      "kill": [
+       8366,
+       10820,
+       10828
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Bloat",
+    "npcs": [
+     8359,
+     10812,
+     10813
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Stay out of its sight",
+      "more": "It hurts whatever it sees. Walk round the big tank in the middle so the tank stays between you.",
+      "event": "tob:bloat-hidden",
+      "times": 10
+     },
+     {
+      "text": "It drops: hit it",
+      "more": "It falls asleep after a while. Hit it with your best melee then: hits while it walks are halved.",
+      "hit": "any",
+      "times": 3
+     },
+     {
+      "text": "Hide on the green tiles",
+      "more": "Before it gets up it stomps everyone it can see. Green tiles behind the tank are out of its sight.",
+      "reach": "hide"
+     },
+     {
+      "text": "Step off the red tiles",
+      "more": "Once it's hurt, hands fall from the ceiling. One that hits you holds you still.",
+      "dodge": "hands",
+      "times": 3
+     }
+    ]
+   },
+   {
+    "name": "Nylocas",
+    "npcs": [
+     8342,
+     8343,
+     8344,
+     8345,
+     8346,
+     8347,
+     8348,
+     8349,
+     8350,
+     8351,
+     8352,
+     8353,
+     10774,
+     10775,
+     10776,
+     10777,
+     10778,
+     10779,
+     10780,
+     10781,
+     10782,
+     10783,
+     10784,
+     10785,
+     10791,
+     10792,
+     10793,
+     10794,
+     10795,
+     10796,
+     10797,
+     10798,
+     10799,
+     10800,
+     10801,
+     10802,
+     8354,
+     8355,
+     8356,
+     8357,
+     10786,
+     10787,
+     10788,
+     10789,
+     10803,
+     10804,
+     10805,
+     10806,
+     10807,
+     10808,
+     10809,
+     10810
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Kill spiders by colour",
+      "more": "Melee the grey, shoot the green and use magic on the blue. Hit one with the wrong style and you can't hurt it any more.",
+      "kill": [
+       8342,
+       8343,
+       8344,
+       8345,
+       8346,
+       8347,
+       8348,
+       8349,
+       8350,
+       8351,
+       8352,
+       8353,
+       10774,
+       10775,
+       10776,
+       10777,
+       10778,
+       10779,
+       10780,
+       10781,
+       10782,
+       10783,
+       10784,
+       10785,
+       10791,
+       10792,
+       10793,
+       10794,
+       10795,
+       10796,
+       10797,
+       10798,
+       10799,
+       10800,
+       10801,
+       10802
+      ],
+      "times": 5
+     },
+     {
+      "text": "Big one grey: pray Melee",
+      "more": "After the last wave a big one drops in. Grey, it hits with melee, and only melee hurts it.",
+      "pray": "melee"
+     },
+     {
+      "text": "Match its new colour",
+      "more": "It changes colour every few hits. Blue: pray Magic and use magic. Green: Missiles and a bow. The wrong style heals it.",
+      "hit": "any",
+      "times": 4
+     },
+     {
+      "text": "Blue: pray Magic",
+      "more": "Change your prayer with its colour. Green works the same way with Protect from Missiles.",
+      "pray": "magic"
+     }
+    ]
+   },
+   {
+    "name": "Sotetseg",
+    "npcs": [
+     8387,
+     8388,
+     10864,
+     10865,
+     10867,
+     10868
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Red ball: pray Magic",
+      "more": "Turn it on before he starts: it blocks the ball. A miss turns your prayers off for 3 seconds, so put it back on right after.",
+      "pray": "magic",
+      "times": 3
+     },
+     {
+      "text": "Follow green to blue",
+      "more": "At two thirds and one third of his health you're sent to a maze. Walk the green tiles to the blue one, then click the portal. A storm follows you.",
+      "reach": "maze-end"
+     },
+     {
+      "text": "Back in: hit him",
+      "more": "After ten balls comes a huge one you can't block. Eat to full when the chat warns you.",
+      "hit": "any",
+      "times": 3
+     }
+    ]
+   },
+   {
+    "name": "Xarpus",
+    "npcs": [
+     8338,
+     8339,
+     8340,
+     10766,
+     10767,
+     10768,
+     10770,
+     10771,
+     10772
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Stand on the blue tiles",
+      "more": "At the start, things rise from the floor and heal him. Stand on one to stop it, then go to the next.",
+      "reach": "exhumed",
+      "times": 2
+     },
+     {
+      "text": "Step off the red tiles",
+      "more": "He spits poison where you stand, and it stays. Move every time, along a clean edge of the room.",
+      "dodge": "spit",
+      "times": 3
+     },
+     {
+      "text": "Don't hit from red",
+      "more": "Near a quarter of his health he stares at one corner of the room. Hits from the red part come back at you: walk out first.",
+      "dodge": "stare",
+      "times": 2
+     }
+    ]
+   },
+   {
+    "name": "Verzik phase 1",
+    "npcs": [
+     8370,
+     10831,
+     10848
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Hide on the green tiles",
+      "more": "She charges a blast for a while. Be right behind a pillar when it comes, then step out to hit her.",
+      "reach": "pillar",
+      "times": 2
+     },
+     {
+      "text": "Hit her between blasts",
+      "more": "The Dawnbringer staff from Xarpus' room breaks her shield fast. Without it, each hit does very little.",
+      "hit": "any",
+      "times": 3
+     },
+     {
+      "text": "Pillar breaks: step away",
+      "more": "A pillar that took too many blasts falls over. Stay off the red and use the next one.",
+      "dodge": "pillar-falls"
+     }
+    ]
+   },
+   {
+    "name": "Verzik phase 2",
+    "npcs": [
+     8372,
+     10833,
+     10850
+    ],
+    "fixed": {
+     "avoid": [
+      [
+       3166,
+       4312,
+       0
+      ],
+      [
+       3167,
+       4312,
+       0
+      ],
+      [
+       3168,
+       4312,
+       0
+      ],
+      [
+       3169,
+       4312,
+       0
+      ],
+      [
+       3170,
+       4312,
+       0
+      ],
+      [
+       3166,
+       4313,
+       0
+      ],
+      [
+       3170,
+       4313,
+       0
+      ],
+      [
+       3166,
+       4314,
+       0
+      ],
+      [
+       3170,
+       4314,
+       0
+      ],
+      [
+       3166,
+       4315,
+       0
+      ],
+      [
+       3170,
+       4315,
+       0
+      ],
+      [
+       3166,
+       4316,
+       0
+      ],
+      [
+       3167,
+       4316,
+       0
+      ],
+      [
+       3168,
+       4316,
+       0
+      ],
+      [
+       3169,
+       4316,
+       0
+      ],
+      [
+       3170,
+       4316,
+       0
+      ]
+     ]
+    },
+    "steps": [
+     {
+      "text": "Never stand beside her",
+      "more": "The red ring is fixed: anyone next to her is slammed across the room. Hit her from two or more tiles away.",
+      "far": 2
+     },
+     {
+      "text": "Step off the red tiles",
+      "more": "Every few seconds a bomb lands where you stand. Take one or two steps each time, then hit her.",
+      "dodge": "urn",
+      "times": 4
+     },
+     {
+      "text": "Low health: pray Magic",
+      "more": "Below about a third of her health she drains blood with magic. Protect from Magic halves it.",
+      "pray": "magic"
+     }
+    ]
+   },
+   {
+    "name": "Verzik phase 3",
+    "npcs": [
+     8374,
+     10835,
+     10852
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Magic for magic",
+      "more": "She swaps between magic and arrows. The line above you says which is coming. Keep out of her reach.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Pray Missiles for arrows",
+      "more": "Same again with Protect from Missiles. Prayer doesn't stop her melee, so never stand beside her.",
+      "pray": "ranged",
+      "times": 2
+     },
+     {
+      "text": "Webs: keep running",
+      "more": "She stands still and throws webs at you. Run round her in a wide circle and don't stop.",
+      "dodge": "web",
+      "times": 10
+     },
+     {
+      "text": "Run to the green tiles",
+      "more": "Yellow pools show on the floor. Stand in one before they burst. Below 20% a storm chases you too.",
+      "reach": "safe-spot"
+     }
+    ]
+   }
+  ]
+ },
+ "HM: Theatre of Blood": {
+  "same": "Theatre of Blood"
+ },
+ "EM: Theatre of Blood": {
+  "same": "Theatre of Blood"
+ },
+ "Tombs of Amascut": {
+  "parts": [
+   {
+    "name": "Ba-Ba",
+    "npcs": [
+     11778,
+     11779,
+     11780
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Melee",
+      "more": "She punches hard. Leave Protect from Melee on for the whole fight.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Step off the red tiles",
+      "more": "She leaps and slams the ground. Walk a few tiles away, then go back in.",
+      "dodge": "slam",
+      "times": 2
+     },
+     {
+      "text": "Rocks: stand on green",
+      "more": "Rubble falls first, then a rock flies at you. Stand right beside the rubble, on a green tile.",
+      "reach": "cover"
+     },
+     {
+      "text": "Shoot the cracked boulder",
+      "more": "At two thirds and one third she rolls boulders down the slope. Break the cracked one and run up through its gap.",
+      "kill": [
+       11783
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Kephri",
+    "npcs": [
+     11719,
+     11720,
+     11721
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Magic",
+      "more": "Her fireballs are magic. Leave Protect from Magic on for the whole fight.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Step off the red tiles",
+      "more": "Her fireballs land where you stand. Take a step off the red before each one lands.",
+      "dodge": "bomb",
+      "times": 3
+     },
+     {
+      "text": "She sleeps: kill swarms",
+      "more": "When her shield is gone she sleeps, and little swarms crawl to her. Each one that arrives heals her.",
+      "kill": [
+       11723
+      ],
+      "times": 3
+     }
+    ]
+   },
+   {
+    "name": "Akkha",
+    "npcs": [
+     11789,
+     11790,
+     11791,
+     11792,
+     11793,
+     11794,
+     11795,
+     11796
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "He starts with melee",
+      "more": "Pray Melee, and hit him with magic or a bow: he blocks the style he uses.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Follow the lit corner",
+      "more": "Symbols light up one corner after another, then blasts follow in that order. Stand in the green corner each time.",
+      "reach": "lit-quarter",
+      "times": 2
+     },
+     {
+      "text": "He casts: pray Magic",
+      "more": "He changes weapon after each special. With a bow it's Protect from Missiles. Change your own style too.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Kill a shadow",
+      "more": "Shadows wake in the corners, four times. Kill one, then lead him to that corner to hurt him. At the very end only melee hurts him.",
+      "kill": [
+       11797
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Zebak",
+    "npcs": [
+     11730,
+     11732,
+     11733
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pot: pray Magic",
+      "more": "He throws a pot for magic and a rock for ranged. Look at what flies, and change your prayer.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Rock: pray Missiles",
+      "more": "Same again for the rock. Don't walk in the green acid on the floor.",
+      "pray": "ranged",
+      "times": 2
+     },
+     {
+      "text": "Roar: hide on green",
+      "more": "Rocks drop, then he roars. Stand right behind a rock with no acid on it; water from a jug washes acid away.",
+      "reach": "behind-rock"
+     },
+     {
+      "text": "Waves: go through green",
+      "more": "A wall of water crosses the room. Run to the green gap and let it pass you.",
+      "reach": "wave-gap",
+      "times": 3
+     }
+    ]
+   },
+   {
+    "name": "Wardens' Obelisk",
+    "npcs": [
+     11751
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Hit the Obelisk",
+      "more": "Any style works. Orbs fly to the two Wardens meanwhile: stand in their path sometimes to stop a few.",
+      "hit": "any",
+      "times": 3
+     },
+     {
+      "text": "Step off the red tiles",
+      "more": "Blades spin over part of the floor. Go to a part that isn't red until they stop.",
+      "dodge": "blades"
+     }
+    ]
+   },
+   {
+    "name": "Warden",
+    "npcs": [
+     11753,
+     11754,
+     11755,
+     11756,
+     11757,
+     11758,
+     11770,
+     11771
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Break its shield",
+      "more": "Elidinis' Warden: start with magic. Tumeken's Warden: start with a bow. They swap after each time it falls.",
+      "hit": "any",
+      "times": 3
+     },
+     {
+      "text": "Red skull: pray Magic",
+      "more": "A white skull is ranged: Protect from Missiles for that one.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Core out: melee it",
+      "more": "When the Warden falls, its core drops beside it. Only melee works, and every hit counts.",
+      "hit": "melee",
+      "times": 3
+     },
+     {
+      "text": "Keep off the red tiles",
+      "more": "The Obelisk sends out lines, a spinning wheel and falling skulls. Watch the floor first, hit second.",
+      "dodge": "obelisk",
+      "times": 15
+     }
+    ]
+   },
+   {
+    "name": "Last Warden",
+    "npcs": [
+     11759,
+     11760,
+     11761,
+     11762,
+     11763,
+     11764
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Slam: go where it's clear",
+      "more": "It slams left, right or the middle. Stand on the side with no red, then go back for a hit.",
+      "dodge": "floor-slam",
+      "times": 5
+     },
+     {
+      "text": "Hit every skull",
+      "more": "Skulls land on the blue tiles and charge up. Hit each of them once with melee before they burst.",
+      "event": "toa:skull-struck",
+      "times": 3
+     },
+     {
+      "text": "Lightning: keep moving",
+      "more": "Near the end it heals, the floor falls away behind you and lightning strikes. Step off the red and keep hitting.",
+      "dodge": "lightning",
+      "times": 5
+     }
+    ]
+   }
+  ]
+ },
+ "XM: Tombs of Amascut": {
+  "same": "Tombs of Amascut"
+ },
+ "EM: Tombs of Amascut": {
+  "same": "Tombs of Amascut"
+ },
+ "Chambers of Xeric": {
+  "parts": [
+   {
+    "name": "Tekton",
+    "npcs": [
+     7540,
+     7541,
+     7542,
+     7543,
+     7544,
+     7545
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Melee",
+      "more": "Walk up to him with Protect from Melee on. Half of each swing still gets through.",
+      "pray": "melee",
+      "times": 3
+     },
+     {
+      "text": "Hit him with melee",
+      "more": "A crushing weapon is best. Ranged does nothing to him, and magic very little.",
+      "hit": "melee",
+      "times": 3
+     },
+     {
+      "text": "Sparks: off the red",
+      "more": "He goes back to his anvil and sparks fly at you. Keep stepping off the red tiles until he returns.",
+      "dodge": "sparks",
+      "times": 3
+     }
+    ]
+   },
+   {
+    "name": "Vasa",
+    "npcs": [
+     7565,
+     7566,
+     7567
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Step off the red tiles",
+      "more": "He throws boulders where you stand, and they break over a small square. Keep walking while you shoot.",
+      "dodge": "boulder",
+      "times": 3
+     },
+     {
+      "text": "Follow him to the blue",
+      "more": "He walks to a crystal to heal. Be there first. Keep Protect from Missiles on.",
+      "reach": "crystal"
+     },
+     {
+      "text": "Break the crystal",
+      "more": "It feeds him while it glows. Stab it or hit it with melee; ranged does nothing to it.",
+      "kill": [
+       7568
+      ]
+     },
+     {
+      "text": "Pulled in: run out",
+      "more": "He pulls you to him, holds you a moment, then bursts. Run right out of the red as soon as you can move.",
+      "dodge": "blast"
+     }
+    ]
+   },
+   {
+    "name": "Vanguards",
+    "npcs": [
+     7525,
+     7526,
+     7527,
+     7528,
+     7529
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Hit all three evenly",
+      "more": "Swap targets often. If one gets far weaker than the others, all three heal to full.",
+      "hit": "any",
+      "times": 6
+     },
+     {
+      "text": "Finish them together",
+      "more": "Each uses one style: pray against the one you're hitting. Bring all three low, then kill them one after another.",
+      "kill": [
+       7527,
+       7528,
+       7529
+      ],
+      "times": 2
+     }
+    ]
+   },
+   {
+    "name": "Muttadiles",
+    "npcs": [
+     7561,
+     7562,
+     7563
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Chop the meat tree",
+      "more": "They eat from it to heal. Chop it down with an axe while the small one is up.",
+      "event": "cox:meat-tree-felled"
+     },
+     {
+      "text": "Pray Missiles",
+      "more": "Keep away from its mouth: a bite or stomp beside it hurts far more than its shots.",
+      "pray": "ranged",
+      "times": 4
+     },
+     {
+      "text": "Kill the small one",
+      "more": "The big one climbs out of the water after it. Fight that one the same way, from a distance.",
+      "kill": [
+       7562
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Vespula",
+    "npcs": [
+     7533
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Stand far from the portal",
+      "more": "Near the portal your prayer drains away. Stand as far off as you can still reach it.",
+      "far": 9
+     },
+     {
+      "text": "Attack the portal",
+      "more": "Leave Vespula alone and use magic on the portal: when it breaks, she dies too.",
+      "hit": "any",
+      "times": 4
+     },
+     {
+      "text": "Kill hatched soldiers",
+      "more": "Grubs in the corners hatch if they aren't fed, and soldiers heal both her and the portal.",
+      "kill": [
+       7538,
+       7539
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Skeletal Mystics",
+    "npcs": [
+     7604,
+     7605,
+     7606
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Magic",
+      "more": "They throw magic from afar. Keep Protect from Magic on.",
+      "pray": "magic",
+      "times": 3
+     },
+     {
+      "text": "Stay out of their reach",
+      "more": "Beside you they also swing. Two or more tiles away they can only cast.",
+      "far": 2
+     },
+     {
+      "text": "Kill them one by one",
+      "more": "Shoot one until it dies, then the next: fewer of them means less damage.",
+      "kill": [
+       7604,
+       7605,
+       7606
+      ],
+      "times": 2
+     }
+    ]
+   },
+   {
+    "name": "Lizardman Shamans",
+    "npcs": [
+     7573,
+     7574
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Missiles",
+      "more": "They spit from afar. Keep Protect from Missiles on, and stay away from their claws.",
+      "pray": "ranged",
+      "times": 2
+     },
+     {
+      "text": "Step off the green spit",
+      "more": "A slow glob of acid bursts over the red square. Walk right out of it.",
+      "dodge": "acid",
+      "times": 2
+     },
+     {
+      "text": "It jumps: run away",
+      "more": "One leaps into the air and lands on you. Leave the red square before it comes down.",
+      "dodge": "jump"
+     },
+     {
+      "text": "Run from purple spawns",
+      "more": "Little ones follow you and burst. Keep moving until they're gone.",
+      "dodge": "spawn",
+      "times": 2
+     }
+    ]
+   },
+   {
+    "name": "Great Olm",
+    "npcs": [
+     7550,
+     7551,
+     7552,
+     7553,
+     7554,
+     7555
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Orb: pray Magic",
+      "more": "The head throws orbs (magic) or crystals (ranged: pray Missiles). It keeps to one for a while, then swaps.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Magic the right hand",
+      "more": "Both hands must fall before you can hurt the head. Melee can't reach this one, and ranged does less.",
+      "hit": "magic",
+      "times": 6
+     },
+     {
+      "text": "Melee the left hand",
+      "more": "Then the left hand with melee. When it clenches, stop and wait until it opens.",
+      "hit": "melee",
+      "times": 6
+     },
+     {
+      "text": "Crystals: step away",
+      "more": "A crystal grows where you stand. Leave that tile at once. Lightning and bombs show red too: walk out.",
+      "dodge": "crystal-burst",
+      "times": 2
+     },
+     {
+      "text": "Falling rocks: move",
+      "more": "Between phases, and at the end, crystals fall on you. Kill the last two hands together, then shoot the head.",
+      "dodge": "falling-crystal",
+      "times": 3
+     }
+    ]
+   }
+  ]
+ },
+ "CM: Chambers of Xeric": {
+  "parts": [
+   {
+    "name": "Tekton",
+    "npcs": [
+     7540,
+     7541,
+     7542,
+     7543,
+     7544,
+     7545
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Melee",
+      "more": "Walk up to him with Protect from Melee on. Half of each swing still gets through.",
+      "pray": "melee",
+      "times": 3
+     },
+     {
+      "text": "Hit him with melee",
+      "more": "A crushing weapon is best. Ranged does nothing to him, and magic very little.",
+      "hit": "melee",
+      "times": 3
+     },
+     {
+      "text": "Sparks: off the red",
+      "more": "He goes back to his anvil and sparks fly at you. Keep stepping off the red tiles until he returns.",
+      "dodge": "sparks",
+      "times": 3
+     }
+    ]
+   },
+   {
+    "name": "Vasa",
+    "npcs": [
+     7565,
+     7566,
+     7567
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Step off the red tiles",
+      "more": "He throws boulders where you stand, and they break over a small square. Keep walking while you shoot.",
+      "dodge": "boulder",
+      "times": 3
+     },
+     {
+      "text": "Follow him to the blue",
+      "more": "He walks to a crystal to heal. Be there first. Keep Protect from Missiles on.",
+      "reach": "crystal"
+     },
+     {
+      "text": "Break the crystal",
+      "more": "It feeds him while it glows. Stab it or hit it with melee; ranged does nothing to it.",
+      "kill": [
+       7568
+      ]
+     },
+     {
+      "text": "Pulled in: run out",
+      "more": "He pulls you to him, holds you a moment, then bursts. Run right out of the red as soon as you can move.",
+      "dodge": "blast"
+     }
+    ]
+   },
+   {
+    "name": "Vanguards",
+    "npcs": [
+     7525,
+     7526,
+     7527,
+     7528,
+     7529
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Hit all three evenly",
+      "more": "Swap targets often. If one gets far weaker than the others, all three heal to full.",
+      "hit": "any",
+      "times": 6
+     },
+     {
+      "text": "Finish them together",
+      "more": "Each uses one style: pray against the one you're hitting. Bring all three low, then kill them one after another.",
+      "kill": [
+       7527,
+       7528,
+       7529
+      ],
+      "times": 2
+     }
+    ]
+   },
+   {
+    "name": "Muttadiles",
+    "npcs": [
+     7561,
+     7562,
+     7563
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Chop the meat tree",
+      "more": "They eat from it to heal. Chop it down with an axe while the small one is up.",
+      "event": "cox:meat-tree-felled"
+     },
+     {
+      "text": "Pray Missiles",
+      "more": "Keep away from its mouth: a bite or stomp beside it hurts far more than its shots.",
+      "pray": "ranged",
+      "times": 4
+     },
+     {
+      "text": "Kill the small one",
+      "more": "The big one climbs out of the water after it. Fight that one the same way, from a distance.",
+      "kill": [
+       7562
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Vespula",
+    "npcs": [
+     7533
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Stand far from the portal",
+      "more": "Near the portal your prayer drains away. Stand as far off as you can still reach it.",
+      "far": 9
+     },
+     {
+      "text": "Attack the portal",
+      "more": "Leave Vespula alone and use magic on the portal: when it breaks, she dies too.",
+      "hit": "any",
+      "times": 4
+     },
+     {
+      "text": "Kill hatched soldiers",
+      "more": "Grubs in the corners hatch if they aren't fed, and soldiers heal both her and the portal.",
+      "kill": [
+       7538,
+       7539
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Skeletal Mystics",
+    "npcs": [
+     7604,
+     7605,
+     7606
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Magic",
+      "more": "They throw magic from afar. Keep Protect from Magic on.",
+      "pray": "magic",
+      "times": 3
+     },
+     {
+      "text": "Stay out of their reach",
+      "more": "Beside you they also swing. Two or more tiles away they can only cast.",
+      "far": 2
+     },
+     {
+      "text": "Kill them one by one",
+      "more": "Shoot one until it dies, then the next: fewer of them means less damage.",
+      "kill": [
+       7604,
+       7605,
+       7606
+      ],
+      "times": 2
+     }
+    ]
+   },
+   {
+    "name": "Lizardman Shamans",
+    "npcs": [
+     7573,
+     7574
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Missiles",
+      "more": "They spit from afar. Keep Protect from Missiles on, and stay away from their claws.",
+      "pray": "ranged",
+      "times": 2
+     },
+     {
+      "text": "Step off the green spit",
+      "more": "A slow glob of acid bursts over the red square. Walk right out of it.",
+      "dodge": "acid",
+      "times": 2
+     },
+     {
+      "text": "It jumps: run away",
+      "more": "One leaps into the air and lands on you. Leave the red square before it comes down.",
+      "dodge": "jump"
+     },
+     {
+      "text": "Run from purple spawns",
+      "more": "Little ones follow you and burst. Keep moving until they're gone.",
+      "dodge": "spawn",
+      "times": 2
+     }
+    ]
+   },
+   {
+    "name": "Guardians",
+    "npcs": [
+     7569,
+     7570
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Use a pickaxe",
+      "more": "They're stone: only a pickaxe hurts them. Wield one and hit them.",
+      "hit": "melee",
+      "times": 3
+     },
+     {
+      "text": "Pray Melee",
+      "more": "They swing at anyone beside them. Step back when one lifts its foot, or rocks fall on you.",
+      "pray": "melee",
+      "times": 2
+     }
+    ]
+   },
+   {
+    "name": "Ice Demon",
+    "npcs": [
+     7584,
+     7585
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Light a brazier",
+      "more": "Chop kindling from the trees and put it in the four braziers. Their heat thaws the demon.",
+      "event": "cox:brazier-lit"
+     },
+     {
+      "text": "Pray Missiles",
+      "more": "Once it's thawed, keep Protect from Missiles on. Use fire spells: everything else does only a third.",
+      "pray": "ranged",
+      "times": 3
+     },
+     {
+      "text": "Step off the red tiles",
+      "more": "What it throws bursts over a small square where you stand. Move after every throw.",
+      "dodge": "ice",
+      "times": 2
+     }
+    ]
+   },
+   {
+    "name": "Great Olm",
+    "npcs": [
+     7550,
+     7551,
+     7552,
+     7553,
+     7554,
+     7555
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Orb: pray Magic",
+      "more": "The head throws orbs (magic) or crystals (ranged: pray Missiles). It keeps to one for a while, then swaps.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Magic the right hand",
+      "more": "Both hands must fall before you can hurt the head. Melee can't reach this one, and ranged does less.",
+      "hit": "magic",
+      "times": 6
+     },
+     {
+      "text": "Melee the left hand",
+      "more": "Then the left hand with melee. When it clenches, stop and wait until it opens.",
+      "hit": "melee",
+      "times": 6
+     },
+     {
+      "text": "Crystals: step away",
+      "more": "A crystal grows where you stand. Leave that tile at once. Lightning and bombs show red too: walk out.",
+      "dodge": "crystal-burst",
+      "times": 2
+     },
+     {
+      "text": "Falling rocks: move",
+      "more": "Between phases, and at the end, crystals fall on you. Kill the last two hands together, then shoot the head.",
+      "dodge": "falling-crystal",
+      "times": 3
+     }
+    ]
+   }
+  ]
+ },
+ "Fractured Archive, The": {
+  "parts": [
+   {
+    "name": "Archive Guardian",
+    "npcs": [
+     16657,
+     16659,
+     16660
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "It flies: pray Missiles",
+      "more": "Touch it to start. Shoot it or use magic until its shield is gone: melee can't reach it up there.",
+      "pray": "ranged",
+      "times": 3
+     },
+     {
+      "text": "Mushrooms: step away",
+      "more": "Two grow near you, and burst when you stay beside them. Walk off the red.",
+      "dodge": "mushroom",
+      "times": 2
+     },
+     {
+      "text": "It lands: hit it",
+      "more": "On the ground it doesn't fight back. Hit it with melee.",
+      "hit": "any",
+      "times": 3
+     },
+     {
+      "text": "Vines: step off red",
+      "more": "A vine grows beside you and lashes three times. Walk round the Guardian to a clear tile.",
+      "dodge": "vine",
+      "times": 4
+     },
+     {
+      "text": "Beam: run to the blue",
+      "more": "\"Focuses on you!\": run beside a battery before the beam comes. The battery takes the blast and hurts it.",
+      "reach": "battery"
+     }
+    ]
+   },
+   {
+    "name": "Bork",
+    "npcs": [
+     16640,
+     16641
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Melee",
+      "more": "Bork follows you and beats his gong. Protect from Melee halves it.",
+      "pray": "melee",
+      "times": 3
+     },
+     {
+      "text": "Fire: step off the red",
+      "more": "The goblins in the tower shoot fire where you stand, and the floor keeps burning after.",
+      "dodge": "napalm"
+     },
+     {
+      "text": "Lead him into the bomb",
+      "more": "\"Big bomb!\": walk over the red square and on, so that Bork stands in it when it lands. Dazed, he takes far more.",
+      "event": "tfa:bork-dazed"
+     },
+     {
+      "text": "Hide on the green tiles",
+      "more": "Then he stomps the whole room four times. Only the green tiles behind the tower are safe.",
+      "reach": "shadow"
+     }
+    ]
+   },
+   {
+    "name": "Ezekiel",
+    "npcs": [
+     16652
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Melee",
+      "more": "Stay beside him with Protect from Melee on. From afar he uses magic instead.",
+      "pray": "melee",
+      "times": 3
+     },
+     {
+      "text": "Stars: step off the red",
+      "more": "He strikes the floor and it bursts in a star around him. Move to a tile that isn't red.",
+      "dodge": "star"
+     },
+     {
+      "text": "Swords: leave the lanes",
+      "more": "Swords fly along the red lanes. Lead him into one, then step out: a sword that hits him stuns him, a miss heals him.",
+      "dodge": "sword-lane",
+      "times": 3
+     },
+     {
+      "text": "End: stand on green",
+      "more": "Below a third you're locked in with him. Go to the green tile, then to the blue one as it turns green.",
+      "reach": "spared",
+      "times": 3
+     }
+    ]
+   },
+   {
+    "name": "Dreadnoth",
+    "npcs": [
+     16665
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Beside it: pray Melee",
+      "more": "It crawls slowly after you. Protect from Melee blocks its hits and its big slams.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Spit: step off the red",
+      "more": "It jumps and spits at you. Move off the red tiles; the puddles it leaves keep burning.",
+      "dodge": "spit",
+      "times": 3
+     },
+     {
+      "text": "Kill the small jellies",
+      "more": "The spit grows into jellies a moment later. Kill them before you go on.",
+      "event": "tfa:jelly-killed",
+      "times": 3
+     },
+     {
+      "text": "It jumps: run",
+      "more": "Below a quarter it jumps onto you again and again. Leave the big red square each time.",
+      "dodge": "slam",
+      "times": 2
+     }
+    ]
+   },
+   {
+    "name": "Xarth",
+    "npcs": [
+     16684
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Magic",
+      "more": "He throws fireballs and never walks. Keep your distance and leave Protect from Magic on.",
+      "pray": "magic",
+      "times": 3
+     },
+     {
+      "text": "Fire wave: leave the red",
+      "more": "He burns a quarter of the room towards one heap of rubble. Stand anywhere that isn't red.",
+      "dodge": "fire-wave"
+     },
+     {
+      "text": "Hide behind the rubble",
+      "more": "The third wave goes all round him. Get on the green tiles behind the last heap.",
+      "reach": "behind-rubble"
+     },
+     {
+      "text": "Kill the walking corpses",
+      "more": "Now he uses ranged: pray Missiles. Corpses walk to him from the edge, and each one that arrives heals him.",
+      "event": "tfa:corpse-killed",
+      "times": 2
+     }
+    ]
+   },
+   {
+    "name": "Ocellus phase 1",
+    "npcs": [
+     16672,
+     16673,
+     16674
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Stand on the blue cracks",
+      "more": "Energy runs to him along the floor. Stand on a crack to stop it and heal. He charges up if nobody does.",
+      "reach": "crack",
+      "times": 4
+     },
+     {
+      "text": "Then get away from him",
+      "more": "After the last crack he bursts. Leave the red tiles round him.",
+      "dodge": "burst",
+      "times": 2
+     },
+     {
+      "text": "Hit him",
+      "more": "Use magic or a bow while he walks: he blocks melee then. At a corner anything works.",
+      "hit": "any",
+      "times": 4
+     }
+    ]
+   },
+   {
+    "name": "Ocellus phase 2",
+    "npcs": [
+     16676
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Stand on the green tiles",
+      "more": "Purple portals fire across the room, orange ones don't. The green square is where the two orange lines cross.",
+      "reach": "orange-cross",
+      "times": 4
+     },
+     {
+      "text": "Hit the Blade",
+      "more": "Between shots, hit the sword in the middle. Part of it hurts him.",
+      "hit": "any",
+      "times": 2
+     },
+     {
+      "text": "Step on the blue tile",
+      "more": "After six shots a portal opens on the floor. Use it at once: everything else in that corner is destroyed.",
+      "event": "tfa:floor-portal"
+     }
+    ]
+   },
+   {
+    "name": "Ocellus phase 3",
+    "npcs": [
+     16677
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Melee",
+      "more": "Stay beside him. Purple flares that appear must be killed fast, or they heal him and burst.",
+      "pray": "melee",
+      "times": 3
+     },
+     {
+      "text": "Slash: step off the red",
+      "more": "After two swings he slashes in front of him. Step to his side, then hit again.",
+      "dodge": "void-slash",
+      "times": 2
+     },
+     {
+      "text": "He floats: get under him",
+      "more": "\"Untether\": dodge the red tiles, then stand on the green ones under him before he comes down.",
+      "reach": "under-him"
+     },
+     {
+      "text": "Floor breaks: jump",
+      "more": "At 75, 50 and 25% he destroys the corner you're in. Follow the blue and jump the stones to the next.",
+      "reach": "stones"
+     },
+     {
+      "text": "\"End\": keep moving",
+      "more": "In the last corner the floor bursts under you again and again. Step every time, then fetch your blue orb to heal.",
+      "dodge": "void-burst",
+      "times": 5
+     }
+    ]
+   }
+  ]
+ }
+}

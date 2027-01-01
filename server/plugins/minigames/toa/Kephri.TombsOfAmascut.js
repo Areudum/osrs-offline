@@ -73,6 +73,7 @@
 
 const Shared = require("./Shared.TombsOfAmascut");
 const Raid = require("./RaidState.TombsOfAmascut");
+const Tiles = require("../../bosscoach/Tiles");
 
 const SPAWN = { x: 3549, y: 5406, z: 0 };
 const CENTRE = { x: 3551, y: 5408, z: 0 };
@@ -117,6 +118,8 @@ const SWARM_FIRST_LONG_SLEEP = 5;
 const SWARM_FIRST = 6;
 const EGG_LAND_DELAY = 4;
 const EGG_FUSE = 15;
+/** The tile markers of the eggs (plugins/bosscoach) show this long before they go off. */
+const EGG_MARKED = 6;
 const EGG_HATCH_MAX_HIT = 11;
 const DUNG_FLOOR_HIT = 3.2;
 const HEAL_CAP = 1.15;
@@ -278,6 +281,7 @@ class KephriRoom extends Raid.Room {
     if (this.eggFuse > 0 && --this.eggFuse === 0) {
       for (const egg of [...this.eggs]) this.hatch(egg);
     }
+    if (this.eggFuse === EGG_MARKED) this.markEggs(players);
     this.tickOverlords(players);
     this.tickSwarms();
     this.tickAgile();
@@ -483,6 +487,8 @@ class KephriRoom extends Raid.Room {
       }
     }
     for (const tile of tiles.values()) this.graphic(shadow, tile);
+    for (const player of this.challengePlayers()) Shared.api().emitCustomEvent("boss-trial:attack-style", { player, npc: this.kephri, style: "magic" });
+    Tiles.danger({ npc: this.kephri, players: this.challengePlayers(), key: "bomb", tiles: this.onFloor([...tiles.values()]), ticks });
     this.later(ticks, () => {
       if (this.dead) return;
       const hit = [];
@@ -548,6 +554,17 @@ class KephriRoom extends Raid.Room {
         this.failPerfect(player, "an egg");
       }
     }
+  }
+
+  onFloor(tiles) {
+    return tiles.filter((tile) => Shared.floorFree(this.area, tile));
+  }
+
+  /** The tiles round every egg that will explode (only a marker). */
+  markEggs(players) {
+    const plain = [...this.eggs].filter((egg) => egg.__toaEgg === "plain");
+    const tiles = plain.flatMap((egg) => Tiles.square(egg.getLocation())).map(([x, y, z]) => ({ x, y, z }));
+    Tiles.danger({ npc: this.kephri, players, key: "eggs", tiles: this.onFloor(tiles), ticks: this.eggFuse });
   }
 
   /** An egg left too long: plain eggs explode, brown ones hatch an agile scarab. */

@@ -59,6 +59,7 @@
 const CameraShake = require("../../interface/CameraShake.plugin");
 const Shared = require("./Shared.TombsOfAmascut");
 const Raid = require("./RaidState.TombsOfAmascut");
+const Tiles = require("../../bosscoach/Tiles");
 
 const SPAWN = { x: 3918, y: 5404, z: 0 };
 const TAIL_SPAWN = { x: 3909, y: 5403, z: 0 };
@@ -81,6 +82,11 @@ const SPLIT_HELPER = { id: 11744, tile: { x: 3930, y: 5405 }, ticks: 3 };
 const JUG_BREAK_HELPER = { id: 11745, ticks: 2 };
 const PILLARS = [{ x: 3907, y: 5406, face: 2, back: 8 }, { x: 3907, y: 5410, face: 0, back: 6 }];
 const PILLAR = { STILL: 45530, SHAKING: 45531 };
+/** Tile markers (plugins/bosscoach): thrown acid burns this long after the throw, the last roar lands this long after the rocks. */
+const ACID_BURNS_AFTER = 6;
+const LAST_ROAR_AFTER = 35;
+/** A wave crosses the floor a row a tick; its gap shows on a row this long before it gets there. */
+const WAVE_MARKED = 7;
 const ROCK_GONE = { CRUMBLE: 42, CLEARED: 45, SEQ: 7717 };
 
 const POISON = 45570; // 45570..45575
@@ -790,6 +796,7 @@ class ZebakRoom extends Raid.Room {
     const pools = this.pickPools(plan.pools, ROAR_EXTRA_POOLS, [...jugs, ...boulders]);
     const from = Shared.loc(PROJECTILE_START);
     this.areaSound(SOUND.JUGS, JUG_SOUND_TILE, 0, SOUND_RADIUS.JUGS);
+    this.markAcid(pools);
     for (const tile of pools) Shared.tileProjectile(this.area, from, Shared.loc(tile, 0), Shared.randomOf(PROJECTILE.POISON), THROW);
     for (const tile of jugs) Shared.tileProjectile(this.area, from, Shared.loc(tile, 0), PROJECTILE.JUG, THROW);
     boulders.forEach((tile, index) => Shared.tileProjectile(this.area, from, Shared.loc(tile, 0), PROJECTILE.BOULDER, index === 0 ? THROW_FAST : THROW));
@@ -820,8 +827,25 @@ class ZebakRoom extends Raid.Room {
       boulders.slice(1).forEach(placeRock);
       for (const tile of pools) this.addPoison(tile, true);
       this.spawnJugs(jugs);
+      this.markShelter();
     });
     return true;
+  }
+
+  /** Where the thrown acid will lie (only a marker). */
+  markAcid(pools) {
+    Tiles.danger({ npc: this.zebak, players: this.challengePlayers(), key: "acid", tiles: pools, ticks: ACID_BURNS_AFTER });
+  }
+
+  /** The floor the rocks shelter from the roar (only a marker). */
+  markShelter() {
+    const tiles = [];
+    for (let x = GROUND_MIN.x; x <= GROUND_MAX.x; x++) {
+      for (let y = GROUND_MIN.y; y <= GROUND_MAX.y; y++) {
+        if (this.sheltered(x, y) && Shared.floorFree(this.area, Shared.loc({ x, y }, 0))) tiles.push({ x, y });
+      }
+    }
+    Tiles.safe({ npc: this.zebak, players: this.challengePlayers(), key: "behind-rock", tiles, ticks: LAST_ROAR_AFTER });
   }
 
   /** A roar wave's dust, over every tile the rocks don't shelter, the tick before it lands. */
@@ -994,6 +1018,7 @@ class ZebakRoom extends Raid.Room {
     const from = Shared.loc(PROJECTILE_START);
     this.later(1, () => {
       this.areaSound(SOUND.JUGS, JUG_SOUND_TILE, 0, SOUND_RADIUS.JUGS);
+      this.markAcid(pools);
       for (const tile of pools) Shared.tileProjectile(this.area, from, Shared.loc(tile, 0), Shared.randomOf(PROJECTILE.POISON), THROW);
       for (const tile of jugs) Shared.tileProjectile(this.area, from, Shared.loc(tile, 0), PROJECTILE.JUG, THROW);
     });
@@ -1044,6 +1069,24 @@ class ZebakRoom extends Raid.Room {
       wave.setUntargetable(true);
       wave.canWalkThroughNPCs = () => true;
       this.waves.add(wave);
+    }
+    this.markGap(base, south ? 1 : -1, gap, holes);
+  }
+
+  /** The gap in a row of waves, on each row of the floor as it comes near (only a marker). */
+  markGap(base, step, gap, holes) {
+    for (let row = 1; row <= GROUND_MAX.y - GROUND_MIN.y + 1; row++) {
+      const tiles = [];
+      for (let hole = 0; hole < holes; hole++) {
+        const tile = { x: base.x + 4 + gap + hole, y: base.y + step * row };
+        if (Shared.floorFree(this.area, Shared.loc(tile, 0))) tiles.push(tile);
+      }
+      const wait = Math.max(0, row - WAVE_MARKED);
+      const show = () => {
+        if (!this.dying) Tiles.safe({ npc: this.zebak, players: this.challengePlayers(), key: "wave-gap", tiles, ticks: row - wait });
+      };
+      if (wait === 0) show();
+      else this.later(wait, show);
     }
   }
 

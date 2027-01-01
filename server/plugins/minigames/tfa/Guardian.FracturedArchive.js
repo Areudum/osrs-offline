@@ -43,6 +43,7 @@
 const CameraShake = require("../../interface/CameraShake.plugin");
 const Shared = require("./Shared.FracturedArchive");
 const Raid = require("./RaidState.FracturedArchive");
+const Tiles = require("../../bosscoach/Tiles");
 const Hub = require("./Hub.FracturedArchive");
 
 const { SOUND, MUSIC } = Shared;
@@ -351,6 +352,7 @@ class GuardianRoom extends Raid.Room {
     const object = this.placeObject(Shared.id("loc", "MUSHROOM_SPAWN"), tile);
     const mushroom = { tile, object, ripe: false, armedAt: 0, burstAt: 0 };
     this.mushrooms.push(mushroom);
+    this.markMushroom(mushroom, TIME.MUSHROOM_RIPENS + TIME.MUSHROOM_FUSE);
     this.later(TIME.MUSHROOM_RIPENS, () => {
       if (!this.mushrooms.includes(mushroom)) return;
       mushroom.object = this.replaceObject(mushroom.object, Shared.id("loc", "MUSHROOM_ACTIVE"));
@@ -361,13 +363,26 @@ class GuardianRoom extends Raid.Room {
     });
   }
 
+  /** Everything a mushroom's burst reaches, its splash too, until it can burst (only a marker). */
+  markMushroom(mushroom, ticks) {
+    mushroom.markedUntil = Shared.cycle() + ticks;
+    Tiles.danger({
+      npc: this.guardian, players: this.fighters(), key: "mushroom", ticks,
+      tiles: Tiles.walkable(Tiles.square(mushroom.tile, MUSHROOM_REACH + 1), this.area),
+    });
+  }
+
   tickMushrooms() {
     const now = Shared.cycle();
     const fighters = this.fighters();
     for (const mushroom of [...this.mushrooms]) {
       if (!mushroom.ripe) continue;
       const near = fighters.filter((player) => Shared.distanceTo(player, mushroom.tile) <= MUSHROOM_REACH && player.getLocation().getZ() === mushroom.tile.z);
-      if (mushroom.burstAt === 0 && near.length > 0) mushroom.burstAt = now + TIME.MUSHROOM_FUSE;
+      if (mushroom.burstAt === 0 && near.length > 0) {
+        mushroom.burstAt = now + TIME.MUSHROOM_FUSE;
+        // Set off late, after its first marker is gone.
+        if (mushroom.burstAt > mushroom.markedUntil) this.markMushroom(mushroom, TIME.MUSHROOM_FUSE);
+      }
       if (mushroom.burstAt > 0 && now >= mushroom.burstAt) this.burst(mushroom, near);
     }
   }
@@ -508,7 +523,9 @@ class GuardianRoom extends Raid.Room {
       vine.performAnimation(new Animation(Shared.id("seq", "TENTACLE_SPAWN")));
       vine.performGraphic(Shared.gfx(Shared.id("spotanim", "TENTACLE_INTRO")));
       Shared.areaSound(this.area, vine, SOUND.TENTACLE);
+      const reached = Tiles.walkable(Tiles.square(tile, VINE_REACH), this.area);
       for (const at of TIME.VINE_ATTACKS) {
+        Tiles.danger({ npc: this.guardian, players: this.fighters(), key: "vine", tiles: reached, ticks: at });
         this.later(at, () => {
           if (!vine.isRegistered?.()) return;
           vine.performAnimation(new Animation(Shared.id("seq", "TENTACLE_ATTACK")));
@@ -578,7 +595,17 @@ class GuardianRoom extends Raid.Room {
     this.guardian.performAnimation(new Animation(Shared.id("seq", "GUARDIAN_ENRAGED")));
     this.guardian.performGraphicInSlot(2, Shared.gfx(Shared.id("spotanim", "ENRAGED")));
     target.sendMessage(FOCUS_MESSAGE);
+    this.markBattery(target);
     this.later(TIME.BEAM_AFTER_FOCUS, () => this.beam(target));
+  }
+
+  /** The nearest live battery, for the one he focuses on to wait beside (only a marker). */
+  markBattery(target) {
+    const activeId = Shared.id("npc", "BATTERY_ACTIVE");
+    const live = this.batteries.filter((npc) => npc.getId() === activeId && !npc.__tfaDestroyed);
+    live.sort((a, b) => Shared.distanceTo(a, target.getLocation()) - Shared.distanceTo(b, target.getLocation()));
+    if (live.length === 0) return;
+    Tiles.go({ npc: this.guardian, players: [target], key: "battery", tiles: Tiles.walkable(Tiles.around(live[0], 2), this.area), ticks: TIME.BEAM_AFTER_FOCUS });
   }
 
   /** The beam lands where the player stands; a live battery close by takes it instead. */
@@ -654,6 +681,7 @@ class GuardianRoom extends Raid.Room {
     this.guardian.performGraphicInSlot(2, Shared.gfx(Shared.id("spotanim", "DEATH"), { height: 200 }));
     for (const vine of [...this.vines]) this.despawn(vine);
     this.vines.clear();
+    for (const key of ["vine", "battery"]) Tiles.clear({ key, npc: this.guardian });
     this.later(TIME.DEATH, () => {
       this.guardian.setNpcTransformationId(Shared.id("npc", "GUARDIAN_DEAD"));
       for (const battery of this.batteries) this.despawn(battery);
@@ -695,6 +723,7 @@ class GuardianRoom extends Raid.Room {
   }
 
   clearMushrooms() {
+    Tiles.clear({ key: "mushroom", npc: this.guardian });
     for (const mushroom of this.mushrooms) this.removeObject(mushroom.object);
     this.mushrooms = [];
   }

@@ -92,7 +92,7 @@ const Medals = () => {
 };
 const hintsOn = (player) => trialOf(player, BOSSES[0].name).hints !== false;
 /** The boss coach (plugins/bosscoach): a boss's lesson, and the fixed tiles' switch. */
-const lessonOf = (player, boss) => ask("boss-coach:status", { player, boss, has: false, steps: 0, on: false, learned: false });
+const lessonOf = (player, boss) => ask("boss-coach:status", { player, boss, has: false, steps: 0, on: false, learned: false, parts: 1, partsDone: 0 });
 const tilesOn = (player) => ask("boss-coach:tiles", { player, on: null }).on === true;
 /** How much help fights give: everything, only the fixed tiles (Hard trials allow them), or nothing. */
 const HELP_LEVELS = [
@@ -548,7 +548,7 @@ function drawLesson(pen, player, boss, panel) {
   pen.card({ pad: 8 }, (card) => {
     const wide = 96;
     card.button(lesson.on ? "Stop" : "Learn", card.width - wide, 0, wide, 30, () => clickLearn(player), { go: true, font: "body", tone: lesson.on ? "danger" : "primary" });
-    card.text(lesson.on ? "Lesson running" : lesson.learned ? `${tint("lime", "Learned.")} Do it again any time` : `Learn this boss: ${plural(lesson.steps, "short step")}, nothing to lose`, 0, 0, card.width - wide - 8, 30, { lines: 2 });
+    card.text(lesson.on ? "Lesson running" : lessonLine(lesson), 0, 0, card.width - wide - 8, 30, { lines: 2 });
     return 30;
   });
 }
@@ -753,6 +753,13 @@ function teleportTo(player, boss) {
   if (!request.found) player.sendMessage(`There's no teleport to ${shortName(boss.name)} yet.`);
   else player.getPacketSender().closeInterface?.(GROUP_ID);
   return request.found;
+}
+
+/** What the Learn card says: how long it is, or how far you are in one with several parts. */
+function lessonLine({ learned, parts, partsDone, steps }) {
+  if (partsDone > 0) return `${partsDone} of ${parts} parts learned, nothing to lose`;
+  if (learned) return `${tint("lime", "Learned.")} Do it again any time`;
+  return `Learn this boss: ${parts > 1 ? plural(parts, "part") : plural(steps, "short step")}, nothing to lose`;
 }
 
 function clickTeleport(player) {

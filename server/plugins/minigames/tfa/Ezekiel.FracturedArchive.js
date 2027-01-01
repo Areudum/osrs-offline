@@ -43,6 +43,7 @@
 
 const Shared = require("./Shared.FracturedArchive");
 const Raid = require("./RaidState.FracturedArchive");
+const Tiles = require("../../bosscoach/Tiles");
 
 const { named, anim, spot } = Shared;
 
@@ -243,7 +244,9 @@ class EzekielRoom extends Raid.Room {
     for (const tile of tiles) names.forEach((name, i) => Shared.graphicAt(this.area, named("spotanim", name), tile, { delay: STAR_DELAYS[i] + 2 * (tile.step - 1) }));
     Shared.areaSound(this.area, this.ezekiel, 12441, 90);
     // On the tick the explosions show (94-98 cycles: tick 3), applied at once.
-    this.later(Math.floor(STAR_DELAYS[2] / 30), () => {
+    const explodes = Math.floor(STAR_DELAYS[2] / 30);
+    Tiles.danger({ npc: this.ezekiel, players: this.fighters(), key: "star", tiles: Tiles.walkable(tiles, this.area), ticks: explodes });
+    this.later(explodes, () => {
       for (const player of this.fighters()) {
         const p = Shared.standingOn(player);
         if (tiles.some((tile) => tile.x === p.x && tile.y === p.y)) Shared.damageNow(player, Shared.random(DAMAGE.STAR / 2, DAMAGE.STAR));
@@ -265,6 +268,7 @@ class EzekielRoom extends Raid.Room {
       this.swords.set(sword, state);
       raised.push([sword, state, stagger]);
     }
+    this.markLanes(raised);
     let hitHim = false;
     let flown = 0;
     for (const [sword, state, stagger] of raised) {
@@ -274,6 +278,20 @@ class EzekielRoom extends Raid.Room {
         if (hitHim) this.weaken();
         else this.heal();
       });
+    }
+  }
+
+  /** The swords' lanes until they fly, one marker for the two that share a lane (only a marker). */
+  markLanes(raised) {
+    const { arena } = LAYOUT;
+    const lanes = new Map();
+    for (const [, state, stagger] of raised) {
+      const vertical = state.side === "N" || state.side === "S";
+      lanes.set(`${vertical}:${vertical ? state.tile.x : state.tile.y}:${stagger}`, [state, stagger]);
+    }
+    for (const [state, stagger] of lanes.values()) {
+      const tiles = Tiles.rect(arena.minX, arena.minY, arena.maxX, arena.maxY).filter(([x, y]) => this.inLane(state, { x, y }));
+      Tiles.danger({ npc: this.ezekiel, players: this.fighters(), key: "sword-lane", tiles: Tiles.walkable(tiles, this.area), ticks: TIME.FLY + stagger * TIME.STAGGER });
     }
   }
 
@@ -414,6 +432,7 @@ class EzekielRoom extends Raid.Room {
     this.ezekiel.setBaseAnimations(null);
     for (const sword of [...this.swords.keys()]) this.despawn(sword);
     this.swords.clear();
+    Tiles.clear({ key: "sword-lane", npc: this.ezekiel });
     this.ezekiel.getMovementQueue().reset();
     this.ezekiel.exactMove(Shared.loc(LAYOUT.finale), { endCycles: 60 });
     this.ezekiel.performAnimation(anim("npc_ezekiel_walk01"));
@@ -490,7 +509,9 @@ class EzekielRoom extends Raid.Room {
     Shared.areaSound(this.area, this.ezekiel, 12416, 225);
     this.rollUntil = Shared.cycle() + Math.ceil(IMPACT_DELAYS[IMPACT_DELAYS.length - 1] / 30);
     const { pen } = LAYOUT;
-    Shared.shuffle([0, 1, 2]).forEach((open, step) => {
+    const order = Shared.shuffle([0, 1, 2]);
+    this.markStrikes(order.map((open) => swords[open]?.def.row));
+    order.forEach((open, step) => {
       swords.forEach(({ sword, def }, index) => {
         if (index !== open) {
           sword.performGraphicInSlot(step, spot(def.telegraph, { delay: 30 * step }));
@@ -520,6 +541,24 @@ class EzekielRoom extends Raid.Room {
           Shared.damageNow(player, Shared.isProtected(player, "magic") ? Math.floor(damage * DAMAGE.BARRAGE_PRAYED) : damage);
         }
       });
+    });
+  }
+
+  /** The tile each strike spares: green until that strike, the one after it blue (only markers). */
+  markStrikes(rows) {
+    const lands = IMPACT_DELAYS.map((delay) => Math.floor(delay / 30));
+    const mark = (show, step, options) => {
+      if (rows[step] !== undefined) show({ npc: this.ezekiel, players: this.fighters(), tiles: [[LAYOUT.pen.maxX, rows[step], 0]], ...options });
+    };
+    rows.forEach((row, step) => {
+      const from = step === 0 ? 0 : lands[step - 1];
+      const show = () => {
+        if (this.dead) return;
+        mark(Tiles.safe, step, { key: "spared", ticks: lands[step] - from });
+        mark(Tiles.go, step + 1, { key: "spared-next", ticks: lands[step] - from });
+      };
+      if (from === 0) show();
+      else this.later(from, show);
     });
   }
 
@@ -553,6 +592,7 @@ class EzekielRoom extends Raid.Room {
     this.ezekiel.setBaseAnimations(null);
     this.ezekiel.performAnimation(anim("npc_ezekiel_finale_death01"));
     this.ezekiel.forceChat("...Formidable.");
+    for (const key of ["spared", "spared-next"]) Tiles.clear({ key, npc: this.ezekiel });
     // He fades out late in his death (captured: cycles 210 to 270).
     this.ezekiel.fade(255, { from: 0, startCycles: 210, endCycles: 270 });
     for (const { sword, def } of this.finaleSwords ?? []) sword.performAnimation(anim(`vfx_ezekiel_finale_sword_despawn0${def.number}`));

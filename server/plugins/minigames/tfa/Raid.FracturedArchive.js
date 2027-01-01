@@ -92,6 +92,12 @@ function warnOutside(player, what) {
   if (raid) console.warn(`[FracturedArchive] ${player.getUsername()} died outside raid ${raid.id}'s areas (${what}): at ${player.getLocation()}, area ${player.getArea?.()?.getName?.()}`);
 }
 
+/** "boss-coach:knocked-out": a lesson (plugins/bosscoach) wakes you at the hub with everything, so you're out of the raid. */
+function knockedOutInLesson({ player }) {
+  const raid = raidIn(player);
+  if (raid) Shared.later(player, 1, () => raid.remove(player));
+}
+
 function dieInArchive(event) {
   const raid = raidIn(event.player);
   if (!raid) {
@@ -201,6 +207,7 @@ module.exports = function registerRaid(api) {
   api.onObjectInteraction("Archive transporter", { Use: useTransporter, "Quick-use": useTransporter });
   api.onShouldDropItemsOnDeath(keepItemsOnDeath);
   api.onPlayerDeath(dieInArchive);
+  api.onCustomEvent("boss-coach:knocked-out", knockedOutInLesson);
   api.onInterfaceActionClick(spectateClick);
   api.onPlayerLogin(returnAfterLogout);
   api.onNpcHitModify(roomModifiesHit);

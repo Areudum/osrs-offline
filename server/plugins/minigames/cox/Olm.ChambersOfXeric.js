@@ -109,6 +109,7 @@
 
 const Shared = require("./Shared.ChambersOfXeric");
 const Raid = require("./RaidState.ChambersOfXeric");
+const Tiles = require("../../bosscoach/Tiles");
 const Monsters = require("./Monsters.ChambersOfXeric");
 
 const Achievements = require("./CombatAchievements.ChambersOfXeric");
@@ -150,13 +151,17 @@ const SPECIALS = new Set(["burst", "lightning", "swap", "protect"]);
 /** rsprox captures: spheres land 180 client cycles in; bombs go off 11 ticks after the throw. */
 const SPHERE_END = 180;
 const BOMB_FUSE = 11;
+/** How many tiles of a bolt's column go unmarked together once it has passed. */
+const BOLT_STRETCH = 5;
 const BASE_MAX = 27;
 /** rsprox captures: the head's height for shots ahead, to its right and to its left. */
 const HEAD_HEIGHT = { AHEAD: 85, RIGHT: 90, LEFT: 88.75 };
 const FIRE_WALL_ANGLES = [50, 44, 38, 33, 27, 22, 16, 11, 5];
+const FIRE_WALL_TICKS = 10;
 const ACID_POOL_TICKS = 14;
 /** Wiki (2023): attacks before Life Siphon can come again. */
 const SIPHON_COOLDOWN = 10;
+const SIPHON_LANDS = 8;
 const WATERING_CANS = [5333, 5334, 5335, 5336, 5337, 5338, 5339, 5340];
 const EMPTY_WATERING_CAN = 5331;
 const WATER_GOURD = 20801;
@@ -263,6 +268,13 @@ class OlmRoom extends Raid.Room {
 
   raiders() {
     return [...this.raid.players].filter((player) => player.getHitpoints() > 0 && this.inChamber(player.getLocation()));
+  }
+
+  /** Marks for everyone in the chamber (plugins/bosscoach), on its floor only; nothing in the fight reads them. */
+  mark(show, { tiles, ...options }) {
+    const { Location } = Shared.core();
+    const floor = Tiles.walkable(tiles, this.map).filter((tile) => tile.getX || this.inChamber(new Location(tile[0], tile[1], 0)));
+    show({ npc: this.head, players: this.raiders(), tiles: floor, ...options });
   }
 
   /** Everyone near enough to see the chamber's animations. */
@@ -653,6 +665,10 @@ class OlmRoom extends Raid.Room {
         "<col=3366ff>The Great Olm fires a sphere of magical power your way.</col>"][type];
       player.sendMessage(text + (praying ? " Your prayers have been sapped." : ""));
       const lands = this.headShot(player, [1345, 1343, 1341][type], SPHERE_END);
+      // Its damage isn't a combat hit, so the prayer hint and the lesson are told just before it lands.
+      Shared.later(this.raid, lands - 1, () => {
+        if (player.getHitpoints() > 0) Shared.api().emitCustomEvent("boss-trial:attack-style", { player, npc: this.head, style: styles[type] });
+      });
       Shared.later(this.raid, lands, () => {
         if (player.getHitpoints() <= 0) return;
         player.performGraphic(Shared.gfx([1346, 1344, 1342][type], { height: 64 }));
@@ -678,13 +694,14 @@ class OlmRoom extends Raid.Room {
       this.headShot(tile, 1355, end);
       Shared.graphicAt(this.viewers(), 1363, tile, { delay: end });
     }
+    this.mark(Tiles.safe, { key: "siphon", tiles: [first, second], ticks: SIPHON_LANDS });
     for (const delay of [2, 5]) {
       Shared.later(this.raid, delay, () => {
         Shared.graphicAt(this.viewers(), 1363, first);
         Shared.graphicAt(this.viewers(), 1363, second);
       });
     }
-    Shared.later(this.raid, 8, () => {
+    Shared.later(this.raid, SIPHON_LANDS, () => {
       if (!this.head?.isRegistered()) return;
       let total = 0;
       for (const player of this.raiders()) {
@@ -763,6 +780,7 @@ class OlmRoom extends Raid.Room {
       if (!tile || this.pools.has(`${tile.getX()},${tile.getY()}`)) continue;
       count--;
       const delay = this.headShot(tile, 1354);
+      this.mark(Tiles.danger, { key: "acid", tiles: [tile], ticks: delay });
       Shared.later(this.raid, delay, () => {
         this.addPool(tile);
         Shared.areaSound(this.viewers(), 3308, tile, { range: 3 });
@@ -857,6 +875,7 @@ class OlmRoom extends Raid.Room {
       });
     }
     this.headSound(3750, { range: 13 });
+    this.mark(Tiles.danger, { key: "fire-wall", tiles: Tiles.rect(this.low.getX(), y, this.high.getX(), y), ticks: FIRE_WALL_TICKS });
     const locs = new Map();
     const fires = [];
     Shared.later(this.raid, 2, () => {
@@ -892,7 +911,7 @@ class OlmRoom extends Raid.Room {
         fires.push(fire);
       }
     });
-    Shared.later(this.raid, 10, () => {
+    Shared.later(this.raid, FIRE_WALL_TICKS, () => {
       for (const fire of fires) {
         fire.__coxFireWall = false;
         this.removeNpc(fire);
@@ -1002,6 +1021,7 @@ class OlmRoom extends Raid.Room {
       const from = new Location(tile.getX() + Shared.randomOf([-1, 0, 1]), tile.getY() + Shared.randomOf([-1, 1]), 0);
       target.performGraphic(Shared.gfx(246));
       new Projectile(from, tile, null, 1352, 0, 60, 250, 0, this.map).withAngle(10).withProgress(64).sendProjectile();
+      this.mark(Tiles.danger, { key: "crystal", tiles: [tile], ticks: 2 });
       Shared.later(this.raid, 2, () => {
         Shared.graphicAt(this.viewers(), 1353, tile, { height: 10 });
         Shared.areaSound(this.viewers(), 3821, tile, { range: 3 });
@@ -1046,7 +1066,9 @@ class OlmRoom extends Raid.Room {
         this.bombTiles.add(`${tile.getX()},${tile.getY()}`);
       });
     }
-    Shared.later(this.raid, Shared.tunedTicks(this.raid, "olmTelegraph", BOMB_FUSE), () => {
+    const fuse = Shared.tunedTicks(this.raid, "olmTelegraph", BOMB_FUSE);
+    for (const tile of bombs) this.mark(Tiles.danger, { key: "bomb", tiles: Tiles.square(tile, 4), ticks: fuse });
+    Shared.later(this.raid, fuse, () => {
       for (const object of objects) {
         const at = object.getLocation();
         Shared.graphicAt(this.viewers(), 40, at, { height: 40 });
@@ -1088,7 +1110,9 @@ class OlmRoom extends Raid.Room {
       const object = new GameObject(OBJECT.CLUSTER, tile, 10, 0, this.map);
       ObjectManager.register(object, true);
       // A raid run's Entry tier gives longer to step off (Shared.tuned: `olmTelegraph`).
-      this.clusters.set(key, { object, ticks: Shared.tunedTicks(this.raid, "olmTelegraph", 5), tile });
+      const ticks = Shared.tunedTicks(this.raid, "olmTelegraph", 5);
+      this.clusters.set(key, { object, ticks, tile });
+      this.mark(Tiles.danger, { key: "crystal-burst", tiles: [tile], ticks: ticks - 1 });
     }
   }
 
@@ -1139,6 +1163,7 @@ class OlmRoom extends Raid.Room {
       // The barrier's gap reaches a tile further south than the rest of the floor.
       return { tile: RegionManager.blocked(tile, this.map) ? new Location(tile.getX(), tile.getY() + 1, 0) : tile, north };
     });
+    this.markBolts(bolts);
     const strike = () => {
       if (this.raid.destroyed || bolts.length === 0) return false;
       for (const bolt of [...bolts]) {
@@ -1165,6 +1190,22 @@ class OlmRoom extends Raid.Room {
       return true;
     };
     if (strike()) Shared.repeat(this.raid, 1, strike);
+  }
+
+  /** The columns the bolts run down, a stretch of a few tiles at a time (only a marker). */
+  markBolts(bolts) {
+    const { Location, RegionManager } = Shared.core();
+    const stretches = new Map();
+    for (const { tile, north } of bolts) {
+      let at = tile;
+      for (let tick = 0; !RegionManager.blocked(at, this.map) && this.map.inOlmChamber(at); tick++) {
+        const stretch = Math.floor(tick / BOLT_STRETCH);
+        if (!stretches.has(stretch)) stretches.set(stretch, []);
+        stretches.get(stretch).push(at);
+        at = new Location(at.getX(), at.getY() + (north ? 1 : -1), 0);
+      }
+    }
+    for (const [stretch, tiles] of stretches) this.mark(Tiles.danger, { key: "lightning", tiles, ticks: (stretch + 1) * BOLT_STRETCH - 1 });
   }
 
   /**
@@ -1198,6 +1239,7 @@ class OlmRoom extends Raid.Room {
     this.leftSign(ANIM.LEFT_CLAW_SWIRL);
     // A raid run's Entry tier gives longer before the swap (Shared.tuned: `olmTelegraph`).
     const enact = Shared.tunedTicks(this.raid, "olmTelegraph", 8);
+    for (const { primary, tile } of pairs) if (tile) this.mark(Tiles.go, { key: "teleport", players: [primary], tiles: [tile], ticks: enact });
     for (let delay = 0; delay <= enact; delay += 2) {
       Shared.later(this.raid, delay, () => {
         for (const pair of pairs) {
@@ -1483,6 +1525,7 @@ class OlmRoom extends Raid.Room {
       const from = new Location(tile.getX() + Shared.randomOf([-1, 0, 1]), tile.getY() + Shared.randomOf([-1, 1]), 0);
       new Projectile(from, tile, null, 1357, 0, 120, 250, 0, this.map).withAngle(10).withProgress(64).sendProjectile();
       Shared.graphicAt(this.viewers(), 1447, tile);
+      this.mark(Tiles.danger, { key: "falling-crystal", tiles: Tiles.square(tile), ticks: 3 });
       Shared.later(this.raid, 3, () => {
         if (this.raid.destroyed || this.dead) return;
         Shared.graphicAt(this.viewers(), 1358, tile, { height: 20 });

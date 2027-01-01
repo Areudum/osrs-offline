@@ -40,6 +40,7 @@
 
 const Shared = require("./Shared.ChambersOfXeric");
 const Raid = require("./RaidState.ChambersOfXeric");
+const Tiles = require("../../bosscoach/Tiles");
 const Monsters = require("./Monsters.ChambersOfXeric");
 const Achievements = require("./CombatAchievements.ChambersOfXeric");
 
@@ -183,6 +184,7 @@ class GuardiansRoom extends Raid.Room {
     Shared.areaSound(this.raiders(), SOUND.STOMP, npc.getLocation(), { range: 6 });
     Shared.graphicAt(this.raiders(), 305, at, { delay: 30 });
     const max = maxHitOf(npc);
+    Tiles.danger({ npc, players: this.raiders(), key: "rock", tiles: Tiles.walkable(Tiles.square(at), this.map), ticks: 1 });
     Shared.later(this.raid, 1, () => {
       Shared.areaSound(this.raiders(), SOUND.STOMP_HIT, at, { range: 6 });
       for (const player of this.raiders()) {

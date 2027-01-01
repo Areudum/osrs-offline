@@ -115,6 +115,12 @@ function dieInTheatre(event) {
   raid.onPlayerDied(event.player);
 }
 
+/** "boss-coach:knocked-out": a lesson (plugins/bosscoach) wakes you at the hub with everything, so you're out of the raid. */
+function knockedOutInLesson({ player }) {
+  const raid = raidIn(player);
+  if (raid) Shared.later(player, 1, () => raid.remove(player));
+}
+
 // ---------------------------------------------------------------- combat
 
 /** Damage to a room's NPCs counts towards the MVP and the supply points. */
@@ -215,6 +221,7 @@ module.exports = function registerTheatreRaid(api) {
   Shared.onObject(api, [OBJECT.ORATOR, OBJECT.ORATOR_SEATED], talkToOrator);
   api.onShouldDropItemsOnDeath(keepItemsOnDeath);
   api.onPlayerDeath(dieInTheatre);
+  api.onCustomEvent("boss-coach:knocked-out", knockedOutInLesson);
   api.onPlayerLogin(returnAfterLogout);
   api.onPlayerDealtDamage(trackDamage);
   api.onNpcHitModify(roomModifiesHit);

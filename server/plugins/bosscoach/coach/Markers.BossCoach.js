@@ -126,6 +126,9 @@ const standsOn = (player, marker) => {
   return marker.keys.has(`${at.getX()},${at.getY()},${at.getZ()}`);
 };
 
+/** Whether this player sees a live marker with this key now. */
+const showing = (player, key) => key !== undefined && live.some((marker) => marker.key === key && marker.players.includes(player));
+
 /** The far tile to point the arrow at: where it's safe, or, standing safe already, where to go next. */
 function farTile(player, mine) {
   const at = player.getLocation();
@@ -224,6 +227,6 @@ function attach(pluginApi, { lesson }) {
 }
 
 module.exports = {
-  attach, show, clear, refresh, hereOf, tilesOn, onLanded: (listener) => landed.push(listener), onReached: (listener) => reached.push(listener),
+  attach, show, clear, showing, refresh, hereOf, tilesOn, onLanded: (listener) => landed.push(listener), onReached: (listener) => reached.push(listener),
   CHANNEL, TILES_ATTRIBUTE, _test: { process, live: () => live, partNear, fixedOf, seen },
 };

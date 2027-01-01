@@ -40,6 +40,7 @@
 
 const Shared = require("./Shared.TheatreOfBlood");
 const Raid = require("./RaidState.TheatreOfBlood");
+const Tiles = require("../../bosscoach/Tiles");
 
 const NPC_BY_MODE = {
   entry: { WAITING: 10864, FIGHTING: 10865, TORNADO: 10866 },
@@ -96,6 +97,8 @@ const TORNADO = { min: 35, max: 45 };
 const HITPOINTS = { entry: { 1: 560, 2: 1064, 3: 1680, 4: 1960, 5: 2240 }, normal: 4000, hard: 4000 };
 /** A Timely Snack: big balls survived unshared. */
 const SNACKS_NEEDED = 3;
+/** The maze's tile markers (plugins/bosscoach) stay until it ends. */
+const MAZE_MARKER_TICKS = 500;
 
 const key = (tile) => `${tile.x},${tile.y}`;
 
@@ -195,6 +198,7 @@ class SotetsegRoom extends Raid.Room {
       return;
     }
     this.balls++;
+    Shared.api().emitCustomEvent("boss-trial:attack-style", { player: target, npc, style: "magic" });
     const ticks = Shared.projectile(this.area, npc, target, GRAPHIC.MAGIC, PROJECTILE.BALL);
     this.later(ticks, () => {
       if (this.maze || !this.fighters().includes(target)) return;
@@ -209,6 +213,7 @@ class SotetsegRoom extends Raid.Room {
     const first = Math.random() < 0.5 ? "magic" : "ranged";
     others.forEach((player, index) => {
       const style = index === 0 ? first : (first === "magic" ? "ranged" : "magic");
+      Shared.api().emitCustomEvent("boss-trial:attack-style", { player, npc: this.sotetseg, style });
       const ticks = style === "magic"
         ? Shared.projectile(this.area, from, player, GRAPHIC.MAGIC, PROJECTILE.SPLIT_MAGIC)
         : Shared.projectile(this.area, from, player, GRAPHIC.RANGED, PROJECTILE.SPLIT_RANGED);
@@ -285,6 +290,8 @@ class SotetsegRoom extends Raid.Room {
       if (!this.maze) return;
       this.setMazeFloor(OBJECT.DARK);
       for (const tile of path) this.placeObject(sections ? OBJECT.SECTION_BASE + sections[tile.y - REALM.minY] : OBJECT.RED, tile, 22, 0);
+      Tiles.safe({ npc: this.sotetseg, players: runners, key: "maze", tiles: path.slice(0, -1), ticks: MAZE_MARKER_TICKS });
+      Tiles.go({ npc: this.sotetseg, players: runners, key: "maze-end", tiles: path.slice(-1), ticks: MAZE_MARKER_TICKS });
     });
     for (const player of fighters) {
       const slot = runners.indexOf(player);
@@ -431,6 +438,7 @@ class SotetsegRoom extends Raid.Room {
     const maze = this.maze;
     this.maze = null;
     this.mazesDone++;
+    for (const markers of ["maze", "maze-end"]) Tiles.clear({ key: markers, npc: this.sotetseg });
     for (const { npc } of maze.tornadoes.values()) if (npc) this.despawn(npc);
     for (const tile of maze.path) this.placeObject(OBJECT.DARK, tile, 22, 0);
     for (const tile of maze.wrong.values()) this.placeObject(OBJECT.DARK, tile, 22, 0);

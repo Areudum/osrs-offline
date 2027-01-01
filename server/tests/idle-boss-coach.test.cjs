@@ -114,6 +114,11 @@ test("every step has one goal and fits its line; every part's NPCs, tiles and at
       });
     });
   }
+  for (const [boss, text] of Object.entries(Data.STARTS)) {
+    if (boss.startsWith("$")) continue;
+    if (!Data.BOSSES.has(boss)) problems.push(`starts: no boss ${boss}`);
+    if (textWidth(text, 494) > room) problems.push(`starts: too long: ${text}`);
+  }
   assert.deepEqual(problems, []);
 });
 
@@ -225,6 +230,46 @@ test("finishing every step marks the boss learned", (t) => {
   const status = ask("boss-coach:status", { player: p, boss: "Scurrius" });
   assert.equal(status.learned, true);
   assert.equal(status.on, false);
+});
+
+test("a boss with several parts is learned one at a time: a finished part stays finished", (t) => {
+  const p = player(t);
+  const boss = "Moons of Peril";
+  const { parts } = Data.BOSSES.get(boss);
+  const at = (index) => { p.near = [npcAt(parts[index].npcs[0], [3301, 9867, 0])]; tick(p, 2); };
+  const finish = (index) => { at(index); for (let step = 0; step < parts[index].steps.length; step++) { Lesson._test.progress(p, 99); tick(p, 4); } };
+  ask("boss-coach:start", { player: p, boss });
+  finish(0);
+  assert.match(line(p), /learned! \(1\/3\)$/);
+  ask("boss-coach:stop", { player: p });
+  const status = ask("boss-coach:status", { player: p, boss });
+  assert.deepEqual([status.parts, status.partsDone, status.learned], [3, 1, false]);
+  ask("boss-coach:start", { player: p, boss });
+  at(0);
+  assert.doesNotMatch(line(p), /^1\//, "already learned");
+  finish(1);
+  finish(2);
+  const after = ask("boss-coach:status", { player: p, boss });
+  assert.deepEqual([after.partsDone, after.learned, after.on], [0, true, false]);
+});
+
+test("on the way to the fight the line says what to do there, and a place the attack takes you to keeps its step", (t) => {
+  const p = player(t);
+  ask("boss-coach:start", { player: p, boss: "Vorkath" });
+  tick(p, 9);
+  assert.equal(line(p), "Poke Vorkath to wake him");
+  const boss = "Theatre of Blood";
+  const { parts } = Data.BOSSES.get(boss);
+  const part = parts.find((each) => each.name === "Sotetseg");
+  ask("boss-coach:start", { player: p, boss });
+  p.near = [npcAt(part.npcs[0], [3301, 9867, 0])];
+  tick(p, 2);
+  Lesson._test.progress(p, 99);
+  tick(p, 4);
+  p.near = [];
+  Tiles.go({ players: [p], key: "maze-end", tiles: [[3320, 9867, 0]], ticks: 40 });
+  tick(p, 20);
+  assert.match(line(p), /^2\/3 Follow green to blue/);
 });
 
 test("with no trial, a lesson still saves you at 0 HP", (t) => {

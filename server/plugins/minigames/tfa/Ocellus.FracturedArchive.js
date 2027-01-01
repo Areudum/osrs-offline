@@ -60,6 +60,7 @@
 
 const Shared = require("./Shared.FracturedArchive");
 const Raid = require("./RaidState.FracturedArchive");
+const Tiles = require("../../bosscoach/Tiles");
 
 const { named, anim, spot } = Shared;
 
@@ -217,6 +218,8 @@ const ARMS = [
 ];
 const STONE_GAPS = [[4117, 5672], [4123, 5674], [4126, 5669], [4126, 5683], [4128, 5663], [4128, 5677], [4131, 5672], [4137, 5674]];
 const STONE_JUMP = 30;
+/** The attacks marked for the boss coach (plugins/bosscoach) that end when his phase or quadrant does. */
+const MARKED = ["crack", "burst", "orange-cross", "void-pool", "floor-portal", "void-slash", "debris", "under-him", "orb", "void-ring", "beside-him"];
 /** The void flares of each quadrant (captured: Siphons, then Augmenters, then Rifts). */
 const FLARES = ["tfa_ocellus_p3_bombportal_heal", "tfa_ocellus_p3_bombportal_buff", "tfa_ocellus_p3_bombportal_basic"];
 const FLARE_KIND = { tfa_ocellus_p3_bombportal_heal: "heal", tfa_ocellus_p3_bombportal_buff: "buff", tfa_ocellus_p3_bombportal_basic: "default" };
@@ -244,6 +247,15 @@ class OcellusRoom extends Raid.Room {
   proceed(player) {
     if (this.stage !== Raid.STAGE.IDLE) return;
     Shared.options(player, "Begin the challenge?", "Yes.", () => this.start(), "No.", () => {});
+  }
+
+  /** Tiles for everyone fighting him (plugins/bosscoach); nothing in the fight reads them. */
+  mark(show, { tiles, ...options }) {
+    show({ npc: this.boss, players: this.fighters(), tiles: Tiles.walkable(tiles, this.area), ...options });
+  }
+
+  clearMarks() {
+    for (const key of MARKED) Tiles.clear({ key, npc: this.boss });
   }
 
   /** Runs `action` in `ticks` unless the phase moved on (or he fell) meanwhile. */
@@ -350,7 +362,10 @@ class OcellusRoom extends Raid.Room {
       });
     }
     const last = (TIME.CRACKS_PER_CORNER - 1) * TIME.CRACK_GAP;
-    this.at(last + TIME.LINE_AFTER_LAST, () => this.boss.forceChat(Shared.randomOf(["Pointless...", "You... fail...", "Unworthy..."])));
+    this.at(last + TIME.LINE_AFTER_LAST, () => {
+      this.boss.forceChat(Shared.randomOf(["Pointless...", "You... fail...", "Unworthy..."]));
+      this.markExplosion(TIME.EXPLODE_AFTER_LAST - TIME.LINE_AFTER_LAST);
+    });
     this.at(last + TIME.EXPLODE_AFTER_LAST, () => this.explode());
     this.at(last + TIME.WALK_AFTER_LAST, () => this.walkToCorner());
   }
@@ -389,6 +404,7 @@ class OcellusRoom extends Raid.Room {
     const kind = diagonal ? "02" : "01";
     const turn = crackTurn(dx, dy);
     tiles.forEach((tile, i) => Shared.graphicAt(this.area, named("spotanim", `vfx_ocellus_p1_floor_crack_${kind}${i === 0 ? "_start" : ""}${turn}`), tile, { delay: delay + i }));
+    this.mark(Tiles.go, { key: "crack", tiles, ticks: flows });
     this.at(flows, () => {
       this.boss.performGraphic(spot("vfx_ocellus_p1_charge"));
       tiles.forEach((tile, i) => Shared.graphicAt(this.area, named("spotanim", `vfx_ocellus_p1_floor_crack_${kind}_end${turn}`), tile, { delay: i }));
@@ -448,6 +464,16 @@ class OcellusRoom extends Raid.Room {
   explode() {
     this.boss.performAnimation(anim("npc_ocellus_phase1_explode"));
     this.boss.performGraphic(spot("vfx_ocellus_p1_explode_npc"));
+    const tiles = this.explosionTiles();
+    this.at(1, () => {
+      const floor = ["vfx_ocellus_p1_explode_floor", "vfx_ocellus_p1_explode_floor_90", "vfx_ocellus_p1_explode_floor_180", "vfx_ocellus_p1_explode_floor_270"];
+      for (const tile of tiles) Shared.graphicAt(this.area, named("spotanim", Shared.randomOf(floor)), tile, { delay: tile.ring === 2 ? 2 : 0 });
+      this.hitOn(tiles, DAMAGE.EXPLODE);
+    });
+  }
+
+  /** The two rings round his footprint, with which ring each tile is in. */
+  explosionTiles() {
     const at = Shared.tileOf(this.boss);
     const tiles = [];
     for (let x = at.x - 2; x <= at.x + 4; x++) {
@@ -457,11 +483,12 @@ class OcellusRoom extends Raid.Room {
         tiles.push({ x, y, z: 1, ring });
       }
     }
-    this.at(1, () => {
-      const floor = ["vfx_ocellus_p1_explode_floor", "vfx_ocellus_p1_explode_floor_90", "vfx_ocellus_p1_explode_floor_180", "vfx_ocellus_p1_explode_floor_270"];
-      for (const tile of tiles) Shared.graphicAt(this.area, named("spotanim", Shared.randomOf(floor)), tile, { delay: tile.ring === 2 ? 2 : 0 });
-      this.hitOn(tiles, DAMAGE.EXPLODE);
-    });
+    return tiles;
+  }
+
+  /** His explosion starts in `ticks`, and hurts the tick after (only a marker). */
+  markExplosion(ticks) {
+    this.mark(Tiles.danger, { key: "burst", tiles: this.explosionTiles(), ticks: ticks + 1 });
   }
 
   /** To the middle: four sides clockwise from a random one, then his charge goes. */
@@ -477,6 +504,7 @@ class OcellusRoom extends Raid.Room {
           Shared.areaSound(this.area, this.boss, 12512);
           this.tendril({ near: one[0], way: one[1], length: 6 }, 0, TIME.MIDDLE_FIRST_FLOWS);
           this.tendril({ near: two[0], way: two[1], length: 6 }, 60, TIME.MIDDLE_SECOND_FLOWS);
+          this.markExplosion(TIME.MIDDLE_SECOND_FLOWS);
           this.at(TIME.MIDDLE_SECOND_FLOWS, () => this.explode());
         });
       }
@@ -537,6 +565,7 @@ class OcellusRoom extends Raid.Room {
   phaseTwo() {
     this.phase = 1.5;
     this.gen++;
+    this.clearMarks();
     this.boss.setHitpoints(1);
     this.protectMelee(false);
     this.boss.getMovementQueue().reset();
@@ -648,6 +677,7 @@ class OcellusRoom extends Raid.Room {
         if (i !== silent) firing.push({ wall, arm, i });
       });
     }
+    if (!all) this.markCrossing(q, arms.map((arm, a) => this.walls[arm][orange[a]]));
     // Every portal purple fires with the whole quadrant's strike (captured: nine ticks later).
     this.at(all ? TIME.STRIKE_ALL - TIME.ALL_PURPLE : TIME.VOLLEY_FIRES, () => {
       for (const { wall } of firing) this.setWall(wall, false);
@@ -655,6 +685,13 @@ class OcellusRoom extends Raid.Room {
       for (const shot of firing) this.fire(q, shot, strike);
       if (!all) this.strikeStrips(q, strike);
     });
+  }
+
+  /** Where the two orange portals' strips cross: the 2x2 no shot runs through (only a marker). */
+  markCrossing(q, [row, column]) {
+    if (!row || !column) return;
+    const tiles = Tiles.rect(column.x, row.y, column.x + 1, row.y + 1, CENTRE.z).filter(([x, y]) => inArena({ x, y }) && portalQuadrant({ x, y }) === quadrantKey(q));
+    this.mark(Tiles.safe, { key: "orange-cross", tiles, ticks: TIME.VOLLEY_FIRES });
   }
 
   /** One portal's shot across the quadrant (captured: 6 cycles a tile, shorter at the corners). */
@@ -700,6 +737,7 @@ class OcellusRoom extends Raid.Room {
     const [tile] = this.randomTiles((t) => portalQuadrant(t) === key && !taken.has(`${t.x},${t.y}`) && Math.abs(t.x - CENTRE.x) >= 2 && Math.abs(t.y - CENTRE.y) >= 2, 1);
     if (!tile) return;
     this.floorPortal = { tile, to: CLOCKWISE[(index + 1) % CLOCKWISE.length], from: key };
+    this.mark(Tiles.go, { key: "floor-portal", tiles: [{ ...tile, z: 1 }], ticks: TIME.STRIKE_ALL - TIME.FLOOR_PORTAL });
     Shared.graphicAt(this.area, named("spotanim", "vfx_ocellus_p2_safe_portal_spawn"), tile);
     this.at(1, () => {
       this.sword?.performGraphic(spot("vfx_ocellus_p2_sword_discharge"));
@@ -726,6 +764,8 @@ class OcellusRoom extends Raid.Room {
       player.getMovementQueue().reset();
       player.moveTo(Shared.loc({ ...to, z: 1 }));
       player.performGraphic(spot("vfx_ocellus_p2_safe_portal_despawn"));
+      Shared.api().emitCustomEvent("tfa:floor-portal", { player });
+      Tiles.clear({ key: "floor-portal", npc: this.boss, players: [player] });
     }
   }
 
@@ -741,6 +781,7 @@ class OcellusRoom extends Raid.Room {
     this.phase = 2.5;
     this.gen++;
     this.floorPortal = null;
+    this.clearMarks();
     this.boss.forceChat("This... is enough...");
     this.boss.performAnimation(anim("npc_ocellus_p2_to_p3_part1"));
     this.boss.performGraphic(spot("vfx_ocellus_p2_to_p3_arm_glow01"));
@@ -943,6 +984,7 @@ class OcellusRoom extends Raid.Room {
       }
     }
     this.at(1, () => tiles.forEach((tile) => Shared.graphicAt(this.area, named("spotanim", "vfx_ocellus_p3_shadow_slash_spotanim01"), tile, { delay: 2 * tile.k })));
+    this.mark(Tiles.danger, { key: "void-slash", tiles, ticks: 2 });
     this.at(2, () => this.hitOn(tiles, DAMAGE.SLASH));
   }
 
@@ -975,6 +1017,7 @@ class OcellusRoom extends Raid.Room {
         this.addDegen(tile, TIME.INSOLENCE_DEGEN, `tfa_ocellus_void_degen_aoe_insolence_${tile.step <= 3 ? 1 : tile.step <= 6 ? 4 : 7}`, undefined, "fx_ocellus_shadow_slash_degen_despawn");
       }
     });
+    this.mark(Tiles.danger, { key: "void-slash", tiles: wave, ticks: 4 });
     this.at(4, () => this.hitOn(wave, DAMAGE.SLASH));
   }
 
@@ -1007,6 +1050,10 @@ class OcellusRoom extends Raid.Room {
           for (const player of this.fighters()) if (overhead(player)) disrupted.add(player);
         });
       }
+      // Its damage isn't a combat hit, so the prayer hint is told as each circle closes.
+      this.at(3 * k - 1, () => {
+        for (const player of this.fighters()) Shared.api().emitCustomEvent("boss-trial:attack-style", { player, npc: this.boss, style: "melee" });
+      });
       this.at(3 * k, () => {
         this.boss.performGraphicInSlot(2, spot(k === loops ? "vfx_ocellus_phase3_melee_prayer_out" : "vfx_ocellus_phase3_melee_prayer"));
         for (const player of this.fighters()) {
@@ -1023,6 +1070,7 @@ class OcellusRoom extends Raid.Room {
         Shared.graphicAt(this.area, named("spotanim", "vfx_ocellus_falling_debris"), tile);
         Shared.areaSound(this.area, tile, 12619);
       }
+      this.mark(Tiles.danger, { key: "debris", tiles: debris, ticks: 5 });
     });
     this.at(3 * loops + 2, () => this.boss.performAnimation(anim("npc_ocellus_phase3_prayer_out")));
     this.at(fall + 5, () => {
@@ -1098,7 +1146,10 @@ class OcellusRoom extends Raid.Room {
     }
     this.at(18, () => this.boss.performGraphic(spot("vfx_ocellus_p3_unleash_spotanim", { delay: 360 })));
     const centre = { x: q.corner.x + 1, y: q.corner.y + 1, z: 1 };
-    this.at(25, () => Shared.graphicAt(this.area, named("spotanim", `vfx_ocellus_unleash_arena${q.suffix}`), centre));
+    this.at(25, () => {
+      Shared.graphicAt(this.area, named("spotanim", `vfx_ocellus_unleash_arena${q.suffix}`), centre);
+      this.mark(Tiles.safe, { key: "under-him", tiles: Tiles.around(this.boss, 1, { ring: false }), ticks: 4 });
+    });
     // He comes down on the quadrant: only the square under him is safe.
     this.at(29, () => {
       this.stance(null);
@@ -1168,6 +1219,8 @@ class OcellusRoom extends Raid.Room {
     this.destroying = true;
     this.gen++;
     const key = this.current;
+    this.clearMarks();
+    this.markWayOut();
     this.boss.forceChat(Shared.randomOf(["Obliteration...", "Run... It matters not..."]));
     this.boss.performAnimation(anim("npc_ocellus_quadrant_destroy_in"));
     this.boss.performGraphicInSlot(2, spot("vfx_ocellus_phase3_arena_collapse_in"));
@@ -1199,6 +1252,13 @@ class OcellusRoom extends Raid.Room {
       this.quadrantIndex++;
       this.enterQuadrant();
     });
+  }
+
+  /** The stones to the quadrant he takes next, until this one falls (only a marker). */
+  markWayOut() {
+    const next = this.p3Order[this.quadrantIndex + 1];
+    const crossing = CROSSINGS.find(({ from, to }) => (from === this.current && to === next) || (to === this.current && from === next));
+    if (crossing) this.mark(Tiles.go, { key: "stones", tiles: crossing.path.map((tile) => ({ ...tile, z: 1 })), ticks: TIME.BARRIERS_DOWN_TO_END + 2 });
   }
 
   /** The stones on the arms beside a fallen quadrant crumble as he moves on (captured). */
@@ -1274,6 +1334,7 @@ class OcellusRoom extends Raid.Room {
     this.boss.setHeadIcon?.(15);
     const until = 21;
     this.arena("range", until);
+    this.mark(Tiles.danger, { key: "void-ring", tiles: Tiles.around(this.boss), ticks: until, hits: false });
     this.at(1, () => { this.voidFloor = "near"; });
     this.at(2, () => this.boss.performAnimation(anim("npc_ocellus_phase3_deflect_loop")));
     this.at(3, () => this.soulFragments(true, until - 3));
@@ -1289,6 +1350,7 @@ class OcellusRoom extends Raid.Room {
     this.boss.setHeadIcon?.(16);
     const until = 19;
     this.arena("melee", until);
+    this.mark(Tiles.safe, { key: "beside-him", tiles: Tiles.around(this.boss), ticks: until });
     this.at(1, () => { this.voidFloor = "far"; });
     this.at(3, () => this.soulFragments(false, until - 3));
     this.at(until, () => {
@@ -1340,6 +1402,7 @@ class OcellusRoom extends Raid.Room {
       const [tile] = this.randomTiles((t) => p3Quadrant(t) === this.current && this.safeFromVoid(t) && Shared.distanceTo(player, t) >= 3, 1);
       if (!tile) continue;
       this.orbs.set(player, { tile, amount: stolen, readyAt: Shared.cycle() + 12 });
+      this.mark(Tiles.go, { key: "orb", players: [player], tiles: [{ ...tile, z: 1 }], ticks });
       player.getPacketSender().sendGraphic(Shared.gfx(named("spotanim", "vfx_ocellus_soul_fragment_spawn_12_ticks")), Shared.loc(tile));
       this.later(12, () => this.orbs?.get(player)?.tile === tile && player.getPacketSender().sendGraphic(Shared.gfx(named("spotanim", "vfx_ocellus_soul_fragment_idle")), Shared.loc(tile)));
     }
@@ -1349,6 +1412,7 @@ class OcellusRoom extends Raid.Room {
         for (const player of this.fighters()) {
           const tile = Shared.standingOn(player);
           Shared.graphicAt(this.area, named("spotanim", "vfx_ocellus_p2_aoe_dodge"), tile);
+          this.mark(Tiles.danger, { key: "void-burst", players: [player], tiles: [tile], ticks: 2 });
           this.at(2, () => {
             const now = Shared.standingOn(player);
             if (now.x === tile.x && now.y === tile.y) Shared.damageNow(player, Shared.random(...DAMAGE.BURST));
@@ -1373,6 +1437,8 @@ class OcellusRoom extends Raid.Room {
       player.performGraphic(spot("vfx_ocellus_soul_fragment_player_regain"));
       player.getPacketSender().sendGraphic(Shared.gfx(named("spotanim", "vfx_ocellus_soul_fragment_despawn")), Shared.loc(orb.tile));
       this.orbs.delete(player);
+      Shared.api().emitCustomEvent("tfa:orb-taken", { player });
+      Tiles.clear({ key: "orb", npc: this.boss, players: [player] });
     }
   }
 
@@ -1386,6 +1452,7 @@ class OcellusRoom extends Raid.Room {
     const style = Shared.randomOf(["melee", "magic", "ranged"]);
     this.boss.performAnimation(anim("npc_ocellus_phase3_melee_hybrid"));
     this.boss.performGraphicInSlot(2, spot(style === "melee" ? "vfx_ocellus_phase3_melee_hybrid" : `vfx_ocellus_phase3_melee_hybrid_${style}`));
+    for (const player of this.fighters()) Shared.api().emitCustomEvent("boss-trial:attack-style", { player, npc: this.boss, style });
     // A tick on he prays Soul Split (captured head icon 11, kept until his next deflect): an
     // unprayed blast heals him what it deals; praying against it negates the heal (Wiki).
     this.at(1, () => {
@@ -1399,6 +1466,7 @@ class OcellusRoom extends Raid.Room {
         const before = player.getHitpoints();
         Shared.damageNow(player, Shared.random(...(prayed ? DAMAGE.HYBRID_PRAYED : DAMAGE.HYBRID)));
         if (!prayed) dealt += before - player.getHitpoints();
+        else Shared.api().emitCustomEvent("tfa:charged-hit-prayed", { player });
       }
       const healed = Math.min(this.poolMax - this.pool, dealt);
       this.pool += healed;
@@ -1494,6 +1562,7 @@ class OcellusRoom extends Raid.Room {
   /** Purple eruptions on tiles, bursting four ticks after they show (estimate). */
   erupt(tiles, damage) {
     for (const tile of tiles) Shared.graphicAt(this.area, named("spotanim", "vfx_ocellus_p2_aoe_dodge"), tile);
+    this.mark(Tiles.danger, { key: "void-pool", tiles: tiles.map(({ x, y }) => ({ x, y, z: 1 })), ticks: TIME.POOL_BURSTS });
     this.at(TIME.POOL_BURSTS, () => this.hitOn(tiles, damage));
   }
 
@@ -1610,6 +1679,7 @@ class OcellusRoom extends Raid.Room {
     }
     if (this.adds.has(npc)) {
       this.adds.delete(npc);
+      for (const player of this.fighters()) Shared.api().emitCustomEvent("tfa:flare-killed", { player });
       // Killing a Siphon heals whoever did it (Wiki).
       const killer = npc.getCombat?.()?.getKiller?.(true) ?? npc.getCombat?.()?.getKiller?.();
       if (npc.__tfaFlare === "heal" && killer?.isPlayer?.()) heal(killer, DAMAGE.SIPHON_KILL_HEAL);
@@ -1633,6 +1703,7 @@ class OcellusRoom extends Raid.Room {
     this.dead = true;
     this.gen++;
     this.phase = 5;
+    this.clearMarks();
     this.deflect = null;
     this.voidFloor = null;
     this.stance(null);

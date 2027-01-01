@@ -30,6 +30,7 @@
 
 const Shared = require("./Shared.TheatreOfBlood");
 const Raid = require("./RaidState.TheatreOfBlood");
+const Tiles = require("../../bosscoach/Tiles");
 
 /** Per mode, from the cache and captures (101, 554 Entry; 1852 Hard). */
 const BLOATS = { entry: 10812, normal: 8359, hard: 10813 };
@@ -60,6 +61,8 @@ const HANDS = { below: 0.9, count: 16, every: 6, fasterBelow: 0.3, everyFaster: 
 const HAND_DAMAGE = { entry: { min: 15, max: 25 }, normal: { min: 30, max: 50 } };
 const DEATH_TICKS = 3;
 const STUN_GRAPHIC_HEIGHT = 124;
+/** Tile markers (plugins/bosscoach): this long before the stomp, the nearest tiles out of its sight. */
+const HIDING = { before: 8, tiles: 12 };
 /** Personal Space's least team, Two-Down's third shutdown (Wiki). */
 const PERSONAL_SPACE_PLAYERS = 3;
 const TWO_DOWN_SHUTDOWNS = 3;
@@ -255,6 +258,7 @@ class BloatRoom extends Raid.Room {
     const bloat = this.bloat;
     const players = this.fighters();
     const seen = players.filter((player) => Shared.lineOfSight(bloat, player, this.area));
+    for (const player of players) if (!seen.includes(player)) Shared.api().emitCustomEvent("tob:bloat-hidden", { player });
     if (seen.length === 0) return;
     for (const player of seen) this.biteFrom(bloat, player, GRAPHIC.FLIES);
     for (const other of players) {
@@ -295,6 +299,7 @@ class BloatRoom extends Raid.Room {
     const state = this.state;
     const sleep = Shared.byMode(this.raid, SLEEP);
     state.sleepTicks++;
+    if (state.sleepTicks === sleep.stomp - HIDING.before) this.markHiding();
     if (state.sleepTicks === sleep.stomp) {
       const at = Shared.tileOf(this.bloat);
       Shared.areaSound(this.area, { x: at.x + CENTRE_OFFSET, y: at.y + CENTRE_OFFSET, z: at.z }, SOUND.STOMP);
@@ -311,6 +316,22 @@ class BloatRoom extends Raid.Room {
     // Outside Hard Mode, the first volley comes with the first step after waking (captured).
     if (!this.raid.isHard) state.handTicks = 2;
     this.headTo(CORNERS[state.corner]);
+  }
+
+  /** The floor its stomp can't see, nearest each player (only a marker). */
+  markHiding() {
+    const floor = [];
+    for (let x = FLOOR.minX; x <= FLOOR.maxX; x++) {
+      for (let y = FLOOR.minY; y <= FLOOR.maxY; y++) {
+        const tile = Shared.loc({ x, y });
+        if (inFloor({ x, y }) && Shared.floorFree(this.area, tile) && !Shared.lineOfSight(this.bloat, tile, this.area)) floor.push(tile);
+      }
+    }
+    for (const player of this.fighters()) {
+      const at = player.getLocation();
+      const tiles = [...floor].sort((a, b) => a.getDistance(at) - b.getDistance(at)).slice(0, HIDING.tiles);
+      Tiles.safe({ npc: this.bloat, players: [player], key: "hide", tiles, ticks: HIDING.before });
+    }
   }
 
   // -------------------------------------------------------------- falling hands
@@ -331,6 +352,7 @@ class BloatRoom extends Raid.Room {
     }
     const volley = [...tiles.values()];
     for (const tile of volley) Shared.graphicAt(this.area, Shared.randomOf(GRAPHIC.FLESH), tile);
+    Tiles.danger({ npc: bloat, players: this.fighters(), key: "hands", tiles: volley, ticks: HANDS.landAfter });
     this.later(HANDS.landAfter, () => this.landHands(volley));
   }
 

@@ -39,6 +39,7 @@
 
 const Shared = require("./Shared.FracturedArchive");
 const Raid = require("./RaidState.FracturedArchive");
+const Tiles = require("../../bosscoach/Tiles");
 
 const { named, anim, spot } = Shared;
 
@@ -73,6 +74,7 @@ const TIME = {
 };
 /** Max hits 36 magic, 34 ranged (Wiki infobox); behind a heap the blast still does ~7 (Wiki). */
 const DAMAGE = { MAGIC: 36, AOE: 35, WAVE: 45, SHELTERED: 7, RANGED: 34, MELEE: 34, FIRE: 6 };
+const AOE_LANDS = 4;
 /** How far from his footprint the arena fires land (captured: 107 fires). */
 const FIRE_DISTANCES = [[1, 4], [2, 15], [3, 31], [4, 28], [5, 21], [6, 6], [7, 2]];
 /** The heaps, by index into LAYOUT.rubble: south and north first (one at random), east second. */
@@ -116,7 +118,10 @@ class XarthRoom extends Raid.Room {
     const cycle = this.cycles++;
     for (let i = 0; i < TIME.MAGICS; i++) this.later(i * TIME.MAGIC_GAP, () => this.magic());
     const aoeAt = TIME.MAGICS * TIME.MAGIC_GAP;
-    this.later(aoeAt, () => this.aoe());
+    this.later(aoeAt, () => {
+      this.aoe();
+      this.markWave(cycle);
+    });
     this.later(aoeAt + TIME.AOE_TO_BLAST, () => this.blast(cycle));
     if (cycle < this.order.length - 1) this.later(TIME.CYCLE_ONE, () => this.phaseOneCycle());
   }
@@ -142,7 +147,8 @@ class XarthRoom extends Raid.Room {
       Shared.projectile(this.area, this.boss, tile, named("spotanim", "vfx_xarth_aoe_projanim_01"), { delay: 60, end: 120, angle: 30, progress: 128, startHeight: 470, endHeight: 0 });
       Shared.graphicAt(this.area, named("spotanim", "gargboss_debris_shadow_90"), tile, { delay: 30 });
       Shared.graphicAt(this.area, named("spotanim", "vfx_xarth_aoe_hitanim_01"), tile, { delay: 120 });
-      this.later(4, () => this.hitOn([tile], DAMAGE.AOE));
+      Tiles.danger({ npc: this.boss, players: [player], key: "fireball", tiles: [tile], ticks: AOE_LANDS });
+      this.later(AOE_LANDS, () => this.hitOn([tile], DAMAGE.AOE));
     }
   }
 
@@ -162,22 +168,15 @@ class XarthRoom extends Raid.Room {
     const heap = this.order[cycle] ?? null;
     this.later(TIME.BLAST_WAVE, () => {
       if (this.dead) return;
-      const all = cycle >= this.order.length - 1;
+      const all = this.allRound(cycle);
       const full = [];
       const sheltered = [];
-      const { arena } = LAYOUT;
-      for (let x = arena.minX; x <= arena.maxX; x++) {
-        for (let y = arena.minY; y <= arena.maxY; y++) {
-          const tile = { x, y, z: 0 };
-          const distance = Shared.distanceTo(this.boss, tile);
-          if (distance === 0 || (!all && heap && !inWedge(tile, heap.tile))) continue;
-          const cover = heap ? shelter(tile, heap.tile) : "none";
-          if (cover !== "none") sheltered.push(tile);
-          if (cover === "full") continue;
-          const smaller = cover === "partial";
-          Shared.graphicAt(this.area, named("spotanim", smaller ? "vfx_vmq4_ennius_fire_explosion_smaller" : "vfx_vmq4_ennius_fire_explosion"), tile, { delay: distance });
-          if (!smaller) full.push(tile);
-        }
+      for (const { tile, distance, cover } of this.waveTiles(cycle)) {
+        if (cover !== "none") sheltered.push(tile);
+        if (cover === "full") continue;
+        const smaller = cover === "partial";
+        Shared.graphicAt(this.area, named("spotanim", smaller ? "vfx_vmq4_ennius_fire_explosion_smaller" : "vfx_vmq4_ennius_fire_explosion"), tile, { delay: distance });
+        if (!smaller) full.push(tile);
       }
       Shared.areaSound(this.area, this.boss, 10579);
       this.hitOn(full, DAMAGE.WAVE);
@@ -185,6 +184,38 @@ class XarthRoom extends Raid.Room {
       if (heap) this.collapse(heap);
       if (all) this.startPhaseTwo();
     });
+  }
+
+  /** The third wave goes all round him; the ones before only towards the heap that falls. */
+  allRound(cycle) {
+    return cycle >= this.order.length - 1;
+  }
+
+  /** The tiles a cycle's wave runs over, and how its heap covers each. */
+  waveTiles(cycle) {
+    const heap = this.order[cycle] ?? null;
+    const all = this.allRound(cycle);
+    const tiles = [];
+    const { arena } = LAYOUT;
+    for (let x = arena.minX; x <= arena.maxX; x++) {
+      for (let y = arena.minY; y <= arena.maxY; y++) {
+        const tile = { x, y, z: 0 };
+        const distance = Shared.distanceTo(this.boss, tile);
+        if (distance === 0 || (!all && heap && !inWedge(tile, heap.tile))) continue;
+        tiles.push({ tile, distance, cover: heap ? shelter(tile, heap.tile) : "none" });
+      }
+    }
+    return tiles;
+  }
+
+  /** Where the next wave burns, or behind the heap when it goes all round (only a marker). */
+  markWave(cycle) {
+    if (this.dead) return;
+    const all = this.allRound(cycle);
+    const tiles = this.waveTiles(cycle).filter(({ cover }) => !all || cover !== "none").map(({ tile }) => tile);
+    const shown = { npc: this.boss, players: this.fighters(), tiles: Tiles.walkable(tiles, this.area), ticks: TIME.AOE_TO_BLAST + TIME.BLAST_WAVE };
+    if (all) Tiles.safe({ key: "behind-rubble", ...shown });
+    else Tiles.danger({ key: "fire-wave", ...shown });
   }
 
   /**
@@ -337,6 +368,7 @@ class XarthRoom extends Raid.Room {
       return true;
     }
     if (this.corpses.has(npc)) {
+      if (!npc.__dying) for (const player of this.fighters()) Shared.api().emitCustomEvent("tfa:corpse-killed", { player });
       npc.__dying = true;
       npc.performAnimation(anim("xarth_corpse_death_01"));
       npc.performGraphic(spot("vfx_xarth_corpse_death_01"));
@@ -354,6 +386,7 @@ class XarthRoom extends Raid.Room {
   fall() {
     if (this.dead) return;
     this.dead = true;
+    for (const key of ["fireball", "fire-wave", "behind-rubble"]) Tiles.clear({ key, npc: this.boss });
     this.boss.setHitpoints(1);
     this.boss.performAnimation(anim("xarth_death_01"));
     this.boss.performGraphic(spot("vfx_xarth_death_01"));

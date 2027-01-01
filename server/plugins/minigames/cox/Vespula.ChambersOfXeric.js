@@ -54,6 +54,7 @@
 
 const Shared = require("./Shared.ChambersOfXeric");
 const Raid = require("./RaidState.ChambersOfXeric");
+const Tiles = require("../../bosscoach/Tiles");
 const Monsters = require("./Monsters.ChambersOfXeric");
 const Achievements = require("./CombatAchievements.ChambersOfXeric");
 
@@ -65,6 +66,8 @@ const LANDED_TICKS = 33;
 const GRUB = { HITPOINTS: 125, STUNG_HITPOINTS: 71, BLOSSOM_HEAL: 30, HEADBAR: 0, BAR_WIDTH: 30, BURSTING_AT: 2, BURSTING_ANIM: 7466, SETTLE_TICKS: 10 };
 const GRUB_REGROW_TICKS = 37;
 const ENRAGED_TICKS = 20;
+/** Enraged, she stings this often; a sting lands the tick after. */
+const STING_EVERY = 3;
 const SOLDIER_HEAL = { EVERY: 5, AMOUNT: 17, GFX: 1367, SOUND: 808 };
 const SOLDIER_FUSE_TICKS = 33;
 const SOLDIER_MAX = { NORMAL: 14, CHALLENGE: 20 };
@@ -342,7 +345,9 @@ class VespulaRoom extends Raid.Room {
       return;
     }
     if (--this.stingDelay > 0) return;
-    this.stingDelay = 3;
+    this.stingDelay = STING_EVERY;
+    // Anyone beside her at her next sting, or under her before then, is hurt.
+    Tiles.danger({ npc: vespula, players: this.raiders(), key: "sting", tiles: Tiles.walkable(Tiles.around(vespula, 1, { ring: false }), this.map), ticks: STING_EVERY + 1 });
     const reach = this.raiders().filter((player) => {
       const x = player.getLocation().getX() - at.getX();
       const y = player.getLocation().getY() - at.getY();

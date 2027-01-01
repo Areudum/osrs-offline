@@ -174,7 +174,9 @@ function fightStart({ player, monster, trial }) {
   if (withCompanion(player, monster, true) || trial || !timesOf(monster) || autopilotFighting(player)) return;
   const target = targetText(player, monster);
   player.sendMessage(`<col=${CHAT_COLOUR}>${monster}: a normal kill, timed for medals (${target}).</col>`);
-  PrayerHint.setStatus(player, `${monster}: ${target}`, { ticks: FIGHT_LINE_TICKS });
+  const lesson = { player, on: false };
+  api.emitCustomEvent("boss-coach:in-lesson", lesson); // the line is the lesson's
+  if (!lesson.on) PrayerHint.setStatus(player, `${monster}: ${target}`, { ticks: FIGHT_LINE_TICKS });
 }
 
 /**
