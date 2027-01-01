@@ -28,6 +28,7 @@ const Shared = require("./Shared.Gauntlet");
 const Items = require("./Items.Gauntlet");
 const GauntletMap = require("./Map.Gauntlet");
 const Resources = require("./Resources.Gauntlet");
+const Tiles = require("../../bosscoach/Tiles");
 
 const IDS = {
   regular: { melee: 9021, ranged: 9022, magic: 9023, tornado: 9025, floor: 36149 },
@@ -53,6 +54,7 @@ const OFF_PRAYER_HITS_PER_SWITCH = 6;
 const FIRST_ATTACK_TICKS = 2;
 const TORNADO_EVERY = 56;
 const TORNADO_TICKS = 20;
+const TORNADO_WARNING = 2; // ticks (and tiles) away as the boss coach marks it
 const PATTERN_EVERY = 30;
 const FIRST_PATTERN_TICKS = 4;
 const BLUE_TICKS = [5, 4, 3];
@@ -303,6 +305,7 @@ class HunllefFight {
     Projectile.createProjectile(this.npc, player, projectileId, 45, speed, 50, 25).sendProjectile();
     const tier = armourTier(player, this.mode);
     const style = this.style;
+    Shared.api().emitCustomEvent("boss-trial:attack-style", { player, npc: this.npc, style });
     Shared.later(this, Math.max(1, Math.ceil(speed / 30)), () => {
       if (this.run.stage !== "boss") return;
       const prayed = protects(player, style);
@@ -362,8 +365,15 @@ class HunllefFight {
         damage(player, amount);
         player.performGraphic(new Graphic(TORNADO_HIT_GRAPHIC));
       }
+      if (Tiles.active()) this.warnTornado(tornado.npc, player);
       walkToward(tornado.npc, player.getLocation());
     }
+  }
+
+  /** The boss coach's marker: a tornado on or near the player's tile hits there next. */
+  warnTornado(npc, player) {
+    const ticks = Math.max(1, npc.getLocation().getDistance(player.getLocation()));
+    if (ticks <= TORNADO_WARNING) Tiles.danger({ npc: this.npc, players: [player], key: "tornado", tiles: [player.getLocation()], ticks });
   }
 
   // -------------------------------------------------------------- floor
@@ -374,6 +384,8 @@ class HunllefFight {
     const pattern = patterns[Math.floor(this.random() * patterns.length)];
     this.nextPattern = this.ticks + PATTERN_EVERY;
     const orangeAt = this.ticks + BLUE_TICKS[phase];
+    const turning = pattern.filter(([x, y]) => !this.floor.has(`${x},${y}`));
+    Tiles.danger({ npc: this.npc, players: [this.run.player], key: "floor", tiles: turning.map(([x, y]) => this.arenaTile(x, y)), ticks: BLUE_TICKS[phase] });
     for (const [x, y] of pattern) {
       const key = `${x},${y}`;
       if (this.floor.has(key)) continue;

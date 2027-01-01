@@ -1,1 +1,69 @@
-{}
+{
+ "Nightmare, The": {
+  "parts": [
+   {
+    "npcs": [
+     9425,
+     9426,
+     9427,
+     9428,
+     9429,
+     9430,
+     9431,
+     9416,
+     9417,
+     9418,
+     11153,
+     9419,
+     9420,
+     9421,
+     11155,
+     9422,
+     11154
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray against each attack",
+      "more": "Petals: Magic. Clicking: Missiles. Claws up, beside her: Melee. After her curse: Melee for petals, Magic for clicks.",
+      "event": "nightmare:blocked",
+      "times": 4
+     },
+     {
+      "text": "Claws: off the red tiles",
+      "more": "Dark holes open in the floor and claws come out. Later she also charges across the room: red too.",
+      "dodge": "claws",
+      "times": 2
+     },
+     {
+      "text": "Flowers: go to green",
+      "more": "She splits the room in four. Only the part between the white flowers is safe.",
+      "reach": "flowers"
+     },
+     {
+      "text": "Charge all four totems",
+      "more": "When her shield is gone, attack the totem in each corner until it's full. Magic fills them twice as fast.",
+      "event": "nightmare:totem-charged",
+      "times": 4
+     },
+     {
+      "text": "Kill the sleepwalkers",
+      "more": "They walk to her in the middle. Kill them first: each one she takes makes her blast far stronger.",
+      "kill": [
+       9446,
+       9447,
+       9448,
+       9449,
+       9450,
+       9451,
+       9470
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Phosani's Nightmare": {
+  "same": "Nightmare, The"
+ }
+}

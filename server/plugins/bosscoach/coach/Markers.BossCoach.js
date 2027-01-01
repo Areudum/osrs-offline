@@ -9,6 +9,9 @@
  *   { clear: [id, ...] }                     live markers that ended early
  * Colours always mean the same: green stand here, blue go here next, red stay off.
  *
+ * A safe or go tile far away gets the game's own arrow too (over the tile and on the minimap):
+ * a phone shows only a few tiles around you.
+ *
  * Fixed tiles follow the "tiles" switch. Live ones follow the attack hints (Trial.IdleWorld.js), as
  * they're help the same way: a trial with them on is a Normal win. A lesson shows both.
  */
@@ -17,6 +20,7 @@ const Data = require("./Data.BossCoach");
 const CHANNEL = "boss-markers";
 const TILES_ATTRIBUTE = "boss-coach:tiles-off";
 const NEAR = 26; // tiles to a boss for its markers to be on
+const ARROW_FROM = 4; // tiles away from the nearest safe or go tile before the arrow points at it
 const LOOK_EVERY = 2; // ticks between looks for a boss nearby
 
 let api;
@@ -24,7 +28,9 @@ let core;
 let tick = 0;
 let nextId = 1;
 const seen = new WeakMap(); // player -> { boss, index, sent (the fixed set's JSON) }
+let pointed = []; // players with an arrow up
 let live = []; // { id, key, kind, tiles, keys: Set("x,y,z"), endsAt, players, npc, hits }
+const arrows = new WeakMap(); // player -> the tile ("x,y,z") the arrow is on
 const landed = []; // listeners: (player, marker, hit)
 const reached = []; // listeners: (player, marker)
 let lessonOf = () => null;
@@ -120,6 +126,49 @@ const standsOn = (player, marker) => {
   return marker.keys.has(`${at.getX()},${at.getY()},${at.getZ()}`);
 };
 
+/** The far tile to point the arrow at: where it's safe, or, standing safe already, where to go next. */
+function farTile(player, mine) {
+  const at = player.getLocation();
+  const nearest = (kind) => {
+    let best = null;
+    for (const marker of mine) {
+      if (marker.kind !== kind) continue;
+      for (const tile of marker.tiles) {
+        if (tile[2] !== at.getZ()) continue;
+        const distance = Math.max(Math.abs(tile[0] - at.getX()), Math.abs(tile[1] - at.getY()));
+        if (!best || distance < best.distance) best = { tile, distance };
+      }
+    }
+    return best;
+  };
+  const safe = nearest("safe");
+  const target = safe && safe.distance > 0 ? safe : nearest("go");
+  return target && target.distance >= ARROW_FROM ? target.tile : null;
+}
+
+function pointArrows() {
+  const byPlayer = new Map(pointed.map((player) => [player, []]));
+  for (const marker of live) {
+    if (marker.kind === "danger") continue;
+    for (const player of marker.players) {
+      if (!byPlayer.has(player)) byPlayer.set(player, []);
+      byPlayer.get(player).push(marker);
+    }
+  }
+  pointed = [];
+  for (const [player, mine] of byPlayer) {
+    if (player.isRegistered?.() === false) { arrows.delete(player); continue; }
+    const tile = farTile(player, mine);
+    const key = tile ? tile.join(",") : null;
+    if (key !== (arrows.get(player) ?? null)) {
+      const sender = player.getPacketSender();
+      if (tile) sender.sendPositionalHint(new core.Location(tile[0], tile[1], tile[2]), 2, 0, tile[2]);
+      else sender.clearHintArrow();
+    }
+    if (key) { arrows.set(player, key); pointed.push(player); } else arrows.delete(player);
+  }
+}
+
 /** Each tick: who reached a safe or go tile, and who was on a danger as it landed. */
 function process() {
   tick += 1;
@@ -134,9 +183,9 @@ function process() {
     }
     if (marker.endsAt <= tick) ending.push(marker);
   }
-  if (ending.length === 0) return;
   const gone = new Set(ending);
-  live = live.filter((marker) => !gone.has(marker));
+  if (gone.size > 0) live = live.filter((marker) => !gone.has(marker));
+  pointArrows();
   for (const marker of ending) {
     if (marker.kind !== "danger" || !marker.hits) continue;
     for (const player of marker.players) if (player.isRegistered?.() !== false) for (const listener of landed) listener(player, marker, standsOn(player, marker));
@@ -167,7 +216,7 @@ function attach(pluginApi, { lesson }) {
   pluginApi.onCustomEvent("boss-coach:tiles", tilesSwitch);
   pluginApi.onPlayerProcess(playerTick);
   pluginApi.onPlayerLogin(({ player }) => { seen.delete(player); });
-  pluginApi.onPlayerLogout(({ player }) => { seen.delete(player); for (const marker of live) marker.players = marker.players.filter((each) => each !== player); });
+  pluginApi.onPlayerLogout(({ player }) => { seen.delete(player); arrows.delete(player); pointed = pointed.filter((each) => each !== player); for (const marker of live) marker.players = marker.players.filter((each) => each !== player); });
   const ticker = new core.Task(1, "boss-coach-markers", false);
   ticker.execute = process;
   pluginApi.getTaskManager().submit(ticker);

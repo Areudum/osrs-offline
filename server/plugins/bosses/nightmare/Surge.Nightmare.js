@@ -6,6 +6,7 @@
  * 76 surges in 10 captures). Her next attack comes 5 ticks after the surge (83 of 83).
  */
 const Common = require("./Common.Nightmare");
+const Tiles = require("../../bosscoach/Tiles");
 
 const SIZE = 5;
 
@@ -23,6 +24,8 @@ function start(fight) {
     boss.performAnimation(Common.animation(flowers.returnAnim));
     boss.faceTile?.(fight.dream.tile([...to, Common.data.arena.plane]));
     for (const player of fight.players()) Common.sounds(player, [flowers.returnSound]);
+    const lane = Tiles.rect(Math.min(from[0], to[0]), Math.min(from[1], to[1]), Math.max(from[0], to[0]) + SIZE - 1, Math.max(from[1], to[1]) + SIZE - 1);
+    Common.mark(fight, "danger", { key: "surge", tiles: lane, ticks: surge.surgeTicks - surge.jumpTicks });
   });
   fight.at(surge.surgeTicks, () => {
     if (!fight.surging) return;
@@ -49,6 +52,7 @@ function start(fight) {
 
 function clear(fight) {
   fight.surging = false;
+  Common.unmark(fight, "surge");
 }
 
 module.exports = { start, clear };

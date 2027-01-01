@@ -187,8 +187,8 @@ function playerTick({ player }) {
   const here = Markers.hereOf(player);
   if (!here || here.boss !== lesson.boss) {
     if (++lesson.away > AWAY) { stop(player); return; }
-    // The way in is yours to walk (through bars, down a rope): the line says where to.
-    if (lesson.away === AWAY_LINE) write(player, lesson, `Lesson: go to ${shortName(lesson.boss)}`);
+    // The way in is yours to walk (through bars, down a rope): the line says where it starts.
+    if (lesson.away === AWAY_LINE) write(player, lesson, `Lesson starts at ${shortName(lesson.boss)}`);
     return;
   }
   if (lesson.away >= AWAY_LINE && lesson.at === here.index && stepOf(lesson)) showStep(player, lesson);

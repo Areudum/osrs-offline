@@ -34,5 +34,155 @@
     ]
    }
   ]
+ },
+ "Zulrah": {
+  "parts": [
+   {
+    "name": "Green Zulrah",
+    "npcs": [
+     2042
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Stand on the green tile",
+      "more": "Each tile is out of the poison clouds. Blue shows the next spot: run there as soon as it lights up.",
+      "reach": "spot",
+      "times": 2
+     },
+     {
+      "text": "Green snake: pray Missiles",
+      "more": "The green one shoots. Hit it with magic.",
+      "pray": "ranged",
+      "times": 3
+     }
+    ]
+   },
+   {
+    "name": "Red Zulrah",
+    "npcs": [
+     2043
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Red snake: step off the red",
+      "more": "It looks at you, then hits with its tail. Step off the red tiles, then go back to green. Hit it with magic.",
+      "dodge": "tail",
+      "times": 2
+     }
+    ]
+   },
+   {
+    "name": "Blue Zulrah",
+    "npcs": [
+     2044
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Blue snake: pray Magic",
+      "more": "The blue one mostly uses magic. Hit it with arrows or bolts, not magic.",
+      "pray": "magic",
+      "times": 3
+     }
+    ]
+   }
+  ]
+ },
+ "Phantom Muspah": {
+  "parts": [
+   {
+    "npcs": [
+     12077,
+     12078,
+     12079,
+     12080,
+     12082
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Missiles, stay back",
+      "more": "Keep a few steps away and shoot it. When it turns into its close-up form, run: it hits hard beside you.",
+      "pray": "ranged",
+      "times": 4
+     },
+     {
+      "text": "Purple glow: pray Magic",
+      "more": "Now and then it glows purple and casts a spell. Switch to Protect from Magic for it, then back.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Spikes: off the red tiles",
+      "more": "Spikes come up when it changes form, and some follow you. Keep walking on clear floor.",
+      "dodge": "spikes",
+      "times": 2
+     },
+     {
+      "text": "Dark room: dodge the clouds",
+      "more": "It jumps around and sends out clouds. Step out of their way, off the red tiles.",
+      "dodge": "clouds",
+      "times": 6
+     },
+     {
+      "text": "Hide behind a spike",
+      "more": "Almost dead, it charges one big blast. Stand on a green tile, with a spike between you and it.",
+      "reach": "shelter"
+     }
+    ]
+   }
+  ]
+ },
+ "Crystalline Hunllef": {
+  "parts": [
+   {
+    "npcs": [
+     9021,
+     9022,
+     9023,
+     9035,
+     9036,
+     9037
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Missiles",
+      "more": "It starts with four shots. Protect from Missiles blocks them.",
+      "pray": "ranged",
+      "times": 3
+     },
+     {
+      "text": "It swaps: pray Magic",
+      "more": "After every four attacks it changes style. One magic shot can switch your prayer off: turn it on again.",
+      "pray": "magic",
+      "times": 3
+     },
+     {
+      "text": "Hit it: avoid its prayer",
+      "more": "The symbol over its head shows what it blocks. Attack with one of your other two styles.",
+      "hit": "any",
+      "times": 6
+     },
+     {
+      "text": "Glowing floor: step off",
+      "more": "Floor tiles light up, then burn. Move to a dark tile before the red ones do.",
+      "dodge": "floor",
+      "times": 2
+     },
+     {
+      "text": "Tornadoes: keep running",
+      "more": "They follow you for a while. Run around the room and never let one touch you.",
+      "dodge": "tornado",
+      "times": 4
+     }
+    ]
+   }
+  ]
+ },
+ "Corrupted Hunllef": {
+  "same": "Crystalline Hunllef"
  }
 }

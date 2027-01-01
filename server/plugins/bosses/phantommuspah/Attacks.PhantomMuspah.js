@@ -41,6 +41,8 @@ function attack(fight) {
   // Out of a clear line for magic, the ranged attack is no different; wait for either.
   if (!inReach(fight, style)) return false;
   fight.muspah.setPositionToFace(fight.player.getLocation());
+  // Its hits are rolled as they land, too late to say which prayer: this says it as it attacks.
+  Common.api.emitCustomEvent("boss-trial:attack-style", { player: fight.player, npc: fight.muspah, style });
   if (style === "melee") melee(fight);
   else if (style === "magic") magic(fight);
   else ranged(fight);

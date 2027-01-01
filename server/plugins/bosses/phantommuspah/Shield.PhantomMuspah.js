@@ -15,12 +15,15 @@
 const Common = require("./Common.PhantomMuspah");
 const Corruption = require("./Corruption.PhantomMuspah");
 const Hits = require("./Hits.PhantomMuspah");
+const Tiles = require("../../bosscoach/Tiles");
 
 const MESSAGE_GAP_TICKS = 8;
+/** How many sheltered tiles the boss coach lights up, the nearest first. */
+const SHELTER_TILES = 9;
 
 /** The shockwave, from the teleport to the shield going up (or being skipped). */
 function shockwave(fight) {
-  const { shockwave: wave, clouds, specials, overlay } = Common.data;
+  const { shockwave: wave, boss, clouds, specials, overlay } = Common.data;
   const { muspah, player } = fight;
   fight.shockwaveStarted = true;
   fight.hold(true);
@@ -42,6 +45,7 @@ function shockwave(fight) {
     Common.sounds(player, wave.windupSounds);
   });
   at += wave.releaseTicks;
+  if (Tiles.active()) Tiles.safe({ npc: muspah, players: [player], key: "shelter", tiles: fight.spikes.shelterTiles(boss.centre, SHELTER_TILES), ticks: at });
   fight.at(at, () => release(fight));
   at += wave.shieldTicks;
   fight.at(at, () => (fight.pendingSkip ? skip(fight) : raise(fight)));

@@ -14,6 +14,8 @@
  *   It keeps going wherever the player goes (Wiki).
  */
 const Common = require("./Common.Vardorvis");
+const Barrier = require("./Barrier.Vardorvis");
+const Tiles = require("../../bosscoach/Tiles");
 
 const MELEE_PRAYER = "PROTECT_FROM_MELEE";
 const DIRECTION_NAMES = {
@@ -50,6 +52,7 @@ function throwSet(fight) {
     return { anchor, tendril };
   });
   fight.tendrils = tendrils;
+  for (const anchor of anchors) markPath(fight, anchor);
   fight.at(axes.windupTicks, () => {
     for (const { tendril } of tendrils) if (tendril?.isRegistered()) tendril.performAnimation(new Common.core.Animation(axes.windupAnim));
   });
@@ -59,6 +62,22 @@ function throwSet(fight) {
     if (!fight.alive()) return;
     for (const { anchor } of tendrils) launch(fight, anchor);
   });
+}
+
+/** The boss coach's red tiles: everything an axe passes over, each part until it has gone by. */
+function markPath(fight, anchor) {
+  const { axes } = Common.data;
+  const [dx, dy] = heading(anchor);
+  let [x, y] = [anchor[0] + dx * axes.inset, anchor[1] + dy * axes.inset];
+  const stops = fight.awakened ? [[anchor[0], anchor[1], 0]] : [];
+  [0, ...axes.steps].forEach((length, index) => {
+    [x, y] = [x + dx * length, y + dy * length];
+    stops.push([x, y, index]);
+  });
+  for (const [left, low, after] of stops) {
+    const tiles = Tiles.rect(left, low, left + axes.size - 1, low + axes.size - 1).filter(([tx, ty]) => Barrier.inArena(tx, ty));
+    Tiles.danger({ npc: fight.boss, players: [fight.player], key: "axes", tiles: Tiles.walkable(tiles.map((at) => fight.session.tile(at)), fight.session.area), ticks: axes.throwTicks + after });
+  }
 }
 
 function launch(fight, anchor) {
@@ -107,6 +126,7 @@ function process(fight) {
     }
     if (!fight.over) cutPlayer(fight, axe, true);
     if (axe.step >= steps.length) {
+      if (!fight.over && axe.struck.size === 0) Common.api.emitCustomEvent("vardorvis:axe-dodged", { player: fight.player });
       Common.api.removeNpc(axe.npc);
       fight.axes.splice(fight.axes.indexOf(axe), 1);
       continue;
@@ -123,6 +143,7 @@ function clear(fight) {
   fight.tendrils = null;
   for (const axe of fight.axes) if (axe.npc.isRegistered()) Common.api.removeNpc(axe.npc);
   fight.axes = [];
+  Tiles.clear({ npc: fight.boss });
 }
 
 // ------------------------------------------------------------------ the bleed

@@ -10,6 +10,7 @@
  */
 const Common = require("./Common.Vardorvis");
 const Barrier = require("./Barrier.Vardorvis");
+const Tiles = require("../../bosscoach/Tiles");
 
 const OPPOSITE = [1, 0, 3, 2];
 
@@ -72,6 +73,7 @@ function dart(fight, side, first) {
   for (const crack of cracks) {
     player.getPacketSender().sendGraphic(Common.graphic(dash.warningSpot, { delay: crack.delay }), session.tile([crack.x, crack.y, 0]));
   }
+  Tiles.danger({ npc: boss, players: [player], key: "spikes", tiles: Tiles.walkable(cracks.map(({ x, y }) => session.tile([x, y, 0])), session.area), ticks: dash.eruptTicks });
   fight.at(dash.eruptTicks, () => erupt(fight, cracks));
 }
 

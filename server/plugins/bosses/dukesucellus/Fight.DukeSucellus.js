@@ -4,6 +4,9 @@ const Model = require('./Model.DukeSucellus');
 const Records = require('./Records.DukeSucellus');
 const Hazards = require('./Hazards.DukeSucellus');
 const Preparation = require('./Preparation.DukeSucellus');
+const Tiles = require('../../bosscoach/Tiles');
+/** How many tiles out of his sight the boss coach lights up, the nearest first. */
+const PILLAR_TILES = 3;
 
 /** A spam line (filterable), as these are in the recordings. */
 function spam(player, text) {
@@ -46,6 +49,7 @@ class Fight {
     this.started = Common.core.World.getProcessCycle();
     this.events = [];
     Hazards.clear(this);
+    Tiles.clear({ npc: this.boss });
     for (const eye of Common.data.extremities)
       this.animateEye(eye, Common.data.animations.eyeWake);
     // 1751/3285: the wake animation plays on the sleeping locs, which become
@@ -139,6 +143,8 @@ class Fight {
         chip();
       else
         this.at(timing.chip, chip);
+      if (!Model.hidden(target))
+        Hazards.mark(this, { key: "slam", tiles: [target], ticks: timing.slam });
       this.at(timing.slam, () => {
         if (!Model.near(Common.source(this.session, this.player.getLocation()), target, 0) ||
           Model.hidden(target))
@@ -149,6 +155,7 @@ class Fight {
       });
       return;
     }
+    Common.api.emitCustomEvent("boss-trial:attack-style", { player: this.player, npc: this.boss, style: "magic" });
     this.boss.performAnimation(new Common.core.Animation(animations.magic));
     const destination = this.player.getLocation().clone();
     this.player.getPacketSender().sendProjectile(this.session.tile(Common.data.site.mouth), destination, 0, magic.endCycle, graphics.magicProjectile, magic.startHeight, magic.endHeight, this.player, magic.startCycle, magic.slope, magic.distanceOffset, null);
@@ -170,6 +177,7 @@ class Fight {
     const { messages, sounds, timing } = Common.data;
     this.player.sendMessage(messages.gaze);
     Common.sound(this.player, sounds.gazeStart);
+    this.showPillars(timing.gazeWarning);
     // The overlay closes six ticks after it opens (1751 7962/7968, 9803/9809; 91, 555, 3285 agree).
     this.at(timing.gaze, () => {
       if (this.gazeId === gazeId)
@@ -194,6 +202,20 @@ class Fight {
         });
       }
     });
+  }
+  /** The boss coach's green tiles: behind the pillars nearest the player, in the room's middle. */
+  showPillars(ticks) {
+    if (!Tiles.active())
+      return;
+    const { site, pillars } = Common.data, s = this.session;
+    const here = Common.source(s, this.player.getLocation());
+    const away = ([x, y]) => Math.max(Math.abs(x - here[0]), Math.abs(y - here[1]));
+    const vents = [...s.passive].filter(npc => npc.getId() === Common.data.npcs.vent).map(npc => Common.source(s, npc.getLocation()));
+    const inGas = tile => vents.some(([x, y]) => Model.near(tile, [x + 1, y + 1]));
+    const room = Tiles.rect(pillars[0][0] + 1, site.arrival[1], pillars[3][0] + 1, site.boss[1] - 1)
+      .filter(tile => Model.hidden(tile) && !inGas(tile) && Tiles.walkable([s.tile(tile)], s.area).length > 0)
+      .sort((a, b) => away(a) - away(b));
+    Tiles.safe({ npc: this.boss, players: [this.player], key: "pillar", tiles: room.slice(0, PILLAR_TILES).map(tile => s.tile(tile)), ticks });
   }
   hideGaze() {
     if (!this.gazeVisible)
@@ -268,6 +290,7 @@ class Fight {
     Common.cancelPending(this);
     this.hideGaze();
     Hazards.clear(this);
+    Tiles.clear({ npc: this.boss });
     this.coldFeetEligible = this.perfect && !this.session.ranSinceKill;
     this.session.ranSinceKill = false;
     this.respawnAt = this.session.tick + Common.data.timing.respawn;
@@ -328,6 +351,7 @@ class Fight {
     this.events = [];
     Common.cancelPending(this);
     this.hideGaze();
+    Tiles.clear({ npc: this.boss });
   }
 }
 const fightOf = npc => npc?.__dukeSucellusFight;

@@ -284,6 +284,7 @@ function collect(session, at) {
     animate(session.player, 'qip_cook_hopper_grain');
     sound(session.player, 2434);
     session.player.sendMessage('You collect some poison from the vat.');
+    Common.api.emitCustomEvent('duke-sucellus:poison', { player: session.player });
     session.player.getSkillManager().addExperiences(Common.core.Skill.HERBLORE, 10);
   }
   return true;

@@ -51,7 +51,14 @@ function gaze(fight) {
   styles(fight).forEach((style, index) => {
     if (index === 0) launch(fight, style);
     else fight.at(head.pairGapTicks * index, () => fight.alive() && launch(fight, style));
+    // The prayer for the second head is only right once the first has landed.
+    if (index === 0) hint(fight, style);
+    else fight.at(head.flightTicks, () => fight.alive() && hint(fight, style));
   });
+}
+
+function hint(fight, style) {
+  Common.api.emitCustomEvent("boss-trial:attack-style", { player: fight.player, npc: fight.boss, style });
 }
 
 function launch(fight, style) {
@@ -79,7 +86,10 @@ function launch(fight, style) {
     fight.heads = fight.heads.filter((other) => other !== npc);
     if (!fight.alive() || !player.isRegistered() || player.getHitpoints() <= 0) return;
     Common.sound(player, head.landSound);
-    if (Common.protectedFrom(player, spec.prayer)) return;
+    if (Common.protectedFrom(player, spec.prayer)) {
+      Common.api.emitCustomEvent("vardorvis:head-blocked", { player });
+      return;
+    }
     lockOut(fight);
   });
 }

@@ -17,6 +17,7 @@
 const CameraShake = require("../../interface/CameraShake.plugin");
 const Common = require("./Common.PhantomMuspah");
 const Hits = require("./Hits.PhantomMuspah");
+const Tiles = require("../../bosscoach/Tiles");
 
 const LOC_SHAPE = 10;
 const CARDINAL = [[0, 1], [1, 0], [0, -1], [-1, 0]];
@@ -94,6 +95,7 @@ class SpikeField {
       this.graphic(tile, spikes.warnSpot);
       this.spikes.set(key(tile), { tile, state: "warned", object: null, rotation: randomRotation() });
     }
+    Tiles.danger({ npc: this.fight.muspah, players: [this.player], key: "spikes", tiles: fresh.map((tile) => this.location(tile)), ticks: spikes.preTicks });
     this.fight.at(spikes.preTicks, () => {
       for (const tile of fresh) this.rise(tile);
     });
@@ -295,6 +297,15 @@ class SpikeField {
     this.homing.push(follower);
     this.showFollower(follower);
     this.block(tile, true);
+    this.warnFollowed(follower);
+  }
+
+  /** The boss coach's marker: a homing spike right beside the player comes up under them with its next step. */
+  warnFollowed({ tile, until, nextStep }) {
+    if (!Tiles.active() || nextStep >= until) return;
+    const at = this.playerTile();
+    if (Math.abs(at[0] - tile[0]) + Math.abs(at[1] - tile[1]) !== 1) return;
+    Tiles.danger({ npc: this.fight.muspah, players: [this.player], key: "homing-spikes", tiles: [this.location(at)], ticks: Common.data.homing.stepTicks });
   }
 
   showFollower(follower) {
@@ -349,6 +360,7 @@ class SpikeField {
     // The tile it left clears on the same tick (captured: 9,244 of 9,714 steps).
     this.remove(oldObject);
     if (!this.has(old)) this.block(old, false);
+    this.warnFollowed(follower);
   }
 
   /** A homing spike stops and stands where it is (spot 2324, then a spike a tick later). */
@@ -367,14 +379,27 @@ class SpikeField {
     for (const follower of [...this.homing]) this.harden(follower);
   }
 
+  /** The `count` open tiles nearest the player with a spike that stays put between them and `from` (for the markers). */
+  shelterTiles(from, count) {
+    const [px, py] = this.playerTile();
+    const away = ([x, y], [tx, ty]) => Math.max(Math.abs(x - tx), Math.abs(y - ty));
+    const stays = (tile) => this.has(tile) && this.spikes.get(key(tile)).state !== "homing";
+    return Common.arena().tiles.map(Common.fromCentre)
+      // Not the 5x5 the Muspah lands on.
+      .filter((tile) => away(tile, from) > 2 && this.open(tile) && this.shelters(from, tile, stays))
+      .sort((a, b) => away(a, [px, py]) - away(b, [px, py]))
+      .slice(0, count)
+      .map((tile) => this.location(tile));
+  }
+
   /** Whether a line from the centre to a tile passes a spike: the shockwave's shadow. */
-  shelters(from, to) {
+  shelters(from, to, blocks = (tile) => this.has(tile)) {
     const steps = Math.max(Math.abs(to[0] - from[0]), Math.abs(to[1] - from[1])) * 4;
     for (let i = 1; i < steps; i++) {
       const x = Math.round(from[0] + ((to[0] - from[0]) * i) / steps);
       const y = Math.round(from[1] + ((to[1] - from[1]) * i) / steps);
       if (x === to[0] && y === to[1]) break;
-      if (this.has([x, y])) return true;
+      if (blocks([x, y])) return true;
     }
     return false;
   }

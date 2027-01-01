@@ -1,9 +1,16 @@
 "use strict";
 const Common = require('./Common.DukeSucellus');
 const Model = require('./Model.DukeSucellus');
+const Tiles = require('../../bosscoach/Tiles');
+/** The boss coach's red tiles, from tiles of the source room. */
+function mark(fight, { key, tiles, ticks }) {
+  const s = fight.session;
+  Tiles.danger({ npc: fight.boss, players: [s.player], key, tiles: Tiles.walkable(tiles.map(tile => s.tile(tile)), s.area), ticks });
+}
 function gas(fight, tile, preparation = false) {
   const s = fight.session, t = Common.data.timing, g = Common.data.graphics;
   const spawnDelay = preparation ? 0 : 2;
+  mark(fight, { key: "gas", tiles: Tiles.square(tile), ticks: spawnDelay + (preparation ? 4 : 1) + 1 });
   const spawn = () => {
     const vent = s.spawnPassive(Common.data.npcs.vent, [tile[0] - 1, tile[1] - 1], 0);
     if (!vent)
@@ -41,6 +48,7 @@ function eye(fight, ordinal) {
     const cone = s.spawnPassive(Common.data.npcs.cones[variant], [Common.data.preparation.eyeConeX[west ? "west" : "east"], spec.tile[1] - 1], (west ? Common.core.Direction.EAST : Common.core.Direction.WEST).getId());
     if (cone)
       s.passiveExpiry.set(cone, s.tick + 4);
+    mark(fight, { key: "stare", tiles: Tiles.rect(spec.tile[0] - 4, spec.tile[1] - 2, spec.tile[0] + 5, spec.tile[1] + 4).filter(at => Model.extremityHit(spec, at)), ticks: 5 });
     fight.at(5, () => {
       if (Model.extremityHit(spec, Common.source(s, s.player.getLocation()))) {
         const protectedMagic = Common.protectedFrom(s.player, 'PROTECT_FROM_MAGIC');
@@ -55,6 +63,7 @@ function eye(fight, ordinal) {
 function ice(fight, tile) {
   const s = fight.session;
   Common.graphic(s, Common.data.graphics.iceWarning, tile);
+  mark(fight, { key: "ice", tiles: [tile], ticks: Common.data.timing.iceWarning });
   fight.at(Common.data.timing.iceWarning, () => {
     Common.graphic(s, Common.data.graphics.iceImpact, tile);
     Common.areaSound(s, Common.data.sounds.iceImpact, tile);
@@ -101,4 +110,4 @@ function clear(fight) {
         fight.session.removePassive(npc);
     }
 }
-module.exports = { gas, eye, ice, preparation, clear };
+module.exports = { gas, eye, ice, preparation, clear, mark };

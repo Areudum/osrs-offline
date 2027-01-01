@@ -7,7 +7,11 @@
  */
 const Common = require("./Common.Nightmare");
 
+const Tiles = require("../../bosscoach/Tiles");
+
 const CHAIN_AFTER = 6;
+/** The boss coach's red tiles: only the spores this near a player. */
+const MARK_REACH = 5;
 
 function start(fight) {
   const { spores } = Common.data;
@@ -25,7 +29,10 @@ function start(fight) {
       ObjectManager.register(object, true);
       return object;
     });
-    for (const player of fight.players()) Common.sounds(player, [spores.initialSound]);
+    for (const player of fight.players()) {
+      Common.sounds(player, [spores.initialSound]);
+      markNear(fight, player, layout);
+    }
   });
   fight.at(spores.messageTicks, () => {
     if (fight.spores !== state) return;
@@ -47,6 +54,21 @@ function start(fight) {
     return CHAIN_AFTER + chain.every * chain.sporesCount + 6;
   }
   return null;
+}
+
+/** The tiles beside the spores around a player, until they're armed. */
+function markNear(fight, player, layout) {
+  if (!Tiles.active()) return;
+  const { spores } = Common.data;
+  const [px, py] = fight.dream.arenaTile(player.getLocation());
+  const close = ([x, y]) => Math.max(Math.abs(px - x), Math.abs(py - y)) <= MARK_REACH && inArena(x, y);
+  const tiles = layout.flatMap((spore) => Tiles.square(spore)).filter(close);
+  Common.mark(fight, "danger", { key: "spores", tiles, ticks: spores.armTicks - spores.initialTicks, players: [player] });
+}
+
+function inArena(x, y) {
+  const { minX, maxX, minY, maxY } = Common.data.arena;
+  return x >= minX && x <= maxX && y >= minY && y <= maxY;
 }
 
 function replace(fight, object, id) {
@@ -115,6 +137,7 @@ function clear(fight) {
   if (!state) return;
   for (const object of state.locs) Common.core.ObjectManager.deregister(object, false);
   fight.spores = null;
+  Common.unmark(fight, "spores");
 }
 
 module.exports = { start, process, processPlayer, burstAll, playerLeft, clear };

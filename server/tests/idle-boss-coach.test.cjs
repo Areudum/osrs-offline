@@ -138,6 +138,26 @@ test("a danger shows until it lands, and only a player still on it was hit", (t)
   assert.equal(Markers._test.live().length, 0);
 });
 
+test("the game's arrow points at a safe tile that's far away, then at the next one, and goes when there's none", (t) => {
+  const p = player(t);
+  const arrow = [];
+  p.getPacketSender().sendPositionalHint = (at) => arrow.push(`${at.getX()},${at.getY()}`);
+  p.getPacketSender().clearHintArrow = () => arrow.push("off");
+  Tiles.safe({ players: [p], key: "near", tiles: [[3301, 9866, 0]], ticks: 2 });
+  tick(p, 3);
+  assert.deepEqual(arrow, [], "a tile in view needs no arrow");
+  Tiles.danger({ players: [p], key: "bomb", tiles: [[3320, 9866, 0]], ticks: 3 });
+  Tiles.safe({ players: [p], key: "spot", tiles: [[3309, 9866, 0]], ticks: 8 });
+  Tiles.go({ players: [p], key: "next-spot", tiles: [[3309, 9876, 0]], ticks: 8 });
+  tick(p, 2);
+  assert.deepEqual(arrow, ["3309,9866"]);
+  p.setLocation(new core.Location(3309, 9866, 0));
+  tick(p, 2);
+  assert.deepEqual(arrow, ["3309,9866", "3309,9876"], "on the safe tile: where to go next");
+  tick(p, 6);
+  assert.equal(arrow.at(-1), "off");
+});
+
 test("live tiles follow the attack hints; fixed tiles have their own switch", (t) => {
   const p = player(t);
   ask("boss-trial:toggle-hints", { player: p });

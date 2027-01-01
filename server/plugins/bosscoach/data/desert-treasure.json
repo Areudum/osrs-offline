@@ -1,1 +1,180 @@
-{}
+{
+ "Duke Sucellus": {
+  "parts": [
+   {
+    "name": "Duke asleep",
+    "npcs": [
+     12167
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Stay off the red tiles",
+      "more": "Eyes stare into the side halls, vents blow gas and ice falls. Wait until the red goes, then walk on.",
+      "dodge": "stare",
+      "times": 3
+     },
+     {
+      "text": "Make two poisons",
+      "more": "Grind both kinds of mushroom, mine salt, fill a vat and take the poison. Do it twice, then use them on Duke.",
+      "event": "duke-sucellus:poison",
+      "times": 2
+     }
+    ]
+   },
+   {
+    "name": "Duke awake",
+    "npcs": [
+     12191
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "After each swing: sidestep",
+      "more": "Pray Melee beside him. He slams the tile you stood on: step off the red, then hit him again.",
+      "dodge": "slam",
+      "times": 3
+     },
+     {
+      "text": "Gas: off the red tiles",
+      "more": "He spits at the vent nearest to you. Stay away from it until the gas is gone.",
+      "dodge": "gas",
+      "times": 2
+     },
+     {
+      "text": "Gaze: hide on green",
+      "more": "When he turns his gaze upon you, run behind a pillar at once, or he freezes you and hits very hard.",
+      "reach": "pillar"
+     }
+    ]
+   }
+  ]
+ },
+ "Vardorvis": {
+  "parts": [
+   {
+    "npcs": [
+     12223
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Melee",
+      "more": "Your first hit starts the fight. Keep Protect from Melee on: he heals from every hit that hurts you.",
+      "pray": "melee",
+      "times": 3
+     },
+     {
+      "text": "Axes: off the red path",
+      "more": "Axes fly in from the edges, and their path turns red first. Near a corner the fewest come by.",
+      "event": "vardorvis:axe-dodged",
+      "times": 3
+     },
+     {
+      "text": "Spikes: step off the red",
+      "more": "Sometimes he dashes around you and spikes come up. Step off the red tiles, and keep away from where you just stood.",
+      "dodge": "spikes",
+      "times": 2
+     },
+     {
+      "text": "Head: pray Missiles",
+      "more": "Later a head rises near him and shoots. Pray Missiles for that one shot, then Melee again.",
+      "event": "vardorvis:head-blocked"
+     },
+     {
+      "text": "Tendrils: tap all spores",
+      "more": "When tendrils hold you, tap every spore on your screen fast to break free.",
+      "event": "vardorvis:escaped"
+     }
+    ]
+   }
+  ]
+ },
+ "Leviathan, The": {
+  "parts": [
+   {
+    "npcs": [
+     12214
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray against each orb",
+      "more": "Blue: Magic. Green: Missiles. Orange: Melee. The right prayer has to be on as the orb reaches you.",
+      "event": "leviathan:orb-blocked",
+      "times": 6
+     },
+     {
+      "text": "Roar: off the red tile",
+      "more": "When it roars, a rock falls where you stand and stays there. Keep a way out open.",
+      "dodge": "rocks",
+      "times": 2
+     },
+     {
+      "text": "Stun it, go behind it",
+      "more": "A Shadow spell stuns it. Run to a blue tile behind its back and shoot: those hits are far stronger.",
+      "reach": "behind"
+     },
+     {
+      "text": "Storm: keep walking",
+      "more": "After a stun, lightning or rocks land where you stand. Before the smoke blast, stand on green behind a rock.",
+      "dodge": "storm",
+      "times": 8
+     },
+     {
+      "text": "Stay by the pathfinder",
+      "more": "Near the end your prayers only work close to them. Walk along on the green tiles.",
+      "reach": "pathfinder",
+      "times": 10
+     }
+    ]
+   }
+  ]
+ },
+ "Whisperer, The": {
+  "parts": [
+   {
+    "npcs": [
+     12204,
+     12205
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray against each shot",
+      "more": "Blue: Magic. Grey: Missiles. Keep a few tiles away, she hits very hard up close.",
+      "event": "whisperer:blocked",
+      "times": 6
+     },
+     {
+      "text": "Tentacles: off the red",
+      "more": "After her shots, tentacles strike where you stand. One step off the red is enough.",
+      "dodge": "tentacles",
+      "times": 2
+     },
+     {
+      "text": "Screech: stand on green",
+      "more": "Three blasts. Stand behind the green pillar, and after the blast run behind the blue one.",
+      "event": "whisperer:covered",
+      "times": 2
+     },
+     {
+      "text": "Souls: use your fragment",
+      "more": "It takes you to the Shadow Realm. Kill all the souls that shout the same word. One full set stops her big hit.",
+      "kill": [
+       12211,
+       12212
+      ],
+      "times": 2
+     },
+     {
+      "text": "Leeches: step on the blue",
+      "more": "Walk over every blue tile and around the red ones before the bar over her head runs out.",
+      "event": "whisperer:seed-stepped",
+      "times": 8
+     }
+    ]
+   }
+  ]
+ }
+}

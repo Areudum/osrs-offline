@@ -86,6 +86,19 @@ function maxHit(fight, style) {
   return hits[style];
 }
 
+/** The attack hint: the protection that stops `style` for this player, which her curse changes. */
+function hint(fight, player, style) {
+  const { blockedBy } = require("./Specials.Nightmare");
+  const prayer = Object.keys(PROTECTIONS).find((name) => blockedBy(fight, player, name) === style);
+  Common.api.emitCustomEvent("boss-trial:attack-style", { player, npc: fight.boss, style: prayer });
+}
+
+/** Tells the boss coach when the right protection was on as the attack was worked out. */
+function countBlocked(fight, player, style) {
+  const prayer = Common.protectedStyle(player);
+  if (prayer && require("./Specials.Nightmare").blockedBy(fight, player, prayer) === style) Common.api.emitCustomEvent("nightmare:blocked", { player });
+}
+
 /** One standard attack at `target`'s side of the arena. */
 function attack(fight, target) {
   const boss = fight.boss;
@@ -99,6 +112,7 @@ function attack(fight, target) {
   boss.performAnimation(Common.animation(spec.anim));
   for (const player of players) Common.sounds(player, spec.sounds);
   breakProtection(fight, players, style);
+  for (const player of players) if (style !== "melee" || inMeleeReach(boss, target, player.getLocation())) hint(fight, player, style);
   if (style === "melee") {
     fight.at(spec.hitTicks, () => {
       if (fight.stopped || !boss.isRegistered()) return;
@@ -108,6 +122,7 @@ function attack(fight, target) {
           accurate: true,
           prayed: (s, prayer) => prayerFactor(fight, player, s, prayer),
         });
+        countBlocked(fight, player, style);
         Common.sounds(player, [spec.hitSound]);
       }
     });
@@ -123,6 +138,7 @@ function attack(fight, target) {
       Common.strike(boss, player, style, maxHit(fight, style), spec.hitTicks - spec.projectileTicks, {
         prayed: (s, prayer) => prayerFactor(fight, player, s, prayer),
       });
+      countBlocked(fight, player, style);
     }
   });
 }

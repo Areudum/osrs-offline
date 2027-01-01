@@ -2,6 +2,7 @@ const Common = require("./Common.Leviathan");
 const Model = require("./Model.Leviathan");
 const { Hazards } = require("./Hazards.Leviathan");
 const Achievements = require('./Achievements.Leviathan');
+const Tiles = require("../../bosscoach/Tiles");
 const CameraShake = require('../../interface/CameraShake.plugin');
 
 class Fight {
@@ -112,7 +113,12 @@ class Fight {
       this.player.performGraphic(Common.graphic(`${style}Impact`));
       const pierces = this.enraged && this.hazards.pathReady() && !this.hazards.inAura();
       if (pierces || !Common.protectedFrom(this.player, style)) Common.damage(this, Common.random(0, Common.data.damage[style]));
+      else Common.api.emitCustomEvent("leviathan:orb-blocked", { player: this.player });
     });
+    // Prayers count as an orb lands, and several fly at once: the hint for this one comes as the last lands.
+    const hint = () => { if (this.alive()) Common.api.emitCustomEvent("boss-trial:attack-style", { player: this.player, npc: this.boss, style }); };
+    if (flight > interval) this.at(flight - interval, hint);
+    else hint();
   }
   roar() {
     if (!this.alive()) return;
@@ -151,6 +157,7 @@ class Fight {
     this.stunHealth = this.boss.getHitpoints();
     const { messageTicks, resetTicks } = Common.data.normalStun, reset = resetTicks - messageTicks;
     this.stunnedUntil = this.tick + reset + this.stats.stunTicks;
+    this.hazards.markBehind(reset + this.stats.stunTicks);
     const epoch = this.volleyEpoch;
     this.at(reset, () => {
       if (!this.alive() || this.volleyEpoch !== epoch || !(this.stunnedUntil > this.tick) || this.special) return;
@@ -203,6 +210,7 @@ class Fight {
     if (rear || this.stunHealth - this.boss.getHitpoints() >= this.stats.hitpoints * 0.25) {
       this.stunnedUntil = 0; this.tier = Model.resetTier(this.stuns); this.shots = 0;
       this.endStunPose();
+      Tiles.clear({ key: "behind", npc: this.boss });
       this.beginSpecial();
     }
   }

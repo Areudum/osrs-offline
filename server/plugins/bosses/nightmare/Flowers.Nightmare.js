@@ -10,7 +10,10 @@
  * (Wiki). Phosani's comes with a run of her claws nine ticks after the segment animation.
  */
 const Common = require("./Common.Nightmare");
+const Tiles = require("../../bosscoach/Tiles");
 
+/** The boss coach's green tiles: this many of the safe quadrant, the nearest to the player. */
+const SAFE_TILES = 12;
 const QUADRANTS = { ne: ["north", "east"], nw: ["north", "west"], se: ["south", "east"], sw: ["south", "west"] };
 
 /** The cross's tiles: each arm, from the centre out, and the centre itself. */
@@ -66,7 +69,10 @@ function segment(fight) {
   fight.at(flowers.initialTicks, () => place(fight, tiles, 0));
   fight.at(flowers.messageTicks, () => {
     if (fight.flowers !== state) return;
-    for (const player of fight.players()) player.sendMessage(flowers.message);
+    for (const player of fight.players()) {
+      player.sendMessage(flowers.message);
+      markSafe(fight, player, flowers.endTicks - flowers.messageTicks);
+    }
     animate(fight, "spawn");
   });
   fight.at(flowers.readyTicks, () => place(fight, tiles, 1));
@@ -88,6 +94,22 @@ function segment(fight) {
   fight.at(flowers.endTicks + 1, () => {
     if (fight.flowers === state) clear(fight);
   });
+}
+
+/** The boss coach's green tiles for a player: in the safe quadrant, clear of her and the totems. */
+function markSafe(fight, player, ticks) {
+  if (!Tiles.active()) return;
+  const { arenaTiles } = require("./Claws.Nightmare");
+  const [cx, cy] = Common.data.flowers.cross;
+  const { centre: [bx, by] } = Common.data.arena;
+  const [north, east] = [fight.flowers.safe[0] === "n", fight.flowers.safe[1] === "e"];
+  const [px, py] = fight.dream.arenaTile(player.getLocation());
+  const away = ([x, y]) => Math.max(Math.abs(px - x), Math.abs(py - y));
+  const tiles = arenaTiles()
+    .filter((at) => Tiles.walkable([fight.dream.tile(at)], fight.dream.area).length > 0)
+    .filter(([x, y]) => (north ? y > cy : y < cy) && (east ? x > cx : x < cx) && !(x >= bx && x < bx + 5 && y >= by && y < by + 5))
+    .sort((a, b) => away(a) - away(b));
+  Common.mark(fight, "safe", { key: "flowers", tiles: tiles.slice(0, SAFE_TILES), ticks, players: [player] });
 }
 
 function place(fight, tiles, stage) {
@@ -171,6 +193,7 @@ function clear(fight) {
   const { ObjectManager } = Common.core;
   for (const object of state.locs) ObjectManager.deregister(object, false);
   fight.flowers = null;
+  Common.unmark(fight, "flowers");
   fight.boss?.getMovementQueue?.().setBlockMovement(false);
 }
 

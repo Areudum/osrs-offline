@@ -92,6 +92,7 @@ function resolve(hold, escaped) {
   sender.sendInterfaceScript(strangle.fadeScript, []);
   if (escaped) {
     Common.spam(player, strangle.escapeMessage);
+    Common.api.emitCustomEvent("vardorvis:escaped", { player });
     player.performAnimation(new Common.core.Animation(-1));
   } else {
     player.sendMessage(strangle.tightenMessage);

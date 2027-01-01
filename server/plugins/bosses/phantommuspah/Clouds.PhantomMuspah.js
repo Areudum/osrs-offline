@@ -11,6 +11,7 @@
  */
 const Common = require("./Common.PhantomMuspah");
 const Hits = require("./Hits.PhantomMuspah");
+const Tiles = require("../../bosscoach/Tiles");
 
 /** Runs the special; `done` is called as the Muspah lands. */
 function teleport(fight, done) {
@@ -100,6 +101,20 @@ function process(fight) {
       dissipate(fight, cloud);
     }
   }
+  if (Tiles.active()) markAhead(fight);
+}
+
+/** The boss coach's markers: the two tiles each cloud comes to next. */
+function markAhead(fight) {
+  const ahead = (cloud, steps) => [cloud.tile[0] + cloud.dir[0] * steps, cloud.tile[1] + cloud.dir[1] * steps];
+  const mark = (clouds, steps) => {
+    const tiles = clouds.map((cloud) => ahead(cloud, steps)).filter(Common.onArena).map(([x, y]) => fight.session.tile([x, y, 0]));
+    Tiles.danger({ npc: fight.muspah, players: [fight.player], key: "clouds", tiles, ticks: steps });
+  };
+  const moving = fight.clouds.filter((cloud) => !cloud.gone);
+  mark(moving.filter((cloud) => !cloud.marked), 1);
+  mark(moving, 2);
+  for (const cloud of moving) cloud.marked = true;
 }
 
 function dissipate(fight, cloud) {

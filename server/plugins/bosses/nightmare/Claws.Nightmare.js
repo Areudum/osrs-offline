@@ -12,6 +12,7 @@
  * Nightmare's have one on each portal and one more at her centre (1148 3139).
  */
 const Common = require("./Common.Nightmare");
+const Tiles = require("../../bosscoach/Tiles");
 
 const isTotemTile = (x, y) => Common.data.npcs.totems.some(({ tile: [tx, ty] }) => x >= tx && x <= tx + 2 && y >= ty && y <= ty + 2);
 
@@ -55,6 +56,9 @@ function open(fight, anim, delay = 0) {
   const players = fight.players();
   for (const [x, y] of tiles) Common.tileGraphic(players, fight.dream.tile([x, y]), claws.spot);
   for (const player of players) Common.sounds(player, claws.sounds);
+  const under = require("./Attacks.Nightmare").bodyBounds(fight.boss);
+  const body = Tiles.rect(under.minX, under.minY, under.maxX, under.maxY).map(([x, y]) => fight.dream.arenaTile({ getX: () => x, getY: () => y }));
+  Common.mark(fight, "danger", { key: "claws", tiles: [...tiles, ...body], ticks: claws.hitTicks });
   fight.claws.push({ at: fight.tick + claws.hitTicks, tiles: new Set(tiles.map((tile) => tile.join(","))) });
 }
 
@@ -121,6 +125,7 @@ function process(fight) {
 function clear(fight) {
   fight.claws = [];
   fight.clawChain = null;
+  Common.unmark(fight, "claws");
 }
 
 module.exports = { start, chain, process, clear, arenaTiles, isTotemTile };

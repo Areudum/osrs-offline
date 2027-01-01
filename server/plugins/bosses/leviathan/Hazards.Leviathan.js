@@ -1,7 +1,11 @@
 const Common = require("./Common.Leviathan");
 const Model = require("./Model.Leviathan");
+const Tiles = require("../../bosscoach/Tiles");
 const IGNORE_CLIPPING_FLAG = "movement:ignore-clipping";
 const ADJACENT = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [1, -1], [-1, -1], [-1, 1]];
+/** The boss coach's green and blue tiles: how many, and how long before the smoke blast they come. */
+const COACH_TILES = 6;
+const COVER_TICKS = 6;
 
 class Hazards {
   constructor(fight) {
@@ -28,6 +32,37 @@ class Hazards {
     return Model.distance(at, Common.data.arena.centre) <= 6 && ADJACENT.some(([dx, dy]) =>
       !this.floor.has(Model.key([at[0] + dx, at[1] + dy])));
   }
+  /** Boss coach markers (`kind`: danger, safe or go) on these arena tiles. */
+  mark(kind, { key, tiles, ticks }) {
+    if (!Tiles.active()) return;
+    // A rock that fell on the player's tile leaves them standing in it, and the next can hit them there.
+    const on = tiles.filter(tile => kind === "danger" ? this.floor.has(Model.key(tile)) : this.open(tile)).map(tile => this.session.tile(tile));
+    Tiles[kind]({ npc: this.fight.boss, players: [this.fight.player], key, tiles: on, ticks });
+  }
+  /** The open tiles that pass `test`, the nearest to the player first. */
+  nearest(test) {
+    const here = this.playerTile();
+    return [...this.floor].map(key => key.split(',').map(Number)).filter(at => this.open(at) && test(at))
+      .sort((a, b) => Model.distance(a, here) - Model.distance(b, here)).slice(0, COACH_TILES);
+  }
+  /** Where the smoke blast can't reach, as the rocks stand now. */
+  markCover() {
+    const ticks = this.smokeBlastAt - this.fight.tick;
+    if (!Tiles.active() || this.fight.special !== 'smoke' || !(ticks > 0 && ticks <= COVER_TICKS)) return;
+    const rocks = this.fight.awakened ? this.blockers : this.smokeCover;
+    Tiles.clear({ key: "cover", npc: this.fight.boss });
+    this.mark("safe", { key: "cover", tiles: this.nearest(at => Model.covered(Common.data.arena.centre, at, rocks)), ticks });
+  }
+  /** Behind its back while it's stunned. */
+  markBehind(ticks) {
+    if (Tiles.active()) this.mark("go", { key: "behind", tiles: this.nearest(at => Model.behind(Common.data.arena.centre, this.fight.stunFace, at)), ticks });
+  }
+  /** The tiles beside the pathfinder, where prayers work. */
+  markAura(centre, ticks) {
+    Tiles.clear({ key: "pathfinder", npc: this.fight.boss });
+    const reach = this.fight.awakened ? 3 : 2;
+    this.mark("safe", { key: "pathfinder", tiles: Tiles.square(centre, reach), ticks });
+  }
   graphic(tile, name) { Common.tileGraphic(this.fight.player, this.session.area, tile, name); }
   place(tile, rotation = 0) {
     const key = Model.key(tile);
@@ -49,11 +84,13 @@ class Hazards {
     const smokeRock = permanent && !this.fight.awakened;
     if (!this.fight.awakened) Common.tileProjectile(this.fight, target, delay, smokeRock ? 'smokeBoulder' : 'debris');
     else this.graphic(target, "debris");
+    this.mark("danger", { key: permanent ? "storm" : "debris", tiles: [target], ticks: delay });
     this.fight.at(delay, () => {
       if (!this.fight.alive()) return;
       this.graphic(target, smokeRock ? 'smokeBoulderImpact' : this.fight.awakened ? 'debrisImpact' : 'lightning');
       if (Model.key(this.playerTile()) === Model.key(target)) Common.damage(this.fight, Common.random(0, Common.data.damage.debris));
       if (permanent && this.place(target)) this.smokeCover.add(Model.key(target));
+      if (permanent) this.markCover();
     });
   }
   dropRoar(tile) {
@@ -83,18 +120,23 @@ class Hazards {
   }
   roar() {
     const tile = this.playerTile();
-    const staying = new Set([Model.key(tile)]);
+    const staying = new Set([Model.key(tile)]), rocks = [tile];
     this.dropRoar(tile);
-    if (this.fight.awakened) for (const [dx, dy] of ADJACENT.slice(0, 4)) this.dropRoar([tile[0] + dx, tile[1] + dy]);
+    if (this.fight.awakened) for (const [dx, dy] of ADJACENT.slice(0, 4)) {
+      rocks.push([tile[0] + dx, tile[1] + dy]);
+      this.dropRoar([tile[0] + dx, tile[1] + dy]);
+    }
     // The first roar's side debris previews which alternating special comes first.
     if (this.firstRoar) {
       this.firstRoar = false;
       for (const [west, south, east, north] of Common.data.roar.tellRegions[this.fight.nextSpecial]) {
         const tell = [Common.random(west, east), Common.random(south, north)];
         staying.add(Model.key(tell));
+        rocks.push(tell);
         this.dropRoar(tell);
       }
     }
+    this.mark("danger", { key: "rocks", tiles: rocks, ticks: Common.data.roar.flightTicks });
     if (!this.fight.awakened) this.fallingBreaks(staying);
   }
   lightning() {
@@ -116,6 +158,7 @@ class Hazards {
       const target = this.playerTile();
       this.graphic(target, "lightningGround");
       const delay = fight.player.getHitpoints() <= 25 ? Math.max(1, inferred.lightningDelayTicks - 1) : inferred.lightningDelayTicks;
+      this.mark("danger", { key: "storm", tiles: [target], ticks: delay });
       fight.at(delay, () => {
         if (!fight.alive()) return;
         this.graphic(target, "lightning");
@@ -153,6 +196,7 @@ class Hazards {
     const schedule = fight.awakened ? {
       startTicks: 0, firstThrowTicks: 1, chargeTicks: 13, blastTicks: 13, endTicks: 13,
     } : Common.data.normalSmoke;
+    this.smokeBlastAt = fight.tick + schedule.blastTicks;
     if (schedule.startTicks) {
       Common.animate(fight.boss, 'roar');
       fight.at(schedule.startTicks, () => {
@@ -200,6 +244,7 @@ class Hazards {
     const { height, delays } = Common.data.pathfinder.telegraph;
     for (const delay of delays) for (const [dx, dy] of [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0]])
       Common.tileGraphic(this.fight.player, this.session.area, [cx + dx, cy + dy], "aura", delay, height);
+    this.mark("go", { key: "pathfinder-start", tiles: Tiles.square([cx, cy]), ticks: Common.data.pathfinder.spawnDelayTicks });
   }
   spawnPathfinder() {
     const corners = Common.data.arena.pathCorners;
@@ -213,6 +258,7 @@ class Hazards {
     this.pathfinder?.setFlag(IGNORE_CLIPPING_FLAG, true);
     this.pathDestination = (this.pathIndex + 1) % corners.length;
     if (this.pathfinder) Common.animate(this.pathfinder, 'pathfinderSpawn');
+    this.markAura(this.pathCentre, Common.data.pathfinder.spawnDelayTicks + 1);
   }
   pathReady() { return !!this.pathfinder?.isRegistered?.(); }
   pathfinderCentre() {
@@ -255,6 +301,7 @@ class Hazards {
       movement.reset();
       movement.addSteps(this.session.tile([next[0] - 1, next[1] - 1]));
       this.pathCentre = next;
+      this.markAura(next, Common.data.pathfinder.stepTicks + 1);
       this.pathNext = fight.tick + Common.data.pathfinder.stepTicks;
     }
     if (fight.awakened && fight.boss.getHitpoints() <= fight.stats.hitpoints / 2) this.spawnTornado();
@@ -294,6 +341,7 @@ class Hazards {
       Common.api.removeNpc(npc);
     }
     this.pathfinder = null; this.pathCentre = null; this.tornado = null;
+    Tiles.clear({ npc: this.fight.boss });
     this.pathNext = null;
   }
 }

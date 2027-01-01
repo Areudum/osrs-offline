@@ -1,6 +1,7 @@
 const Common = require('./Common.Whisperer');
 const Specials = require('./Specials.Whisperer');
 const Rewards = require('./Rewards.Whisperer');
+const Tiles = require('../../bosscoach/Tiles');
 const { sendBossKillCount } = require('../../interface/BossKillCount.plugin');
 const BOSS_NAME = 'Whisperer';
 class Fight {
@@ -206,6 +207,13 @@ class Fight {
       // This owner-only instance uses the captured fixed-lifetime tile projectile.
       this.player.getPacketSender().sendProjectile(Projectile.centreOf(this.boss), this.player.getLocation(), 0, geometry.arrivalCycles, Common.data.projectiles[style], geometry.startHeight, geometry.endHeight, this.player, geometry.launchDelay, geometry.angle, geometry.progress);
       this.at(geometry.impactTicks, () => this.impact(style), true);
+      // Prayers count as a shot lands: the hint for this one comes as the one before it lands.
+      const gap = this.enraged ? 2 : index ? 1 : geometry.impactTicks;
+      const hint = () => Common.api.emitCustomEvent('boss-trial:attack-style', { player: this.player, npc: this.boss, style });
+      if (gap < geometry.impactTicks)
+        this.at(geometry.impactTicks - gap, hint, true);
+      else
+        hint();
       if (this.enraged)
         this.spawnTentacles();
     }));
@@ -235,6 +243,7 @@ class Fight {
       for (const part of hit.getHits())
         part.setDamage(0);
       hit.updateTotalDamage();
+      Common.api.emitCustomEvent('whisperer:blocked', { player: this.player });
     }
     this.pendingDamage ??= new Set();
     for (const part of hit.getHits()) {
@@ -336,7 +345,7 @@ class Fight {
     const plus = this.completed >= 2 && Common.random(0, 1);
     const directions = [[-4, -4], [0, -4], [4, -4], [4, 0], [4, 4], [0, 4], [-4, 4], [-4, 0]];
     const offsets = this.enraged ? [directions[Common.random(0, 7)]] : plus ? [[0, -4], [4, 0], [0, 4], [-4, 0]] : [[-4, -4], [4, -4], [4, 4], [-4, 4]];
-    const wave = { hit: false };
+    const wave = { hit: false }, struck = [];
     for (const [dx, dy] of offsets) {
       const sx = x + dx, sy = y + dy;
       if (!this.validTentacleTile(sx, sy))
@@ -349,7 +358,10 @@ class Fight {
       if (this.shadow)
         Common.models(npc, Common.data.models.tentacleShadow);
       this.tentacles.push({ npc, x: sx, y: sy, targetX: x, targetY: y, spawned: this.tick, wave });
+      for (let step = 1; step <= 4; step++)
+        struck.push([sx - Math.sign(dx) * step, sy - Math.sign(dy) * step, p.getZ()]);
     }
+    Tiles.danger({ npc: this.boss, players: [this.player], key: "tentacles", tiles: Tiles.walkable(struck, this.session.area), ticks: 3 });
     // One spawn sound per wave (41 waves, 108 tentacles in capture 3281).
     if (this.tentacles.some(t => t.wave === wave))
       Common.sound(this.player, Common.data.sounds.tentacleSpawn);
@@ -401,6 +413,7 @@ class Fight {
     for (const t of this.tentacles)
       Common.remove(t.npc);
     this.tentacles = [];
+    Tiles.clear({ key: "tentacles", npc: this.boss });
   }
   finish() {
     Rewards.observe(this);

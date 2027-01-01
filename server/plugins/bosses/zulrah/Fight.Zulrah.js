@@ -22,6 +22,8 @@ const Shared = require("./Shared.Zulrah");
 const CombatAchievements = require("./CombatAchievements.Zulrah");
 const { PhaseCursor } = require("./Rotations.Zulrah");
 const { Hazards, envenom } = require("./Hazards.Zulrah");
+const Spots = require("./Spots.Zulrah");
+const Tiles = require("../../bosscoach/Tiles");
 
 const MAX_HIT = 41;
 const STEP_TICKS = 3;
@@ -244,6 +246,8 @@ class ZulrahFight {
     this.interactAt = this.ticks + INTERACT_AFTER_RISE;
     this.nextAt = this.ticks + FIRST_STEP_TICKS;
     this.beginPhase(this.cursor.next());
+    Spots.begin(this, this.phase, this.ticks, this.nextAt + this.phaseTicks(this.phase));
+    Spots.tick(this);
   }
 
   // ---------------------------------------------------------------- the loop
@@ -268,6 +272,7 @@ class ZulrahFight {
       const wait = this.actions.shift()();
       this.nextAt = this.ticks + wait;
     }
+    Spots.tick(this);
     return true;
   }
 
@@ -282,6 +287,8 @@ class ZulrahFight {
     if (dive) {
       this.actions.push(() => this.dive());
       this.actions.push(() => this.resurface(phase));
+      const risesAt = this.ticks + DIVE_TICKS;
+      Spots.begin(this, phase, risesAt, risesAt + RISE_TO_ACT_TICKS + this.phaseTicks(phase));
     }
     const spit = (step) => step?.[0] === "clouds" || step?.[0] === "snakeling";
     phase.steps.forEach((step, index) => {
@@ -289,6 +296,18 @@ class ZulrahFight {
       const next = phase.steps[index + 1];
       if (spit(step) && !spit(next) && next?.[0] !== "wait") this.actions.push(() => SPIT_RUN_EXTRA_TICKS);
     });
+  }
+
+  /** How long a phase's steps take (the waits expand and beginPhase give them), for the markers. */
+  phaseTicks(phase) {
+    const spit = (step) => step?.[0] === "clouds" || step?.[0] === "snakeling";
+    return phase.steps.reduce((ticks, step, index) => {
+      const next = phase.steps[index + 1];
+      if (step[0] === "melee") return ticks + TAIL.endsAt;
+      if (step[0] === "wait") return ticks + step[1];
+      if (spit(step)) return ticks + STEP_TICKS + (!spit(next) && next?.[0] !== "wait" ? SPIT_RUN_EXTRA_TICKS : 0);
+      return ticks + STEP_TICKS * (step[0] === "jad" ? step[2] : step[1]);
+    }, 0);
   }
 
   expand([kind, ...args]) {
@@ -377,6 +396,7 @@ class ZulrahFight {
       Shared.later(this, ticks, () => {
         if (this.stage === "fight" && this.zulrah?.getHitpoints() > 0) this.hazards.addCloud(tile);
       });
+      Spots.cloud(this, tile, ticks);
     });
     return STEP_TICKS;
   }
@@ -405,7 +425,7 @@ class ZulrahFight {
       return wait;
     };
     return [
-      then(() => this.aimTail(), strike1 - aim1),
+      then(() => this.aimTail(true), strike1 - aim1),
       then(() => this.strikeTail(true), aim2 - strike1),
       then(() => this.aimTail(), strike2 - aim2),
       then(() => this.strikeTail(false), TAIL.endsAt - strike2),
@@ -413,7 +433,7 @@ class ZulrahFight {
   }
 
   /** Near-Reality's choice of tail animation, by where the player stands. */
-  aimTail() {
+  aimTail(first = false) {
     const { Animation } = Shared.core();
     const tile = this.player.getLocation();
     const zul = this.zulrah.getLocation();
@@ -435,6 +455,18 @@ class ZulrahFight {
     }
     if (anim) this.zulrah.performAnimation(new Animation(anim));
     this.tailAnim = anim ?? ANIM.TAIL_RIGHT;
+    const swing = first ? 0 : 1;
+    if (Tiles.active()) Spots.tail(this, this.tailTiles(first), TAIL.strikeAt[swing] - TAIL.aimAt[swing]);
+  }
+
+  /** The tiles the aimed tail will hit (strikeTail's checks), for the markers. */
+  tailTiles(first) {
+    const { RegionManager } = Shared.core();
+    const target = this.tailTarget;
+    const centre = centreOf(this.zulrah);
+    if (!RegionManager.canProjectileMove(target.getX(), target.getY(), centre.x, centre.y, 0, 1, 1, this.area)) return [];
+    const safe = first && this.cursor.rotation <= 1 ? [...TAIL.safe, TAIL.firstSwingSafe] : TAIL.safe;
+    return Tiles.walkable(Tiles.square(target), this.area).filter(([x, y]) => !safe.some(([sx, sy]) => x === sx && y === sy));
   }
 
   strikeTail(first = false) {
@@ -534,6 +566,7 @@ class ZulrahFight {
   onZulrahDeath() {
     this.hazards.clearOnDeath();
     this.stage = "won";
+    Spots.clear(this);
   }
 
   /** The kill's ticks, from Zulrah rising to its death. */
@@ -547,6 +580,7 @@ class ZulrahFight {
     this.task?.stop?.();
     fights.delete(this.player);
     this.hazards.remove();
+    Spots.clear(this);
     if (this.zulrah && this.zulrah.isRegistered?.()) Shared.api().removeNpc(this.zulrah);
     if (this.teleport) Shared.core().ObjectManager.deregister(this.teleport, true);
     if (!fromArea && this.player.getArea?.() === this.area) this.area.leave(this.player, false);

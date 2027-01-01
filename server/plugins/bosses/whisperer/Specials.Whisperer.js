@@ -1,4 +1,5 @@
 const Common = require('./Common.Whisperer');
+const Tiles = require('../../bosscoach/Tiles');
 
 /** A spam line (filterable), as these are in the recordings. */
 function spam(player, text) {
@@ -141,6 +142,44 @@ function render(fight) {
       soul.npc.moveTo(new Common.core.Location(x, p.getY(), 0));
       soul.npc.setNpcTransformationId(fight.shadow ? Common.data.npcs.soulShadow : Common.data.npcs.soul);
     }
+  mark(fight);
+}
+/** The pillars to hide behind for the blasts to come, weakest first: each blast takes 20 off them
+ * all and the one you're behind falls, so the strongest has to be left for last. */
+function pillarPlan(fight, special) {
+  const { pendingBlast: pending, blasts } = special, plan = [];
+  const hp = column => column.hp - (pending ? 20 : 0);
+  let from = fight.player.getLocation();
+  from = [from.getX(), from.getY()];
+  for (let blast = blasts - 1; blast >= 0; blast--) {
+    const away = column => Math.max(Math.abs(column.x - from[0]), Math.abs(column.y - from[1]));
+    const [best] = special.columns.filter(c => c.active && c !== pending?.cover && !plan.includes(c) && hp(c) > 20 * blast)
+      .sort((a, b) => hp(a) - hp(b) || away(a) - away(b));
+    if (!best)
+      continue;
+    plan.unshift(best);
+    from = [best.x, best.y];
+  }
+  return plan;
+}
+/** The boss coach's tiles for the special, in the realm the player is in. Sent again as they change. */
+function mark(fight) {
+  const special = fight.special;
+  if (!Tiles.active() || !special?.active)
+    return;
+  const shown = { npc: fight.boss, players: [fight.player], ticks: special.left };
+  Tiles.clear({ npc: fight.boss });
+  if (special.kind === 'seeds') {
+    const standing = light => special.seeds.filter(seed => seed.active && seed.light === light).map(seed => [seed.x, seed.y]);
+    Tiles.go({ ...shown, key: "seeds", tiles: standing(true) });
+    Tiles.danger({ ...shown, key: "dark-seeds", tiles: standing(false), hits: false });
+  }
+  else if (special.kind === 'screech' && special.blasts > 0) {
+    const behind = column => column ? Tiles.rect(column.x, column.y + 2, column.x + 1, column.y + 3) : [];
+    const [now, next] = pillarPlan(fight, special);
+    Tiles.safe({ ...shown, key: "pillar", tiles: behind(now) });
+    Tiles.go({ ...shown, key: "next-pillar", tiles: behind(next) });
+  }
 }
 /** Shadow columns show their HP in the headbar and the model (49311/49308/49309 for
  * 60/40/20, capture 3281); normal columns keep one of three looks for the whole special. */
@@ -383,6 +422,10 @@ function process(fight) {
         special.clean = false;
         Common.damage(fight, Common.random(15, 25));
       }
+      else
+        Common.api.emitCustomEvent('whisperer:seed-stepped', { player: fight.player });
+      if (!last)
+        mark(fight);
       if (last) {
         if (special.clean)
           fight.changeSanity(15);
@@ -407,6 +450,9 @@ function process(fight) {
     const cover = special.columns.find(c => c.active && p.getX() >= c.x && p.getX() < c.x + 2 && p.getY() >= c.y + 2 && p.getY() < c.y + 4);
     special.pendingBlast = { castAge: special.age, cover };
     special.left = --special.blasts ? 6 : Infinity;
+    if (cover)
+      Common.api.emitCustomEvent('whisperer:covered', { player: fight.player });
+    mark(fight);
   }
   else if (special.kind === 'souls') {
     // Capture 3281: shadow souls chant every three ticks (2922/2925/2928/2931) with 5545.
@@ -475,6 +521,7 @@ function clear(fight) {
   if (special.timerShown && !special.timerDone)
     fight.boss.removeHeadbar(Common.data.specialTimer.headbar);
   fight.special = null;
+  Tiles.clear({ npc: fight.boss });
   Common.fragment(fight, false);
 }
 module.exports = { start, process, render, clear, soulDied, seedLayout, ACTIVATION };

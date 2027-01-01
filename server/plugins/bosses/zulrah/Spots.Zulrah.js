@@ -1,0 +1,143 @@
+"use strict";
+
+/**
+ * Where to stand in each of Zulrah's phases, for the boss coach's markers (Idle World, custom; see
+ * plugins/bosscoach/Tiles.js). Only markers: nothing here changes the fight.
+ *
+ * Green is this phase's spot, blue the next one, shown a few ticks before green goes out. Every
+ * spot is out of the phase's venom clouds, can attack Zulrah from 7 tiles or less, and is reached
+ * before the clouds of the phase before close the way there: that's what `leave` is for. In a red
+ * phase the spot is one the tail can't reach, or has a second one (`dodge`) two tiles away to step
+ * to when the tail is aimed at the first.
+ */
+
+const Tiles = require("../../bosscoach/Tiles");
+
+const NORTH_EAST = [2274, 3077];
+const NORTH_EAST_INNER = [2272, 3077];
+/** Beside the east and west pillars: the tail never reaches these two (TAIL.safe). */
+const EAST = [2273, 3072];
+const WEST = [2263, 3072];
+const EAST_LOW = [2273, 3071];
+const SOUTH_WEST = [2264, 3070];
+const SOUTH_EAST = [2271, 3069];
+
+const DIVE_TICKS = 3; // from a dive until Zulrah is up again
+const LEAVE = 3; // green goes out this many ticks before the dive, after the phase's last attack
+const HEADS_UP = 5; // blue comes up this many ticks before green goes out (0 where the way is still clouded)
+
+const spot = (stand, options = {}) => ({ stand, dodge: null, leave: LEAVE, headsUp: HEADS_UP, ...options });
+
+/** The opening and every rotation's closing phase (the same clouds in the same order). */
+const START = spot(NORTH_EAST);
+
+/** One spot for each phase of Rotations.ROTATIONS, in order. */
+const SPOTS = [
+  [
+    spot(NORTH_EAST, { dodge: NORTH_EAST_INNER }),
+    spot(NORTH_EAST_INNER),
+    spot(SOUTH_WEST, { leave: 12 }),
+    spot(WEST),
+    spot(WEST),
+    spot(EAST_LOW),
+    spot(EAST_LOW, { leave: 17 }),
+    spot(SOUTH_WEST, { leave: 15 }),
+    spot(NORTH_EAST, { dodge: NORTH_EAST_INNER }),
+  ],
+  [
+    spot(NORTH_EAST, { dodge: NORTH_EAST_INNER }),
+    spot(NORTH_EAST_INNER),
+    spot(SOUTH_WEST),
+    spot(SOUTH_WEST, { leave: 12 }),
+    spot(WEST, { leave: 1 }),
+    spot([2270, 3070]),
+    spot(SOUTH_WEST),
+    spot(SOUTH_WEST, { leave: 15 }),
+    spot(NORTH_EAST, { dodge: NORTH_EAST_INNER }),
+  ],
+  [
+    spot(NORTH_EAST, { headsUp: 0 }),
+    spot([2266, 3070], { dodge: [2266, 3068] }),
+    spot([2265, 3070]),
+    spot([2265, 3070]),
+    spot([2271, 3070]),
+    spot(WEST),
+    spot(WEST, { leave: 1, headsUp: 0 }),
+    spot(SOUTH_EAST),
+    spot(SOUTH_EAST),
+    spot(SOUTH_EAST),
+  ],
+  [
+    spot(NORTH_EAST),
+    spot(SOUTH_WEST, { leave: 6 }),
+    spot(WEST, { headsUp: 0 }),
+    spot(EAST),
+    spot(EAST),
+    spot(EAST, { leave: 9 }),
+    spot(SOUTH_WEST, { headsUp: 0 }),
+    spot(SOUTH_EAST),
+    spot(SOUTH_EAST),
+    spot(NORTH_EAST),
+    spot(NORTH_EAST),
+  ],
+];
+
+const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+
+/** The spot of the cursor's phase, `ahead` phases on (a rotation's last is followed by the closing one). */
+const spotAt = (cursor, ahead = 0) => SPOTS[cursor.rotation][cursor.index + ahead] ?? START;
+
+function show(fight, kind, key, tile, until) {
+  const ticks = until - fight.ticks;
+  if (ticks > 0) Tiles[kind]({ npc: fight.zulrah, players: [fight.player], key, tiles: [tile], ticks });
+}
+
+/** Green on `tile`: until it's time to leave, or until Zulrah is up again if the next spot is the same. */
+function stand(fight, tile) {
+  const { spots } = fight;
+  spots.at = tile;
+  show(fight, "safe", "spot", tile, same(tile, spots.next.stand) ? spots.upAgainAt : spots.leaveAt);
+}
+
+/** A phase begins: Zulrah is up at tick `risesAt` and dives again at `divesAt`, up 3 ticks later. */
+function begin(fight, phase, risesAt, divesAt) {
+  if (!Tiles.active()) return;
+  const now = spotAt(fight.cursor);
+  const leaveAt = divesAt - now.leave;
+  // Not while the tail is still coming down.
+  const headsUp = phase.steps[phase.steps.length - 1][0] === "melee" ? 0 : now.headsUp;
+  fight.spots = { now, next: spotAt(fight.cursor, 1), at: now.stand, risesAt, leaveAt, nextAt: Math.max(risesAt, leaveAt - headsUp), upAgainAt: divesAt + DIVE_TICKS };
+}
+
+/** Every tick of the fight, after Zulrah's turn. */
+function tick(fight) {
+  const { spots } = fight;
+  if (!spots) return;
+  if (fight.ticks === spots.risesAt) stand(fight, spots.now.stand);
+  if (fight.ticks === spots.nextAt && !same(spots.at, spots.next.stand)) show(fight, "go", "next-spot", spots.next.stand, spots.upAgainAt);
+}
+
+/** The tail is aimed at `tiles`, and comes down in `ticks`: green moves to the spot it doesn't hit. */
+function tail(fight, tiles, ticks) {
+  const { spots, zulrah: npc, player } = fight;
+  Tiles.danger({ npc, players: [player], key: "tail", tiles, ticks });
+  const hit = (tile) => tiles.some((each) => same(each, tile));
+  const other = spots?.now.dodge && [spots.now.stand, spots.now.dodge].find((tile) => !hit(tile));
+  if (!other || !hit(spots.at)) return;
+  Tiles.clear({ key: "spot", npc });
+  stand(fight, other);
+}
+
+/** A barrage's cloud on its way to `centre`. */
+function cloud(fight, centre, ticks) {
+  const tiles = Tiles.walkable(Tiles.square(centre), fight.area);
+  Tiles.danger({ npc: fight.zulrah, players: [fight.player], key: "cloud", tiles, ticks });
+}
+
+/** The fight is over. */
+function clear(fight) {
+  fight.spots = null;
+  if (fight.zulrah) for (const key of ["spot", "next-spot", "tail", "cloud"]) Tiles.clear({ key, npc: fight.zulrah });
+}
+
+module.exports = { SPOTS, START, spotAt, begin, tick, tail, cloud, clear };

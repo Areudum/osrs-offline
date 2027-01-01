@@ -85,6 +85,7 @@ function hit(fight, npc, pending) {
 function charged(fight, totem) {
   totem.charged = true;
   transform(totem, totem.spec.charged);
+  for (const player of fight.players()) Common.api.emitCustomEvent("nightmare:totem-charged", { player });
   const { messages } = Common.data.fight;
   if (fight.totems.every((other) => other.charged)) {
     for (const player of fight.players()) player.sendMessage(messages.allCharged);

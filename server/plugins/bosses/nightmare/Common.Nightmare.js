@@ -5,6 +5,7 @@
  */
 const fs = require("fs");
 const path = require("path");
+const Tiles = require("../../bosscoach/Tiles");
 
 /** Set while the player is in a dream, so a login there puts them back in the sanctuary. */
 const INSIDE_ATTRIBUTE = "nightmare:inside";
@@ -147,6 +148,18 @@ function protectedStyle(player) {
   return null;
 }
 
+/** Boss coach markers (`kind`: danger, safe or go) on these arena tiles, for everyone in the dream or only `players`. */
+function mark(fight, kind, { key, tiles, ticks, players = fight.players() }) {
+  if (!Tiles.active()) return;
+  const at = Tiles.walkable(tiles.map(([x, y]) => fight.dream.tile([x, y])), fight.dream.area);
+  Tiles[kind]({ npc: fight.boss, players, key, tiles: at, ticks });
+}
+
+/** They end early. */
+function unmark(fight, key) {
+  if (fight.boss) Tiles.clear({ key, npc: fight.boss });
+}
+
 /**
  * A styled hit from `npc`, landing `delay` ticks from now: rolled like an NPC attack, then the
  * protection prayer applied the fight's way (`prayed(style, prayer)` returns the multiplier).
@@ -192,7 +205,7 @@ function formatTicks(ticks) {
 
 module.exports = {
   init, later, toLocation, randomInt, pick, shuffled, count, graphic, animation, fade, closeFade, sounds,
-  tileGraphic, areaSound, projectile, styleMethod, protectedStyle, strike, damage, heal, formatTicks,
+  tileGraphic, areaSound, projectile, styleMethod, protectedStyle, strike, damage, heal, formatTicks, mark, unmark,
   INSIDE_ATTRIBUTE, KILLS_ATTRIBUTE, PHOSANI_KILLS_ATTRIBUTE, BEST_ATTRIBUTE, PHOSANI_BEST_ATTRIBUTE,
   DEATHS_ATTRIBUTE, PHOSANI_DEATHS_ATTRIBUTE,
   SKIP_WARNING_ATTRIBUTE, PHOSANI_SKIP_WARNING_ATTRIBUTE, SKIP_LEAVE_WARNING_ATTRIBUTE, HELD_ITEMS_ATTRIBUTE, PHOSANI_INTRO_ATTRIBUTE,
