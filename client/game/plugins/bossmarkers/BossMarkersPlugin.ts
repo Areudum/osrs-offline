@@ -10,6 +10,8 @@ const CHANNEL = "boss-markers";
 
 type Tile = [number, number, number];
 type Look = { slot: number; rgb: number; thickness: number; alpha: number };
+/** TileHighlightManager's always-on-top flag: over planks, rubble and bodies, as RuneLite's markers are. */
+const ON_TOP = 0x10;
 type Live = { id: number; kind: string; ticks: number; tiles: Tile[] };
 export type BossMarkersMessage = {
     fixed?: { stand?: Tile[]; next?: Tile[]; avoid?: Tile[] };
@@ -22,12 +24,12 @@ const BLUE = 0x3fa9ff;
 const RED = 0xff3326;
 /** Bottom to top: a tile with two markers shows the later one. Live ones are fuller than fixed. */
 const LOOKS: Record<string, Look> = {
-    stand: { slot: 60011, rgb: GREEN, thickness: 2, alpha: 14 },
-    avoid: { slot: 60012, rgb: RED, thickness: 2, alpha: 14 },
-    next: { slot: 60013, rgb: BLUE, thickness: 2, alpha: 24 },
-    safe: { slot: 60014, rgb: GREEN, thickness: 3, alpha: 38 },
-    go: { slot: 60015, rgb: BLUE, thickness: 3, alpha: 38 },
-    danger: { slot: 60016, rgb: RED, thickness: 3, alpha: 42 },
+    stand: { slot: 60011, rgb: GREEN, thickness: 2, alpha: 12 },
+    avoid: { slot: 60012, rgb: RED, thickness: 2, alpha: 12 },
+    next: { slot: 60013, rgb: BLUE, thickness: 2, alpha: 20 },
+    safe: { slot: 60014, rgb: GREEN, thickness: 3, alpha: 28 },
+    go: { slot: 60015, rgb: BLUE, thickness: 3, alpha: 28 },
+    danger: { slot: 60016, rgb: RED, thickness: 3, alpha: 32 },
 };
 const ORDER = Object.keys(LOOKS);
 
@@ -125,7 +127,7 @@ export class BossMarkersPlugin extends Plugin {
         for (const kind of ORDER) {
             const look = LOOKS[kind];
             manager.clear(look.slot);
-            manager.configure(look.slot, look.rgb, look.thickness, look.alpha, 0);
+            manager.configure(look.slot, look.rgb, look.thickness, look.alpha, ON_TOP);
         }
         for (const [key, kind] of kindOf) manager.set(key, LOOKS[kind].slot, 0);
     }

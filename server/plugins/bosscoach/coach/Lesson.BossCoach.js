@@ -21,6 +21,7 @@ const LEARNED_ATTRIBUTE = "boss-coach:learned"; // [boss]
 const PATIENCE = 150;
 /** Away from the boss this long (ticks), the lesson ends. */
 const AWAY = 1000;
+const AWAY_LINE = 8;
 const DONE_TICKS = 3; // the green "Good!" before the next step
 
 let api;
@@ -35,6 +36,13 @@ const shortName = (boss) => String(boss).replace(/^(.*), The$/, "$1");
 const partOf = (lesson) => (lesson.at === null ? null : Data.BOSSES.get(lesson.boss).parts[lesson.at]);
 const stepOf = (lesson) => { const part = partOf(lesson); return part ? part.steps[lesson.done[lesson.at]] ?? null : null; };
 
+/** A lesson is fought as a trial to its end: when the boss dies before the last step, its next fight is one too. */
+function keepTrial(player, lesson) {
+  const attempt = { player, trial: false };
+  api.emitCustomEvent("boss-trial:in-attempt", attempt);
+  if (!attempt.trial) api.emitCustomEvent("boss-trial:start", { player, boss: lesson.boss, quiet: true });
+}
+
 /** Starts the lesson; the Boss log then teleports there. */
 function start(request) {
   const { player, boss } = request ?? {};
@@ -44,7 +52,7 @@ function start(request) {
   api.emitCustomEvent("boss-trial:status", status);
   const lesson = { boss, trial: status.hasTrial === true, at: null, done: entry.parts.map(() => 0), count: 0, held: 0, quiet: 0, away: 0, cheer: 0, tiles: [], line: null, food: null };
   lessons.set(player, lesson);
-  if (lesson.trial) api.emitCustomEvent("boss-trial:start", { player, boss });
+  if (lesson.trial) keepTrial(player, lesson);
   else lesson.food = Trial._test.consumables(player);
   api.emitCustomEvent("autopilot:stop", { player, why: null });
   const total = Data.stepsOf(boss);
@@ -164,10 +172,14 @@ function playerTick({ player }) {
   if (!lesson) return;
   const here = Markers.hereOf(player);
   if (!here || here.boss !== lesson.boss) {
-    if (++lesson.away > AWAY) stop(player);
+    if (++lesson.away > AWAY) { stop(player); return; }
+    // The way in is yours to walk (through bars, down a rope): the line says where to.
+    if (lesson.away === AWAY_LINE) write(player, lesson, `Lesson: go to ${shortName(lesson.boss)}`);
     return;
   }
+  if (lesson.away >= AWAY_LINE && lesson.at === here.index && stepOf(lesson)) showStep(player, lesson);
   lesson.away = 0;
+  if (lesson.trial) keepTrial(player, lesson);
   if (lesson.at !== here.index) {
     Object.assign(lesson, { at: here.index, count: 0, held: 0, quiet: 0, cheer: 0, tiles: [], told: null });
     if (stepOf(lesson)) showStep(player, lesson);

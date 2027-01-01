@@ -352,8 +352,8 @@ function questLock(player, boss) {
   return request;
 }
 
-/** "boss-trial:start" { player, boss }: ready a trial on a boss whose quest is done. */
-function ready({ player, boss }) {
+/** "boss-trial:start" { player, boss, quiet }: ready a trial on a boss whose quest is done. */
+function ready({ player, boss, quiet = false }) {
   if (!player || !boss) return;
   const { lock } = questLock(player, boss);
   if (lock) {
@@ -365,7 +365,7 @@ function ready({ player, boss }) {
     return;
   }
   readied.set(player, boss);
-  player.sendMessage(`<col=a35400>${boss} trial ready: your next fight with it is a trial (not timed for medals). Attack hints are ${hintsOn(player) ? "on" : "off (Hard trial)"}. Cancel it in the Boss log.</col>`);
+  if (!quiet) player.sendMessage(`<col=a35400>${boss} trial ready: your next fight with it is a trial (not timed for medals). Attack hints are ${hintsOn(player) ? "on" : "off (Hard trial)"}. Cancel it in the Boss log.</col>`);
 }
 
 /** "boss-trial:cancel" { player, quiet } -> cancelled: the boss whose readied trial was dropped, or null. */
