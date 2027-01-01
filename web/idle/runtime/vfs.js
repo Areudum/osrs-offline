@@ -9,13 +9,14 @@
 const { inflateSync } = require("fflate");
 const lazyjson = require("./lazyjson");
 const { RangeBytes, sameBytes } = require("./rangeread");
+const { FileBytes, PackFile } = require("./packfile");
 
 const ROOT = "/srv";
 const PERSISTED = ["/srv/data/saves", "/srv/data/map-edits", "/srv/data/world.local.json", "/srv/logs-persist"];
 
 const files = new Map(); // path -> { data?: Uint8Array, packed?: [offset, length, size], size, mtimeMs, virtual?: object }
 const dirs = new Map(); // path -> Set(child names)
-let packBytes = null; // the file bodies: a Uint8Array, or RangeBytes once released
+let packBytes = null; // the file bodies: a Uint8Array, FileBytes (packfile.js), or RangeBytes once released
 let packBase = 0; // where the bodies start in the pack file
 // What lazy JSON objects read through, so they follow packBytes when it is released.
 const packView = { subarray: (start, end) => packBytes.subarray(start, end) };
@@ -54,14 +55,14 @@ function linkFile(p) {
   dirs.get(parent(p)).add(p.slice(p.lastIndexOf("/") + 1));
 }
 
-/** Loads the server pack: [u32 header length][header JSON][deflated file bodies]. */
-function mountPack(buffer) {
-  const bytes = new Uint8Array(buffer);
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const headerLength = view.getUint32(0, true);
+/** Loads the server pack, in memory or a stored file: [u32 header length][header JSON][deflated file bodies]. */
+function mountPack(source) {
+  const bytes = source instanceof PackFile ? new FileBytes(source, 0) : new Uint8Array(source);
+  const start = bytes.subarray(0, 4);
+  const headerLength = new DataView(start.buffer, start.byteOffset, 4).getUint32(0, true);
   const header = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + headerLength)));
   packBase = 4 + headerLength;
-  packBytes = bytes.subarray(packBase);
+  packBytes = source instanceof PackFile ? new FileBytes(source, packBase) : bytes.subarray(packBase);
   const now = Date.now();
   for (const [path, offset, length, size] of header.files) {
     const p = normalize(path);
