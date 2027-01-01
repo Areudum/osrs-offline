@@ -24,6 +24,8 @@ const MID_ITEM = 45e6;
 const BAG_COINS = [50e6, 400e6];
 /** How much faster the next set up has to be to be shown. */
 const STEP = 1.015;
+/** And when it costs more than four times as much. */
+const LEAP = 1.08;
 const LEFT_OUT = / ?Automatic kills don't use special attacks[^.]*\./;
 
 require(path.join(SERVER, "dist/Server")).Server.installProductionPathResolver();
@@ -32,15 +34,17 @@ const { PluginManager: PM } = require(path.join(SERVER, "dist/plugins/PluginMana
 
 /**
  * The sets worth showing of one level, a list by price: [[set, budget]]. A budget that buys next to
- * nothing more is left out, and the best set always stays.
+ * nothing more is left out. `whole`: a raid's time with a budget, which has to drop too.
  */
-function ladder(budgets) {
+function ladder(budgets, whole = null) {
   const list = [];
   budgets.forEach((set, budget) => {
     if (!set) return;
     while (list.length && set.cost <= list.at(-1)[0].cost && set.ticks <= list.at(-1)[0].ticks) list.pop();
-    const last = list.at(-1)?.[0];
-    if (!last || last.ticks >= set.ticks * STEP) list.push([set, budget]);
+    const [last, before] = list.at(-1) ?? [];
+    if (last && last.ticks < set.ticks * (set.cost > 4 * last.cost && last.cost > 1e8 ? LEAP : STEP)) return;
+    if (last && whole && whole(budget) >= whole(before)) return;
+    list.push([set, budget]);
   });
   return list;
 }
@@ -116,13 +120,14 @@ async function main() {
       for (const [style, levels] of Object.entries(sets[key])) for (const [room, ticks] of levels[level][budget]?.rooms ?? []) if (!(fastest.get(room)?.ticks <= ticks)) fastest.set(room, { ticks, style });
       return [...fastest].map(([room, { ticks, style }]) => [room, ticks, style]);
     };
+    const runOf = (level, budget) => Math.round(roomsOf(level, budget).reduce((sum, [, time]) => sum + time, 0));
     for (const [style, levels] of Object.entries(sets[key] ?? {})) {
       if (RULES.noSet[key]?.includes(style)) continue;
       if (!Object.values(levels).some((budgets) => budgets.some(Boolean))) continue;
-      boss.sets[style] = Object.fromEntries(Object.entries(levels).map(([level, budgets]) => [level, ladder(budgets).map(([set, budget]) => {
+      boss.sets[style] = Object.fromEntries(Object.entries(levels).map(([level, budgets]) => [level, ladder(budgets, budgets.some((set) => set?.rooms) ? (budget) => runOf(level, budget) : null).map(([set, budget]) => {
         const more = around(set);
         const rooms = set.rooms ? roomsOf(level, budget) : null;
-        const ticks = rooms ? Math.round(rooms.reduce((sum, [, time]) => sum + time, 0)) : set.ticks;
+        const ticks = rooms ? runOf(level, budget) : set.ticks;
         use([...idsOf(set, more), ...(set.switches ?? []).map(({ id }) => id)]);
         return { gear: set.gear, ticks, ...(rooms ? { rooms: rooms.filter(([, , fastest]) => fastest === style).map(([room]) => room) } : {}), kph: Math.round((6000 / (ticks + overhead)) * 10) / 10, cost: set.cost, bag: bagFor(set.cost), ...more, ...switchesOf(set.switches, rooms && rooms.filter(([, , fastest]) => fastest === style).map(([room]) => room)) };
       })]));
@@ -139,8 +144,9 @@ async function main() {
   // Gear by level: the sets for a mix of monsters, with the hand-picked other weapons of that level.
   const extras = require("./extras.json");
   const general = Object.fromEntries(Object.entries(sets.General ?? {}).map(([style, levels]) => [style, Object.fromEntries(Object.entries(levels).map(([level, budgets]) => {
-    const best = Math.min(...budgets.filter(Boolean).map(({ ticks }) => ticks));
-    return [level, { sets: ladder(budgets).map(([set]) => { const more = around(set); use(idsOf(set, more)); return { gear: set.gear, cost: set.cost, share: Math.round((100 * best) / set.ticks), ...more }; }), weapons: (extras.weapons[style][level] ?? []).map(({ id, for: why, ammo }) => ({ id, why, ...(ammo ? { ammo } : {}) })) }];
+    const shown = ladder(budgets);
+    const best = shown.at(-1)[0].ticks;
+    return [level, { sets: shown.map(([set]) => { const more = around(set); use(idsOf(set, more)); return { gear: set.gear, cost: set.cost, share: Math.round((100 * best) / set.ticks), ...more }; }), weapons: (extras.weapons[style][level] ?? []).map(({ id, for: why, ammo }) => ({ id, why, ...(ammo ? { ammo } : {}) })) }];
   }))]));
   for (const levels of Object.values(general)) for (const { weapons } of Object.values(levels)) use(weapons.map(({ id }) => id));
   const rows = (list) => list.map(({ item, why }) => ({ id: idOf(item), why })).filter(({ id }) => id);

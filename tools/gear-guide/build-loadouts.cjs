@@ -99,6 +99,7 @@ function allowed(item, boss, level, budget) {
   if (item.requirements.some((needed) => needed > level)) return false;
   if (!item.bosses.length || budget === RULES.budgets.length - 1) return true;
   if (item.bosses.includes(boss)) return false;
+  if (RULES.everyone.includes(item.id)) return true;
   return item.bosses.some((locking) => tierOf(locking) <= rule.lockTier);
 }
 
@@ -107,11 +108,14 @@ const rough = {
   ranged: ({ bonuses: b }) => b[11] + b[4] / 2,
   magic: ({ bonuses: b }) => b[12] * 3 + b[3] / 2,
 };
+const AIDS = { melee: ({ bonuses: b }) => b[10] > 0 || Math.max(b[0], b[1], b[2]) > 0, ranged: ({ bonuses: b }) => b[11] > 0 || b[4] > 0, magic: ({ bonuses: b }) => b[12] > 0 || b[3] > 0 };
+/** Whether it is gear for this style: it helps it, or helps none (plain armour, an amulet with an effect). */
+const fits = (item, style) => AIDS[style](item) || !Object.values(AIDS).some((aids) => aids(item));
 const defence = ({ bonuses: b }) => b[5] + b[6] + b[7] + b[8] + b[9];
 
 /** The items of a slot nothing cheaper beats, best first. */
 function front(all, style, most) {
-  const list = all.filter((item) => !RULES.notFor[item.id]?.includes(style));
+  const list = all.filter((item) => !RULES.notFor[item.id]?.includes(style) && fits(item, style));
   const score = rough[style];
   const kept = [];
   let best = -Infinity;
@@ -249,7 +253,7 @@ function swapsOf(best, boss, style, level, budget, targets) {
   for (const slot of WORN) {
     const worn = byId.get(set[slot]);
     if (!worn || inOutfit.has(slot)) continue;
-    const list = pool.filter((item) => item.key === slot && item.id !== worn.id && !RULES.notFor[item.id]?.includes(style) && (rough[style](item) > 0 || RULES.common.includes(item.id)));
+    const list = pool.filter((item) => item.key === slot && item.id !== worn.id && !RULES.notFor[item.id]?.includes(style) && fits(item, style) && (rough[style](item) > 0 || RULES.always.includes(item.id)));
     const near = list.sort((a, b) => rough[style](b) - rough[style](a) || a.id - b.id);
     const tried = [...new Set([...near.filter((item) => item.price <= Math.max(worn.price, 1e6)).slice(0, 10), ...near.filter((item) => item.price > worn.price).slice(0, 6), ...near.filter((item) => RULES.common.includes(item.id))])]
       .map((item) => ({ item, share: (100 * time) / ticks({ ...set, [slot]: item.id }, style, targets) }));
@@ -303,7 +307,13 @@ function bestSet(boss, style, level, budget, targets, each = false) {
     const time = ticks(set, style, targets);
     // Void gives up defence and the Slayer helmet: it is the set only where it is clearly faster (`voidEdge`), else it is named next to it.
     if (index >= plain && VOID.includes(set.body)) { if (!robes || time < robes.time) robes = { set, time }; continue; }
-    if (!best || time < best.time * 0.995) best = { set, time };
+    if (!best || time < best.time * 0.995) best = { set, time, fixed };
+  }
+  // Once more with more to choose from: what has little on paper can still be the best on this monster.
+  if (best) {
+    const wide = Object.fromEntries(WORN.map((slot) => [slot, [...new Set([...choices[slot], ...of(slot).filter((item) => fits(item, style) && !RULES.onlyTogether.includes(item.id) && !RULES.notFor[item.id]?.includes(style) && rough[style](item) > 0).sort((a, b) => rough[style](b) - rough[style](a) || a.id - b.id).slice(0, 12)])]]));
+    const set = polish(best.set, best.fixed, wide, coins, style, targets);
+    best = { set, time: ticks(set, style, targets) };
   }
   const edge = RULES.voidEdge[style];
   if (robes && (!best || (edge && best.time > robes.time * edge))) best = robes;
