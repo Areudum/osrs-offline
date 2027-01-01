@@ -43,17 +43,18 @@
 
   const choices = (name, label, options, open = pick[name]) => `<div><span>${label}</span><div class="pick" role="group" aria-label="${label}">${options.map(([value, words]) => `<button data-pick="${name}" data-value="${value}" aria-pressed="${String(open) === String(value)}">${words}</button>`).join("")}</div></div>`;
   /** One item: its name, a few words on why, what stands in the way of having it, and its price. */
-  const row = (id, { why = "", level = false, right = cost(id), ways = true, after = "" } = {}) => `<li id="i${id}">${icon(id)}<span class="name">${esc(item(id).n)}${why ? `<small class="why">${esc(why)}</small>` : ""}${level && item(id).q ? `<small>Needs ${esc(item(id).q)}</small>` : ""}${ways ? way(id) : ""}${after}</span><span class="cost">${right}</span></li>`;
+  const row = (id, { why = "", level = false, right = cost(id), ways = true, after = "" } = {}) => `<li id="i${id}">${icon(id)}<span class="name">${esc(item(id).n)}${why ? `<small class="why">${esc(why)}</small>` : ""}${level && item(id).q ? `<small>Needs ${esc(item(id).q)}</small>` : ""}${ways ? way(id) : ""}</span><span class="cost">${right}</span>${after}</li>`;
   const rows = (list, extra = {}) => `<ul class="gear">${list.map(({ id, why }) => row(id, { why, ...extra })).join("")}</ul>`;
   const worn = (gear) => `<div class="worn">${SLOTS.map(([slot, x, y]) => (gear[slot] ? `<button class="slot" data-show="${gear[slot]}" title="${esc(item(gear[slot]).n)}" aria-label="${esc(item(gear[slot]).n)}" style="grid-area:${y}/${x}">${icon(gear[slot])}</button>` : `<span class="slot" style="grid-area:${y}/${x}"></span>`)).join("")}</div>`;
   const than = (share) => (share > 100 ? `+${share - 100}%` : share < 100 ? `−${100 - share}%` : "same");
-  const list = (gear, swaps = {}) => `<ul class="gear">${SLOTS.filter(([slot]) => gear[slot]).map(([slot]) => row(gear[slot], { after: swaps[slot] ? `<small class="swaps">Or ${swaps[slot].map(([id, share]) => `<span><b>${esc(item(id).n)}</b> ${item(id).p ? coins(item(id).p) : "not sold"}, ${than(share)}</span>`).join(" · ")}</small>` : "" })).join("")}</ul>`;
+  const list = (gear, swaps = {}) => `<ul class="gear">${SLOTS.filter(([slot]) => gear[slot]).map(([slot]) => row(gear[slot], { after: swaps[slot] ? `<span class="swaps">${swaps[slot].map(([id, share]) => `<small><b>Or ${esc(item(id).n)}</b><i>${item(id).p ? coins(item(id).p) : "not sold"}</i><i class="${share > 100 ? "up" : ""}">${than(share)}</i></small>`).join("")}</span>` : "" })).join("")}</ul>`;
   /** Void next to a set that isn't void. */
   const voidNote = ({ void: robes }) => (robes ? `<p class="note"><b>${robes.elite ? "Elite void" : "Void"}:</b> ${robes.share > 101 ? `${robes.share - 100}% more damage here` : robes.share < 99 ? `${100 - robes.share}% less damage here` : "about the same damage here"}, but it protects you far less and leaves no room for a Slayer helmet.</p>` : "");
   const swapNote = (set) => (set.swaps ? `<p class="note">The % is how much more or less damage you do with that item in its place.</p>` : "");
   /** The dearest of a level's sets the picked price buys, or the cheapest. */
   const setFor = (sets) => sets?.findLast(({ cost: price }) => price <= pick.coins) ?? sets?.[0];
-  const prices = (sets, open) => (sets?.length ? choices("coins", "Price of the set", sets.map(({ cost: price }) => [price, price ? coins(price) : "Free"]), open?.cost) : "");
+  const round = (price) => coins(price >= 1e7 && price < 1e9 ? Math.round(price / 1e6) * 1e6 : Math.round(price / 1e5) * 1e5);
+  const prices = (sets, open) => (sets?.length ? choices("coins", "Price of the set", sets.map(({ cost: price }) => [price, price ? round(price) : "Free"]), open?.cost) : "");
 
   function bossesPage() {
     const wanted = pick.find.trim().toLowerCase();

@@ -23,7 +23,7 @@ const RULES = require("./rules.json");
 const MID_ITEM = 45e6;
 const BAG_COINS = [50e6, 400e6];
 /** How much faster the next set up has to be to be shown. */
-const STEP = 1.02;
+const STEP = 1.015;
 const LEFT_OUT = / ?Automatic kills don't use special attacks[^.]*\./;
 
 require(path.join(SERVER, "dist/Server")).Server.installProductionPathResolver();

@@ -68,7 +68,7 @@ section { margin-bottom: 14px; }
 .intro b { color: var(--white); }
 .name small.why { color: var(--text); font-size: 14px; }
 .name small.lock { color: #e0a35c; }
-.name small.swaps { margin-top: 3px; } .swaps b { font-weight: 500; color: var(--text); }
+.gear li:has(.swaps) { flex-wrap: wrap; } .swaps { flex: 0 0 100%; box-sizing: border-box; padding-left: 46px; margin-top: -4px; color: var(--muted); } .swaps small { display: grid; grid-template-columns: 1fr 48px 62px; gap: 8px; font-size: 13px; line-height: 1.6; } .swaps small i:nth-child(2) { order: 3; } .swaps b { font-weight: 400; color: var(--text); } .swaps i { font-style: normal; text-align: right; } .swaps i.up { color: #8fc95f; }
 .gain { display: block; color: var(--good); font-weight: 600; }
 .gear .cost, .steps .cost { text-align: right; }
 .two { align-items: start; }

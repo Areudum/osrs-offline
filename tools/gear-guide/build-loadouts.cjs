@@ -120,9 +120,10 @@ function front(all, style, most) {
     best = score(item);
     kept.push(item);
   }
-  // An amulet that only works on some monsters has no stats to be chosen by: it is always tried.
-  const always = list.filter((item) => RULES.always.includes(item.id) && !kept.includes(item));
-  return [...kept.reverse().slice(0, most), ...always];
+  // An amulet that only works on some monsters has no stats to be chosen by: it is always tried, as is what the guides recommend.
+  const tried = kept.reverse().slice(0, most);
+  const always = list.filter((item) => !tried.includes(item) && (RULES.always.includes(item.id) || (RULES.common.includes(item.id) && score(item) > 0)));
+  return [...tried, ...always.sort((a, b) => b.price - a.price || a.id - b.id)];
 }
 
 // ---------------------------------------------------------------- the maths
@@ -178,6 +179,35 @@ function firesFromSlot(set) {
 const costOf = (set) => Object.values(set).reduce((sum, id) => sum + (byId.get(id)?.price ?? 0), 0);
 const byId = new Map();
 
+/**
+ * What counts for an item besides the measured gain: a hair for the cheaper of two that are as good as
+ * equal, for bonuses that only raise the maximum hit together with others, for defence, and for what the guides recommend.
+ */
+const taste = (item, style) => rough[style](item) * RULES.point + Math.max(0, defence(item)) * RULES.defence + (RULES.common.includes(item.id) ? RULES.known : 0) - RULES.thrift * Math.log10((item.price || RULES.effort) / 1000 + 1);
+
+/** Swaps one slot at a time, the best swap first, until nothing better fits in `coins`. */
+function polish(set, fixed, choices, coins, style, targets) {
+  let now = set;
+  for (let round = 0; round < 12; round += 1) {
+    const time = ticks(now, style, targets);
+    const room = coins === Infinity ? Infinity : coins - costOf(now);
+    let best = null;
+    for (const slot of WORN) {
+      const worn = byId.get(now[slot]);
+      if (fixed.has(slot)) continue;
+      for (const item of choices[slot]) {
+        if (item.id === worn?.id || item.price - (worn?.price ?? 0) > room) continue;
+        const next = { ...now, [slot]: item.id };
+        const gain = Math.log(time / ticks(next, style, targets)) + taste(item, style) - (worn ? taste(worn, style) : 0);
+        if (gain > 0.001 && (!best || gain > best.gain)) best = { gain, next };
+      }
+    }
+    if (!best) break;
+    now = best.next;
+  }
+  return now;
+}
+
 /** Spends `coins` over the worn slots for the most speed: gains of single swaps, then a knapsack over them. */
 function dress(base, fixed, choices, coins, style, targets) {
   const start = ticks(base, style, targets);
@@ -194,9 +224,7 @@ function dress(base, fixed, choices, coins, style, targets) {
         const cost = coins === Infinity ? 0 : Math.ceil((item.price / Math.max(1, coins)) * steps - 1e-9);
         if (cost > room) continue;
         const under = table[room - cost];
-        // A hair for the cheaper of two that are as good as equal, for bonuses that only raise the
-        // maximum hit together with others, and for defence.
-        const total = under.gain + gain - RULES.thrift * Math.log10((item.price || RULES.effort) / 1000 + 1) + rough[style](item) * RULES.point + Math.max(0, defence(item)) * RULES.defence + (RULES.common.includes(item.id) ? RULES.known : 0);
+        const total = under.gain + gain + taste(item, style);
         if (!best || total > best.gain) best = { gain: total, picks: { ...under.picks, [slot]: item.id } };
       }
       return best ?? table[room];
@@ -224,8 +252,9 @@ function swapsOf(best, boss, style, level, budget, targets) {
     const list = pool.filter((item) => item.key === slot && item.id !== worn.id && !RULES.notFor[item.id]?.includes(style) && (rough[style](item) > 0 || RULES.common.includes(item.id)));
     const near = list.sort((a, b) => rough[style](b) - rough[style](a) || a.id - b.id);
     const tried = [...new Set([...near.filter((item) => item.price <= Math.max(worn.price, 1e6)).slice(0, 10), ...near.filter((item) => item.price > worn.price).slice(0, 6), ...near.filter((item) => RULES.common.includes(item.id))])]
-      .map((item) => ({ item, share: (100 * time) / ticks({ ...set, [slot]: item.id }, style, targets) + (RULES.common.includes(item.id) ? 0.4 : 0) }));
-    const less = tried.filter(({ item, share }) => item.price <= Math.max(worn.price, 1e6) && share >= 85).sort((a, b) => b.share - a.share || a.item.price - b.item.price).slice(0, 2);
+      .map((item) => ({ item, share: (100 * time) / ticks({ ...set, [slot]: item.id }, style, targets) }));
+    const liked = ({ item, share }) => share + (RULES.common.includes(item.id) ? 1.5 : 0);
+    const less = tried.filter(({ item, share }) => item.price <= Math.max(worn.price, 1e6) && share >= 85).sort((a, b) => liked(b) - liked(a) || a.item.price - b.item.price).slice(0, 2);
     const more = tried.filter(({ item, share }) => item.price > worn.price && share >= 100.9).sort((a, b) => a.item.price - b.item.price)[0];
     const rows = [...less, ...(more && !less.includes(more) ? [more] : [])].map(({ item, share }) => [item.id, Math.round(share)]);
     if (rows.length) found[slot] = rows;
@@ -238,7 +267,7 @@ function bestSet(boss, style, level, budget, targets, each = false) {
   cache = new Map();
   const pool = allItems().filter((item) => allowed(item, boss, level, budget));
   const of = (slot) => pool.filter((item) => item.key === slot);
-  const choices = Object.fromEntries(WORN.map((slot) => [slot, front(of(slot).filter((item) => !RULES.onlyTogether.includes(item.id) && rough[style](item) > 0 || defence(item) > 0), style, 7)]));
+  const choices = Object.fromEntries(WORN.map((slot) => [slot, front(of(slot).filter((item) => !RULES.onlyTogether.includes(item.id) && (rough[style](item) > 0 || defence(item) > 0)), style, 7)]));
   const coins = RULES.budgets[budget].coins;
   const cheap = (slot) => choices[slot].at(-1)?.id;
   const base = Object.fromEntries(WORN.map((slot) => [slot, cheap(slot)]).filter(([, id]) => id));
@@ -268,8 +297,9 @@ function bestSet(boss, style, level, budget, targets, each = false) {
     const from = { ...base, ...begin };
     const fixed = new Set(Object.keys(begin));
     if (byId.get(begin.weapon).two) { delete from.shield; fixed.add("shield"); }
-    const set = dress(from, fixed, choices, left, style, targets);
-    if (!set) continue;
+    const dressed = dress(from, fixed, choices, left, style, targets);
+    if (!dressed) continue;
+    const set = polish(dressed, fixed, choices, coins, style, targets);
     const time = ticks(set, style, targets);
     // Void gives up defence and the Slayer helmet: it is the set only where it is clearly faster (`voidEdge`), else it is named next to it.
     if (index >= plain && VOID.includes(set.body)) { if (!robes || time < robes.time) robes = { set, time }; continue; }

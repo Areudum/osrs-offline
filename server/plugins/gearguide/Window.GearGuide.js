@@ -181,7 +181,7 @@ function drawChosen(pen, ctx, now) {
   drawChoices(pen, ctx, "level", now.level, Guide.SETS.levels.map((level) => [level, String(level)]));
   if (now.sets.length) {
     pen.line("Price of the set", { font: "small", color: "muted", gap: 2 });
-    drawChoices(pen, ctx, "coins", now.set.cost, now.sets.map(({ cost }) => [cost, cost > 0 ? short(cost) : "Free"]), now.sets.length > 5 ? 4 : now.sets.length);
+    drawChoices(pen, ctx, "coins", now.set.cost, now.sets.map(({ cost }) => [cost, cost > 0 ? short(cost >= 1e7 && cost < 1e9 ? Math.round(cost / 1e6) * 1e6 : cost) : "Free"]), now.sets.length > 5 ? 4 : now.sets.length);
   }
   if (!now.set) { pen.card({}, (c) => c.line(`No set at level ${now.level} can win this fight.`, { lines: 3 })); return; }
   if (now.set.rooms && !now.boss?.byHand) {

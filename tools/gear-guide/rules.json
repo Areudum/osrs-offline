@@ -14,15 +14,16 @@
   {"coins": 100000000, "lockTier": 1},
   {"coins": 200000000, "lockTier": 2},
   {"coins": 400000000, "lockTier": 2},
+  {"coins": 600000000, "lockTier": 2},
   {"coins": 800000000, "lockTier": 2},
   {"coins": 1000000000000, "lockTier": 2}
  ],
  "voidEdge": {"melee": null, "ranged": 1.05},
  "common": [24271, 10828, 10551, 11832, 11834, 29025, 29022, 21304, 30750, 30753, 30756, 26382, 26384, 26386, 12954, 22322, 7462, 22981, 6585, 19553, 29801, 11840, 13239, 31097, 11773, 28307, 28316, 6570, 21295, 11826, 11828, 11830, 30073, 30076, 30079, 27235, 27238, 27241, 27226, 27229, 27232, 19547, 33639, 11771, 28310, 13237, 26235, 21000, 11926, 22109, 28951, 4708, 4712, 4714, 29019, 29013, 29016, 26241, 26243, 26245, 21018, 21021, 21024, 12002, 19544, 31106, 13235, 6920, 11770, 28313, 6889, 25985, 27251, 21791, 22324, 23995, 28338, 22325, 26219, 4151, 12006, 28810, 12926, 25865, 20997, 34681, 31113, 22323, 27275, 12899, 22111],
- "known": 0.006,
+ "known": 0.012,
  "thrift": 0.001,
  "defence": 1e-05,
- "never": "\\((bh|deadman|nz|beta|last man.*|broken|damaged|inactive|uncharged|empty|c|or|cr|g|t\\d?|h\\d|p|p\\+|p\\+\\+|kp|\\d+|perfected|attuned|basic|wrapped|u|l)\\)|deadman|corrupted|broken|locked|max cape|Vesta|Statius|Morrigan|Zuriel|3rd age|Gilded|Uncharged",
+ "never": "^Mixed hide|\\((bh|deadman|nz|beta|last man.*|broken|damaged|inactive|uncharged|empty|c|or|cr|g|t\\d?|h\\d|p|p\\+|p\\+\\+|kp|\\d+|perfected|attuned|basic|wrapped|u|l)\\)|deadman|corrupted|broken|locked|max cape|Vesta|Statius|Morrigan|Zuriel|3rd age|Gilded|Uncharged",
  "echo": [
   33251,
   33249,
