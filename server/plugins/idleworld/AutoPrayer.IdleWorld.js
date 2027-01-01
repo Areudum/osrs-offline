@@ -94,7 +94,7 @@ function attackComing(player, npc, style) {
 /** onCombatHitPrepare: a boss starting an attack on a real player. */
 function hitPrepare({ attacker, target, combatType }) {
   if (!attacker?.isNpc?.() || !isOn(target)) return;
-  if (!isBoss(attacker, target)) return;
+  if (PrayerHint.tellsStyle(attacker) || !isBoss(attacker, target)) return;
   attackComing(target, attacker, styleOf(combatType));
 }
 

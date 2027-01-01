@@ -143,6 +143,23 @@ test("auto-prayer leaves a boss no prayer stops alone (the Kraken), and there's 
   assert.deepEqual(protections(p), [core.PrayerHandler.PROTECT_FROM_MAGIC]);
 });
 
+test("the Nightmare's cursed attacks keep the shuffled prayer when they land", (t) => {
+  const p = vorkathSetup(t);
+  AutoPrayer.set(p, true);
+  const PrayerHint = require("../plugins/idleworld/PrayerHint.IdleWorld");
+  const Fight = require("../plugins/bosses/nightmare/Fight.Nightmare");
+  const npc = new core.NPC(9425, new core.Location(3870, 9948, 0));
+  // spawnSleeping marks her as saying each attack's prayer herself.
+  const fight = Object.create((Fight.Fight ?? Fight).prototype);
+  Object.assign(fight, { dream: { spawn: () => npc }, totems: [], players: () => [] });
+  try { fight.spawnSleeping(); } catch { /* the rest of her arena isn't needed here */ }
+  assert.equal(PrayerHint.tellsStyle(npc), true);
+  PM.emitCustomEvent("boss-trial:attack-style", { player: p, npc, style: "ranged" }); // her melee, cursed
+  assert.deepEqual(protections(p), [core.PrayerHandler.PROTECT_FROM_MISSILES]);
+  PM.emitCombatHitPrepare({ attacker: npc, target: p, combatType: core.CombatType.MELEE });
+  assert.deepEqual(protections(p), [core.PrayerHandler.PROTECT_FROM_MISSILES]);
+});
+
 // ---------------------------------------------------------------- Momentum
 
 const Momentum = require("../plugins/idleworld/Momentum.IdleWorld");

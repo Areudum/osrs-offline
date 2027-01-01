@@ -444,6 +444,8 @@ class ZebakRoom extends Raid.Room {
     const radius = this.arterialSpray ? BARRAGE.RADIUS_ARTERIAL : BARRAGE.RADIUS;
     const healRate = this.arterialSpray ? BARRAGE.HEAL_ARTERIAL : BARRAGE.HEAL;
     const hits = [];
+    // Before the prayers are read: the hints and auto-prayer hear of it here.
+    for (const player of players) Shared.api().emitCustomEvent("boss-trial:attack-style", { player, npc: this.zebak, style: "magic" });
     for (const player of players) {
       const damage = Shared.random(BARRAGE.MIN, BARRAGE.MAX);
       for (const victim of players) {

@@ -97,6 +97,8 @@ class Fight {
     const { arena, npcs } = Common.data;
     const ids = this.npcIds();
     this.boss = this.dream.spawn(ids.initial, arena.centre);
+    // Attacks.Nightmare tells the hints which prayer stops each attack, her curse counted in.
+    this.boss?.setFlag?.("boss-trial:tells-style");
     if (this.boss) {
       this.boss.__nightmareFight = this;
       this.boss.setHitpointsLocked?.(true);

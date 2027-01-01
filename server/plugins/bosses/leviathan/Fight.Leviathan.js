@@ -71,6 +71,8 @@ class Fight {
       if (!this.awakened) this.bites++;
       Common.animate(this.boss, "bite");
       this.session.biteTails?.();
+      // Before the prayer is read: the hints and auto-prayer hear of the bite here.
+      Common.api.emitCustomEvent("boss-trial:attack-style", { player: this.player, npc: this.boss, style: "melee" });
       if (!Common.protectedFrom(this.player, "melee")) {
         const amount = Common.random(0, Common.data.damage.melee);
         if (this.awakened) Common.damage(this, amount);
