@@ -263,6 +263,24 @@ test("steps that need a Shadow spell are passed over without one, and stay with 
   assert.deepEqual(learn(ready), Data.BOSSES.get("Leviathan, The").parts[0].steps.map((step) => step.text));
 });
 
+test("a step that comes later in the fight waits while the boss loses health, then moves on all the same", (t) => {
+  const p = player(t);
+  const npc = npcAt(8359, [3299, 9870, 0]);
+  const full = npc.getMaxHitpoints();
+  p.near = [npc];
+  ask("boss-coach:start", { player: p, boss: "Theatre of Blood" });
+  tick(p);
+  const { PATIENCE, PATIENCE_MAX } = Lesson._test;
+  const first = line(p);
+  for (let waited = 0; waited < PATIENCE_MAX - PATIENCE; waited += 100) {
+    npc.setHitpoints(Math.ceil(full * (1 - (waited + 100) / PATIENCE_MAX)));
+    tick(p, 100);
+    assert.equal(line(p), first, `${waited + 100} ticks in, the boss still losing health`);
+  }
+  tick(p, PATIENCE + 2);
+  assert.notEqual(line(p), first);
+});
+
 test("finishing every step marks the boss learned", (t) => {
   const p = player(t);
   p.near = [npcAt(7222, [3301, 9867, 0])];

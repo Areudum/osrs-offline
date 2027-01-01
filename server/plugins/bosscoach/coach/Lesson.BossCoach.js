@@ -4,7 +4,7 @@
  * "Learn this boss" (Idle World, custom): a practice fight in a few short steps, one attack at a
  * time. Each step is one line at the top of the game view (PrayerHint's status line) with its tiles
  * lit, and the next one comes once you've done it right; a step that doesn't come up moves on by
- * itself after a while. Nothing can be lost: a boss with a trial is fought as one, and at 0 HP
+ * itself after a while (later while the boss is still losing health). Nothing can be lost: a boss with a trial is fought as one, and at 0 HP
  * outside it (a raid, the Moons, a general's guards once he's dead) you wake at the hub with your
  * food and potions back, until you leave the boss. The boss stays the real one, so it can die
  * before the last step; the lesson goes on with its next. A boss with several parts (a raid's rooms,
@@ -22,6 +22,10 @@ const LEARNED_ATTRIBUTE = "boss-coach:learned"; // [boss]
 const PARTS_ATTRIBUTE = "boss-coach:parts"; // { boss: [names of the parts finished so far] }
 /** A step nothing happened in for this long moves on (ticks at the boss, 3 minutes). */
 const PATIENCE = 300;
+/** While the boss keeps losing health the step may still be on its way (a later phase): it waits this long at most. */
+const PATIENCE_MAX = 900;
+/** That's progress: every twentieth of its health. */
+const HEALTH_PARTS = 20;
 /** Away from the boss this long (ticks), the lesson ends. */
 const AWAY = 1000;
 const AWAY_LINE = 8;
@@ -93,7 +97,7 @@ function start(request) {
   const status = { player, boss, hasTrial: false };
   api.emitCustomEvent("boss-trial:status", status);
   const known = entry.parts.length > 1 ? partsDoneOf(player, boss) : [];
-  const lesson = { boss, trial: status.hasTrial === true, at: null, done: entry.parts.map((part) => (known.includes(part.name) ? part.steps.length : 0)), count: 0, held: 0, quiet: 0, away: 0, cheer: 0, clock: 0, prayedAt: -SAME_ATTACK, tiles: [], line: null, food: Trial._test.consumables(player) };
+  const lesson = { boss, trial: status.hasTrial === true, at: null, done: entry.parts.map((part) => (known.includes(part.name) ? part.steps.length : 0)), count: 0, held: 0, quiet: 0, shown: 0, low: null, away: 0, cheer: 0, clock: 0, prayedAt: -SAME_ATTACK, tiles: [], line: null, food: Trial._test.consumables(player) };
   lessons.set(player, lesson);
   finished.delete(player);
   if (lesson.trial) keepTrial(player, lesson);
@@ -169,7 +173,7 @@ function progress(player, amount = 1) {
 /** The next step of this part, or the end of the lesson when every part is done. */
 function advance(player, lesson) {
   lesson.done[lesson.at] += 1;
-  Object.assign(lesson, { count: 0, held: 0, quiet: 0, cheer: 0, tiles: [] });
+  Object.assign(lesson, { count: 0, held: 0, quiet: 0, shown: 0, cheer: 0, tiles: [] });
   passOver(player, lesson);
   const parts = Data.BOSSES.get(lesson.boss).parts;
   const done = parts.filter((part, index) => lesson.done[index] >= part.steps.length).map((part) => part.name);
@@ -219,6 +223,12 @@ function placed(player, step, here) {
   return null;
 }
 
+/** The boss's health left, in twentieths. */
+function healthPart(npc) {
+  const full = Math.max(1, npc.getMaxHitpoints?.() ?? npc.getDefinition?.()?.getHitpoints?.() ?? 1);
+  return Math.ceil((Math.max(0, npc.getHitpoints()) / full) * HEALTH_PARTS);
+}
+
 /** After a finished lesson you're safe until you've left the boss for a moment. */
 function leaving(player) {
   const after = finished.get(player);
@@ -248,7 +258,7 @@ function playerTick({ player }) {
   lesson.away = 0;
   if (lesson.trial) keepTrial(player, lesson);
   if (lesson.at !== here.index) {
-    Object.assign(lesson, { at: here.index, count: 0, held: 0, quiet: 0, cheer: 0, tiles: [], told: null });
+    Object.assign(lesson, { at: here.index, count: 0, held: 0, quiet: 0, shown: 0, cheer: 0, tiles: [], told: null });
     if (stepOf(lesson)) showStep(player, lesson);
   }
   const step = stepOf(lesson);
@@ -263,6 +273,13 @@ function playerTick({ player }) {
   if (met !== null) {
     lesson.held = met ? lesson.held + 1 : 0;
     if (lesson.held >= (step.ticks ?? 3)) { lesson.held = 0; progress(player); }
+  }
+  lesson.shown += 1;
+  const left = healthPart(here.npc);
+  if (lesson.low === null || lesson.low.npc !== here.npc) lesson.low = { npc: here.npc, left };
+  else if (left < lesson.low.left) {
+    lesson.low.left = left;
+    if (lesson.shown < PATIENCE_MAX) lesson.quiet = 0;
   }
   if (++lesson.quiet > PATIENCE) {
     player.sendMessage("On to the next step: you can practise that one another time.");
@@ -379,4 +396,4 @@ function attach(pluginApi) {
   });
 }
 
-module.exports = { attach, NEEDS, lessonOf, learnedOf, sourceTile, gap, LEARNED_ATTRIBUTE, PARTS_ATTRIBUTE, _test: { lessons, finished, start, stop, playerTick, progress, attacked, dealt, npcDied, saved, stepOf, PATIENCE } };
+module.exports = { attach, NEEDS, lessonOf, learnedOf, sourceTile, gap, LEARNED_ATTRIBUTE, PARTS_ATTRIBUTE, _test: { lessons, finished, start, stop, playerTick, progress, attacked, dealt, npcDied, saved, stepOf, PATIENCE, PATIENCE_MAX } };

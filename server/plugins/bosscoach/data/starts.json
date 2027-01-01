@@ -38,5 +38,5 @@
   "EM: Tombs of Amascut": ["Start a raid at the entrance", "Go on to the next boss"],
   "Chambers of Xeric": ["Start a run from the Boss log", "Go on to the next boss"],
   "CM: Chambers of Xeric": ["Start a raid at the entrance", "Go on to the next boss"],
-  "Fractured Archive, The": "Go through the opening"
+  "Fractured Archive, The": ["Start a run from the Boss log", "Use the Archive transporter"]
 }

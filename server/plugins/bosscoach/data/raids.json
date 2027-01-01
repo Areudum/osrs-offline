@@ -33,7 +33,7 @@
      },
      {
       "text": "Kill the red spiders",
-      "more": "At about 70, 50 and 30% of her health, spiders walk to her from the walls. Any that reach her heal her.",
+      "more": "At about 70, 50 and 30% of her health, spiders walk to her from the walls. Any that reach her heal her. Ice spells hold them still.",
       "kill": [
        8366,
        10820,
@@ -114,23 +114,7 @@
      10799,
      10800,
      10801,
-     10802,
-     8354,
-     8355,
-     8356,
-     8357,
-     10786,
-     10787,
-     10788,
-     10789,
-     10803,
-     10804,
-     10805,
-     10806,
-     10807,
-     10808,
-     10809,
-     10810
+     10802
     ],
     "fixed": {},
     "steps": [
@@ -176,10 +160,34 @@
        10802
       ],
       "times": 5
-     },
+     }
+    ]
+   },
+   {
+    "name": "Vasilias",
+    "npcs": [
+     8354,
+     8355,
+     8356,
+     8357,
+     10786,
+     10787,
+     10788,
+     10789,
+     10803,
+     10804,
+     10805,
+     10806,
+     10807,
+     10808,
+     10809,
+     10810
+    ],
+    "fixed": {},
+    "steps": [
      {
-      "text": "Big one grey: pray Melee",
-      "more": "After the last wave a big one drops in. Grey, it hits with melee, and only melee hurts it.",
+      "text": "Grey: pray Melee",
+      "more": "It drops in after the last wave. Grey, it hits with melee, and only melee hurts it.",
       "pray": "melee"
      },
      {
@@ -1264,6 +1272,7 @@
   ]
  },
  "Fractured Archive, The": {
+  "bring": "Most rooms leave you outside the arena: use the Archive transporter there to go in.",
   "parts": [
    {
     "name": "Archive Guardian",
