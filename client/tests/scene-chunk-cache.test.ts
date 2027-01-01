@@ -87,7 +87,7 @@ function canonical(buffer: SceneBuffer): Record<string, string[]> {
             const first = command.offset / 4;
             for (let i = first; i < first + command.elements; i += 3) {
                 triangles.push([0, 1, 2].map((corner) => {
-                    const at = buffer.indices[i + corner] * buffer.vertexBuf.stride;
+                    const at = buffer.indices.values[i + corner] * buffer.vertexBuf.stride;
                     return [0, 4, 8].map((word) => buffer.vertexBuf.view.getInt32(at + word, true)).join(",");
                 }).join("|"));
             }

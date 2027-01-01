@@ -539,14 +539,14 @@ export class DynamicNpcAnimLoader {
 
         return {
             vertices: new Uint8Array(sceneBuf.vertexBuf.byteArray()),
-            indices: new Int32Array(sceneBuf.indices),
+            indices: sceneBuf.indices.toArray(),
         };
     }
 
     private resetSceneBuf(sceneBuf: SceneBuffer): void {
         sceneBuf.vertexBuf.offset = 0;
         sceneBuf.vertexBuf.vertexIndices.clear();
-        sceneBuf.indices.length = 0;
+        sceneBuf.indices.clear();
         sceneBuf.usedTextureIds.clear();
     }
 

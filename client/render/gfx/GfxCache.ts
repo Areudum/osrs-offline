@@ -233,7 +233,7 @@ export class GfxCache {
         if (faces.length > 0) sceneBuf.addModel(model, faces, undefined, true, new Uint16Array(model.verticesCount));
         const out: GfxFrameGeometry = {
             vertices: sceneBuf.vertexBuf.byteArray(),
-            indices: new Int32Array(sceneBuf.indices),
+            indices: sceneBuf.indices.toArray(),
             // One triangle per face, in order: the cache priorities the vertex packing bands.
             facePriorities: Uint8Array.from(faces, (face) => face.renderLayer ?? face.priority),
         };

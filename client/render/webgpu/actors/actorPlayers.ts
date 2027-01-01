@@ -66,7 +66,7 @@ export function buildLabelledActorRestMesh(
         }
         return {
             vertices: sceneBuf.vertexBuf.byteArray() as Uint8Array,
-            indices: Int32Array.from(sceneBuf.indices),
+            indices: sceneBuf.indices.toArray(),
             labels,
         };
     };
@@ -408,14 +408,14 @@ export class PlayerPoseGeometry {
                 this.opaqueSceneBuf.addModel(model, opaqueFaces, undefined, true, actorNormals);
             }
             const opaqueVertices = new Uint8Array(this.opaqueSceneBuf.vertexBuf.byteArray());
-            const opaqueIndices = new Int32Array(this.opaqueSceneBuf.indices);
+            const opaqueIndices = this.opaqueSceneBuf.indices.toArray();
 
             this.resetSceneBuf(this.alphaSceneBuf);
             if (alphaFaces.length > 0) {
                 this.alphaSceneBuf.addModel(model, alphaFaces, undefined, true, actorNormals);
             }
             const alphaVertices = new Uint8Array(this.alphaSceneBuf.vertexBuf.byteArray());
-            const alphaIndices = new Int32Array(this.alphaSceneBuf.indices);
+            const alphaIndices = this.alphaSceneBuf.indices.toArray();
 
             model.calculateBoundsCylinder();
             return [{
@@ -438,7 +438,7 @@ export class PlayerPoseGeometry {
             sceneBuf.vertexBuf.offset = 0;
             sceneBuf.vertexBuf.vertexIndices.clear();
         } catch {}
-        sceneBuf.indices.length = 0;
+        sceneBuf.indices.clear();
         sceneBuf.usedTextureIds.clear();
     }
 

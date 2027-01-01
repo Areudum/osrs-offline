@@ -918,6 +918,7 @@ export function* addSceneModelsByChunk(
     cache.store(squareId, next);
 }
 
+/** A finished loc buffer as the page draws it; the buffer is released. */
 export function buildLocGeometryData(sceneBuf: SceneBuffer): LocGeometryData {
     const drawRanges = (commands: DrawCommand[]): DrawRange[] =>
         commands.map((cmd) => sceneBuf.createDrawRange(cmd));
@@ -927,9 +928,6 @@ export function buildLocGeometryData(sceneBuf: SceneBuffer): LocGeometryData {
         );
 
     return {
-        vertices: sceneBuf.vertexBuf.byteArray().slice(),
-        indices: new Int32Array(sceneBuf.indices),
-
         modelTextureData: createModelInfoTextureData(sceneBuf.drawCommands),
         modelTextureDataAlpha: createModelInfoTextureData(sceneBuf.drawCommandsAlpha),
         modelTextureDataLod: createModelInfoTextureData(sceneBuf.drawCommandsLod),
@@ -959,6 +957,8 @@ export function buildLocGeometryData(sceneBuf: SceneBuffer): LocGeometryData {
         drawRangesInteractLodAlpha: drawRanges(sceneBuf.drawCommandsInteractLodAlpha),
         drawRangesInteractLodPlanes: drawRangePlanes(sceneBuf.drawCommandsInteractLod),
         drawRangesInteractLodAlphaPlanes: drawRangePlanes(sceneBuf.drawCommandsInteractLodAlpha),
+        // Last: the ranges above are bounded by the geometry, which this takes out of the buffer.
+        ...sceneBuf.takeGeometry(),
     };
 }
 
@@ -2243,16 +2243,9 @@ export class SdMapDataLoader implements RenderDataLoader<SdMapLoaderInput, SdMap
               }
             : buildTerrainPickData(scene, usedBorderSize, maxLevel, coreSize, usedBorderSize);
 
-        const vertices = sceneBuf.vertexBuf.byteArray().slice();
-        const indices = new Int32Array(sceneBuf.indices);
-        const doorVertices = doorSceneBuf.vertexBuf.byteArray().slice();
-        const doorIndices = new Int32Array(doorSceneBuf.indices);
-        const npcVertices = npcSceneBuf.vertexBuf.byteArray().slice();
-        const npcIndices = new Int32Array(npcSceneBuf.indices);
-        npcSceneBuf.release();
-        sceneBuf.release();
-        locSceneBuf.release();
-        doorSceneBuf.release();
+        const { vertices, indices } = sceneBuf.takeGeometry();
+        const { vertices: doorVertices, indices: doorIndices } = doorSceneBuf.takeGeometry();
+        const { vertices: npcVertices, indices: npcIndices } = npcSceneBuf.takeGeometry();
 
         const minimapBlobs: Blob[] = shouldLoadPartial ? [] : new Array(Scene.MAX_LEVELS);
         if (!shouldLoadPartial && !farOnly) {
@@ -2629,7 +2622,7 @@ export class SdMapDataLoader implements RenderDataLoader<SdMapLoaderInput, SdMap
         );
 
         const vertices = npcSceneBuf.vertexBuf.byteArray().slice();
-        const indices = new Int32Array(npcSceneBuf.indices);
+        const indices = npcSceneBuf.indices.toArray();
         npcSceneBuf.release();
 
         const loadedTextures = new Map<number, Int32Array>();

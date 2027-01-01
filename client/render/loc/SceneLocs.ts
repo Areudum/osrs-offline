@@ -10,7 +10,6 @@ import { SceneTile } from "../../rs/scene/SceneTile";
 import { embeddedWallDecorationShift, wallDecorationNudge } from "../../rs/scene/WallDecorationOffset";
 import { getIdFromTag } from "../../rs/scene/entity/EntityTag";
 import { LocEntity } from "../../rs/scene/entity/LocEntity";
-import { INVALID_HSL_COLOR } from "../../rs/util/ColorUtil";
 import { getBridgeAdjustedPlane, getBridgeLinkedBelow } from "../../game/scene/BridgeTiles";
 import { clampPlane } from "../../game/utils/PlaneUtil";
 import { InteractType } from "../../render/InteractType";
@@ -120,7 +119,7 @@ export function isLowDetail(
     const tileModel = tile?.tileModel;
     // no tile model, or tile model has invis faces
     const hasTileModel =
-        tileModel && tileModel.faceColorsA.findIndex((c) => c === INVALID_HSL_COLOR) === -1;
+        tileModel !== undefined && !tileModel.hasInvisibleFace;
 
     if (
         locModelType === LocModelType.FLOOR_DECORATION &&

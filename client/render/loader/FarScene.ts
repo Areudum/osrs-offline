@@ -81,42 +81,98 @@ export function addFarTerrainChunk(buffer: SceneBuffer, scene: Scene, level: num
         ring.push(vertex(0, 2));
         if (!isSimplePatch(x - 2, y)) ring.push(vertex(0, 1));
         const center = vertex(1, 1);
-        for (let i = 0; i < ring.length; i++) buffer.indices.push(center, ring[i], ring[(i + 1) % ring.length]);
+        for (let i = 0; i < ring.length; i++) buffer.indices.pushFace(center, ring[i], ring[(i + 1) % ring.length]);
     }
 }
 
+/** Scratch of isClosedMesh: hash tables in typed arrays, as every prop of a scene build goes through
+ * it (Maps of boxed keys made 100 MB of garbage a teleport). Slots hold an id + 1; 0 is empty. */
+let weldSlots = new Int32Array(1024), weldFirst = new Int32Array(512), vertexIds = new Int32Array(512);
+let edgeSlots = new Int32Array(4096), edgeKeys = new Int32Array(0), edgeCounts = new Uint8Array(0);
+
+const slotsFor = (slots: typeof weldSlots, count: number): typeof weldSlots => {
+    let size = 1024;
+    while (size < count * 2) size *= 2;
+    return slots.length >= size ? slots : new Int32Array(size);
+};
+
 /**
- * Whether every edge of the model's visible faces is shared by exactly two faces. Vertices are
+ * Whether every edge of a model's drawn faces is shared by exactly two of them. Vertices are first
  * welded by position (cache meshes may split a shared vertex for colour/UVs) into ids, and edges
- * keyed by their two ids: numbers, not strings, as every prop of a scene build goes through here.
+ * keyed by their two ids.
  */
-function isClosedMesh(model: Model): boolean {
+export function isClosedMesh(model: Model): boolean {
     const count = model.verticesCount;
-    const ids = new Int32Array(count);
-    const byPosition = new Map<number, number>();
-    for (let i = 0; i < count; i++) {
-        const x = model.verticesX[i], y = model.verticesY[i], z = model.verticesZ[i];
-        // 17 bits a coordinate (51 in all, exact in a double); a model past that is never welded.
-        if (x < -65536 || x >= 65536 || y < -65536 || y >= 65536 || z < -65536 || z >= 65536) return false;
-        const key = ((x + 65536) * 131072 + (y + 65536)) * 131072 + (z + 65536);
-        let id = byPosition.get(key);
-        if (id === undefined) byPosition.set(key, (id = byPosition.size));
-        ids[i] = id;
+    weldSlots = slotsFor(weldSlots, count);
+    const mask = weldSlots.length - 1;
+    weldSlots.fill(0);
+    if (vertexIds.length < count) {
+        vertexIds = new Int32Array(count * 2);
+        weldFirst = new Int32Array(count * 2);
     }
-    const positions = byPosition.size;
-    const edges = new Map<number, number>();
+    const { verticesX, verticesY, verticesZ } = model;
+    let positions = 0;
+    for (let i = 0; i < count; i++) {
+        const x = verticesX[i], y = verticesY[i], z = verticesZ[i];
+        // A model past 17 bits a coordinate is never welded.
+        if (x < -65536 || x >= 65536 || y < -65536 || y >= 65536 || z < -65536 || z >= 65536) return false;
+        let at = (Math.imul(Math.imul(x, 0x9e3779b1) ^ y, 0x85ebca6b) ^ Math.imul(z, 0xc2b2ae35));
+        at = (at ^ (at >>> 15)) & mask;
+        let id = -1;
+        for (; weldSlots[at] !== 0; at = (at + 1) & mask) {
+            const first = weldFirst[weldSlots[at] - 1];
+            if (verticesX[first] === x && verticesY[first] === y && verticesZ[first] === z) {
+                id = weldSlots[at] - 1;
+                break;
+            }
+        }
+        if (id < 0) {
+            id = positions++;
+            weldFirst[id] = i;
+            weldSlots[at] = id + 1;
+        }
+        vertexIds[i] = id;
+    }
+
+    const maxEdges = model.faceCount * 3;
+    edgeSlots = slotsFor(edgeSlots, maxEdges);
+    const edgeMask = edgeSlots.length - 1;
+    edgeSlots.fill(0);
+    if (edgeCounts.length < maxEdges) {
+        edgeKeys = new Int32Array(maxEdges * 4);
+        edgeCounts = new Uint8Array(maxEdges * 2);
+    }
+    let edges = 0;
     for (let f = 0; f < model.faceCount; f++) {
         if (model.faceColors3[f] === -2) continue;
-        const a = ids[model.indices1[f]], b = ids[model.indices2[f]], c = ids[model.indices3[f]];
+        const a = vertexIds[model.indices1[f]], b = vertexIds[model.indices2[f]], c = vertexIds[model.indices3[f]];
         for (let e = 0; e < 3; e++) {
             const p = e === 0 ? a : e === 1 ? b : c, q = e === 0 ? b : e === 1 ? c : a;
             if (p === q) continue;
-            const key = p < q ? p * positions + q : q * positions + p;
-            edges.set(key, (edges.get(key) ?? 0) + 1);
+            const low = p < q ? p : q, high = p < q ? q : p;
+            let at = Math.imul(low, 0x9e3779b1) ^ Math.imul(high, 0x85ebca6b);
+            at = (at ^ (at >>> 15)) & edgeMask;
+            let edge = -1;
+            for (; edgeSlots[at] !== 0; at = (at + 1) & edgeMask) {
+                const known = edgeSlots[at] - 1;
+                if (edgeKeys[known * 2] === low && edgeKeys[known * 2 + 1] === high) {
+                    edge = known;
+                    break;
+                }
+            }
+            if (edge < 0) {
+                edge = edges++;
+                edgeSlots[at] = edge + 1;
+                edgeKeys[edge * 2] = low;
+                edgeKeys[edge * 2 + 1] = high;
+                edgeCounts[edge] = 1;
+            } else if (++edgeCounts[edge] > 2) {
+                return false; // a third face on one edge
+            }
         }
     }
-    if (edges.size === 0) return false;
-    for (const count of edges.values()) if (count !== 2) return false;
+    if (edges === 0) return false;
+    for (let i = 0; i < edges; i++) if (edgeCounts[i] !== 2) return false;
     return true;
 }
 

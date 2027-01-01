@@ -219,7 +219,7 @@ export function buildGroundItemGeometry(
 
     return {
         vertices: sceneBuf.vertexBuf.byteArray(),
-        indices: new Int32Array(sceneBuf.indices),
+        indices: sceneBuf.indices.toArray(),
         drawRanges,
         drawRangesAlpha,
         drawRangesLod,

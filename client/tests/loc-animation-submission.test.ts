@@ -270,7 +270,7 @@ test("Tree Gnome orbs: ordinary scene construction submits the completed variant
         const freshLogin = submitTreeScene(loader, vars, spiritTreeScene(loader, info), smooth);
         assert.equal(freshLogin.submitted[0].seqId, 333, "fresh completed login/map reload has the same selected sequence");
         assert.deepEqual(freshLogin.groups[0].anim.frames, after.groups[0].anim.frames);
-        assert.deepEqual(freshLogin.buffer.indices, after.buffer.indices);
+        assert.deepEqual(freshLogin.buffer.indices.toArray(), after.buffer.indices.toArray());
     }
     const completed = loader.locTypeLoader.load(26261);
     const moving = [0, 4].map(frame => loader.getModelAnimated(completed, 10, 0, 333, frame)!);

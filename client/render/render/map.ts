@@ -192,6 +192,15 @@ import type { WebGLOsrsRendererHost } from "./hostInterface";
 import { RENDER_CONSTANTS } from "./constants";
 import { cancelPendingMapUploads } from "./streaming";
 
+/**
+ * The square's geometry is on the GPU now and nothing reads these copies again: gives their memory
+ * back at once rather than when the page next collects garbage.
+ */
+function freeUploadedGeometry(data: SdMapData): void {
+    for (const array of [data.vertices, data.indices, data.doorVertices, data.doorIndices,
+        data.npcVertices, data.npcIndices, data.loc?.vertices, data.loc?.indices]) freeBuildBuffer(array?.buffer);
+}
+
 export function resolveLocReloadBatchMap(host: WebGLOsrsRendererHost, 
         batchId: number,
         mapId: number,
@@ -358,6 +367,7 @@ export function loadMap(host: WebGLOsrsRendererHost,
             host.pendingLocGeometryUpdates.delete(mapId);
             host.pendingDoorLocUpdates.delete(mapId);
             host.updateTextureArray(mapData.loadedTextures);
+            freeUploadedGeometry(mapData);
             return;
         }
 
@@ -387,10 +397,7 @@ export function loadMap(host: WebGLOsrsRendererHost,
             reuseFrame,
             host.osrsClient.npcEcs,
         );
-        // The square's geometry is on the GPU now and nothing reads these copies again: give
-        // their memory back at once rather than when the page next collects garbage.
-        for (const array of [mapData.vertices, mapData.indices, mapData.doorVertices, mapData.doorIndices,
-            mapData.npcVertices, mapData.npcIndices]) freeBuildBuffer(array?.buffer);
+        freeUploadedGeometry(mapData);
 
         if (host.carriedLocAnimations) {
             LocAnimated.carryOver(host.carriedLocAnimations, loadedMap.locsAnimated);
