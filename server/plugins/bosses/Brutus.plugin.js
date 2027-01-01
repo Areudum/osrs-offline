@@ -9,6 +9,7 @@
  *  - "Brutus doesn't want that." for an item used on him ("You do not want to do that." for an empty bucket);
  *  - the message for killing him in Cow31337Killer's outfit;
  *  - Demonic Brutus's second phase: at 0 Hitpoints he shouts "moo moo!" and heals 487 instead of dying.
+ * It also lights up the tiles of his charge and stamp (bosscoach/Tiles.js).
  * No capture of the post-quest or the Demonic fight was found (rsprox 4153 is the quest route only), so the
  * numbers are the Wiki's own, and its ghosts, orbs and faster specials are not modelled.
  *
@@ -16,6 +17,7 @@
  * the Demonic form only exists through an abyssal potato, which needs Desert Treasure II.
  */
 const DATA = require("./data/brutus.json");
+const Tiles = require("../bosscoach/Tiles");
 
 let core;
 let BRUTUS_IDS;
@@ -59,6 +61,22 @@ function demonicBeforeDeath(event) {
   npc.forceChat(DATA.phaseTwo.line);
 }
 
+/**
+ * "ides-of-milk:brutus-special": he growls (a charge: everything he runs over, but not the tiles he stands on)
+ * or snorts (a stamp: the tiles in front of him), and hits those tiles `ticks` from now.
+ */
+function markSpecial({ npc, player, special, from, end, tiles, ticks }) {
+  const [x, y] = [from.getX(), from.getY()];
+  const marker = { npc, players: [player], ticks };
+  const open = (hit) => Tiles.walkable(hit, npc.getArea());
+  if (special === "stomp") {
+    Tiles.danger({ ...marker, key: "stomp", tiles: open(tiles) });
+    return;
+  }
+  const run = Tiles.rect(Math.min(x, end.getX()), Math.min(y, end.getY()), Math.max(x, end.getX()) + 2, Math.max(y, end.getY()) + 2, from.getZ());
+  Tiles.danger({ ...marker, key: "charge", tiles: open(run.filter(([a, b]) => a < x || a > x + 2 || b < y || b > y + 2)) });
+}
+
 function setup(api) {
   core = api.core;
   BRUTUS_IDS = new Set([core.NpcIdentifiers.BRUTUS, core.NpcIdentifiers.BRUTUS_2]);
@@ -74,5 +92,6 @@ module.exports = {
     api.onItemOnNpc(itemOnBrutus);
     api.onNpcDeath(brutusDeath);
     api.onNpcBeforeDeath(demonicBeforeDeath);
+    api.onCustomEvent("ides-of-milk:brutus-special", markSpecial);
   },
 };

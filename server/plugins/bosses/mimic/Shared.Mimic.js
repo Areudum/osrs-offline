@@ -148,6 +148,9 @@ function markDefeated(player, casketId) {
   return State.defeat(player, mimicItem(player, casketId), casketId);
 }
 
-module.exports = { bind, core, ids, alive, ARENA, ENTRANCE_TILE, CASKET_TILE, WATSON_TILE, ANIM, CANDY, VOLLEY,
+/** A custom event, when the plugin runs in a game. */
+const emit = (name, payload) => state.api?.emitCustomEvent?.(name, payload);
+
+module.exports = { bind, core, emit, ids, alive, ARENA, ENTRANCE_TILE, CASKET_TILE, WATSON_TILE, ANIM, CANDY, VOLLEY,
   ROLLS_META_KEY, ROLLS_ATTRIBUTE, FRESH_ROLLS, mimicSlot, mimicItem, rollsOn, ensureRolls, spendRoll, rollsForOpen,
   casketState, initializeCasket, rewardState, markDefeated };

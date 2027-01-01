@@ -63,6 +63,7 @@
  */
 
 const Darkness = require("../world/Darkness.plugin");
+const Tiles = require("../bosscoach/Tiles");
 
 /** cws_warning_3 (568): "This area is very dark. Do not extinquish your light source!" */
 const MOLE_LAIR_WARNING = 3;
@@ -110,6 +111,8 @@ const BURROW_HP_FLOOR = 10;
 const BURROW_MIN_FRACTION = 0.05;
 const BURROW_MAX_FRACTION = 0.5;
 const BURROW_SUBSPOT_COUNT = 4;
+/** How long the tiles beside her light up where she comes up, for the run there (or until she's hit). */
+const FOUND_MARKER_TICKS = 60;
 /** Wiki: she respawns 16 ticks after dying (the definition's default is 25). */
 const RESPAWN_TICKS = 16;
 
@@ -410,6 +413,7 @@ function watchBurrow(core, { target, hit }) {
 }
 
 function tryBurrow(core, target) {
+  Tiles.clear({ key: "mole-up", npc: target });
   if (target.getAttribute(BURIED_ATTRIBUTE) != null) return;
   const hitpoints = target.getHitpoints();
   const maxHitpoints = target.getDefinition().getHitpoints();
@@ -462,8 +466,10 @@ function emerge(core, npc, token) {
 
   const spot = pickBurrowLocation(core, npc.getLocation());
   if (spot) {
+    const players = npc.getPlayersWithinDistance(32); // who fought her, before she's gone from there
     npc.moveTo(spot);
     settleAt(npc, spot);
+    Tiles.go({ npc, players, key: "mole-up", tiles: Tiles.walkable(Tiles.around(npc)), ticks: FOUND_MARKER_TICKS });
   }
   npc.performAnimation(new Animation(BURROW_UP_ANIMATION_ID));
   npc.performGraphic(new Graphic(MUD_HOLE_UP_GRAPHIC_ID));
@@ -491,6 +497,7 @@ function pickBurrowLocation({ Misc, Location }, current) {
 
 function revealBuriedMole(core, { npc }) {
   if (!isGiantMole(core, npc)) return;
+  Tiles.clear({ key: "mole-up", npc });
   npc.setAttribute(DIED_TICK_ATTRIBUTE, core.World.getProcessCycle());
   // Respawn (a clone at the spawn position) where she always has, not where she last came up.
   const home = npc.getAttribute(HOME_ATTRIBUTE);

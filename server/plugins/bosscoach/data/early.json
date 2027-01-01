@@ -40,5 +40,470 @@
     ]
    }
   ]
+ },
+ "Obor": {
+  "parts": [
+   {
+    "npcs": [
+     7416
+    ],
+    "fixed": {
+     "stand": [
+      [
+       3084,
+       9804,
+       0
+      ]
+     ]
+    },
+    "steps": [
+     {
+      "text": "Stand on the green tile",
+      "more": "Climb down the rocks to him. With walls behind you, he can't knock you back.",
+      "stand": "fixed"
+     },
+     {
+      "text": "Pray Melee",
+      "more": "He hits hard up close. Protect from Melee blocks his punches.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Falling rocks: keep hitting",
+      "more": "You can't step away from his rocks. Eat when you're below half health and keep hitting him.",
+      "hit": "any",
+      "times": 3
+     }
+    ]
+   }
+  ]
+ },
+ "Bryophyta": {
+  "parts": [
+   {
+    "npcs": [
+     8195
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Beside her: pray Melee",
+      "more": "Her punches hurt the most, and Protect from Melee blocks them. Her magic is weaker.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Growthlings: cut all three",
+      "more": "You can't hurt her while they live. Wield an axe: one hit cuts one down. No axe? Take one from the logs in her lair.",
+      "kill": [
+       8194
+      ],
+      "times": 3
+     },
+     {
+      "text": "Hit Bryophyta again",
+      "more": "With all three gone you can hurt her. She can grow three more later, so keep the axe with you.",
+      "hit": "any",
+      "times": 2
+     }
+    ]
+   }
+  ]
+ },
+ "Giant Mole": {
+  "parts": [
+   {
+    "npcs": [
+     5779
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Melee",
+      "more": "She only fights up close. With Protect from Melee on, she can't hurt you.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Hit her to half health",
+      "more": "Below half health she starts to dig away. Save your special attack for then.",
+      "hit": "any",
+      "times": 5
+     },
+     {
+      "text": "She digs: run to the blue",
+      "more": "She comes up somewhere else in the tunnels, and blue tiles light up around her. Follow her there.",
+      "reach": "mole-up"
+     }
+    ]
+   }
+  ]
+ },
+ "King Black Dragon": {
+  "parts": [
+   {
+    "npcs": [
+     239,
+     2642,
+     6502
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Stand right beside him",
+      "more": "Wear an anti-dragon shield and drink antifire first. Up close he bites more and breathes less.",
+      "near": 1
+     },
+     {
+      "text": "Pray Melee",
+      "more": "Protect from Melee blocks his bites.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Breath: keep hitting him",
+      "more": "You can't dodge his breath. With the shield and antifire his fire does nothing and the other breaths hurt a little.",
+      "hit": "any",
+      "times": 3
+     }
+    ]
+   }
+  ]
+ },
+ "Barrows": {
+  "parts": [
+   {
+    "name": "Dharok",
+    "npcs": [
+     1673
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Melee",
+      "more": "The lower his own health, the harder he hits. Keep Protect from Melee on until he's dead.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Kill Dharok with magic",
+      "more": "His armour stops swords and arrows, but not magic.",
+      "kill": [
+       1673
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Ahrim",
+    "npcs": [
+     1672
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Magic",
+      "more": "He only casts spells. Protect from Magic blocks them.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Kill Ahrim with a bow",
+      "more": "His robes don't stop arrows. No bow? Air spells work too.",
+      "kill": [
+       1672
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Guthan",
+    "npcs": [
+     1674
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Melee",
+      "more": "When he hurts you, he can heal himself. Protect from Melee stops both.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Kill Guthan with magic",
+      "more": "His armour stops swords and arrows, but not magic.",
+      "kill": [
+       1674
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Karil",
+    "npcs": [
+     1675
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Missiles",
+      "more": "He shoots fast from afar. Protect from Missiles blocks it.",
+      "pray": "ranged",
+      "times": 2
+     },
+     {
+      "text": "Kill Karil up close",
+      "more": "A sharp weapon cuts through his leather armour. Magic works too.",
+      "kill": [
+       1675
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Torag",
+    "npcs": [
+     1676
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Melee",
+      "more": "His hits can drain your run energy. Protect from Melee blocks the damage.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Kill Torag with magic",
+      "more": "His armour is the thickest of all against weapons, but not against magic.",
+      "kill": [
+       1676
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Verac",
+    "npcs": [
+     1677
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Melee",
+      "more": "Some of his hits still go through Protect from Melee, so keep an eye on your health.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Kill Verac with magic",
+      "more": "His armour stops swords and arrows, but not magic.",
+      "kill": [
+       1677
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Deranged Archaeologist": {
+  "parts": [
+   {
+    "npcs": [
+     7806
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Beside him: pray Melee",
+      "more": "Stay right next to him and he only punches, which Protect from Melee blocks.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Step back: pray Missiles",
+      "more": "Just for practice: walk 3 tiles away and don't attack. From there he throws books, which are Ranged.",
+      "pray": "ranged"
+     },
+     {
+      "text": "Shout: run off the red",
+      "more": "When he shouts \"Learn to Read!\", run away from the red tiles. One book bursts into two more, so stay away.",
+      "dodge": "books",
+      "times": 2
+     },
+     {
+      "text": "Go back beside him",
+      "more": "This is the easy way: while you're next to him he never throws those exploding books.",
+      "near": 1
+     }
+    ]
+   }
+  ]
+ },
+ "Sarachnis": {
+  "parts": [
+   {
+    "npcs": [
+     8713
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Beside her: pray Melee",
+      "more": "Up close she only bites, and Protect from Melee blocks it.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Web: pray Missiles",
+      "more": "After every 4 attacks she webs you, runs to a corner and shoots. Protect from Missiles blocks her shots.",
+      "pray": "ranged"
+     },
+     {
+      "text": "Walk back beside her",
+      "more": "As soon as you can move, go next to her and pray Melee again.",
+      "near": 1
+     },
+     {
+      "text": "Kill the spider that shoots",
+      "more": "At two thirds and at one third of her health two small spiders come. Kill the one that uses magic.",
+      "kill": [
+       8715
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Skotizo": {
+  "parts": [
+   {
+    "npcs": [
+     7286
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Beside him: pray Melee",
+      "more": "Next to him he mostly stabs, and Protect from Melee blocks it.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Step away: pray Magic",
+      "more": "When you're not beside him he only uses magic. Protect from Magic blocks it.",
+      "pray": "magic"
+     },
+     {
+      "text": "Altar lit: put it out",
+      "more": "Each lit altar makes him harder to hurt. Blue tiles show where: go there and attack the altar. Arclight needs one hit.",
+      "event": "skotizo:altar-put-out"
+     },
+     {
+      "text": "Keep hitting Skotizo",
+      "more": "At a third of his health he calls three small demons. Ignore them and finish him.",
+      "hit": "any",
+      "times": 3
+     }
+    ]
+   }
+  ]
+ },
+ "Mimic, The": {
+  "parts": [
+   {
+    "npcs": [
+     8633,
+     7979
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Beside it: pray Melee",
+      "more": "Challenge the chest to wake it. Up close it bites, and Protect from Melee blocks that.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Sweets: step off the red",
+      "more": "It throws sweets at you that no prayer stops. Move to a tile that isn't red.",
+      "dodge": "candy",
+      "times": 2
+     },
+     {
+      "text": "Keep hitting the Mimic",
+      "more": "Ignore the three small helpers: they come back when you kill them. And never stand under it.",
+      "hit": "any",
+      "times": 3
+     }
+    ]
+   }
+  ]
+ },
+ "Brutus": {
+  "parts": [
+   {
+    "npcs": [
+     15626,
+     15627
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Hit Brutus",
+      "more": "His normal hits are tiny: 3 at most. Only his two big attacks matter.",
+      "hit": "any",
+      "times": 2
+     },
+     {
+      "text": "Growls: step sideways",
+      "more": "He's about to charge straight ahead. Step to the side, off the red tiles.",
+      "dodge": "charge",
+      "times": 2
+     },
+     {
+      "text": "Snorts: step back",
+      "more": "He stamps on the tiles in front of him, up to three times. He aims at you again each time.",
+      "dodge": "stomp",
+      "times": 3
+     }
+    ]
+   }
+  ]
+ },
+ "Shellbane Gryphon": {
+  "parts": [
+   {
+    "npcs": [
+     14860
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Wear the shield, pray Melee",
+      "more": "Put the tortugan shield in your cape slot. Without it, Protect from Melee doesn't work here.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Spit: step off the red",
+      "more": "It spits at the tile you stand on. Step off it, or your armour hurts you for a while.",
+      "dodge": "spit"
+     },
+     {
+      "text": "Whirlwinds: keep moving",
+      "more": "Five appear under you, one after another. Step to a new tile each time and stay off the red.",
+      "dodge": "whirlwind",
+      "times": 5
+     },
+     {
+      "text": "Thrown back? Hit it again",
+      "more": "It can throw you away from it, and moving doesn't stop that. Eat, then go back and hit it.",
+      "hit": "any",
+      "times": 2
+     }
+    ]
+   }
+  ]
  }
 }

@@ -16,11 +16,14 @@
  * - While an altar is awake a timer may bring one dark ankou.
  */
 const Common = require("./Common.Skotizo");
+const Tiles = require("../../bosscoach/Tiles");
 
 const SIDES = ["w", "e", "s", "n"];
 const SLOT_IMPACT = 1;
 const INACTIVE = 0;
 const ACTIVE = 1;
+/** How long the tile in front of an awake altar stays lit, unless it's put out first. */
+const ALTAR_MARKER_TICKS = 300;
 /** Altars are fixtures: they never hit back or step off their tile. */
 const NO_RETALIATE_FLAG = "combat:no-retaliate";
 
@@ -181,6 +184,13 @@ class Fight {
     altar.npc.setHitpoints(hitpoints);
     this.placeAltarLoc(altar, Common.DATA.locs.altarOpen);
     this.sendHud();
+    Tiles.go({ npc: altar.npc, players: [this.player], key: "altar", tiles: [this.tileBefore(altar)], ticks: ALTAR_MARKER_TICKS });
+  }
+
+  /** The arena's tile in front of an altar (it stands just outside the wall). */
+  tileBefore({ config: { tile: [x, y] } }) {
+    const { minX, maxX, minY, maxY } = Common.DATA.arena;
+    return this.session.tile([Math.min(maxX, Math.max(minX, x)), Math.min(maxY, Math.max(minY, y)), 0]);
   }
 
   /** Back to sleep (hit to nothing, or the fight's over), on its minute's cooldown. */
@@ -195,6 +205,7 @@ class Fight {
     this.placeAltarLoc(altar, Common.DATA.locs.altarClosed);
     if (this.player.getCombat().getTarget?.() === altar.npc) this.player.getCombat().reset();
     this.sendHud();
+    Tiles.clear({ key: "altar", npc: altar.npc });
   }
 
   awakeCount() {
@@ -337,6 +348,7 @@ class Fight {
 
   stop() {
     this.stopped = true;
+    Tiles.clear({ key: "altar", players: [this.player] });
   }
 }
 
@@ -413,6 +425,7 @@ function altarBeforeDeath(event) {
   event.preventDeath = true;
   event.npc.setHitpoints(1);
   fight.sleep(altar);
+  Common.api.emitCustomEvent("skotizo:altar-put-out", { player: fight.player }); // the boss coach's step
 }
 
 function attachFight(api) {

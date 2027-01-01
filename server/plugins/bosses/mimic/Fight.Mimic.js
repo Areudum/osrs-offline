@@ -17,6 +17,7 @@
 
 const Shared = require("./Shared.Mimic");
 const Lair = require("./Lair.Mimic");
+const Tiles = require("../../bosscoach/Tiles");
 
 /** Estimate: tiles are picked in the arena only; six tiles is NR-only. */
 const VOLLEY_TILES = 6;
@@ -203,6 +204,12 @@ function throwCandy(boss, target, tile, candy, method) {
     10,
     boss.getPrivateArea?.() ?? target.getPrivateArea?.() ?? null,
   ).sendProjectile();
+  // Only pink candy hurts. Each lands on its own tick; the one thrown at the player is the one to dodge.
+  if (candy === Shared.CANDY.PINK) {
+    const at = target.getLocation();
+    const aimed = at.getX() === tile.getX() && at.getY() === tile.getY();
+    Tiles.danger({ npc: boss, players: [target], key: "candy", tiles: [tile], ticks: landTicks, hits: aimed });
+  }
   later(landTicks, () => {
     if (!Shared.alive(boss) || !Shared.alive(target)) return;
     // The splash stays on the tile where the candy lands, even when the player

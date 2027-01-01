@@ -88,12 +88,12 @@ function areaClass() {
      * The owner leaving with the fight on costs one roll, however they leave
      * (keyhole, teleport, logout, death respawn): every leave or death. With
      * the boss dead the exit is free, as is simultaneous death. Then the fight
-     * ends and cleans up as before.
+     * ends and cleans up as before. A lesson (plugins/bosscoach, Idle World) costs none.
      */
     postLeave(mobile, logout) {
       if (mobile.isPlayer?.() && mobile.getAsPlayer?.() === this.owner) {
         const session = sessions.get(this);
-        if (session?.boss && Shared.alive(session.boss)) Shared.spendRoll(mobile.getAsPlayer(), session.casketId);
+        if (session?.boss && Shared.alive(session.boss) && !inLesson(mobile.getAsPlayer())) Shared.spendRoll(mobile.getAsPlayer(), session.casketId);
         end(this);
       }
       super.postLeave(mobile, logout);
@@ -114,6 +114,13 @@ function collides(boss, player) {
     to.getY() >= at.getY() &&
     to.getY() < at.getY() + size
   );
+}
+
+/** Whether the player is learning a boss: nothing is lost then. */
+function inLesson(player) {
+  const request = { player, on: false };
+  Shared.emit("boss-coach:in-lesson", request);
+  return request.on === true;
 }
 
 /** Start a private fight for `player` (who must carry the mimic casket). */

@@ -16,6 +16,7 @@
  * Combat.ShellbaneGryphon.js chooses each attack; this runs the specials.
  */
 const Common = require("./Common.ShellbaneGryphon");
+const Tiles = require("../../bosscoach/Tiles");
 
 class Fight {
   constructor(cave, boss, random = Math.random) {
@@ -168,6 +169,7 @@ class Fight {
     this.boss.performAnimation(new Common.core.Animation(Common.ids.seqs.spit));
     const { Projectile } = Common.core;
     new Projectile(Projectile.centreOf(this.boss), tile, null, Common.ids.spotanims.spitProjectile, 30, spit.landTicks * 30, 60, 0, this.boss.getPrivateArea?.() ?? null).sendProjectile();
+    Tiles.danger({ npc: this.boss, players: [player], key: "spit", tiles: [tile], ticks: spit.landTicks });
   }
 
   /** One splat, less for more ranged defence worn (about +125 gives 3, the Wiki's talk page). */
@@ -267,10 +269,14 @@ class Fight {
       whirling.placed += 1;
       whirling.next = this.tickCount + whirlwind.every;
       if (whirling.placed === whirlwind.count) whirling.armAt = this.tickCount + whirlwind.armTicks;
+      // Off every whirlwind by the next one (two on a tile grow stronger), and by the tick they start to hurt.
+      const left = whirling.armAt === null ? whirlwind.every : whirlwind.armTicks + 1;
+      Tiles.danger({ npc: this.boss, players: [player], key: "whirlwind", tiles: this.whirlwinds.map((w) => w.tile), ticks: left + 1 });
     }
     if (whirling.armAt !== null && this.tickCount === whirling.armAt) {
       for (const w of this.whirlwinds) this.setObject(w, true);
       whirling.burstAt = this.tickCount + whirlwind.burstTicks;
+      Tiles.danger({ npc: this.boss, players: [player], key: "whirlwind-burst", tiles: this.burstTiles(), ticks: whirlwind.burstTicks + 1 });
     }
     if (whirling.burstAt !== null && this.tickCount > whirling.armAt && this.tickCount < whirling.burstAt) {
       const under = this.whirlwindAt(player.getLocation());
@@ -280,6 +286,13 @@ class Fight {
       }
     }
     if (whirling.burstAt !== null && this.tickCount >= whirling.burstAt) this.burst(player);
+  }
+
+  /** Where the whirlwinds' burst reaches; the whole cave can't be dodged, so there only its own tile. */
+  burstTiles() {
+    const { radius } = Common.data.whirlwind;
+    const reach = (w) => (w.strength < 5 ? radius[w.strength - 1] : 0);
+    return Tiles.walkable(this.whirlwinds.flatMap((w) => Tiles.square(w.tile, reach(w))));
   }
 
   /** Each whirlwind bursts: its own damage on anyone within its radius (strength 5: the whole cave). */
@@ -332,6 +345,7 @@ class Fight {
     this.spit = null;
     this.endCorrosion();
     this.clearWhirlwinds();
+    for (const key of ["spit", "whirlwind", "whirlwind-burst"]) Tiles.clear({ key, npc: this.boss });
   }
 }
 

@@ -15,6 +15,8 @@
  * death anim). Quotes are the NPC's own transcript lines (npc-dialogues.json), including
  * the "Oh!" death line.
  */
+const Tiles = require("../bosscoach/Tiles");
+
 const MELEE_ANIMATION = 425;
 const RANGED_ANIMATION = 3353;
 const BOOK_PROJECTILE = 1259;
@@ -98,6 +100,9 @@ function chooseAttack({ adjacent, specialReady, specialRoll }) {
   if (specialReady && specialRoll === 0) return Attack.SPECIAL;
   return Attack.RANGED;
 }
+
+/** Every tile the books hurt: the ones they land on and the tiles beside them. */
+const hurtTiles = (books) => Tiles.walkable(books.flatMap((tile) => Tiles.square(tile)));
 
 /** Rolled damage for one explosion tile: full on it, reduced adjacent, none further out. */
 function explosionDamage(explosion, playerTile, rollMax) {
@@ -187,12 +192,14 @@ function combatClass(apiCore) {
     for (const tile of opened) {
       sendTileProjectile(npc, npc.getLocation(), tile, targetTile.getZ());
     }
+    Tiles.danger({ npc, key: "books", tiles: hurtTiles(opened), ticks: SPECIAL_IMPACT_DELAY_TICKS });
     afterTicks(SPECIAL_IMPACT_DELAY_TICKS, target, () => {
       explodeTiles(npc, opened);
       const burst = burstSpecialTiles(centre, opened, (n) => Misc.getRandom(n));
       for (const tile of burst) {
         sendTileProjectile(npc, new Location(centre.x, centre.y, targetTile.getZ()), tile, targetTile.getZ());
       }
+      Tiles.danger({ npc, key: "books", tiles: hurtTiles(burst), ticks: SPECIAL_BURST_DELAY_TICKS });
       afterTicks(SPECIAL_BURST_DELAY_TICKS, target, () => explodeTiles(npc, burst));
     });
     npc.getCombat().setAttackDelay(SPECIAL_NEXT_ATTACK_TICKS);

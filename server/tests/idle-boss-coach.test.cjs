@@ -74,7 +74,7 @@ const KEYS = (() => {
       }
     }
   };
-  for (const dir of ["bosses", "minigames", "slayer", "npc", "combat"]) if (fs.existsSync(path.resolve(__dirname, "../plugins", dir))) walk(path.resolve(__dirname, "../plugins", dir));
+  for (const dir of ["bosses", "minigames", "slayer", "npc", "combat", "quests"]) if (fs.existsSync(path.resolve(__dirname, "../plugins", dir))) walk(path.resolve(__dirname, "../plugins", dir));
   return found;
 })();
 

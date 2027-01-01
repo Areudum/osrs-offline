@@ -275,6 +275,8 @@ module.exports = function registerIdesOfMilkQuest(api) {
       npc.forceChat(charge ? "*growls*" : "*snorts*");
       npc.performAnimation(new Animation(charge ? ANIMATION.charge : ANIMATION.stomp, charge ? 60 : 30));
       const windup = charge && quest.isComplete(player) ? 3 : 4;
+      // Brutus.plugin.js lights up the tiles this hits `windup` ticks from now.
+      api.emitCustomEvent("ides-of-milk:brutus-special", { npc, player, special: arena.special, from: at, end, tiles, ticks: windup });
       arena.faceRecoveryTask?.stop();
       // 4153 resumes entity tracking six ticks after a stomp, or after the two-tick charge glide.
       arena.faceRecoveryTask = later(arena, charge ? windup + 2 : 6, () => {
