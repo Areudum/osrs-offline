@@ -33,8 +33,11 @@ Module._extensions = { ".js": null, ".json": null, ".node": null };
 Module.builtinModules = [];
 Module.wrap = (code) => `(function (exports, require, module, __filename, __dirname) { ${code}\n});`;
 
+const modulePaths = new Map(); // folder -> its node_modules folders: shared by its modules
 function nodeModulePaths(from) {
-  const out = [];
+  let out = modulePaths.get(from);
+  if (out) return out;
+  modulePaths.set(from, out = []);
   let dir = from;
   for (;;) {
     if (!dir.endsWith("/node_modules")) out.push(`${dir === "/" ? "" : dir}/node_modules`);
@@ -102,10 +105,22 @@ function trySubpathExport(packageDir, subpath) {
   return chosen ? tryFile(path.join(packageDir, chosen)) : null;
 }
 
+/**
+ * Folder ("" for an absolute request) -> request -> file. Plugins and the server require() inside
+ * functions that run over and over (every item, every tick); working the path out again each time
+ * left 200 MB of garbage at startup. Only code and packages resolve, and those never change.
+ */
+const resolvedFrom = new Map();
+
 Module._resolveFilename = function resolveFilename(request, parentModule) {
   const bare = request.startsWith("node:") ? request.slice(5) : request;
   if (builtins.has(bare)) return bare;
   if (overrides.has(request)) return request;
+  const folder = request.startsWith("/") ? "" : parentModule?.path ?? vfs.ROOT;
+  let known = resolvedFrom.get(folder);
+  if (!known) resolvedFrom.set(folder, known = new Map());
+  const hit = known.get(request);
+  if (hit !== undefined && isFile(hit)) return hit;
   let resolved = null;
   if (request.startsWith("./") || request.startsWith("../") || request.startsWith("/") || request === "." || request === "..") {
     const base = request.startsWith("/") ? vfs.normalize(request) : path.resolve(parentModule?.path ?? vfs.ROOT, request);
@@ -128,6 +143,7 @@ Module._resolveFilename = function resolveFilename(request, parentModule) {
     e.code = "MODULE_NOT_FOUND";
     throw e;
   }
+  known.set(request, resolved);
   return resolved;
 };
 
