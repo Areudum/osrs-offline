@@ -347,7 +347,7 @@
      },
      {
       "text": "Big attack: stand on green",
-      "more": "Every fourth attack is a big one. Wait on the middle of a lit circle of the same colour and it does nothing. Each circle works once.",
+      "more": "Every fourth attack is a big one. Fight near the lit circles, and run to the middle of one in its colour: then it does nothing. Each works once.",
       "event": "yama:glyph-blocked"
      },
      {
