@@ -18,6 +18,7 @@
  */
 const Common = require("./Common.Amoxliatl");
 const UnstableIce = require("./UnstableIce.Amoxliatl");
+const Tiles = require("../../bosscoach/Tiles");
 
 const ICICLE = "icicle";
 const UNSTABLE_ICE = "unstableIce";
@@ -194,6 +195,12 @@ class Fight {
     const spiked = this.spikes(x, y);
     this.at(Common.data.spikes.damageTicks, () => this.spikesErupt(spiked));
     this.at(Common.data.pools.afterTicks, () => this.placePool(x, y));
+    // The spikes and the pool under the player come up together.
+    const danger = [...spiked].map((tile) => tile.split(",").map(Number)).concat([[x, y]]);
+    Tiles.danger({
+      npc: this.boss, players: [this.player], key: "spikes", ticks: Common.data.spikes.damageTicks,
+      tiles: danger.map(([tx, ty]) => this.session.tile([tx, ty, 0])),
+    });
     // Lands on the same tick (captured); the engine rolls it against Protect from Magic.
     return new PendingHit(this.boss, this.player, magicStyle(), 0);
   }
@@ -255,6 +262,8 @@ class Fight {
       .withProgress(spec.progress)
       .sendProjectile();
     this.at(icicle.impactTicks, () => this.icicleLands());
+    // Rolled as it lands: the Idle World's hints hear of it now, in time to pray again.
+    Common.api.emitCustomEvent("boss-trial:attack-style", { player: this.player, npc: this.boss, style: "magic" });
   }
 
   icicleLands() {
@@ -268,6 +277,7 @@ class Fight {
     if (PrayerHandler.isActivated(this.player, PrayerHandler.PROTECT_FROM_MAGIC)) {
       for (const part of hit.getHits()) part.setDamage(0);
       hit.updateTotalDamage();
+      Common.api.emitCustomEvent("amoxliatl:icicle-blocked", { player: this.player });
     }
     this.player.getCombat().getHitQueue().addPendingHit(hit, World.getProcessCycle());
   }
@@ -314,6 +324,7 @@ class Fight {
     if (this.over) return;
     this.over = true;
     this.events = [];
+    Tiles.clear({ npc: this.boss });
     this.clearPools();
     UnstableIce.clear(this);
   }

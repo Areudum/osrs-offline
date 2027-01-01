@@ -758,7 +758,7 @@ function teleportTo(player, boss) {
 function clickTeleport(player) {
   const boss = selectedBoss(player);
   if (!boss || questLocked(player, boss)) return;
-  cancelTrial(player);
+  if (!lessonOf(player, boss.name).on) cancelTrial(player); // back to a lesson that's running: it goes on
   teleportTo(player, boss);
 }
 

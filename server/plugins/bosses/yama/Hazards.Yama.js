@@ -10,6 +10,7 @@
  */
 const Common = require("./Common.Yama");
 const Hits = require("./Hits.Yama");
+const Tiles = require("../../bosscoach/Tiles");
 
 const CYCLES_PER_STEP = 15;
 const STREAK_CYCLES = [15, 30];
@@ -156,6 +157,10 @@ function crash(fight, axis, previous) {
   Hits.tileGraphic(player, session.tile([cx - ux * reach, cy - uy * reach, 0]), spec.rock, { delay: 3 });
   for (const [id, delay] of spec.sounds) Hits.sound(player, { id, delay });
   const cells = bowtie(direction, reach).filter(({ dx, dy }) => onFloor(cx + dx, cy + dy));
+  Tiles.danger({
+    npc: fight.yama, players: [player], key: "shadow-crash", ticks: spec.shadowTicks + 1,
+    tiles: cells.map(({ dx, dy }) => session.tile([cx + dx, cy + dy, 0])),
+  });
   fight.at(spec.shadowTicks, () => {
     for (const { dx, dy, delay } of cells) Hits.tileGraphic(player, session.tile([cx + dx, cy + dy, 0]), spec.shadow, { delay });
   });

@@ -4,9 +4,10 @@
  * "Learn this boss" (Idle World, custom): a practice fight in a few short steps, one attack at a
  * time. Each step is one line at the top of the game view (PrayerHint's status line) with its tiles
  * lit, and the next one comes once you've done it right; a step that doesn't come up moves on by
- * itself after a while. Nothing can be lost: a boss with a trial is fought as one, and any other
- * (a raid, the Moons) sends you back to the hub at 0 HP with your food and potions returned. The
- * boss stays the real one, so it can die before the last step; the lesson goes on with its next.
+ * itself after a while. Nothing can be lost: a boss with a trial is fought as one, and at 0 HP
+ * outside it (a raid, the Moons, a general's guards once he's dead) you wake at the hub with your
+ * food and potions back, until you leave the boss. The boss stays the real one, so it can die
+ * before the last step; the lesson goes on with its next.
  *
  * "boss-coach:start" { player, boss } -> started, "boss-coach:stop" { player },
  * "boss-coach:status" { player, boss } -> has, steps, on, learned.
@@ -17,16 +18,19 @@ const PrayerHint = require("../../idleworld/PrayerHint.IdleWorld");
 const Trial = require("../../idleworld/Trial.IdleWorld");
 
 const LEARNED_ATTRIBUTE = "boss-coach:learned"; // [boss]
-/** A step nothing happened in for this long moves on (ticks at the boss, about 1.5 minutes). */
-const PATIENCE = 150;
+/** A step nothing happened in for this long moves on (ticks at the boss, 3 minutes). */
+const PATIENCE = 300;
 /** Away from the boss this long (ticks), the lesson ends. */
 const AWAY = 1000;
 const AWAY_LINE = 8;
+/** An attack can be told twice, as it starts and as it lands (Jad's): no boss attacks sooner than this (ticks). */
+const SAME_ATTACK = 4;
 const DONE_TICKS = 3; // the green "Good!" before the next step
 
 let api;
 let core;
 const lessons = new WeakMap(); // player -> lesson
+const finished = new WeakMap(); // player -> { boss, food, away }: learned, and still safe until they leave the boss
 
 const lessonOf = (player) => lessons.get(player) ?? null;
 const isReal = (player) => player?.isPlayer?.() === true && player.isPlayerBot?.() !== true;
@@ -50,10 +54,10 @@ function start(request) {
   if (!isReal(player) || !entry || Data.stepsOf(boss) === 0) return;
   const status = { player, boss, hasTrial: false };
   api.emitCustomEvent("boss-trial:status", status);
-  const lesson = { boss, trial: status.hasTrial === true, at: null, done: entry.parts.map(() => 0), count: 0, held: 0, quiet: 0, away: 0, cheer: 0, tiles: [], line: null, food: null };
+  const lesson = { boss, trial: status.hasTrial === true, at: null, done: entry.parts.map(() => 0), count: 0, held: 0, quiet: 0, away: 0, cheer: 0, clock: 0, prayedAt: -SAME_ATTACK, tiles: [], line: null, food: Trial._test.consumables(player) };
   lessons.set(player, lesson);
+  finished.delete(player);
   if (lesson.trial) keepTrial(player, lesson);
-  else lesson.food = Trial._test.consumables(player);
   api.emitCustomEvent("autopilot:stop", { player, why: null });
   const total = Data.stepsOf(boss);
   player.sendMessage(`<col=a35400>${boss} lesson: ${total} short step${total === 1 ? "" : "s"}.</col> You can't lose anything. Green: stand here. Blue: go here next. Red: stay off.`);
@@ -72,10 +76,11 @@ function stop(player, { learned = false, quiet = false } = {}) {
     if (!quiet) player.sendMessage(`<col=a35400>${lesson.boss} lesson stopped.</col>`);
     return;
   }
+  finished.set(player, { boss: lesson.boss, food: lesson.food, away: 0 });
   const known = learnedOf(player);
   const first = !known.includes(lesson.boss);
   if (first) player.setAttribute(LEARNED_ATTRIBUTE, [...known, lesson.boss]);
-  player.sendMessage(`<col=2f8f2f>${lesson.boss} lesson done!</col> ${lesson.trial ? "Finish this fight for practice, then kill it for real to idle it." : "Now beat it for real to idle it."}`);
+  player.sendMessage(`<col=2f8f2f>${lesson.boss} lesson done!</col> ${lesson.trial ? "Finish this fight for practice, then kill it for real to idle it." : "You're still safe until you leave. After that, beat it for real."}`);
   require("../../interface/celebrate").celebrate(api, player, { title: `${shortName(lesson.boss)} lesson done`, text: "You know this fight now", big: true });
 }
 
@@ -167,9 +172,18 @@ function placed(player, step, here) {
   return null;
 }
 
+/** After a finished lesson you're safe until you've left the boss for a moment. */
+function leaving(player) {
+  const after = finished.get(player);
+  if (!after) return;
+  after.away = Markers.hereOf(player)?.boss === after.boss ? 0 : after.away + 1;
+  if (after.away > AWAY_LINE) finished.delete(player);
+}
+
 function playerTick({ player }) {
   const lesson = lessons.get(player);
-  if (!lesson) return;
+  if (!lesson) { leaving(player); return; }
+  lesson.clock++;
   const here = Markers.hereOf(player);
   if (!here || here.boss !== lesson.boss) {
     if (++lesson.away > AWAY) { stop(player); return; }
@@ -198,7 +212,7 @@ function playerTick({ player }) {
     if (lesson.held >= (step.ticks ?? 3)) { lesson.held = 0; progress(player); }
   }
   if (++lesson.quiet > PATIENCE) {
-    player.sendMessage("That one didn't come up. On to the next step.");
+    player.sendMessage("On to the next step: you can practise that one another time.");
     advance(player, lesson);
   }
 }
@@ -220,7 +234,10 @@ function attacked(player, style) {
   const task = new core.Task(1, `boss-coach-pray-${player.getIndex()}`, false);
   task.execute = () => {
     task.stop();
-    if (lessons.get(player) === lesson && stepOf(lesson) === step && praying(player, style)) progress(player);
+    if (lessons.get(player) !== lesson || stepOf(lesson) !== step || !praying(player, style)) return;
+    if (lesson.clock - lesson.prayedAt < SAME_ATTACK) return;
+    lesson.prayedAt = lesson.clock;
+    progress(player);
   };
   api.getTaskManager().submit(task);
 }
@@ -245,12 +262,16 @@ function npcDied({ killer, npc }) {
   if (step?.kill?.includes(npc.getId())) progress(killer);
 }
 
-/** At 0 HP in a lesson with no trial: back at the hub, healed, nothing lost; the lesson goes on. */
+/** At 0 HP outside a trial attempt (that has its own way back): at the hub, healed, nothing lost; the lesson goes on. */
 function saved(event) {
   const player = event.player;
-  const lesson = lessons.get(player);
-  if (!lesson || lesson.trial || event.preventDeath) return;
+  const lesson = lessons.get(player) ?? finished.get(player);
+  if (!lesson || event.preventDeath) return;
+  const attempt = { player, trial: false };
+  api.emitCustomEvent("boss-trial:in-attempt", attempt);
+  if (attempt.trial) return;
   event.preventDeath = true;
+  finished.delete(player);
   player.getCombat().reset();
   const skills = player.getSkillManager();
   for (const skill of [core.Skill.HITPOINTS, core.Skill.PRAYER]) skills.setCurrentLevel(skill, skills.getMaxLevel(skill), true);
@@ -259,7 +280,7 @@ function saved(event) {
   const home = { location: null };
   api.emitCustomEvent("home:destination", home);
   player.moveTo((home.location ?? core.GameConstants.DEFAULT_LOCATION).clone());
-  player.sendMessage(`<col=a35400>You're knocked out and wake at the hub with everything.</col> Tap Learn again in the Boss log to go on with ${lesson.boss}.`);
+  player.sendMessage(`<col=a35400>You're knocked out and wake at the hub with everything.</col>${lessons.has(player) ? ` Teleport back to go on with the ${lesson.boss} lesson.` : ""}`);
 }
 
 function status(request) {
@@ -287,7 +308,7 @@ function attach(pluginApi) {
   pluginApi.onNpcDeath(npcDied);
   pluginApi.onPlayerBeforeDeath(saved);
   pluginApi.onPlayerProcess(playerTick);
-  pluginApi.onPlayerLogout(({ player }) => lessons.delete(player));
+  pluginApi.onPlayerLogout(({ player }) => { lessons.delete(player); finished.delete(player); });
   const events = new Set();
   for (const { parts } of Data.BOSSES.values()) for (const part of parts) for (const step of part.steps) if (step.event) events.add(step.event);
   for (const name of events) pluginApi.onCustomEvent(name, ({ player } = {}) => { if (player && lessons.has(player) && stepOf(lessons.get(player))?.event === name) progress(player); });
@@ -301,4 +322,4 @@ function attach(pluginApi) {
   });
 }
 
-module.exports = { attach, lessonOf, learnedOf, sourceTile, gap, LEARNED_ATTRIBUTE, _test: { lessons, start, stop, playerTick, progress, attacked, dealt, npcDied, saved, stepOf, PATIENCE } };
+module.exports = { attach, lessonOf, learnedOf, sourceTile, gap, LEARNED_ATTRIBUTE, _test: { lessons, finished, start, stop, playerTick, progress, attacked, dealt, npcDied, saved, stepOf, PATIENCE } };

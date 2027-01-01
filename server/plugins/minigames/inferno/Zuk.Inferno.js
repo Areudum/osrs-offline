@@ -9,6 +9,7 @@
 //
 // The camera work of the opening cutscene is not sent: this server has no camera packets.
 const run = require("./Run.Inferno");
+const Tiles = require("../../bosscoach/Tiles");
 
 let api;
 let core;
@@ -25,6 +26,8 @@ const GLYPH_HITPOINTS = 600;
 const GLYPH_END_PAUSE_TICKS = 4;
 const SHIELD_ROWS = { minY: 5356, maxY: 5358 };
 const SHIELD_REACH = 2;
+/** How long its green tiles stay without it moving, before they are sent again. */
+const SHIELD_MARK_TICKS = 50;
 const RANGER_SPAWN = { x: 2275, y: 5351 };
 const MAGER_SPAWN = { x: 2266, y: 5350 };
 const JAD_SPAWN = { x: 2270, y: 5347 };
@@ -180,6 +183,7 @@ function tend(session) {
     state.nextAttackAt = Math.max(state.nextAttackAt, now + ATTACK_TICKS);
     return false;
   }
+  markShield(session, state, now);
   summon(session, state);
   tendHealers(session, state);
   if (now >= state.nextAttackAt) {
@@ -215,6 +219,7 @@ function closeHud(player) {
   const sender = player.getPacketSender();
   sender.sendVarbit(VARBIT_MINIMAP_STATE, 0);
   sender.closeSubInterface?.(OVERLAY_HUD_UID);
+  Tiles.clear({ key: "shield", players: [player] });
 }
 
 function dropRocks(session) {
@@ -241,6 +246,7 @@ function sweepGlyph(state) {
   const destination = end === GLYPH_WEST ? GLYPH_EAST
     : end === GLYPH_EAST ? GLYPH_WEST
       : core.Misc.getRandom(1) === 0 ? GLYPH_WEST : GLYPH_EAST;
+  state.glyphTo = destination;
   walkGlyph(glyph, destination);
 }
 
@@ -248,6 +254,26 @@ function walkGlyph(glyph, { x, y }) {
   const movement = glyph.getMovementQueue();
   movement.reset();
   movement.addSteps(run.tile({ x, y }));
+}
+
+/** The tiles behind the glyph, where its step this tick leaves it: what Zuk's next blow looks at. */
+function markShield(session, state, now) {
+  const { zuk, glyph } = state;
+  const players = [session.player];
+  if (!alive(glyph)) {
+    if (state.shieldX !== undefined) Tiles.clear({ npc: zuk, key: "shield" });
+    state.shieldX = undefined;
+    return;
+  }
+  const at = glyph.getLocation().getX();
+  const step = state.glyphTo && glyph.getMovementQueue().size() > 0 ? Math.sign(state.glyphTo.x - at) : 0;
+  const middle = at + step + Math.floor(GLYPH_SIZE / 2);
+  if (middle === state.shieldX && now < state.shieldUntil) return;
+  state.shieldX = middle;
+  state.shieldUntil = now + SHIELD_MARK_TICKS;
+  Tiles.clear({ npc: zuk, key: "shield" });
+  const tiles = Tiles.rect(middle - SHIELD_REACH, SHIELD_ROWS.minY, middle + SHIELD_REACH, SHIELD_ROWS.maxY);
+  Tiles.safe({ npc: zuk, players, key: "shield", tiles: Tiles.walkable(tiles, session.area), ticks: SHIELD_MARK_TICKS });
 }
 
 function shielded(player, glyph) {
@@ -265,6 +291,7 @@ function strike(session, state) {
   zuk.performAnimation(new Animation(ZUK_ATTACK_ANIM));
   const damage = core.Misc.randomInclusive(0, ZUK_PROJECTILE_MAX);
   if (shielded(player, glyph)) {
+    api.emitCustomEvent("inferno:shielded", { player });
     Projectile.createProjectile(zuk, glyph, ZUK_PROJECTILE, 40, Projectile.arrivalCycles(zuk, glyph), 43, 31).sendProjectile();
     monsters.later(zuk, Projectile.arrivalTicks(zuk, glyph), () => {
       if (!alive(glyph)) return;
@@ -375,6 +402,7 @@ function blastSpots(player) {
 function provoke({ attacker, target }) {
   if (!attacker?.isPlayer?.() || !target?.isNpc?.() || !target.__infernoRun?.zuk) return;
   if (target.getId() === core.NpcIdentifiers.JAL_MEJJAK) {
+    if (!target.__infernoAngry) api.emitCustomEvent("inferno:healer-turned", { player: attacker });
     target.__infernoAngry = true;
   } else if (target.getCombat().getTarget() === target.__infernoRun.zuk.glyph) {
     target.getCombat().attack(attacker);

@@ -27,6 +27,7 @@ function kill(fight) {
   const { kill: timing } = Common.data;
   fight.killed = true;
   fight.stopSpecial();
+  fight.clearTiles();
   const camp = landing(player, moon);
   Common.setDead(player, moon, true);
   require("./Away.MoonsOfPeril").subdued(player);

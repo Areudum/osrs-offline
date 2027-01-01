@@ -14,6 +14,7 @@
 const Shared = require("./Shared.RoyalTitans");
 const Minions = require("./Minions.RoyalTitans");
 const CombatAchievements = require("./CombatAchievements.RoyalTitans");
+const Tiles = require("../../bosscoach/Tiles");
 
 const ROW_BAND_MIN = 9562;
 const ROW_BAND_MAX = 9572;
@@ -174,6 +175,7 @@ function startRow(npc, target) {
     tileGraphic(session, at.x, at.y, Shared.ROW_SPAWN_GFX[kind]);
     areaSounds(Shared.SOUND.rowSpawn[kind], at.x, at.y, Shared.ROW_SOUND_RANGE);
   }
+  Tiles.danger({ npc, players: session.players, key: "wall", tiles: spots, ticks: Shared.ROW_SPAWN_TICKS });
   CombatAchievements.rowSpawned(session, kind);
   // Tiles targeted but not yet formed: the blast steers clear of them too, as live never
   // puts a safe tile on a wall (0 overlaps in 58 blasts, at charge and at fire).
@@ -399,6 +401,7 @@ function teleportTitans(trigger) {
   }
   const { branda, eldric } = session;
   if (fighting(branda)) {
+    markLanding(session, branda, Shared.BRANDA_STATIC, 3);
     branda.performAnimation(new core.Animation(Shared.BRANDA_ANIMATIONS.teleport));
     branda.performGraphic(new core.Graphic(Shared.BRANDA_CAST_GFX.teleport));
     for (let x = 2909; x <= 2913; x++) {
@@ -407,6 +410,7 @@ function teleportTitans(trigger) {
     later(3, () => landTitan(session, branda, Shared.BRANDA_STATIC, Shared.BRANDA_ANIMATIONS.spawn, Shared.BRANDA_CAST_GFX.spawn, [Shared.BRANDA_FLOOR_1, Shared.BRANDA_FLOOR_2]));
   }
   if (fighting(eldric)) {
+    markLanding(session, eldric, Shared.ELDRIC_STATIC, 4);
     later(1, () => {
       if (!fighting(eldric)) return;
       eldric.performAnimation(new core.Animation(Shared.ELDRIC_ANIMATIONS.teleport));
@@ -428,6 +432,15 @@ const ARENA_CENTRE = [2911, 9567];
 /** Wiki (Royal Titans/Strategies): knocked back, "roughly 15-30 damage". */
 const LANDING_DAMAGE_MIN = 15;
 const LANDING_DAMAGE_MAX = 30;
+
+/** The 3x3 a titan jumps to, lit until it lands (Idle World, bosscoach/Tiles.js). */
+function markLanding(session, npc, tile, ticks) {
+  const tiles = [];
+  for (let dx = 0; dx <= 2; dx++) {
+    for (let dy = 0; dy <= 2; dy++) tiles.push(arenaSpot(session, tile[0] + dx, tile[1] + dy));
+  }
+  Tiles.danger({ npc, players: session.players, key: "titan-landing", tiles, ticks });
+}
 
 /**
  * A player "standing on the position a Titan will occupy" (Wiki: Royal Titans/Strategies), its 3x3
@@ -538,6 +551,10 @@ function startBlast(session, target) {
   const safeAt = arenaSpot(session, safe.x, safe.y);
   session.safeObject = addLoc(session, Shared.SAFE_TILE_OBJECT, safeAt.x, safeAt.y, 22, 0);
   spawnSafeTimer(session, safeAt);
+  // Until its last pulse.
+  const lastPulse = Shared.BLAST_PULSE_OFFSETS[Shared.BLAST_PULSE_OFFSETS.length - 1];
+  Tiles.clear({ key: "safe-tile", players: session.players });
+  Tiles.safe({ npc: casters[0], players: session.players, key: "safe-tile", tiles: [safeAt], ticks: Shared.BLAST_FIRE_TICKS + lastPulse });
   CombatAchievements.blastCharged(session, id);
   later(Shared.BLAST_FIRE_TICKS, () => {
     if (session.blastId !== id || area.isDestroyed()) return;
@@ -778,6 +795,8 @@ function endFight(session) {
   session.blastId = (session.blastId ?? 0) + 1;
   session.blastSafe = null;
   session.titanTiles = null;
+  for (const npc of [session.branda, session.eldric]) if (npc) Tiles.clear({ npc });
+  Tiles.clear({ key: "safe-tile", players: session.players ?? [] });
   for (const hitbox of session.rows) {
     if (hitbox.isRegistered()) core.World.getRemoveNPCQueue().push(hitbox);
   }

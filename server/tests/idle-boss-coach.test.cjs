@@ -164,7 +164,10 @@ test("Scurrius' lesson goes step by step, and its real rocks are the ones to dod
   attacks(); core.TaskManager.process?.();
   assert.match(line(p), /^1\/5 /);
   P.activatePrayerPrayerId(p, P.PROTECT_FROM_MELEE);
-  for (let i = 0; i < 2; i++) { attacks(); core.TaskManager.process?.(); }
+  for (let i = 0; i < 2; i++) { attacks(); core.TaskManager.process?.(); } // one attack told twice
+  assert.match(line(p), /^1\/5 .*\(1\/2\)$/);
+  tick(p, 4);
+  attacks(); core.TaskManager.process?.();
   tick(p, 4);
   assert.match(line(p), /^2\/5 Step off/);
   // His own stomp marks the tile under you.
@@ -213,4 +216,23 @@ test("with no trial, a lesson still saves you at 0 HP", (t) => {
   Lesson._test.saved(event);
   assert.equal(event.preventDeath, true);
   assert.notEqual(p.getLocation().getX(), 2272, "home");
+});
+
+test("a trial's lesson is safe outside the attempt too, and a finished one until you've left the boss", (t) => {
+  const p = player(t);
+  p.near = [npcAt(7222, [3301, 9867, 0])];
+  ask("boss-coach:start", { player: p, boss: "Scurrius" });
+  tick(p);
+  const at = p.getLocation().clone();
+  const die = () => { const event = { player: p, preventDeath: false }; Lesson._test.saved(event); return event.preventDeath; };
+  assert.equal(die(), true, "no attempt running (the boss just died): still saved");
+  p.setLocation(at); // back from the hub
+  assert.equal(ask("boss-coach:status", { player: p, boss: "Scurrius" }).on, true, "and the lesson goes on");
+  for (let step = 0; step < 5; step++) { Lesson._test.progress(p, 99); tick(p, 4); }
+  assert.equal(ask("boss-coach:status", { player: p, boss: "Scurrius" }).on, false);
+  tick(p, 30);
+  assert.equal(Lesson._test.finished.has(p), true, "still at the boss");
+  p.near = [];
+  tick(p, 12);
+  assert.equal(die(), false, "gone: the next fight is a real one");
 });

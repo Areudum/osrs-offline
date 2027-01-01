@@ -42,6 +42,7 @@
  */
 
 const Shared = require("./Shared.DoomOfMokhaiotl");
+const Tiles = require("../../bosscoach/Tiles");
 
 const LARVA = {
   hp: 2, crawlTicks: 2, spawnGfx: 3417, spawnAnim: 12458, impactGfx: 3426,
@@ -361,6 +362,7 @@ class HazardSet {
     const size = larva.getSize?.() ?? 1;
     // Capture: the death anim, the blast over the 3x3 (graphic 3374), and it goes a tick later.
     this.larvae.delete(larva);
+    Shared.api().emitCustomEvent("doom:larva-killed", { player: this.player });
     larva.performAnimation(new Animation(LARVA.deathAnim));
     Shared.areaSound(this.player, Shared.SOUND.LARVA_DEATH, { x: at.getX(), y: at.getY(), z: at.getZ() }, { range: 7 });
     this.run.attacks.after(1, () => this.removeLarva(larva));
@@ -437,6 +439,7 @@ class HazardSet {
       });
     });
     this.run.attacks.after(ROCK.rockTicks, () => this.rockLands(marked, tiles, style, orbs));
+    Tiles.danger({ npc: this.run.boss, players: [player], key: "falling-rocks", tiles, ticks: ROCK.rockTicks });
     return tiles;
   }
 
@@ -562,10 +565,17 @@ class HazardSet {
     shield.setCrawling?.(this.run.delve.shieldWalk >= 2);
     shield.performAnimation(new Animation(EARTH.shieldSpawn));
     this.shield = { npc: shield, destination, movedAt: this.run.ticks, spawnedAt: this.run.ticks };
+    this.markShield(from);
     const rest = [...this.earth];
     this.earth.clear();
     for (const other of rest) other.performAnimation(new Animation(EARTH.death));
     this.run.attacks.after(EARTH.gone, () => rest.forEach((other) => this.run.removeNpc(other)));
+  }
+
+  /** Its 3x3 round a centre tile, until it takes its next step. */
+  markShield(centre) {
+    Tiles.clear({ npc: this.run.boss, key: "earth-shield" });
+    Tiles.safe({ npc: this.run.boss, players: [this.player], key: "earth-shield", tiles: Tiles.square(centre, 1), ticks: this.run.delve.shieldWalk + 1 });
   }
 
   walkShield() {
@@ -591,10 +601,12 @@ class HazardSet {
     movement.reset();
     movement.addSteps?.(next);
     if (!movement.addSteps) npc.moveTo(next);
+    this.markShield(next.transform(1, 1));
   }
 
   removeShield() {
     if (!this.shield) return;
+    Tiles.clear({ npc: this.run.boss, key: "earth-shield" });
     this.run.removeNpc(this.shield.npc);
     this.shield = null;
   }

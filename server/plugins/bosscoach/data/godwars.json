@@ -1,1 +1,304 @@
-{}
+{
+ "General Graardor": {
+  "parts": [
+   {
+    "npcs": [2215, 2216, 2217, 2218],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Melee",
+      "more": "His fists hit up to 60, and Protect from Melee stops all of it.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Hit him, eat below 60",
+      "more": "His ground slam does 15 to 35 through your prayer, and his three guards add to it.",
+      "hit": "any",
+      "times": 10
+     },
+     {
+      "text": "When he dies: pray Magic",
+      "more": "Kill Steelwill first, the guard with magic. Then pray Missiles for Grimspike, and Melee for Strongstack.",
+      "pray": "magic",
+      "times": 2
+     }
+    ]
+   }
+  ]
+ },
+ "Kree'arra": {
+  "parts": [
+   {
+    "npcs": [3162, 3163, 3164, 3165],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Missiles",
+      "more": "His tornadoes hit up to 69, and the prayer stops them. His magic still gets through, but only up to 21.",
+      "pray": "ranged",
+      "times": 2
+     },
+     {
+      "text": "Shoot him, eat below 50",
+      "more": "He flies, so melee can't reach him. Use a bow, crossbow, blowpipe or magic.",
+      "hit": "any",
+      "times": 10
+     },
+     {
+      "text": "When he dies: kill Geerin",
+      "more": "Keep Protect from Missiles on: Geerin hits hardest of the guards. Then pray Magic for Skree, and Melee for Kilisa.",
+      "kill": [3164]
+     }
+    ]
+   }
+  ]
+ },
+ "Commander Zilyana": {
+  "parts": [
+   {
+    "npcs": [2205],
+    "fixed": {
+     "next": [[2905, 5259, 0], [2890, 5259, 0], [2890, 5274, 0], [2905, 5274, 0]]
+    },
+    "steps": [
+     {
+      "text": "Pray Magic",
+      "more": "Her flash of light does 10 to 20. The prayer stops it, and the magic of her guard Growler too.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Keep running from her",
+      "more": "She only hits from right beside you. Keep run on, and run to the next blue tile as soon as she's close.",
+      "far": 3,
+      "ticks": 4,
+      "times": 4
+     },
+     {
+      "text": "Shoot, then run on",
+      "more": "Shoot her from a blue tile and leave for the next one when she's close. Eat when you're below 50.",
+      "hit": "any",
+      "times": 4
+     }
+    ]
+   }
+  ]
+ },
+ "K'ril Tsutsaroth": {
+  "parts": [
+   {
+    "npcs": [3129, 3130, 3131, 3132],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Melee",
+      "more": "His blades hit up to 46, and Protect from Melee stops them.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Hit him, eat below 60",
+      "more": "When he yells YARRRRRRR! he does 35 to 49 through your prayer and takes half your prayer points. Drink some back.",
+      "hit": "any",
+      "times": 10
+     },
+     {
+      "text": "When he dies: pray Magic",
+      "more": "Kill Balfrug first, the guard with magic. Then pray Missiles for Zakl'n, and Melee for Tstanon.",
+      "pray": "magic",
+      "times": 2
+     }
+    ]
+   }
+  ]
+ },
+ "Nex": {
+  "parts": [
+   {
+    "npcs": [11278, 11279, 11280, 11281, 11283, 11284, 11285, 11286, 11294],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Magic, stay back",
+      "more": "Her smoke reaches you everywhere, and the prayer halves it. Right beside her she claws you as well.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Leave the red lane",
+      "more": "\"There is... NO ESCAPE!\" She's about to fly down that lane, and anyone in it is hit and thrown.",
+      "dodge": "dash"
+     },
+     {
+      "text": "Kill the mage she calls",
+      "more": "At 80%, 60%, 40% and 20% she calls a mage in a corner. You can't hurt her much further until it's dead.",
+      "kill": [11283, 11284, 11285, 11286]
+     },
+     {
+      "text": "Shadow: step off the red",
+      "more": "Her shadow phase: pray Missiles and shoot from far away. When a shadow opens under you, take one step.",
+      "dodge": "shadow-smash"
+     },
+     {
+      "text": "Marked: run to the green",
+      "more": "Her blood phase: \"I demand a blood sacrifice!\" Be 7 tiles away from her before it strikes.",
+      "reach": "sacrifice"
+     }
+    ]
+   }
+  ]
+ },
+ "DK: Prime": {
+  "parts": [
+   {
+    "npcs": [2266],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Run to the blue tile",
+      "more": "Pray Magic first. Supreme shoots at you from the ladder on, and gives up once you're by the east wall.",
+      "stand": [[2926, 4452, 0]]
+     },
+     {
+      "text": "Pray Magic",
+      "more": "His waves hit up to 50, and the prayer stops all of it. Keep it on the whole fight.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Shoot him",
+      "more": "Melee and magic barely hurt him. Stay on this side, away from the other two kings.",
+      "hit": "ranged",
+      "times": 3
+     }
+    ]
+   }
+  ]
+ },
+ "DK: Rex": {
+  "parts": [
+   {
+    "npcs": [2267],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Run to the blue tile",
+      "more": "Go round by the south wall. Supreme shoots at you from the ladder on, and gives up once you're by the east wall.",
+      "stand": [[2926, 4440, 0]]
+     },
+     {
+      "text": "Cast magic on him",
+      "more": "Melee and arrows barely hurt him. Stay on this side, away from the other two kings.",
+      "hit": "magic",
+      "times": 3
+     },
+     {
+      "text": "Pray Melee",
+      "more": "He walks up to you and hits up to 26. If Prime's waves hit you too, pray Magic instead: those do up to 50.",
+      "pray": "melee",
+      "times": 2
+     }
+    ]
+   }
+  ]
+ },
+ "DK: Supreme": {
+  "parts": [
+   {
+    "npcs": [2265],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Missiles",
+      "more": "He's by the ladder and shoots as soon as he sees you. The prayer stops all of it.",
+      "pray": "ranged",
+      "times": 2
+     },
+     {
+      "text": "Hit him up close",
+      "more": "Arrows and magic barely hurt him. If Prime's waves hit you too, pray Magic instead: those do up to 50.",
+      "hit": "melee",
+      "times": 3
+     }
+    ]
+   }
+  ]
+ },
+ "Corporeal Beast": {
+  "parts": [
+   {
+    "npcs": [319, 320],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Magic",
+      "more": "Most of its attacks are magic, up to 65. The prayer only takes a third off, so eat early.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Stab it with a spear",
+      "more": "Spears, halberds and Osmumten's fang do full damage when set to stab. Other weapons do half.",
+      "hit": "melee",
+      "times": 3
+     },
+     {
+      "text": "Step off the red tiles",
+      "more": "One of its shots lands on your tile and splits into six more. Run a few tiles away from it.",
+      "dodge": "splash",
+      "times": 2
+     },
+     {
+      "text": "Dark core: move 2 tiles",
+      "more": "The small core that jumps at you drains you when it's beside you. Step away each time, or kill it.",
+      "dodge": "core",
+      "times": 2
+     }
+    ]
+   }
+  ]
+ },
+ "Kalphite Queen": {
+  "parts": [
+   {
+    "name": "First form",
+    "npcs": [963, 4303],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Magic",
+      "more": "Her magic and her spikes never miss and do up to 31. The prayer stops the magic: eat below 40.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Hit her with melee",
+      "more": "On the ground, arrows and magic barely hurt her. A crush weapon like a mace or hammer works best.",
+      "hit": "melee",
+      "times": 3
+     }
+    ]
+   },
+   {
+    "name": "Second form",
+    "npcs": [965, 4304],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Now shoot her",
+      "more": "With wings, melee barely hurts her. Switch to your bow, crossbow or blowpipe.",
+      "hit": "ranged",
+      "times": 3
+     },
+     {
+      "text": "Keep Magic prayer on",
+      "more": "She attacks the same way as before, so nothing else changes.",
+      "pray": "magic",
+      "times": 2
+     }
+    ]
+   }
+  ]
+ }
+}

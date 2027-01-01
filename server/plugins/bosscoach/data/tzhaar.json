@@ -1,1 +1,87 @@
-{}
+{
+ "TzTok-Jad": {
+  "parts": [
+   {
+    "npcs": [
+     3127
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Stay two tiles away",
+      "more": "Right beside him he can also bite, with no warning. From further away he only has two attacks, and both show before they hit.",
+      "far": 2
+     },
+     {
+      "text": "Front legs slam: Missiles",
+      "more": "He stamps his front legs and rocks fall on you. Put Protect from Missiles on as soon as you see it: you have about two seconds.",
+      "pray": "ranged",
+      "times": 3
+     },
+     {
+      "text": "Rears up, fire: Magic",
+      "more": "He lifts his front legs and breathes a ball of fire. Put Protect from Magic on before it reaches you.",
+      "pray": "magic",
+      "times": 3
+     },
+     {
+      "text": "Hit him between attacks",
+      "more": "He attacks about every five seconds. Watch his legs, switch prayer first and only then attack. Turn auto retaliate off so you don't walk up to him.",
+      "hit": "any",
+      "times": 3
+     }
+    ]
+   }
+  ]
+ },
+ "TzKal-Zuk": {
+  "parts": [
+   {
+    "npcs": [
+     7706,
+     7702,
+     7703,
+     7704,
+     7708
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Stay on green, by the shield",
+      "more": "The big shield slides from wall to wall and stops all of Zuk's fire. Walk along with it. Without it one hit can kill you, whatever you pray.",
+      "event": "inferno:shielded",
+      "times": 3
+     },
+     {
+      "text": "Shoot Zuk from there",
+      "more": "Use a bow, crossbow or magic that reaches far. Attack, take a step or two with the shield, then attack again.",
+      "hit": "any",
+      "times": 3
+     },
+     {
+      "text": "Kill the archer and mage",
+      "more": "They come after about 45 seconds and break your shield. Hit each at once so it turns on you, and pray Magic while you kill them.",
+      "kill": [
+       7702,
+       7703
+      ],
+      "times": 2
+     },
+     {
+      "text": "Kill the small Jad",
+      "more": "It comes when Zuk is at 480 health. Front legs slam: pray Missiles. Rears up with fire: pray Magic. Stay with the shield.",
+      "kill": [
+       7704
+      ]
+     },
+     {
+      "text": "Hit all four healers",
+      "more": "At 240 health four healers rise beside Zuk. Hit each one once so it stops healing him, then finish Zuk.",
+      "event": "inferno:healer-turned",
+      "times": 4
+     }
+    ]
+   }
+  ]
+ }
+}

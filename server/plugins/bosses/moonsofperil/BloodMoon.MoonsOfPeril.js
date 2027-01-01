@@ -22,6 +22,7 @@
 const Common = require("./Common.MoonsOfPeril");
 const Cycle = require("./Cycle.MoonsOfPeril");
 const Pieces = require("./Pieces.MoonsOfPeril");
+const Tiles = require("../../bosscoach/Tiles");
 
 const spec = () => Common.data.specials.jaguars;
 const rainSpec = () => Common.data.specials.rain;
@@ -40,6 +41,8 @@ function ring() {
 }
 
 const RING = ring();
+/** The jaguars are up (ticks into the special). */
+const RAISED = 2;
 const sameTile = ([ax, ay], [bx, by]) => ax === bx && ay === by;
 
 function jaguarsStart(fight, offset) {
@@ -69,12 +72,38 @@ function jaguarsTick(fight, offset, { catchingUp = false } = {}) {
   if (!catchingUp && offset >= s.poolFirst && (offset - s.poolFirst) % s.every === 0 && fight.state.poolWaves < s.waves) addRingPools(fight);
   if (!catchingUp) tickPools(fight);
   if (!catchingUp && offset >= s.strikeFirst && (offset - s.strikeFirst) % s.every === 0) strike(fight);
+  if (!catchingUp) markJaguars(fight, offset);
   if (offset === s.sigilsGo) dropSigils(fight);
   if (offset === s.retreat) retreat(fight);
   if (offset === s.remove) {
     for (const jaguar of fight.state.jaguars ?? []) Pieces.removeNpc(fight, jaguar.npc);
     fight.state.jaguars = [];
   }
+}
+
+/** The tiles between two jaguars and off the ring: neither the pools nor the claws reach them. */
+const GAPS = [[2, -2], [-2, 2], [2, 6], [6, 2]];
+
+/**
+ * The Idle World's lit tiles (bosscoach/Tiles.js), by turns: the ring until its pools have bitten,
+ * then the tiles the jaguars claw until they strike, and the gaps all the while.
+ */
+function markJaguars(fight, offset) {
+  const s = spec();
+  const mark = (kind, options) => Tiles[kind]({
+    npc: fight.arena?.npc, players: [fight.player], ...options, tiles: options.tiles.map((tile) => Common.tileAt(fight.moon, tile)),
+  });
+  const clawsAfter = s.strikeFirst - s.poolFirst;
+  const struck = offset >= s.strikeFirst && (offset - s.strikeFirst) % s.every === 0;
+  const toPool = offset === RAISED ? s.poolFirst - RAISED : struck ? s.every - clawsAfter : 0;
+  if (toPool > 0 && fight.state.poolWaves < s.waves && offset + toPool < s.remove) {
+    mark("danger", { key: "blood-pools", tiles: RING, ticks: toPool });
+    mark("safe", { key: "jaguar-gap", tiles: GAPS, ticks: toPool + clawsAfter });
+  }
+  if (!fight.state.pools.some(({ age }) => age === 1) || offset + clawsAfter >= s.remove) return;
+  // The pools still bite the tick after they rise.
+  mark("danger", { key: "blood-pools", tiles: RING, ticks: 1, hits: false });
+  mark("danger", { key: "jaguar-claws", tiles: s.jaguars.flatMap(({ front }) => front), ticks: clawsAfter });
 }
 
 function raiseJaguars(fight) {
@@ -166,6 +195,7 @@ function retreat(fight) {
 }
 
 function jaguarsStop(fight) {
+  for (const key of ["blood-pools", "jaguar-claws", "jaguar-gap"]) Tiles.clear({ key, npc: fight.arena?.npc, players: [fight.player] });
   Pieces.clear(fight);
   if (fight.player.isRegistered()) Common.varbit(fight.player, "sapped", 0);
 }
@@ -196,6 +226,7 @@ function hitJaguar(npc, hit) {
   const back = Math.min(damage, fight.state.sapped);
   if (back <= 0) return true;
   fight.state.sapped -= back;
+  Common.api.emitCustomEvent("moons-of-peril:blood-back", { player: fight.player });
   Common.varbit(fight.player, "sapped", fight.state.sapped);
   const { Skill } = Common.core;
   const skills = fight.player.getSkillManager();
@@ -301,6 +332,7 @@ function rainShared(arena, offset) {
   if (offset === s.backAt) {
     arena.setHidden(false);
     Common.animate(arena.npc, s.appearAnim);
+    for (const fight of arena.fights.values()) Common.api.emitCustomEvent("moons-of-peril:rain-over", { player: fight.player });
   }
 }
 

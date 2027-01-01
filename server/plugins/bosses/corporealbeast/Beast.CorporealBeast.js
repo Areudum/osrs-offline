@@ -24,6 +24,7 @@
 const Shared = require("./Shared.CorporealBeast");
 const Attacks = require("./Attacks.CorporealBeast");
 const DarkCore = require("./DarkCore.CorporealBeast");
+const Tiles = require("../../bosscoach/Tiles");
 
 const RESPAWN_TICKS = 50;
 const SIZE = 5;
@@ -157,6 +158,7 @@ function onDeath({ npc }) {
   state.regen = 0;
   state.ticks = 0;
   DarkCore.beastDied(npc);
+  Tiles.clear({ npc });
 }
 
 function start() {

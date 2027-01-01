@@ -1,1 +1,396 @@
-{}
+{
+ "Moons of Peril": {
+  "parts": [
+   {
+    "name": "Blood Moon",
+    "npcs": [
+     13016,
+     13021
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Stand on the green circle",
+      "more": "The lit circle moves round the room. If you aren't on it when the Moon's hits land, you burn as well, more with each hit.",
+      "reach": "circle",
+      "times": 3
+     },
+     {
+      "text": "Jaguars: stand on green",
+      "more": "Her jaguars claw in front of them and blood pools ring the Moon. The green tiles in the corners are out of reach of both.",
+      "reach": "jaguar-gap",
+      "times": 3
+     },
+     {
+      "text": "Hit the jaguar by the circle",
+      "more": "Only the jaguar beside the glowing circle holds the health she took from you. Hit it to win that health back.",
+      "event": "moons-of-peril:blood-back"
+     },
+     {
+      "text": "Blood rain: stand still",
+      "more": "She vanishes and pools of blood rain down all over. Each pool bites once, so walking about takes you into more of them.",
+      "event": "moons-of-peril:rain-over"
+     }
+    ]
+   },
+   {
+    "name": "Blue Moon",
+    "npcs": [
+     13017,
+     13022,
+     13023,
+     13024,
+     13027
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Stand on the green circle",
+      "more": "The lit circle moves round the room. If you aren't on it when the Moon's hits land, you burn as well, more with each hit.",
+      "reach": "circle",
+      "times": 3
+     },
+     {
+      "text": "Light both braziers",
+      "more": "She puts them out and heals until both burn again. Click the brazier beside each blue spot, and walk round the small storms.",
+      "event": "moons-of-peril:brazier-lit",
+      "times": 2
+     },
+     {
+      "text": "Step off the red ice",
+      "more": "When your weapon freezes, ice keeps rising from the floor. Move to a clear tile each time before it comes up.",
+      "dodge": "ice-floor",
+      "times": 2
+     },
+     {
+      "text": "Punch the glowing ice block",
+      "more": "Your weapon is inside it. Hit that block with your bare hands until it cracks and you have your weapon back.",
+      "event": "moons-of-peril:weapon-back"
+     }
+    ]
+   },
+   {
+    "name": "Eclipse Moon",
+    "npcs": [
+     13018,
+     13019,
+     13020
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Stand on the green circle",
+      "more": "The lit circle moves round the room. If you aren't on it when the Moon's hits land, you burn as well, more with each hit.",
+      "reach": "circle",
+      "times": 3
+     },
+     {
+      "text": "Stay behind the shield",
+      "more": "A shield circles the room while the Moon burns everything else. Walk with it and keep it between you and the middle: that is the green.",
+      "reach": "shield",
+      "times": 4
+     },
+     {
+      "text": "Face each clone",
+      "more": "Copies of the Moon rise around you one by one. Click the blue tiles towards each new one at once: you block its blow and hit back.",
+      "event": "moons-of-peril:parried",
+      "times": 3
+     }
+    ]
+   }
+  ]
+ },
+ "Royal Titans": {
+  "parts": [
+   {
+    "npcs": [
+     12596,
+     14147
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Stomp: pray Melee",
+      "more": "Protect from Melee stops the stomps of both Titans. Once one of them is dead the other hits through it, so bring both low first.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Step off the red row",
+      "more": "A wall of fire or ice rises there a moment later. Step off or it hurts you. Water spells clear fire, and fire spells clear ice.",
+      "dodge": "wall"
+     },
+     {
+      "text": "Kill an elemental",
+      "more": "Use a water spell on the fire ones and a fire spell on the ice ones. Left alone for about ten seconds they blow up.",
+      "kill": [
+       14150,
+       14151
+      ]
+     },
+     {
+      "text": "Big blast: stand on green",
+      "more": "Once a Titan is down to about a third, they stand still and blast the whole floor. Only the lit tile is safe, for all three waves.",
+      "reach": "safe-tile"
+     }
+    ]
+   }
+  ]
+ },
+ "Amoxliatl": {
+  "parts": [
+   {
+    "npcs": [
+     13685,
+     13686
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Magic",
+      "more": "All her own hits are magic, even up close. Keep Protect from Magic on.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Step off the red tiles",
+      "more": "After each attack spikes and a cold pool come up around you. Take a step or two to a clear tile. Pools stay, so use the room bit by bit.",
+      "dodge": "spikes",
+      "times": 2
+     },
+     {
+      "text": "Prayers off? Magic on again",
+      "more": "Now and then she turns your prayers off and throws an icicle. You have about three seconds to put Protect from Magic back on.",
+      "event": "amoxliatl:icicle-blocked"
+     },
+     {
+      "text": "Break the ice blocks",
+      "more": "Hit each block once in melee and it breaks. Any left after about eight seconds burst and heal her.",
+      "kill": [
+       13688
+      ],
+      "times": 2
+     }
+    ]
+   }
+  ]
+ },
+ "Hueycoatl, The": {
+  "parts": [
+   {
+    "npcs": [
+     14009,
+     14011,
+     14014,
+     14015,
+     14017
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray by the feather's colour",
+      "more": "Blue is Magic, green is Missiles, red is Melee. You have a few seconds from when her head rears until the feather lands.",
+      "event": "hueycoatl:feather-blocked",
+      "times": 2
+     },
+     {
+      "text": "Step off the glowing signs",
+      "more": "Lightning strikes every lit tile a moment later. Any tile with no sign is safe.",
+      "dodge": "symbols",
+      "times": 2
+     },
+     {
+      "text": "Beat a part of her body",
+      "more": "Five pieces of her lie in the caves on the slope. Beat all five to open the path up to her head.",
+      "event": "hueycoatl:body-down"
+     },
+     {
+      "text": "Shield up: break the tail",
+      "more": "At half health she can't be hurt until you break her tail. Crush weapons work best. Run through its wave towards the tail to dodge it.",
+      "event": "hueycoatl:tail-broken"
+     }
+    ]
+   }
+  ]
+ },
+ "Fortis Colosseum": {
+  "parts": [
+   {
+    "name": "Waves",
+    "npcs": [
+     12816,
+     12814,
+     12815,
+     12811,
+     12810,
+     12817,
+     12818,
+     12819,
+     12812,
+     12813
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Shaman casts: pray Magic",
+      "more": "The Serpent Shaman and the big Shockwave Colossus use magic. Stand behind a pillar so only one enemy can see you at a time.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Javelins: pray Missiles",
+      "more": "The Javelin Colossus throws very hard from far away. Pray Protect from Missiles whenever it can see you.",
+      "pray": "ranged",
+      "times": 2
+     },
+     {
+      "text": "Step off the red tile",
+      "more": "Every fifth javelin goes high into the air and comes down where you stood. One step is enough.",
+      "dodge": "sky-javelin"
+     }
+    ]
+   },
+   {
+    "name": "Sol Heredit",
+    "npcs": [
+     12821
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Spear: step to the side",
+      "more": "He stabs in lines towards you. Step to a tile with no red. If he stabs twice in a row, the second covers other tiles.",
+      "dodge": "spear",
+      "times": 2
+     },
+     {
+      "text": "Shield: step off the red",
+      "more": "His shield slam hits all round him but for one ring of clear tiles. Take a few steps back onto that ring.",
+      "dodge": "shield-slam",
+      "times": 2
+     },
+     {
+      "text": "Light beams: step away",
+      "more": "Each time he speaks up, beams mark tiles around you that turn to burning sand and stay that way. Get off them at once.",
+      "dodge": "molten-sand"
+     },
+     {
+      "text": "Three blows: Melee as each lands",
+      "more": "Turn Protect from Melee on just as each blow lands, then off again. On too early, he switches it off and hits you.",
+      "event": "colosseum:blow-blocked",
+      "times": 2
+     },
+     {
+      "text": "Grab: click the gear he names",
+      "more": "He shouts a body part: body, back, hands, legs or feet. Click what you wear there in the equipment tab within two seconds.",
+      "event": "colosseum:grapple-defended"
+     }
+    ]
+   }
+  ]
+ },
+ "Doom of Mokhaiotl": {
+  "parts": [
+   {
+    "npcs": [
+     14707,
+     14708,
+     14709
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray by the ball's colour",
+      "more": "Green is Missiles, blue is Magic, and red, from the second level, is Melee. What counts is your prayer as the ball reaches you.",
+      "event": "doom:orb-blocked",
+      "times": 3
+     },
+     {
+      "text": "Rocks: step off the red",
+      "more": "A rock bursts over you and turns your prayers off. Move to a clear tile, then pray again before the balls that follow it land.",
+      "dodge": "falling-rocks",
+      "times": 2
+     },
+     {
+      "text": "Kill a larva on its way",
+      "more": "Larvae crawl to the boss. Each one that gets there hurts you and heals it. They have only two health, so turn to them at once.",
+      "event": "doom:larva-killed"
+     },
+     {
+      "text": "Bar filling: hit it in melee",
+      "more": "When a bar fills over its head, only a melee hit stops it. One hit is enough. If the bar fills up, a huge beam hits you.",
+      "event": "doom:charge-stopped"
+     },
+     {
+      "text": "Break two earths, walk in green",
+      "more": "Before a shockwave, lumps of earth rise. Break a far one, then one near you: a shield walks from the near one to the far one. Stay in it.",
+      "event": "doom:sheltered"
+     }
+    ]
+   }
+  ]
+ },
+ "Yama": {
+  "parts": [
+   {
+    "name": "Yama",
+    "npcs": [
+     14176
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray against his element",
+      "more": "Fire is magic: pray Magic. Shadow is ranged: pray Missiles. Right beside him he swings his axe: pray Melee.",
+      "event": "yama:attack-blocked",
+      "times": 3
+     },
+     {
+      "text": "Big attack: stand on green",
+      "more": "Every fourth attack is a big one. Wait on the middle of a lit circle of the same colour and it does nothing. Each circle works once.",
+      "event": "yama:glyph-blocked"
+     },
+     {
+      "text": "Kill a void flare",
+      "more": "Flares come in pairs. After about 15 seconds they blow up, hurt you and heal him. Magic, a bow or a crossbow always hits them hard.",
+      "kill": [
+       14179
+      ]
+     },
+     {
+      "text": "Meteor: run off the red",
+      "more": "After the first Judge fight he drops a meteor where you stand. Run four tiles away: the middle of it kills at once.",
+      "dodge": "meteor"
+     }
+    ]
+   },
+   {
+    "name": "Judge",
+    "npcs": [
+     14180
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Jump across the stones",
+      "more": "Click the next stone to jump to it. Flames come down the path in two lanes at a time: pick a stone in a free lane.",
+      "event": "yama:stones-crossed"
+     },
+     {
+      "text": "Step off the red tile",
+      "more": "The Judge throws a ball of fire at the tile you stand on. One step is enough.",
+      "dodge": "fireball",
+      "times": 2
+     },
+     {
+      "text": "Magic, melee, magic, melee",
+      "more": "Its prayer changes to stop whatever hit it last, and it always stops ranged. Start with a spell, then swap after every hit.",
+      "kill": [
+       14180
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

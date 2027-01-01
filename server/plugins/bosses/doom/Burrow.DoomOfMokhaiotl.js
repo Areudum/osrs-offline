@@ -35,6 +35,7 @@
 
 const CameraShake = require("../../interface/CameraShake.plugin");
 const Shared = require("./Shared.DoomOfMokhaiotl");
+const Tiles = require("../../bosscoach/Tiles");
 
 const ANIM = { MOVE: 12417, EMERGE: 12418, SLAM: 12419, BURROW: 12420, IDLE: 12421 };
 const GFX = {
@@ -220,6 +221,16 @@ class BurrowPhase {
     // Capture: it turns to the corner tile it will stop on.
     run.boss.faceTile?.(Shared.loc({ x: target.x, y: target.y, z: 0 }));
     this.step = { name: "eye", at: run.ticks + BURROW.eyeTicks, path, travelled: path.length, trampled: false };
+    this.markPath([...path]);
+  }
+
+  /** The ground its 5x5 will cross, each stretch lit until the tick it runs over it. */
+  markPath(path) {
+    const run = this.run;
+    for (let ticks = BURROW.eyeTicks; path.length > 0; ticks++) {
+      const tiles = path.splice(0, speed(run.level)).flatMap(({ x, y }) => Tiles.rect(x, y, x + 4, y + 4));
+      Tiles.danger({ npc: run.boss, players: [run.player], key: "charge-path", tiles, ticks });
+    }
   }
 
   move() {

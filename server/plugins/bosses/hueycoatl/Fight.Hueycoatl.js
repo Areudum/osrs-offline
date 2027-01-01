@@ -30,6 +30,7 @@ const Pillars = require("./Pillars.Hueycoatl");
 const Kills = require("./Kills.Hueycoatl");
 const Hud = require("./Hud.Hueycoatl");
 const Seer = require("./Seer.Hueycoatl");
+const Tiles = require("../../bosscoach/Tiles");
 
 const BARRIER_RETRACT_TICKS = 9;
 // RSProx: a CamReset exactly 4 ticks after each path shake, in 6 openings across 3 recordings, each verified from raw
@@ -104,6 +105,11 @@ function setPhase(session, phase) {
   fight.nextSymbols = now() + (SYMBOL_INTERVALS[phase] ?? 0);
 }
 
+/** For the Idle World's boss lessons (plugins/bosscoach): everyone in the arena did this. */
+function lessonEvent(session, name) {
+  for (const player of session.arenaPlayers()) api?.emitCustomEvent?.(name, { player });
+}
+
 function message(session, text) {
   for (const player of session.arenaPlayers()) player.sendMessage(text);
 }
@@ -166,6 +172,7 @@ function segmentDown(session, npc) {
   const segment = fight.segments.find((entry) => entry.npc === npc);
   if (!segment || segment.down) return;
   segment.down = true;
+  lessonEvent(session, "hueycoatl:body-down");
   npc.setNpcTransformationId(Shared.NPC.RUBBLE);
   npc.getCombat().reset();
   session.animateLoc(segment.cave, Shared.SCENERY_SHAPE, segment.diag ? Shared.SEQ.BODY_DEATH_DIAG : Shared.SEQ.BODY_DEATH);
@@ -302,6 +309,7 @@ function breakTail(session) {
   const { tail, head } = fight;
   if (fight.phase !== "tail") return;
   fight.phase = "final-pending";
+  lessonEvent(session, "hueycoatl:tail-broken");
   fight.tailUp = false;
   tail.getCombat().reset();
   tail.performAnimation(new core.Animation(Shared.SEQ.TAIL_BREAK));
@@ -335,6 +343,7 @@ function defeat(session) {
   fight.killedAt = now();
   fight.generation += 1;
   fight.events = [];
+  Tiles.clear({ npc: head });
   head.getCombat().reset();
   head.performAnimation(new core.Animation(Shared.SEQ.KNOCKOUT));
   head.setNpcTransformationId(Shared.NPC.HEAD_DEFEATED);

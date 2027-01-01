@@ -14,6 +14,7 @@
 const Common = require("./Common.Nex");
 const Attacks = require("./Attacks.Nex");
 const Specials = require("./Specials.Nex");
+const Tiles = require("../../bosscoach/Tiles");
 const { sendBossKillCount } = require("../../interface/BossKillCount.plugin");
 
 const SIZE = 3;
@@ -554,6 +555,7 @@ class Fight {
     this.say(wrath.say);
     this.transform(npcs.dying);
     const centre = this.centre();
+    Tiles.danger({ npc: this.boss, players: this.players(), key: "wrath", tiles: Tiles.walkable(Tiles.square(centre, wrath.radius), this.arena.area), ticks: wrath.damageTick });
     this.at(wrath.deathAnimTick, () => this.boss.performAnimation(Common.animation(wrath.deathAnim)));
     this.at(wrath.blastTick, () => this.blast(centre));
     this.at(wrath.hudFadeTick, () => {

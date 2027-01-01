@@ -6,6 +6,7 @@
  */
 const Common = require("./Common.MoonsOfPeril");
 const Curses = require("./Curses.MoonsOfPeril");
+const Tiles = require("../../bosscoach/Tiles");
 
 class Fight {
   constructor(arena, player) {
@@ -44,6 +45,8 @@ class Fight {
     // The face update went out before they arrived: send it again for them.
     const focus = arena.glyphToFace();
     if (focus != null) Common.later(1, () => arena.faceGlyph(focus));
+    // A circle already up for someone else is this player's too (the first one in gets it from the loop).
+    arena.markCircle([player]);
     const running = arena.specialFor();
     if (running?.special) this.startSpecial(running.special, running.offset);
   }
@@ -146,11 +149,17 @@ class Fight {
 
   // ------------------------------------------------------------------ the end
 
+  /** The Idle World's lit tiles go for this player. */
+  clearTiles() {
+    Tiles.clear({ npc: this.arena.npc, players: [this.player] });
+  }
+
   /** Leaving the arena any way: the HUD and the varbits go back, the special's pieces go. */
   end({ quiet = false } = {}) {
     if (this.ended) return;
     this.ended = true;
     this.stopSpecial();
+    this.clearTiles();
     this.arena.fights.delete(this.player);
     const { player } = this;
     if (!player.isRegistered?.() && !quiet) return;

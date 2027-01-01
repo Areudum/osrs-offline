@@ -17,6 +17,7 @@
  */
 const Shared = require("./Shared.Hueycoatl");
 const CombatAchievements = require("./CombatAchievements.Hueycoatl");
+const Tiles = require("../../bosscoach/Tiles");
 
 const STYLES = Object.freeze(["melee", "missiles", "magic"]);
 const FEATHER_DELAY_TICKS = 4;
@@ -32,6 +33,7 @@ const SYMBOL_COUNT = Object.freeze({ mountainside: 15, summit: 22 });
 const SYMBOL_CENTRE = Object.freeze({ mountainside: [1525, 3274], summit: [1512, 3284] });
 const SLAM_SOUND_RADIUS = 15;
 
+let api = null;
 let core = null;
 let PrayerHandler = null;
 
@@ -60,6 +62,8 @@ function rainFire(session, players, shielded) {
   for (const player of players) {
     if (!player.isRegistered()) continue;
     player.getPacketSender().sendNpcAnimationSpecific(head, own).sendNpcSpotAnimationSpecific(head, graphic(Shared.GFX.CHARGE[style]), 0);
+    // The feather isn't a PendingHit: the Idle World's hints hear of its style here.
+    api?.emitCustomEvent?.("boss-trial:attack-style", { player, npc: head, style: style === "missiles" ? "ranged" : style });
   }
   const generation = session.fight.generation;
   session.schedule(FEATHER_DELAY_TICKS, () => {
@@ -84,6 +88,7 @@ function launchFeather(session, player, style, generation) {
     sender.sendSoundEffect(Shared.SOUND.FEATHER_IMPACT[style], 1, 0);
     hit(player, damage);
     if (!prayed && damage > 0) CombatAchievements.avoidable(player);
+    if (prayed) api?.emitCustomEvent?.("hueycoatl:feather-blocked", { player });
   });
 }
 
@@ -116,6 +121,10 @@ function symbols(session, players) {
     session.graphic(tile, Shared.GFX.SYMBOL, SYMBOL_DELAY, viewers);
   }
   const lit = new Set(tiles.map(([x, y]) => `${x},${y}`));
+  Tiles.danger({
+    npc: session.fight.head, players: session.arenaPlayers(), key: "symbols", ticks: SYMBOL_STRIKE_TICKS,
+    tiles: tiles.map((tile) => session.tile(tile)),
+  });
   session.schedule(SYMBOL_STRIKE_TICKS, () => {
     for (const tile of tiles) session.setLoc(tile, Shared.SCENERY_SHAPE, 0, null);
     for (const part of ["mountainside", "summit"]) {
@@ -180,6 +189,7 @@ function slam(session, side) {
 }
 
 function attach(pluginApi) {
+  api = pluginApi;
   core = pluginApi.core;
   PrayerHandler = core.PrayerHandler;
 }

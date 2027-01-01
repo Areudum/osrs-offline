@@ -21,6 +21,7 @@ const Flares = require("./Flares.Yama");
 const Judge = require("./Judge.Yama");
 const PhaseThree = require("./PhaseThree.Yama");
 const ObstacleRunner = require("../../skills/agility/ObstacleRunner.Agility");
+const Tiles = require("../../bosscoach/Tiles");
 const { sendBossKillCount } = require("../../interface/BossKillCount.plugin");
 
 const SUCCESS_VARP = 4701;
@@ -327,6 +328,7 @@ class Fight {
     this.events = [];
     Flares.clear(this);
     Hazards.clear(this);
+    for (const npc of [this.yama, this.judge?.npc]) if (npc) Tiles.clear({ npc });
     if (this.judge?.npc?.isRegistered?.()) Common.api.removeNpc(this.judge.npc);
     for (const surge of this.judge?.surges ?? []) if (surge.npc.isRegistered()) Common.api.removeNpc(surge.npc);
     if (this.player.isRegistered?.()) this.hideHud(false);

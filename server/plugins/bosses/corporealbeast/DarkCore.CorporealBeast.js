@@ -19,6 +19,7 @@
  */
 
 const Shared = require("./Shared.CorporealBeast");
+const Tiles = require("../../bosscoach/Tiles");
 
 const SPAWN = { chance: 8, minHit: 32, lowHitpoints: 1000, attackDelay: 4 };
 const LEECH = { min: 5, max: 13, every: 2, stunnedEvery: 10 };
@@ -82,6 +83,8 @@ function jump(state, player) {
   state.landed = false;
   state.landsIn = Math.ceil(end / 30) + 1;
   state.target = to;
+  // Beside it is safe until its first leech.
+  Tiles.danger({ npc: state.corp, key: "core", tiles: Tiles.walkable(Tiles.square(to)), ticks: state.landsIn + LEECH.every });
   if (state.stunned) {
     state.stunned = false;
     state.canBeStunned = false;
@@ -100,6 +103,7 @@ function leech(state, players) {
 
 function remove(state) {
   cores.delete(state.corp);
+  Tiles.clear({ key: "core", npc: state.corp });
   if (state.npc.isRegistered()) Shared.api().removeNpc(state.npc);
 }
 

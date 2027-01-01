@@ -9,6 +9,7 @@
  */
 const Common = require("./Common.Yama");
 const Hits = require("./Hits.Yama");
+const Tiles = require("../../bosscoach/Tiles");
 
 const LOC_SHAPE = 10;
 const OTHER = { fire: "shadow", shadow: "fire" };
@@ -91,11 +92,20 @@ function absorb(fight, glyph) {
   const { player } = fight;
   const value = strength(fight, glyph);
   putOut(fight, glyph);
+  Tiles.clear({ npc: fight.yama, key: "glyph" });
   fight.immunity[glyph.element] = fight.tick + glyphs.immunityTicks;
   player.sendMessage(glyphs.messages.absorb[glyph.element]);
   player.performGraphicInSlot?.(glyphs.absorbSlot, Hits.graphic(glyphs.immunitySpot[glyph.element]));
   if (glyph.element === "fire") Hits.damage(player, value);
   else Hits.drainPrayer(player, value);
+}
+
+/** The centres of the glyphs that keep a special of `element` off the player, lit until it lands. */
+function mark(fight, element, ticks) {
+  if (immune(fight, element)) return;
+  const tiles = (fight.glyphs ?? []).filter((glyph) => glyph.lit && glyph.element === element)
+    .map(({ tile: [x, y] }) => fight.session.tile([x + 1, y + 1, 0]));
+  Tiles.safe({ npc: fight.yama, players: [fight.player], key: "glyph", tiles, ticks });
 }
 
 /** Whether a glyph keeps `element` off the player now. */
@@ -107,6 +117,7 @@ function immune(fight, element) {
 function blocked(fight, element) {
   fight.player.sendMessage(Common.data.glyphs.messages.blocked[element]);
   Hits.damage(fight.player, 0);
+  Common.api.emitCustomEvent("yama:glyph-blocked", { player: fight.player });
 }
 
-module.exports = { light, putAllOut, clear, process, immune, blocked, strength };
+module.exports = { light, putAllOut, clear, process, mark, immune, blocked, strength };

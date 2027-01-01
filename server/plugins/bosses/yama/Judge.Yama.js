@@ -21,6 +21,7 @@ const Hazards = require("./Hazards.Yama");
 const Attacks = require("./Attacks.Yama");
 const Domain = require("./Domain.Yama");
 const ObstacleRunner = require("../../skills/agility/ObstacleRunner.Agility");
+const Tiles = require("../../bosscoach/Tiles");
 
 const OVERLAY_ATMOSPHERE_UID = (161 << 16) | 1;
 const FADE_OVERLAY = 174;
@@ -109,6 +110,7 @@ function process(fight) {
   if (!state.onPlatform) {
     if ((state.tick - 1) % judge.surge.everyTicks === 0) sendSurges(fight);
   } else {
+    if (state.platformTicks === undefined) Common.api.emitCustomEvent("yama:stones-crossed", { player: fight.player });
     state.platformTicks = (state.platformTicks ?? -1) + 1;
     if (state.platformTicks % judge.fireball.everyTicks === 0) fireball(fight);
   }
@@ -167,6 +169,7 @@ function fireball(fight) {
   state.npc.performAnimation(new Common.core.Animation(judge.castAnim));
   Hits.tileGraphic(player, target, spec.warnSpot, { delay: spec.warnDelay });
   Hits.projectile(fight, state.npc, target, spec.projectile);
+  Tiles.danger({ npc: state.npc, players: [player], key: "fireball", tiles: [target], ticks: spec.hitTicks });
   Hits.tileGraphic(player, target, spec.impact.id, { delay: spec.impact.delay, height: spec.impact.height });
   for (const [id, delay] of spec.sounds) Hits.sound(player, { id, delay });
   if (judge.shake.attacks.includes(state.attacks)) {
@@ -270,6 +273,7 @@ function onJudgeDeath(event) {
   Hits.sound(player, { id: judge.deathSound });
   for (const surge of fight.judge.surges) if (surge.npc.isRegistered()) Common.api.removeNpc(surge.npc);
   fight.judge.surges = [];
+  Tiles.clear({ npc: fight.judge.npc });
   fight.judge.npc = null;
   fight.state = "returning";
   player.performGraphicInSlot(2, Hits.graphic(3274, { delay: 90 }));

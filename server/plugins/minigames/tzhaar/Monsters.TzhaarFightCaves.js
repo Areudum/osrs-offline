@@ -172,6 +172,10 @@ module.exports = function registerTzhaarMonsters(api) {
         jad.getCombat().setAttackDelay(JAD_MELEE_SPEED);
         return;
       }
+      // His hit is rolled at the impact: the Idle World's hints hear of it now, in time to pray.
+      if (target.isPlayer()) {
+        api.emitCustomEvent("boss-trial:attack-style", { player: target, npc: jad, style: this.style === CombatType.RANGED ? "ranged" : "magic" });
+      }
       jad.performAnimation(JAD_STYLES[this.style].anim);
       if (this.style === CombatType.RANGED) {
         target.delayedGraphic(JAD_ROCK_GRAPHIC, JAD_IMPACT_TICKS - 1);

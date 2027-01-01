@@ -32,6 +32,7 @@ const Shared = require("./Shared.Colosseum");
 const Waves = require("./Waves.Colosseum");
 const Effects = require("./ModifierEffects.Colosseum");
 const Hazards = require("./Hazards.Colosseum");
+const Tiles = require("../../bosscoach/Tiles");
 
 const ENEMY = {
   berserker: { max: 29, speed: 6, range: 1, style: "MELEE", anim: 10856 },
@@ -177,6 +178,7 @@ function build() {
       npc.performAnimation(new Animation(JAVELIN.anim));
       npc.performGraphic(gfx(JAVELIN.fireGfx, 60, 0));
       const at = target.getLocation().clone();
+      if (target.isPlayer?.()) Tiles.danger({ npc, players: [target], key: "sky-javelin", tiles: [at], ticks: JAVELIN.landTicks });
       Shared.later(npc, JAVELIN.landTicks, () => {
         const run = npc.__colosseumRun;
         if (npc.getHitpoints() <= 0 || !run || run.stage !== "wave") return;

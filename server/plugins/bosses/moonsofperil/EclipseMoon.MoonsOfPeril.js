@@ -26,6 +26,7 @@ const Common = require("./Common.MoonsOfPeril");
 const Cycle = require("./Cycle.MoonsOfPeril");
 const Curses = require("./Curses.MoonsOfPeril");
 const Pieces = require("./Pieces.MoonsOfPeril");
+const Tiles = require("../../bosscoach/Tiles");
 
 const clonesSpec = () => Common.data.specials.clones;
 const raysSpec = () => Common.data.specials.rays;
@@ -104,7 +105,14 @@ function raiseClone(fight) {
   npc.setMobileInteraction(fight.player);
   npc.setHitpointsLocked(true);
   npc.__moonClone = true;
-  fight.state.clones.push({ npc, age: 0, direction: [Math.sign(direction[0]), Math.sign(direction[1])] });
+  const way = [Math.sign(direction[0]), Math.sign(direction[1])];
+  fight.state.clones.push({ npc, age: 0, direction: way });
+  // The tiles towards it until it strikes (its first tick is this one): a click on them turns the player its way.
+  const [x, y] = s.centre;
+  Tiles.go({
+    npc: fight.arena?.npc, players: [fight.player], key: "clone", ticks: s.attackAfter - 1,
+    tiles: [1, 2].map((far) => Common.tileAt(fight.moon, [x + way[0] * far, y + way[1] * far])),
+  });
 }
 
 /** Whether the player is facing the clone: attacking it, or turned its way by a walk click. */
@@ -121,6 +129,7 @@ function cloneStrike(fight, clone) {
   Common.animate(clone.npc, s.attackAnim);
   if (facing(fight, clone)) {
     parry(fight, clone.npc);
+    Common.api.emitCustomEvent("moons-of-peril:parried", { player: fight.player });
     return;
   }
   fight.hurt(Common.randomInt(0, s.unparriedMax));
@@ -139,6 +148,7 @@ function parry(fight, npc) {
 }
 
 function clonesStop(fight) {
+  Tiles.clear({ key: "clone", npc: fight.arena?.npc, players: [fight.player] });
   Pieces.clear(fight);
   fight.state.clones = [];
   fight.state.bound = false;
@@ -248,11 +258,37 @@ function raysTick(fight, offset) {
     }
     fire(fight, ray);
   }
+  if (offset >= s.throwAt) markShield(fight, offset);
   if (offset === s.despawnAt && shield?.npc?.isRegistered?.()) {
     Common.animate(shield.npc, s.despawnAnim);
     Common.areaSound(player, Common.tileAt(fight.moon, shield.at), [s.despawnSound, 0], 15);
   }
   if (offset === s.removeAt) Pieces.clear(fight);
+}
+
+/**
+ * The Idle World's green tiles (bosscoach/Tiles.js): the ones right behind where the shield stands
+ * as the next ray comes, until it comes.
+ */
+function markShield(fight, offset) {
+  const s = raysSpec();
+  const next = s.rayFirst + Math.max(0, Math.ceil((offset + 1 - s.rayFirst) / s.rayEvery)) * s.rayEvery;
+  const { shield } = fight.state;
+  if (!shield || next > s.rayUntil || fight.state.shownRay === next) return;
+  fight.state.shownRay = next;
+  let [sx, sy] = shield.at;
+  for (let tick = offset; tick < next; tick++) {
+    const step = shieldStep(tick);
+    if (step) [sx, sy] = [sx + step[0], sy + step[1]];
+  }
+  const behind = [];
+  for (let x = sx - 1; x <= sx + 2; x++) {
+    for (let y = sy - 1; y <= sy + 2; y++) {
+      const onShield = x >= sx && x <= sx + 1 && y >= sy && y <= sy + 1;
+      if (!onShield && crossesShield([x, y], [sx, sy])) behind.push(Common.tileAt(fight.moon, [x, y]));
+    }
+  }
+  Tiles.safe({ npc: fight.arena?.npc, players: [fight.player], key: "shield", tiles: Tiles.walkable(behind), ticks: next - offset });
 }
 
 /** The ray leaves the Moon: into the shield if it stands between, else at the player. */
@@ -274,8 +310,11 @@ function fire(fight, ray) {
 
 /** Whether the line from the Moon's centre to the player crosses the 2x2 shield. */
 function behindShield(fight) {
-  const [px, py] = Pieces.playerOffset(fight);
-  const [sx, sy] = fight.state.shield.at;
+  return crossesShield(Pieces.playerOffset(fight), fight.state.shield.at);
+}
+
+/** The same for any tile and any place of the shield, both as offsets from the Moon. */
+function crossesShield([px, py], [sx, sy]) {
   const from = [2.5, 2.5];
   const to = [px + 0.5, py + 0.5];
   let near = 0;
@@ -299,6 +338,7 @@ function behindShield(fight) {
 }
 
 function raysStop(fight) {
+  Tiles.clear({ key: "shield", npc: fight.arena?.npc, players: [fight.player] });
   Pieces.clear(fight);
   fight.state.rays = [];
 }

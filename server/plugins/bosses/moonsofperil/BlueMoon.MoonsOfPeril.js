@@ -28,6 +28,7 @@ const Common = require("./Common.MoonsOfPeril");
 const Cycle = require("./Cycle.MoonsOfPeril");
 const Curses = require("./Curses.MoonsOfPeril");
 const Pieces = require("./Pieces.MoonsOfPeril");
+const Tiles = require("../../bosscoach/Tiles");
 
 /** A weapon frozen when its owner logged out: { id, amount, meta }. */
 const FROZEN_WEAPON_ATTRIBUTE = "moons-of-peril:frozen-weapon";
@@ -99,6 +100,7 @@ function retrieve(fight) {
   if (block?.isRegistered?.()) Common.animate(block, s.crackAnim);
   giveWeapon(player, fight.state.weapon);
   fight.state.weapon = null;
+  Common.api.emitCustomEvent("moons-of-peril:weapon-back", { player });
 }
 
 // ------------------------------------------------------------------ Weapon Freeze
@@ -182,6 +184,8 @@ function iceFloor(fight) {
   const { player } = fight;
   const pattern = Common.pick(s.patterns);
   fight.state.floor = { tiles: pattern, strikeIn: s.strikeTicks };
+  // strikeFloor counts this tick too.
+  Tiles.danger({ npc: fight.arena?.npc, players: [player], key: "ice-floor", tiles: pattern.map((tile) => Common.tileAt(fight.moon, tile)), ticks: s.strikeTicks - 1 });
   for (const [index, spot] of s.waveSpots.entries()) {
     for (const tile of pattern) Common.tileGraphic(player, Common.tileAt(fight.moon, tile), spot, { delay: s.waveDelays[index] });
   }
@@ -200,6 +204,7 @@ function strikeFloor(fight) {
 }
 
 function freezeStop(fight) {
+  Tiles.clear({ key: "ice-floor", npc: fight.arena?.npc, players: [fight.player] });
   if (!fight.state.retrieved && fight.state.weapon) {
     giveWeapon(fight.player, fight.state.weapon);
     fight.state.weapon = null;
@@ -269,7 +274,7 @@ function stormStart(fight, offset) {
   fight.state.shrouded = { left: false, right: false };
   fight.state.relighting = null;
   if (offset > storm().fireAt) addFire(fight);
-  if (offset > storm().shroudAt) shroud(fight);
+  if (offset > storm().shroudAt) shroud(fight, offset);
 }
 
 function stormTick(fight, offset) {
@@ -278,7 +283,7 @@ function stormTick(fight, offset) {
   if (offset === 0) Common.areaSound(player, Common.tileAt(fight.moon, [2, 2]), [s.startSound, 0], 10);
   if (offset === s.fireAt) addFire(fight);
   if (offset === s.throwAt) Pieces.knockBack(fight, s.throwTile);
-  if (offset === s.shroudAt) shroud(fight);
+  if (offset === s.shroudAt) shroud(fight, offset);
   if (offset >= s.stormsFrom && offset <= s.stormsUntil) spawnStorms(fight);
   moveStorms(fight);
   relight(fight);
@@ -301,11 +306,19 @@ function addFire(fight) {
   }
 }
 
-function shroud(fight) {
+/** The tiles in front of each brazier, as offsets from the Moon. */
+const BY_BRAZIER = { left: [[-10, 1], [-10, 2], [-10, 3]], right: [[14, 1], [14, 2], [14, 3]] };
+
+function shroud(fight, offset) {
   fight.state.shrouded = { left: true, right: true };
   Common.varbit(fight.player, "brazierLeft", 1);
   Common.varbit(fight.player, "brazierRight", 1);
   Common.sound(fight.player, storm().shroudSound);
+  const left = (fight.arena?.position?.().segment.ticks ?? 0) - offset;
+  if (!(left > 0)) return;
+  for (const [side, tiles] of Object.entries(BY_BRAZIER)) {
+    Tiles.go({ npc: fight.arena.npc, players: [fight.player], key: `brazier-${side}`, tiles: tiles.map((tile) => Common.tileAt(fight.moon, tile)), ticks: left });
+  }
 }
 
 /** Each column's open span [south, north] in the arena (it is round), read from the map once. */
@@ -404,8 +417,10 @@ function relight(fight) {
   const s = storm();
   const { player } = fight;
   fight.state.shrouded[pending.side] = false;
+  Tiles.clear({ key: `brazier-${pending.side}`, npc: fight.arena?.npc, players: [player] });
   Common.varbit(player, pending.side === "left" ? "brazierLeft" : "brazierRight", 0);
   player.getPacketSender().sendMessage(s.relightMessage);
+  Common.api.emitCustomEvent("moons-of-peril:brazier-lit", { player });
   if (!fight.state.shrouded.left && !fight.state.shrouded.right) {
     Curses.clear(fight);
     player.sendMessage(s.warmMessage);
@@ -413,6 +428,7 @@ function relight(fight) {
 }
 
 function stormStop(fight) {
+  for (const side of Object.keys(BY_BRAZIER)) Tiles.clear({ key: `brazier-${side}`, npc: fight.arena?.npc, players: [fight.player] });
   Pieces.clear(fight);
   fight.state.storms = [];
   if (!fight.player.isRegistered()) return;

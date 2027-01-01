@@ -241,6 +241,10 @@ module.exports = function registerInfernoMonsters(api, hooks) {
         jad.performAnimation(new Animation(JAD.magic.anim));
         synth(target, JAD.magic.sound);
       }
+      // Its hit is rolled at the launch: the Idle World's hints hear of it now, in time to pray.
+      if (this.style !== CombatType.MELEE && target.isPlayer()) {
+        api.emitCustomEvent("boss-trial:attack-style", { player: target, npc: jad, style: this.style === CombatType.RANGED ? "ranged" : "magic" });
+      }
     }
 
     hits(jad, target) {

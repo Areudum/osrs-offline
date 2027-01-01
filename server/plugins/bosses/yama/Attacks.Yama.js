@@ -16,6 +16,8 @@ const Common = require("./Common.Yama");
 const Hits = require("./Hits.Yama");
 const Glyphs = require("./Glyphs.Yama");
 const Flares = require("./Flares.Yama");
+const Hazards = require("./Hazards.Yama");
+const Tiles = require("../../bosscoach/Tiles");
 
 const STYLE_OF = { fire: "magic", shadow: "ranged" };
 const OTHER = { fire: "shadow", shadow: "fire" };
@@ -154,6 +156,7 @@ function fallingSpecial(fight, spec, element, onHit) {
   Hits.projectile(fight, yama, player, spec.projectile);
   if (spec.impact.delay) player.performGraphic(Hits.graphic(spec.impact.id, { delay: spec.impact.delay }));
   Hits.sound(player, spec.sound);
+  Glyphs.mark(fight, element, spec.hitDelay);
   fight.at(spec.hitDelay, () => {
     if (!spec.impact.delay) player.performGraphic(Hits.graphic(spec.impact.id));
     if (Glyphs.immune(fight, element)) {
@@ -190,6 +193,11 @@ function meteor(fight) {
   yama.performGraphic(Hits.graphic(spec.spot));
   say(fight, "rockfall");
   const centre = session.worldTile(player.getLocation());
+  const [reach] = spec.byDistance[spec.byDistance.length - 1];
+  Tiles.danger({
+    npc: yama, players: [player], key: "meteor", ticks: spec.hitTicks,
+    tiles: Tiles.square(centre, reach).filter(([x, y]) => Hazards.onFloor(x, y)).map(([x, y]) => session.tile([x, y, 0])),
+  });
   fight.at(spec.warnTicks, () => {
     player.sendMessage(spec.message);
     const half = (spec.npcSize - 1) >> 1;
@@ -224,6 +232,7 @@ function stomp(fight) {
   animate(yama, spec.anim);
   yama.performGraphic(Hits.graphic(spec.spot));
   say(fight, "stomp");
+  Glyphs.mark(fight, "shadow", spec.hitTicks);
   fight.at(spec.warnTicks, () => {
     player.sendMessage(spec.message);
     Hits.projectile(fight, yama, player, spec.projectile);

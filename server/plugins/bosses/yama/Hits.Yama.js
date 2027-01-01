@@ -53,6 +53,7 @@ function strike(npc, player, style, maxHit, delay, { throughPrayer = 0, accurate
   if (protectedFrom(player, style)) {
     for (const part of hit.getHits()) part.setDamage(Math.min(part.getDamage(), randomInt(0, throughPrayer)));
     hit.updateTotalDamage();
+    Common.api.emitCustomEvent("yama:attack-blocked", { player });
   }
   player.getCombat().getHitQueue().addPendingHit(hit, World.getProcessCycle() + Math.max(0, delay));
   if (hit.getTotalDamage() > 0) player.__yamaHurt = true;

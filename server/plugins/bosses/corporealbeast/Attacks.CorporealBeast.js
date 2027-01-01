@@ -27,6 +27,7 @@
  */
 
 const Shared = require("./Shared.CorporealBeast");
+const Tiles = require("../../bosscoach/Tiles");
 
 const SIZE = 5;
 const ATTACK = { speed: 4, range: 15, meleeChance: 0.4 };
@@ -146,6 +147,8 @@ function split(npc, method, tile) {
   const from = centreOf(npc);
   const end = PROJECTILE.start + distance(from, tile) * PROJECTILE.perTile;
   projectile(from, tile, MAGIC.split.projectile, PROJECTILE.start, end, PROJECTILE.startHeight, 0);
+  // It hurts on the tiles beside the one it lands on too, and so does each split.
+  Tiles.danger({ npc, key: "splash", tiles: Tiles.walkable(Tiles.square(tile)), ticks: ticksFor(end) });
   Shared.later(npc, ticksFor(end), () => {
     if (npc.getHitpoints() <= 0) return;
     const players = Shared.playersNear(npc);
@@ -155,6 +158,7 @@ function split(npc, method, tile) {
       const landing = SPLIT.base + distance(tile, target) * SPLIT.perTile;
       projectile(tile, target, MAGIC.split.projectile, SPLIT.start, landing, 0, 0);
       Shared.tileGraphic(players, SPLIT.splash, target, landing);
+      Tiles.danger({ npc, key: "splits", tiles: Tiles.walkable(Tiles.square(target)), ticks: ticksFor(landing) });
       Shared.later(npc, ticksFor(landing), () => {
         if (npc.getHitpoints() > 0) blast(npc, method, target, SPLIT.max, SPLIT.adjacentMax);
       });

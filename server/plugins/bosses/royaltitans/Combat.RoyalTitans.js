@@ -15,6 +15,7 @@ const Shared = require("./Shared.RoyalTitans");
 const Specials = require("./Specials.RoyalTitans");
 const CombatAchievements = require("./CombatAchievements.RoyalTitans");
 
+let api = null;
 let core = null;
 let PrayerHandler = null;
 
@@ -37,6 +38,8 @@ function startMelee(npc, target) {
   const blocks = Specials.telegraphMelee(npc);
   const session = Shared.sessionOfNpc(npc);
   const pierce = session ? Specials.survivorEnraged(session, npc) : false;
+  // Its damage isn't a PendingHit: the Idle World's hints hear of the stomp here, while prayer blocks it.
+  if (!pierce && target.isPlayer()) api?.emitCustomEvent?.("boss-trial:attack-style", { player: target, npc, style: "melee" });
   later(1, () => {
     if (!Shared.fighting(npc) || !alive(target)) return;
     const pos = tileOf(target);
@@ -170,6 +173,7 @@ function hitSound({ attacker, target }) {
 }
 
 function attach(pluginApi) {
+  api = pluginApi;
   core = pluginApi.core;
   PrayerHandler = pluginApi.getPrayerHandler();
   pluginApi.onNpcHitModify(modifyHit);

@@ -12,6 +12,7 @@
  */
 const Common = require("./Common.MoonsOfPeril");
 const Attacks = require("./Attacks.MoonsOfPeril");
+const Tiles = require("../../bosscoach/Tiles");
 
 /** Specials by name, each { start(fight, offset), tick(fight, offset), stop(fight), landing?(arena, offset) }. */
 const specials = new Map();
@@ -154,6 +155,7 @@ class MoonArena {
     this.oldCircle = this.circle;
     this.circle = null;
     this.circleFocus = focus;
+    this.markCircle([...this.fights.values()].filter((fight) => !fight.killed).map((fight) => fight.player));
     // The old one goes a tick later (capture).
     Common.later(1, () => this.removeOldCircle());
     if (focus == null || this.fights.size === 0) return;
@@ -166,6 +168,20 @@ class MoonArena {
     circle.getMovementQueue().setBlockMovement(true);
     Common.animate(circle, spawnAnim);
     this.circle = circle;
+  }
+
+  /** The circle's tiles lit green for `players` until it moves on or goes (Idle World, bosscoach/Tiles.js). */
+  markCircle(players) {
+    Tiles.clear({ key: "circle", npc: this.npc, players });
+    const focus = this.circleFocus;
+    const glyph = Common.data.glyphs[focus];
+    if (!glyph) return;
+    const phase = this.phase();
+    let ticks = 1;
+    while (ticks < this.length && this.circleNow(this.position((phase + ticks) % this.length)) === focus) ticks++;
+    const [dx, dy] = glyph;
+    const tiles = [[dx, dy], [dx + 1, dy], [dx, dy + 1], [dx + 1, dy + 1]].map((offset) => Common.tileAt(this.moon, offset));
+    Tiles.safe({ npc: this.npc, players, key: "circle", tiles, ticks });
   }
 
   removeOldCircle() {

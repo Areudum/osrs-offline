@@ -19,6 +19,7 @@
  */
 const Common = require("./Common.Nex");
 const Attacks = require("./Attacks.Nex");
+const Tiles = require("../../bosscoach/Tiles");
 
 const FREEZE_TICKS = 15;
 const FREEZE_GAP = 5;
@@ -328,6 +329,9 @@ function dash(fight) {
   fight.boss.setMobileInteraction(null);
   fight.busyUntil = fight.tick + spec.nextAttackTicks;
   fight.boss.getMovementQueue().reset();
+  const { zone } = aisle;
+  const lane = Tiles.rect(zone.minX, zone.minY, zone.maxX, zone.maxY).map((at) => fight.tile(at));
+  Tiles.danger({ npc: fight.boss, players: fight.players(), key: "dash", tiles: Tiles.walkable(lane, fight.arena.area), ticks: spec.moveTick });
   fight.at(spec.turnTick, () => fight.boss.faceTile(end.transform(1, 1)));
   fight.at(spec.escapeTick, () => {
     fight.say(spec.escape);
@@ -379,6 +383,7 @@ function smash(fight) {
   const spec = data().smash;
   fight.say(spec.say);
   fight.boss.performAnimation(Common.animation(spec.anim));
+  Tiles.danger({ npc: fight.boss, players: fight.players(), key: "shadow-smash", tiles: alive(fight).map((player) => player.getLocation()), ticks: spec.eruptTicks });
   for (const player of alive(fight)) {
     const at = player.getLocation().clone();
     const shadow = fight.effects.placeLoc(Common.data.objects.shadow, at, 0);
@@ -458,6 +463,18 @@ function reaverDied(fight, npc) {
   fight.reavers = fight.reavers.filter((reaver) => reaver !== npc);
 }
 
+/** Where a marked player can run to: the nearest tiles far enough from her. */
+function escapeTiles(fight, player) {
+  const { escapeDistance } = data().sacrifice;
+  const at = player.getLocation();
+  const base = fight.boss.getLocation();
+  const far = Tiles.square(at, escapeDistance * 2).map(([x, y, z]) => new Common.core.Location(x, y, z))
+    .filter((tile) => fight.arena.inChamber(tile) && Common.distanceToBody(tile, base, 3) >= escapeDistance);
+  const free = Tiles.walkable(far, fight.arena.area);
+  const nearest = Math.min(...free.map((tile) => tile.getDistance(at)));
+  return free.filter((tile) => tile.getDistance(at) <= nearest + 1);
+}
+
 /** The marked player has six ticks to get 7 tiles away (captured timing, Wiki distance). */
 function sacrifice(fight) {
   const spec = data().sacrifice;
@@ -469,6 +486,7 @@ function sacrifice(fight) {
   marked.getPacketSender().sendSoundEffect(spec.synth, 1, 0);
   marked.sendMessage(spec.marked);
   marked.tint(spec.tint);
+  if (Tiles.active()) Tiles.safe({ npc: fight.boss, players: [marked], key: "sacrifice", tiles: escapeTiles(fight, marked), ticks: spec.resolveTicks });
   fight.at(spec.resolveTicks, () => {
     if (fight.stage !== "fighting" || marked.getHitpoints() <= 0 || !fight.players().includes(marked)) return;
     if (fight.distanceTo(marked) >= spec.escapeDistance) {
@@ -522,6 +540,20 @@ function containment(fight) {
   const spec = data().containment;
   fight.say(spec.say);
   fight.boss.performAnimation(Common.animation(spec.anim));
+  // Her own tiles too: anyone under her is inside as well. It lands where she is by then, so it follows her.
+  const mark = (ticks) => {
+    Tiles.clear({ key: "icicles", npc: fight.boss });
+    Tiles.danger({ npc: fight.boss, players: fight.players(), key: "icicles", tiles: Tiles.walkable(Tiles.around(fight.boss, 1, { ring: false }), fight.arena.area), ticks });
+  };
+  let marked = fight.boss.getLocation();
+  mark(spec.placeTicks);
+  for (let tick = 1; tick < spec.placeTicks; tick++) {
+    fight.at(tick, () => {
+      if (fight.stage !== "fighting" || fight.boss.getLocation().equals(marked)) return;
+      marked = fight.boss.getLocation();
+      mark(spec.placeTicks - tick);
+    });
+  }
   fight.at(spec.placeTicks, () => {
     if (fight.stage !== "fighting") return;
     const base = fight.boss.getLocation();
@@ -671,6 +703,7 @@ function phaseEnded(fight, key) {
 
 function interrupt(fight) {
   fight.effects.clear();
+  if (fight.boss) Tiles.clear({ npc: fight.boss });
 }
 
 const REAVER_BLITZ = { id: 372, start: 42, angle: 4, startHeight: 0, endHeight: 3 };

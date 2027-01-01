@@ -39,6 +39,7 @@
 
 const Shared = require("./Shared.DoomOfMokhaiotl");
 const Delves = require("./Delves.DoomOfMokhaiotl");
+const Tiles = require("../../bosscoach/Tiles");
 
 const ANIM = {
   ORB: 12406, ROCK_THROW: 12407,
@@ -199,6 +200,7 @@ class AttackCycle {
 
   stop() {
     this.active = false;
+    if (this.boss) Tiles.clear({ npc: this.boss });
     for (const task of this.tasks) task.stop?.();
     this.tasks.clear();
     this.shockwave = null;
@@ -389,6 +391,8 @@ class AttackCycle {
       if (player.performGraphicInSlot) player.performGraphicInSlot(ORB_IMPACT_SLOT, impact);
       else player.performGraphic(impact);
       Shared.sound(player, Shared.SOUND.ORB_IMPACT[style]);
+    } else {
+      Shared.api().emitCustomEvent("doom:orb-blocked", { player });
     }
     this.strike(style, this.run.delve.maxHit, 0);
   }
@@ -467,6 +471,7 @@ class AttackCycle {
     const { Animation } = Shared.core();
     if (!this.charge) return 0;
     this.endCharge();
+    Shared.api().emitCustomEvent("doom:charge-stopped", { player });
     this.run.punishedAt = this.run.ticks;
     this.boss.performAnimation(new Animation(ANIM.BEAM_CANCEL));
     // Capture: the next attack comes punishDelay - 1 ticks after the hit lands.
@@ -522,7 +527,10 @@ class AttackCycle {
       }
     }
     for (const tile of tiles) Shared.graphicAt(player, Shared.randomOf(GFX.FLOOR_SLAM), tile);
-    if (run.hazards.sheltered(player)) return;
+    if (run.hazards.sheltered(player)) {
+      Shared.api().emitCustomEvent("doom:sheltered", { player });
+      return;
+    }
     run.hurt(Shared.random(...SHOCKWAVE.damage));
   }
 }

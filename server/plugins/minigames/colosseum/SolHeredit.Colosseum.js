@@ -34,6 +34,7 @@ const Patterns = require("./SolPatterns.Colosseum");
 const Hazards = require("./Hazards.Colosseum");
 const Effects = require("./ModifierEffects.Colosseum");
 const Hud = require("./Hud.Colosseum");
+const Tiles = require("../../bosscoach/Tiles");
 const DIALOGUES = require("../../../data/definitions/npc-dialogues.json")["Sol Heredit"].variants;
 
 const SOL = 12821;
@@ -203,6 +204,25 @@ function removeSeat(run) {
 
 // ---------------------------------------------------------------- his attacks
 
+/** The player's furthest move before a Spear or Shield lands: two running steps. */
+const AOE_STEPS = AOE.landsAfter * 2;
+
+/**
+ * Where the player would be hit. The Spear points at wherever they stand as it lands, so its tiles
+ * are those in reach that it would cover with the player on them.
+ */
+function markAoe(run, fight, style, sol, second) {
+  const marker = { npc: fight.npc, players: [run.player], ticks: AOE.landsAfter };
+  if (style === "shield") {
+    Tiles.danger({ ...marker, key: "shield-slam", tiles: Patterns.shield(sol, second) });
+    return;
+  }
+  const at = tileOf(run.player);
+  const tiles = Tiles.square(at, AOE_STEPS).map(([x, y]) => ({ x, y }))
+    .filter((tile) => Patterns.inside(tile.x, tile.y) && Patterns.spear(sol, tile, second).some((hit) => sameTile(hit, tile)));
+  Tiles.danger({ ...marker, key: "spear", tiles });
+}
+
 function hurtIfOn(run, tiles, max) {
   const at = tileOf(run.player);
   if (tiles.some((tile) => sameTile(tile, at))) hurtBySolAttack(run, randomInclusive(1, max + Effects.maxHitBonus(run)));
@@ -228,6 +248,7 @@ function aoe(run, fight, style) {
   npc.performAnimation(new Animation(style === "spear" ? ANIM.spear : ANIM.shield));
   npc.getTimers?.().registers(TimerKey.FREEZE, AOE.frozen);
   const sol = tileOf(npc);
+  markAoe(run, fight, style, sol, second);
   Shared.later(run, AOE.landsAfter, () => {
     if (run.stage !== "wave" || npc.getHitpoints() <= 0) return;
     const tiles = style === "spear" ? Patterns.spear(sol, tileOf(run.player), second) : Patterns.shield(sol, second);
@@ -261,6 +282,7 @@ function triple(run, fight) {
     Shared.later(run, at, () => {
       if (run.stage !== "wave" || fight.npc.getHitpoints() <= 0) return;
       if (state.early || !praying()) hurtBySolAttack(run, damage[index] + Effects.maxHitBonus(run));
+      else Shared.api().emitCustomEvent("colosseum:blow-blocked", { player });
     });
   });
   fight.last = null;
@@ -291,6 +313,7 @@ function resolveGrapple(run, fight) {
     } else {
       player.sendMessage(`You successfully defend your ${grip.part} from Sol Heredit's grapple!`);
     }
+    Shared.api().emitCustomEvent("colosseum:grapple-defended", { player });
     return;
   }
   const item = player.getEquipment?.().getItems?.()[grip.slot];
@@ -388,6 +411,7 @@ function method() {
 function placeSand(run, tiles) {
   const sender = run.player.getPacketSender();
   for (const tile of tiles) sender.sendGraphic(gfx(GFX.beam), Shared.loc(tile));
+  Tiles.danger({ npc: run.solFight?.npc, players: [run.player], key: "molten-sand", tiles, ticks: SAND.landsAfter });
   Shared.later(run, SAND.landsAfter, () => {
     if (run.stage !== "wave") return;
     for (const tile of tiles) Hazards.addSand(run, tile, true, "sol");
@@ -444,6 +468,7 @@ function fireCrystal(run, fight, crystal) {
   crystal.npc.performAnimation(new Animation(ANIM.crystalCharge));
   for (const tile of path) sender.sendGraphic(gfx(crystal.data.charge, tile.ring * 2, 128), Shared.loc(tile));
   const charge = fight.phase === ENRAGED ? LASER.enragedCharge : LASER.charge;
+  Tiles.danger({ npc: fight.npc, players: [run.player], key: "crystal-beam", tiles: path, ticks: charge });
   crystal.busyUntil = run.waveTicks + charge + 2;
   Shared.later(run, charge, () => {
     if (run.stage !== "wave" || !crystal.npc.isRegistered()) return;
@@ -486,6 +511,7 @@ function tick(run) {
 function defeated(run) {
   const fight = run.solFight;
   if (!fight) return;
+  Tiles.clear({ npc: fight.npc });
   Hud.defeated(run);
   say(fight, line("standard-dialogue-death"));
   const player = run.player;
@@ -503,6 +529,7 @@ function cleared(run) {
   const { ObjectManager } = Shared.core();
   for (const object of run.barricade ?? []) ObjectManager.deregister(object, true);
   run.barricade = [];
+  if (run.solFight) Tiles.clear({ npc: run.solFight.npc });
   run.solFight = null;
 }
 
