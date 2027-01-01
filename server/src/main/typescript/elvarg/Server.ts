@@ -13,6 +13,7 @@ import Module = require("module");
 import { GameBuilder } from "./game/GameBuilder";
 import { GameConstants } from "./game/GameConstants";
 import { CachePipeline } from "./game/cache/CachePipeline";
+import { CacheDefinitions } from "./game/cache/CacheDefinitions";
 import { World } from "./game/World";
 import { ObjectManager } from "./game/entity/impl/object/ObjectManager";
 import { NetworkBuilder } from "./net/NetworkBuilder";
@@ -322,6 +323,7 @@ export class Server {
       // Start game logic (schedules GameEngine ticks, loads definitions, etc.)
       new GameBuilder().initialize();
       BaseTypeLoader.endStartup();
+      if (process.env.POCKET_MODE === "1") CacheDefinitions.releaseNames();
       BootTimings.time("release memory", () => Server.releaseStartupMemory());
       BootTimings.time("network", () => new NetworkBuilder().initialize(NetworkConstants.WEBSOCKET_PORT));
       console.info(BootTimings.summary());

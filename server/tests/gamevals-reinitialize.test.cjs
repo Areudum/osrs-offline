@@ -28,3 +28,18 @@ test("CacheDefinitions' gamevals survive a second initialize", async () => {
   await CachePipeline.initialize(root);
   assert.ok(CacheDefinitions.getNpcNames().size > 0, "a kind not yet cached");
 });
+
+test("released names are let go of, looked up again when asked, and dropped once idle", async () => {
+  await CachePipeline.initialize(path.resolve(__dirname, ".."));
+  const before = [CacheDefinitions.getSeqId("human_reachforladder"), CacheDefinitions.getComponentId("chatbox:chatmodal"), CacheDefinitions.getVarbitId("no_such_varbit")];
+  assert.deepEqual(before, [828, (162 << 16) | 568, null]);
+  CacheDefinitions.releaseNames(40);
+  const held = () => CacheDefinitions.idsByName.size + (CacheDefinitions.gamevals ? 1 : 0);
+  assert.equal(held(), 0);
+  assert.deepEqual([CacheDefinitions.getSeqId("human_reachforladder"), CacheDefinitions.getComponentId("chatbox:chatmodal"), CacheDefinitions.getVarbitId("no_such_varbit")], before);
+  assert.equal(held(), 0, "names asked before are answered without reading them all again");
+  assert.equal(CacheDefinitions.getLocId("slayertower_door"), 2108);
+  assert.ok(held() > 0);
+  await new Promise((done) => setTimeout(done, 250));
+  assert.equal(held(), 0, "dropped once nothing reads them");
+});
