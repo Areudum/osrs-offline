@@ -319,6 +319,7 @@ function throwWeb(npc, spider, target) {
   }
   const tiles = WEB_PATTERN.map(([dx, dy]) => [land.getX() + dx, land.getY() + dy, land.getZ()]);
   Tiles.danger({ npc, players: Caves.playersIn(spider.key), key: "web", tiles: Tiles.walkable(tiles), ticks: WEB_LANDS_TICKS });
+  Tiles.stays({ npc, players: Caves.playersIn(spider.key), tiles: Tiles.walkable(tiles), ticks: WEB_LANDS_TICKS + WEB_LIFETIME_TICKS });
   Common.later(WEB_LANDS_TICKS, () => spreadWeb(spider, land));
 }
 

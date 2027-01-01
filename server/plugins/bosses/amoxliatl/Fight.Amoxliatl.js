@@ -294,6 +294,7 @@ class Fight {
     const pool = new GameObject(pools.id, tile, pools.shape, Common.randomInt(0, 3), this.session.area);
     ObjectManager.register(pool, true);
     this.pools.set(key(x, y), pool);
+    Tiles.stays({ npc: this.boss, players: [this.player], tiles: [tile] });
     // As captured, the sound comes from the middle of the platform, not the pool.
     if (playSound) Common.areaSound(this.player, pools.sound, this.session.tile(arena.centre));
     return true;

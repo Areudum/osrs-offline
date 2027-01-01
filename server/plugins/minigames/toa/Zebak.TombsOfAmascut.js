@@ -540,6 +540,7 @@ class ZebakRoom extends Raid.Room {
     const tileKey = key(tile.x, tile.y);
     if (this.poison.has(tileKey)) return;
     this.poison.set(tileKey, tile);
+    Tiles.stays({ npc: this.zebak, players: this.challengePlayers(), tiles: [tile] });
     this.setObject(POISON + Shared.random(0, 5), { ...tile, z: 0 }, 10, Shared.random(0, 3));
     if (!spread) return;
     this.areaSound(SOUND.POISON_LAND, tile, SOUND_DELAY.POISON_LAND, SOUND_RADIUS.POISON_LAND);
@@ -563,6 +564,7 @@ class ZebakRoom extends Raid.Room {
     if (!tile) return;
     this.poison.delete(tileKey);
     this.activePoison.delete(tileKey);
+    Tiles.gone({ npc: this.zebak, tiles: [tile] });
     this.setObject(-1, { ...tile, z: 0 }, 10);
   }
 

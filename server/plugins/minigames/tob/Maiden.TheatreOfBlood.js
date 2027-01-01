@@ -307,6 +307,7 @@ class MaidenRoom extends Raid.Room {
   landSplat(tile, volley) {
     if (this.splats.has(key(tile)) || !this.isStarted() || this.dying) return;
     this.splats.set(key(tile), { tile, ticks: SPLAT_TICKS, volley });
+    Tiles.stays({ npc: this.maiden, players: this.fighters(), tiles: [tile], ticks: SPLAT_TICKS });
     this.later(SPLAT_SPAWN_ROLL, () => this.rollBloodSpawn(tile, volley));
   }
 

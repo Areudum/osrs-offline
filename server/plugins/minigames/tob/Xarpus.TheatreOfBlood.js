@@ -429,6 +429,7 @@ class XarpusRoom extends Raid.Room {
     if (this.pools.has(key(tile))) return;
     const pool = this.placeObject(OBJECT.MIASMA, { ...tile, z: PLANE }, 22, QUADRANTS[quadrantOf(tile)].face);
     this.pools.set(key(tile), pool);
+    Tiles.stays({ npc: this.xarpus, players: this.fighters(), tiles: [tile] });
     Shared.areaSound(this.area, { ...tile, z: PLANE }, SOUND.POOL);
     this.later(POOL_ANIMATE_DELAY, () => this.animateObject(pool, ANIMATION.SPLAT));
   }

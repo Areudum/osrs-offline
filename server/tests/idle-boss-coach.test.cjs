@@ -117,7 +117,7 @@ test("every step has one goal and fits its line; every part's NPCs, tiles and at
   for (const [boss, text] of Object.entries(Data.STARTS)) {
     if (boss.startsWith("$")) continue;
     if (!Data.BOSSES.has(boss)) problems.push(`starts: no boss ${boss}`);
-    if (textWidth(text, 494) > room) problems.push(`starts: too long: ${text}`);
+    for (const each of [text].flat()) if (textWidth(each, 494) > room) problems.push(`starts: too long: ${each}`);
   }
   assert.deepEqual(problems, []);
 });
@@ -230,6 +230,24 @@ test("finishing every step marks the boss learned", (t) => {
   const status = ask("boss-coach:status", { player: p, boss: "Scurrius" });
   assert.equal(status.learned, true);
   assert.equal(status.on, false);
+});
+
+test("what an attack leaves on the floor stays red until it's gone, or its boss is", (t) => {
+  const p = player(t);
+  const boss = npcAt(7222, [3301, 9867, 0]);
+  const shown = () => Markers._test.live().filter((marker) => marker.key.startsWith("pool:") && marker.players.includes(p)).length;
+  const pools = [[3299, 9866, 0], { x: 3300, y: 9866 }, [3301, 9866, 0]];
+  Tiles.stays({ npc: boss, players: [p], tiles: pools });
+  tick(p, 30);
+  assert.equal(shown(), 3);
+  Tiles.gone({ npc: boss, tiles: [pools[1]] });
+  assert.equal(shown(), 2);
+  Tiles.stays({ npc: boss, players: [p], tiles: [[3302, 9866, 0]], ticks: 2 });
+  tick(p, 3);
+  assert.equal(shown(), 2, "one with a time ends by itself");
+  boss.isRegistered = () => false;
+  tick(p, 1);
+  assert.equal(shown(), 0);
 });
 
 test("a boss with several parts is learned one at a time: a finished part stays finished", (t) => {

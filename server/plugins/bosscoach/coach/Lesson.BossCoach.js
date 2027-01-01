@@ -208,7 +208,10 @@ function playerTick({ player }) {
     if (now && Markers.showing(player, now.reach ?? now.dodge)) { lesson.away = 0; return; }
     if (++lesson.away > AWAY) { stop(player); return; }
     // The way in is yours to walk (through bars, down a rope): the line says what to do there.
-    if (lesson.away === AWAY_LINE) write(player, lesson, Data.startOf(lesson.boss) ?? `Lesson starts at ${shortName(lesson.boss)}`);
+    if (lesson.away % AWAY_LINE === 0) {
+      const text = Data.startOf(lesson.boss, Boolean(player.getPrivateArea?.())) ?? `Lesson starts at ${shortName(lesson.boss)}`;
+      if (PrayerHint.statusOf(player) !== text) write(player, lesson, text);
+    }
     return;
   }
   if (lesson.away >= AWAY_LINE && lesson.at === here.index && stepOf(lesson)) showStep(player, lesson);

@@ -728,6 +728,7 @@ class OlmRoom extends Raid.Room {
     const object = new GameObject(OBJECT.ACID, tile.clone(), 10, 0, this.map);
     ObjectManager.register(object, true);
     this.pools.set(key, { object, ticks: ACID_POOL_TICKS, tile: tile.clone() });
+    Tiles.stays({ npc: this.head, players: this.raiders(), tiles: [tile], ticks: ACID_POOL_TICKS });
   }
 
   tickPools() {

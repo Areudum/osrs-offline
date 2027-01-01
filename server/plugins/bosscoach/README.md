@@ -33,3 +33,10 @@ Green: stand here. Blue: go here next. Red: stay off. Nothing else has a colour.
    to tell it's coming. No jargon ("tick", "flinch", "DPS", "AoE"), no numbers you don't need.
 6. `node --test tests/idle-boss-coach.test.cjs` checks the data: the lines fit, the tiles can be stood
    on, and every `dodge` and `reach` has a script that marks it.
+
+## Starts, parts and pools
+
+- `data/starts.json`: the line on the way to a fight ("Poke Vorkath to wake him"). A pair is [outside, inside].
+- A boss with several parts (a raid, the Moons, Barrows) is learned one part at a time; finished parts are
+  saved per player (`boss-coach:parts`) until the whole boss is learned.
+- `Tiles.stays` marks what an attack leaves on the floor until it's gone (`Tiles.gone`, its `ticks`, or its boss).

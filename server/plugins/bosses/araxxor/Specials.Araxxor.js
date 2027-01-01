@@ -85,6 +85,7 @@ function spawnPool(npc, x, y) {
   core.ObjectManager.register(object, true);
   area?.add?.(object);
   fight.pools.set(key, object);
+  Tiles.stays({ npc, tiles: [[x, y]] });
   return object;
 }
 

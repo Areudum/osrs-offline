@@ -61,7 +61,7 @@ for (const boss of Object.keys(ALL)) {
 
 const goalOf = (step) => GOALS.find((goal) => step[goal] !== undefined) ?? null;
 /** What to do where the teleport leaves you, for the line until the fight is on (null: it's right there). */
-const startOf = (boss) => STARTS[boss] ?? null;
+const startOf = (boss, inside = false) => [STARTS[boss] ?? null].flat().at(inside ? -1 : 0);
 const stepsOf = (boss) => (BOSSES.get(boss)?.parts ?? []).reduce((sum, part) => sum + part.steps.length, 0);
 
 module.exports = { BOSSES, PARTS_BY_NPC, KINDS, GOALS, goalOf, stepsOf, startOf, STARTS };

@@ -176,6 +176,7 @@ function pointArrows() {
 function process() {
   tick += 1;
   const ending = [];
+  const left = [];
   for (const marker of live) {
     if (marker.kind !== "danger") {
       for (const player of marker.players) {
@@ -185,8 +186,11 @@ function process() {
       }
     }
     if (marker.endsAt <= tick) ending.push(marker);
+    // What a boss left on the floor goes with it.
+    else if (!marker.hits && marker.npc?.isRegistered?.() === false) left.push(marker);
   }
-  const gone = new Set(ending);
+  for (const marker of left) for (const player of marker.players) send(player, { clear: [marker.id] });
+  const gone = new Set([...ending, ...left]);
   if (gone.size > 0) live = live.filter((marker) => !gone.has(marker));
   pointArrows();
   for (const marker of ending) {

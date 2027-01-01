@@ -365,7 +365,10 @@ class Fight {
       if (player.isPoisoned?.() || player.isVenomed?.()) this.life.poisoned.add(player);
     }
     // rsprox: the pool is the blob's own tile (stood beside, 363 of 376 ticks took nothing).
-    if (this.lair.contains(centre)) this.pools.push({ tile: centre, from: this.tickCount + 1, until: this.tickCount + poison.poolTicks });
+    if (this.lair.contains(centre)) {
+      this.pools.push({ tile: centre, from: this.tickCount + 1, until: this.tickCount + poison.poolTicks });
+      Tiles.stays({ npc: this.npc, players, tiles: [centre], ticks: poison.poolTicks });
+    }
     Common.later(1, () => {
       if (!this.stopped) Common.tileGraphic(this.lair.players(), centre, spotanims.poisonLanded[angle]);
     });

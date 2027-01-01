@@ -114,6 +114,7 @@ class Fight {
       this.pools.push({ tile, landAt, until: landAt + lava.lasts });
     }
     Tiles.danger({ npc: this.npc, players: this.arena.players(), key: "lava", tiles: Tiles.walkable(tiles), ticks: lava.landDelay });
+    Tiles.stays({ npc: this.npc, players: this.arena.players(), tiles: Tiles.walkable(tiles), ticks: lava.landDelay + lava.lasts });
   }
 
   tickPools(players) {

@@ -17,6 +17,8 @@
  * - `players`: who sees it; left out, everyone fighting near `npc`.
  * - `key`: the attack's short name, used by a lesson's `dodge` and `reach` steps. The same key again
  *   adds tiles; each call ends on its own.
+ * - `Tiles.stays({ npc, players, tiles, ticks })`: what an attack leaves on the floor and still hurts (a
+ *   pool, a web), red until it's gone: after `ticks`, with `Tiles.gone({ npc, tiles })`, or with its boss.
  * - `hits: false`: a danger that only marks (the lesson doesn't count it as dodged or hit).
  */
 const KINDS = ["danger", "safe", "go"];
@@ -52,6 +54,20 @@ function show(kind, options) {
 const danger = (options) => show("danger", options);
 const safe = (options) => show("safe", options);
 const go = (options) => show("go", options);
+
+const poolKey = (tile) => `pool:${xyz(tile, 0).slice(0, 2).join(",")}`;
+/** Left without `ticks`, it's there until `gone` or the boss's end. */
+const FOREVER = 100000;
+
+/** A floor hazard that stays: one marker a tile, so each can go by itself. Only marked, never counted. */
+function stays({ tiles = [], ticks = FOREVER, ...options }) {
+  for (const tile of tiles) danger({ ...options, key: poolKey(tile), tiles: [tile], ticks, hits: false });
+}
+
+/** These tiles' lasting hazards are gone. */
+function gone({ tiles = [], ...options }) {
+  for (const tile of tiles) clear({ ...options, key: poolKey(tile) });
+}
 
 /** Ends every live marker with this key early ({ key, npc?, players? }); nobody is counted as hit. */
 function clear(options) {
@@ -119,4 +135,4 @@ function walkable(tiles, area = null) {
   });
 }
 
-module.exports = { connect, danger, safe, go, clear, square, rect, around, line, walkable, KINDS, active: () => sink !== null };
+module.exports = { connect, danger, stays, gone, safe, go, clear, square, rect, around, line, walkable, KINDS, active: () => sink !== null };
