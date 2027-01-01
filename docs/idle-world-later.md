@@ -23,3 +23,11 @@ To decide first:
 - Tickets per task: a harder boss should pay more than an easy one with many kills.
 - The unique rewards. They must be worth the grind and not sold anywhere else.
 - Whether tasks only pick bosses the player has beaten, (away kills count toward the task).
+
+## Skill weapons and masterworks
+
+The owner's pick to keep for later: the two below combined. Nothing is built.
+
+- **Skill weapons:** each skill hides one legendary weapon or armour piece that gets stronger with that skill's level, also on XP past 99. Examples: a Fishing harpoon that pins the boss so it misses its next attack, a Woodcutting greataxe that hits harder the longer the same fight lasts, a Runecrafting staff that sometimes casts for free and twice, Agility boots that now and then give an extra attack. Strong beside the best boss gear, not better than all of it.
+- **Masterworks:** rare materials found while skilling (star metal, heartwood, abyssal silk) make gear that can't be bought or dropped; each piece needs materials of several skills.
+- Turned down: relics that make free supplies every hour (they would print about 31M GP a day when all are found and upgraded, and a version with supplies that can't be sold was declined too).
