@@ -134,16 +134,23 @@ function tail(fight, tiles, ticks) {
   stand(fight, other);
 }
 
+const cloudTiles = (fight, centre) => Tiles.walkable(Tiles.square(centre), fight.area);
+
 /** A barrage's cloud on its way to `centre`. */
 function cloud(fight, centre, ticks) {
-  const tiles = Tiles.walkable(Tiles.square(centre), fight.area);
-  Tiles.danger({ npc: fight.zulrah, players: [fight.player], key: "cloud", tiles, ticks });
+  Tiles.danger({ npc: fight.zulrah, players: [fight.player], key: "cloud", tiles: cloudTiles(fight, centre), ticks });
+}
+
+/** A cloud that landed on `centre`, for `ticks`: Zulrah dives and comes back, so it isn't tied to its body. */
+function landed(fight, centre, ticks) {
+  Tiles.stays({ players: [fight.player], tiles: cloudTiles(fight, centre), ticks });
 }
 
 /** The fight is over. */
 function clear(fight) {
+  for (const { centre } of fight.hazards?.clouds ?? []) Tiles.gone({ tiles: cloudTiles(fight, centre) });
   fight.spots = null;
   if (fight.zulrah) for (const key of ["spot", "next-spot", "tail", "cloud"]) Tiles.clear({ key, npc: fight.zulrah });
 }
 
-module.exports = { SPOTS, START, spotAt, begin, tick, tail, cloud, clear };
+module.exports = { SPOTS, START, spotAt, begin, tick, tail, cloud, landed, clear };

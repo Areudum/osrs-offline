@@ -19,6 +19,7 @@
  */
 
 const Shared = require("./Shared.Zulrah");
+const Spots = require("./Spots.Zulrah");
 const CombatAchievements = require("./CombatAchievements.Zulrah");
 
 const CLOUD = { ticks: 30, damage: [1, 4] };
@@ -108,6 +109,7 @@ class Hazards {
   /** A cloud centred on `centre`; the 3x3 loc sits on the tile south-west of it. */
   addCloud(centre) {
     const { GameObject, ObjectManager, Location } = Shared.core();
+    Spots.landed(this.fight, centre, CLOUD.ticks + 2); // until it has faded
     // A second cloud on the same centre is the same loc: it just lasts from now.
     const existing = this.clouds.find((cloud) => cloud.centre.x === centre.x && cloud.centre.y === centre.y);
     if (existing) {

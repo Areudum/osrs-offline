@@ -564,9 +564,9 @@ class ZulrahFight {
 
   /** Zulrah is dead: its snakelings and clouds go with it (Wiki). */
   onZulrahDeath() {
+    Spots.clear(this);
     this.hazards.clearOnDeath();
     this.stage = "won";
-    Spots.clear(this);
   }
 
   /** The kill's ticks, from Zulrah rising to its death. */
@@ -579,8 +579,8 @@ class ZulrahFight {
     this.stage = "ended";
     this.task?.stop?.();
     fights.delete(this.player);
-    this.hazards.remove();
     Spots.clear(this);
+    this.hazards.remove();
     if (this.zulrah && this.zulrah.isRegistered?.()) Shared.api().removeNpc(this.zulrah);
     if (this.teleport) Shared.core().ObjectManager.deregister(this.teleport, true);
     if (!fromArea && this.player.getArea?.() === this.area) this.area.leave(this.player, false);
