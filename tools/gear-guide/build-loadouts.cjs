@@ -63,8 +63,8 @@ function setLevel(level) {
 const PRICES = require(path.join(SERVER, "data/definitions/item-prices.json")).data;
 const Guide = () => plugin("gearguide/Guide.GearGuide");
 const NEVER = new RegExp(RULES.never, "i");
-// Before the server moves the working folder.
-const REDO = arg("redo") ? path.resolve(arg("redo")) : null;
+/** From the repository's root: the server moves the working folder. */
+const REDO = arg("redo") ? path.resolve(__dirname, "../..", arg("redo")) : null;
 let items = null;
 /** Every wearable combat item: { id, name, key, bonuses, requirements, price, tier, bosses }. */
 function allItems() {

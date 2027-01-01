@@ -8,3 +8,6 @@ The gear guide is a window in the Idle World (`server/plugins/gearguide`) and a 
 4. `export.cjs` joins them into `server/plugins/gearguide/data/boss-guide.json` and `web/idle/gear/data.js`, and draws the page's pictures (`pictures.ts`). It lists item names it doesn't know.
 
 Run `yarn build` in `server/` first. Afterwards: `node --test tests/idle-gear-guide.test.cjs`.
+
+When an item is ruled out later (`rules.json`, `never` or out of `reach`): `build-loadouts.cjs --redo sets/<file>.json [--part i/n]` prints a `REDO` line for each set that had it, to put back in that file; then steps 3 and on.
+Full raids (`setsAs`) use the sets of the short raid; `fights` are the monsters for a boss that can't be idled.
