@@ -18,6 +18,7 @@ const { CombatType } = require("../dist/game/content/combat/CombatType");
 const { PrayerHandler } = require("../dist/game/content/PrayerHandler");
 const Common = require("../plugins/bosses/wildernessbosses/Common.WildernessBosses");
 const Bears = require("../plugins/bosses/wildernessbosses/Bears.WildernessBosses");
+const Caves = require("../plugins/bosses/wildernessbosses/Caves.WildernessBosses");
 
 const core = PluginManager.getCoreApi();
 Common.attach(new Proxy({ core }, { get: (target, name) => (name in target ? target[name] : () => {}) }));
@@ -56,5 +57,47 @@ for (const [type, prayer] of [[CombatType.MELEE, "PROTECT_FROM_MELEE"], [CombatT
     // What addPendingHit (or HitQueue.process, in the victim's turn) does with it.
     CombatFactory.applyProtectionPrayer(hit);
     assert.equal(hit.getTotalDamage(), 20);
+  });
+}
+
+// The hints and auto-prayer hear of the style before its damage is weighed against prayer, and hear
+// of no other style: Venenatis' webs once showed "Missiles" first, and both blows went through a
+// prayer that had only just come on.
+for (const [name, unit, id, cycle, distance, style, prayer, most] of [
+  ["Callisto's swipe", "Bears", 6609, 0, 0, "melee", "PROTECT_FROM_MELEE", 27],
+  ["Callisto's crescent", "Bears", 6609, 0, 4, "ranged", "PROTECT_FROM_MISSILES", 0],
+  ["Venenatis' bite", "Spiders", 6610, 1, 0, "melee", "PROTECT_FROM_MELEE", 0],
+  ["Venenatis' spit", "Spiders", 6610, 1, 4, "ranged", "PROTECT_FROM_MISSILES", 0],
+  ["Venenatis' web", "Spiders", 6610, 9, 4, "magic", "PROTECT_FROM_MAGIC", 0],
+]) {
+  test(`${name} is announced as ${style} only, in time for the prayer to count`, (t) => {
+    const queued = [], told = [];
+    t.mock.method(CombatFactory, "addPendingHit", (hit) => queued.push(hit));
+    t.mock.method(Math, "random", () => 0.999);
+    const player = prayingPlayer(t, "PROTECT_FROM_MAGIC");
+    PrayerHandler.deactivatePrayer(player, PrayerHandler.PROTECT_FROM_MAGIC);
+    let Method = null;
+    const hear = (heard) => {
+      told.push(heard);
+      PrayerHandler.activatePrayerPrayerId(player, PrayerHandler[{ melee: "PROTECT_FROM_MELEE", ranged: "PROTECT_FROM_MISSILES", magic: "PROTECT_FROM_MAGIC" }[heard]]);
+    };
+    const api = new Proxy({
+      core, getPrayerHandler: () => PrayerHandler,
+      registerNpcCombatMethodProvider: (ids, method) => { if (ids.includes(id)) Method = method; },
+      emitCustomEvent: (event, { style: heard }) => event === "boss-trial:attack-style" && hear(heard),
+    }, { get: (target, key) => (key in target ? target[key] : () => {}) });
+    Common.attach(api);
+    require(`../plugins/bosses/wildernessbosses/${unit}.WildernessBosses`).attach(api);
+    const size = unit === "Bears" ? 5 : 4;
+    const npc = new NPC(id, new core.Location(3358 - size - distance, 10335, 0));
+    npc.setAttribute("wilderness-bosses:spider-cycle", cycle);
+    npc.getCombat().setTarget(player);
+    t.mock.method(Caves, "playersIn", () => [player]);
+    new Method().start(npc, player);
+    assert.deepEqual([...new Set(told)], [style]);
+    assert.ok(PrayerHandler.isActivated(player, PrayerHandler[prayer]));
+    assert.equal(queued.length, 1);
+    assert.equal(queued[0].getCombatType(), CombatType[style.toUpperCase()]);
+    assert.equal(queued[0].getTotalDamage(), most);
   });
 }

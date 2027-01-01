@@ -120,12 +120,11 @@ function shoot(npc, method, spider, target, kind) {
     SHOT_SHAPE.startHeight, shot.endHeight, null)
     .withSource(npc).withAngle(SHOT_SHAPE.angle).withProgress(SHOT_SHAPE.progress).sendProjectile();
   target.performGraphic(new core.Graphic(shot.impact, end, shot.impactHeight));
+  Common.announce(npc, target, kind);
   const prayer = kind === "ranged" ? PrayerHandler.PROTECT_FROM_MISSILES : PrayerHandler.PROTECT_FROM_MAGIC;
   const damage = prayerBlocks(target, prayer, npc) ? 0 : Common.randomBetween(0, spider[kind]);
   // Splat on the first tick at or after the shot lands; floor - 1 hit before it (#1862).
   Common.bossHit(npc, method, target, damage, shotHitTicks(end));
-  // The method's type is Ranged for both shots, so the prayer hint is told apart here.
-  if (kind === "magic") api.emitCustomEvent?.("boss-trial:attack-style", { player: target, npc, style: "magic" });
 }
 
 function shotHitTicks(end) {
@@ -134,6 +133,7 @@ function shotHitTicks(end) {
 
 function bite(npc, method, spider, target) {
   npc.performAnimation(new core.Animation(ANIMATION.melee));
+  Common.announce(npc, target, "melee");
   const damage = prayerBlocks(target, PrayerHandler.PROTECT_FROM_MELEE, npc) ? 0 : Common.randomBetween(0, spider.melee);
   Common.bossHit(npc, method, target, damage, 0);
 }
@@ -387,8 +387,12 @@ function combatClass() {
       const adjacent = Common.edgeDistance(npc, at.getX(), at.getY()) === 1;
       const cycle = Number(npc.getAttribute(CYCLE_ATTRIBUTE)) || 0;
       npc.setAttribute(CYCLE_ATTRIBUTE, (cycle + 1) % CYCLE);
+      const shot = cycle < RANGED_ATTACKS ? "ranged" : "magic";
+      // The blow takes its style from type(), which otherwise can't tell her webs from her spits.
+      this.shot = adjacent ? null : shot;
       if (adjacent) bite(npc, this, spider, target);
-      else shoot(npc, this, spider, target, cycle < RANGED_ATTACKS ? "ranged" : "magic");
+      else shoot(npc, this, spider, target, shot);
+      this.shot = null;
       if (cycle === 0) callSpiderlings(npc, spider, target);
       if (cycle === WEB_AT) throwWeb(npc, spider, target);
       if (cycle % MOVE_EVERY === MOVE_EVERY - 1 && Common.alive(npc) && Common.alive(target)) runOnAttack(npc, target);
@@ -407,6 +411,7 @@ function combatClass() {
     }
 
     type() {
+      if (this.shot) return this.shot === "magic" ? CombatType.MAGIC : CombatType.RANGED;
       const npc = this.npc;
       const target = npc?.getCombat?.().getTarget?.() ?? null;
       if (npc && target && Common.edgeDistance(npc, target.getLocation().getX(), target.getLocation().getY()) === 1) return CombatType.MELEE;

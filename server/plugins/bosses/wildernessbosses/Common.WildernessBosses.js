@@ -130,6 +130,14 @@ function edgeDistance(npc, x, y) {
 }
 
 /**
+ * Tells the attack hints and auto-prayer which style is coming. Before the caller weighs the prayer
+ * into its damage: bossHit's own announcement comes after that, an attack too late for auto-prayer.
+ */
+function announce(npc, player, style) {
+  api.emitCustomEvent?.("boss-trial:attack-style", { player, npc, style });
+}
+
+/**
  * A boss's scripted blow: `damage` exactly (prayer already weighed by the caller), landing as its
  * own hit so the target retaliates and the damage counts.
  */
@@ -205,6 +213,7 @@ module.exports = {
   alive,
   open,
   edgeDistance,
+  announce,
   bossHit,
   engage,
   isDiaryComplete,
