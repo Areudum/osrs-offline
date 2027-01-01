@@ -88,6 +88,8 @@ function dummy(npcId, player) {
  * Drinks.TradeGoods.js), and the enchantments on its weapon.
  */
 function estimate(player, npcId, override = null, around = (_style, run) => run()) {
+  // `override.outfits`: fought in gear of its own, never yours (the Gauntlet's: Away.Gauntlet.js).
+  if (override?.outfits) return GearSwitch.among(player, override.outfits, (style) => around(style, () => fightWith(player, npcId, override), { inside: true }));
   return GearSwitch.best(player, () => {
     const style = GearSwitch.styleOfType(playerType(player));
     return around(style, () => Drinks().fight(player, style, () => fightWith(player, npcId, override)));

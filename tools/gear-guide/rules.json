@@ -490,7 +490,7 @@
   "Barrows": 1677
  },
  "setsAs": {"EM: Theatre of Blood": "Theatre of Blood", "HM: Theatre of Blood": "Theatre of Blood", "EM: Tombs of Amascut": "Tombs of Amascut", "XM: Tombs of Amascut": "Tombs of Amascut", "CM: Chambers of Xeric": "Chambers of Xeric"},
- "fights": {"Royal Titans": [14148, 14149], "Fortis Colosseum": [12821]},
+ "fights": {},
  "noSet": {"Nightmare, The": ["magic"], "Phosani's Nightmare": ["magic"]},
  "shortNames": {"Thermonuclear Smoke Devil": "Thermo. Smoke Devil", "EM: Theatre of Blood": "Theatre: Entry", "HM: Theatre of Blood": "Theatre: Hard", "EM: Tombs of Amascut": "Tombs: Entry", "XM: Tombs of Amascut": "Tombs: Expert", "CM: Chambers of Xeric": "Chambers: Challenge"}
 }

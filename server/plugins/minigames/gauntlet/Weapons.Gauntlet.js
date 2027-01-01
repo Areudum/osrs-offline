@@ -136,3 +136,4 @@ module.exports = function registerGauntletWeapons(api) {
 
 module.exports.STAFF_MAX_HITS = STAFF_MAX_HITS;
 module.exports.staffMethod = staffMethod;
+module.exports.spellFor = spellFor;

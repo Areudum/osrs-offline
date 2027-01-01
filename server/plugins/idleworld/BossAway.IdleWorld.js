@@ -202,8 +202,12 @@ function estimate(player, npcId, options = {}) {
   return { slayerXp: fight.xpPerKill.Slayer, npcId, name: fight.name, boss, mastery, killsPerHour, fightTicks, ticksPerKill, damagePerKill, takenFactor, xpPerKill, speed, attackTicks, loadout: fight.loadout ?? null, overload: fight.overload ?? null, prayer: fight.prayer ?? null, boost: fight.boost ?? null, companion };
 }
 
+/** A boss fought with nothing of yours (`set.inside`: the Gauntlet): no supplies, no companion. */
+const isInside = (boss) => DATA.bosses[boss]?.set?.inside === true;
+
 /** Who fights beside the player there: `options.team` when given (null: nobody), else the companion plugin's answer. */
 function teamOf(player, npcId, boss, options) {
+  if (isInside(boss)) return null;
   if (options.team !== undefined) return options.team;
   const request = { player, npcId, boss, without: options.without ?? null, team: null };
   api?.emitCustomEvent("idle-boss:companion", request);
@@ -310,7 +314,7 @@ function suppliesPerKill(player, npcId, fight = estimate(player, npcId), { trip 
     prayerPoints: 0, hitpoints: 0, doses: {}, items: {}, prayers: [], protectBy: {}, restores: [], needs: [], missing: [],
     factors: { food: 1, prayer: 1, potions: 1, ammo: 1, runes: 1, charges: 1 }, prayerRestore: 0,
   };
-  if (!(fight.killsPerHour > 0)) return supplies;
+  if (!(fight.killsPerHour > 0) || isInside(fight.boss)) return supplies;
   // Prayer, when there's anything to restore it with.
   supplies.restores = Object.keys(DATA.restores).filter((family) => familyDoses(counts, family) > 0);
   // What a kill fights: the boss, or a set boss's members in turn, each with its own protection prayer.
@@ -771,4 +775,4 @@ function setLoot(player, fight, sets, made, credited, deps) {
   return full;
 }
 
-module.exports = { bind, target, estimate, suppliesPerKill, pools, held, familyDoses, fromBank, setLoot, plan, payOut, masteryOf, setOf, needName, DATA, _test: { takeDoses, takeFood, pools, held, setMembers } };
+module.exports = { bind, target, estimate, suppliesPerKill, pools, held, familyDoses, fromBank, setLoot, plan, payOut, masteryOf, setOf, isInside, needName, DATA, _test: { takeDoses, takeFood, pools, held, setMembers } };

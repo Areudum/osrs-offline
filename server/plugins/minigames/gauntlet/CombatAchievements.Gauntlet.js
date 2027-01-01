@@ -47,6 +47,8 @@ function completed({ run, player, reason }) {
   }
   // The rest judge the preparation and kit, which an Echo run skips and supplies.
   if (run.echo) return;
+  // The Hunllef's own kill time can earn a kill-time medal (the Idle World, Medals.IdleWorld.js).
+  if (run.bossCycle) api.emitCustomEvent("idle-medals:run-timed", { player, boss: MONSTER[run.mode], ms: (Shared.core().World.getProcessCycle() - run.bossCycle) * 600, what: "kill" });
   if (run.made.armour === 0) complete(tasks.noArmour);
   if (run.made.egniol === 0) complete(tasks.noEgniol);
   if (run.made.attunedWeapons <= 1) complete(tasks.oneAttuned);

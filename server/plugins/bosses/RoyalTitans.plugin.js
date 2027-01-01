@@ -16,6 +16,7 @@ const Corpse = require("./royaltitans/Corpse.RoyalTitans");
 const Hud = require("./royaltitans/Hud.RoyalTitans");
 const Commands = require("./royaltitans/Commands.RoyalTitans");
 const CombatAchievements = require("./royaltitans/CombatAchievements.RoyalTitans");
+const Away = require("./royaltitans/Away.RoyalTitans");
 
 
 function describeEncounters({ npcIds }) {
@@ -36,6 +37,7 @@ module.exports = {
     Area.attach(api);
     Hud.attach(api);
     CombatAchievements.attach(api);
+    Away.attach(api);
     Commands(api);
   },
 };

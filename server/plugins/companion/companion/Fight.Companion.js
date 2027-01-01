@@ -200,7 +200,7 @@ function teamAlone(player, companion, boss = null, level = State.levelOf(compani
 }
 
 /** Why it can't join when this boss is idled, whatever the switch says: "weapon", "first" (not beaten yet), or null. */
-const cantIdle = (player, boss) => (!ready(player) ? "weapon" : !State.isBeaten(player, boss) ? "first" : null);
+const cantIdle = (player, boss) => (BossAway.isInside(boss) ? "inside" : !ready(player) ? "weapon" : !State.isBeaten(player, boss) ? "first" : null);
 /** Whether it comes along when the player idles this boss: able to, and switched on (the Boss log, ::companion). */
 const joinsIdle = (player, boss) => !!boss && State.isReal(player) && State.hasOne(player) && State.stateOf(player).idles && !cantIdle(player, boss);
 

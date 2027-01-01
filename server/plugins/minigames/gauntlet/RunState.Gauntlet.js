@@ -81,6 +81,14 @@ function recordStat(player, kind, mode) {
   player.setAttribute(ATTR_STATS, stats);
 }
 
+/** Completions made away (Away.Gauntlet.js); returns the new count. */
+function addCompletions(player, mode, amount) {
+  const stats = statsOf(player);
+  stats.completions[mode] += amount;
+  player.setAttribute(ATTR_STATS, stats);
+  return stats.completions[mode];
+}
+
 function hasCompleted(player) {
   const { completions } = statsOf(player);
   return completions.regular + completions.corrupted > 0;
@@ -373,5 +381,5 @@ function startRun(player, options) {
 function forgetRun(run) { if (runs.get(run.player.getUsername()) === run) runs.delete(run.player.getUsername()); }
 
 module.exports = {
-  ATTR_RUN, ATTR_STATS, GauntletRun, runOf, runInside, startRun, statsOf, hasCompleted, sendCompletionVarp, items, forgetRun, recordStat,
+  ATTR_RUN, ATTR_STATS, GauntletRun, runOf, runInside, startRun, statsOf, hasCompleted, sendCompletionVarp, items, forgetRun, recordStat, addCompletions,
 };

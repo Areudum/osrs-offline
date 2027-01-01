@@ -1719,7 +1719,7 @@
    "Kill elementals with the opposite element: water on fire, fire on ice.",
    "Bring both Titans low, then kill them close together."
   ],
-  "idleNote": "The Titans can't be idled: every kill is fought by hand.",
+  "idleNote": "One idle kill is both Titans. You loot one of the two each time, picked at random.",
   "sources": [
    "https://oldschool.runescape.wiki/w/Royal_Titans/Strategies",
    "https://oldschool.runescape.wiki/w/Royal_Titans",
@@ -5710,7 +5710,7 @@
    "It prays against the style of your sixth hit: swap weapons when its prayer changes.",
    "Keep off blue floor tiles and run from the tornadoes before you attack."
   ],
-  "idleNote": "No automatic runs for this boss: the gear is made inside, so it has to be played by hand.",
+  "idleNote": "Idling makes the gear, food and potions inside, so only your levels count and it costs you nothing.",
   "sources": [
    "https://oldschool.runescape.wiki/w/The_Gauntlet/Strategies",
    "https://oldschool.runescape.wiki/w/The_Gauntlet",
@@ -5832,7 +5832,7 @@
    "It prays against the style of your sixth hit: swap weapons when its prayer changes.",
    "Keep off blue floor tiles and run from the tornadoes before you attack."
   ],
-  "idleNote": "No automatic runs for this boss: the gear is made inside, so it has to be played by hand.",
+  "idleNote": "Idling makes the gear, food and potions inside, so only your levels count and it costs you nothing.",
   "sources": [
    "https://oldschool.runescape.wiki/w/The_Gauntlet/Strategies",
    "https://oldschool.runescape.wiki/w/The_Gauntlet",
@@ -8986,7 +8986,7 @@
    "After 40 seconds more monsters arrive, so keep the pillar between you and everything you aren't fighting.",
    "Sol, wave 12: step sideways from the spear, back from the shield, and click the worn item he calls out."
   ],
-  "idleNote": "The Colosseum can't be run automatically: every run is played by hand. The sets are measured against Sol Heredit, the last boss.",
+  "idleNote": "One idle kill is a whole run: all 12 waves, without modifiers.",
   "sources": [
    "https://oldschool.runescape.wiki/w/Fortis_Colosseum/Strategies",
    "https://oldschool.runescape.wiki/w/Sol_Heredit"

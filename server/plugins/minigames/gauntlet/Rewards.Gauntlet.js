@@ -186,5 +186,5 @@ function openChest(player, random = Math.random) {
 
 module.exports = {
   ATTR_REWARD, POINTS, INCOMPLETE_POINTS, ID, MAIN, TERTIARY, INCOMPLETE, JUNK, SHARDS, ROLLS,
-  CHANCE_SOURCE, rewardFor, rollReward, dropBoost, waitingReward, setReward, sendChest, openChest,
+  CHANCE_SOURCE, rewardFor, rollReward, dropBoost, ownsItem, waitingReward, setReward, sendChest, openChest,
 };

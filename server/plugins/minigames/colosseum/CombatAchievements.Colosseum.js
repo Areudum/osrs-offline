@@ -32,6 +32,8 @@ function solDefeated(run) {
   if (achievements?.onlyAllowedWeapons) complete(player, "I Brought Mine Too");
   if (achievements && !achievements.ran) complete(player, "Slow Dancing in the Sand");
   if (achievements?.perfectFootwork) complete(player, "Perfect Footwork");
+  // The whole run's time can earn a kill-time medal (the Idle World, Medals.IdleWorld.js).
+  Shared.api().emitCustomEvent("idle-medals:run-timed", { player, boss: "Fortis Colosseum", ms: run.totalTicks * 600 });
   for (const [task, limit] of SPEED) if (run.totalTicks * 0.6 <= limit) complete(player, task);
   if (modifiers.tierOf("bees") >= SECOND_TIER && modifiers.has("quartet") && modifiers.tierOf("solarflare") >= SECOND_TIER) {
     complete(player, "Reinforcements");

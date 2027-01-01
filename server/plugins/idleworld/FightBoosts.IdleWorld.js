@@ -86,7 +86,12 @@ function at(player, style, potion, prayer, fn) {
 function around(player) {
   const restored = restores(player);
   const known = new Map();
-  return (style, fn) => {
+  // `inside`: where nothing of yours goes in (the Gauntlet): no potion carried, and its own restores prayer.
+  return (style, fn, { inside = false } = {}) => {
+    if (inside) {
+      const prayer = offensive(player, style);
+      return { ...at(player, style, null, prayer, fn), prayer, boost: null };
+    }
     if (!known.has(style)) {
       const best = offensive(player, style);
       known.set(style, { prayer: best && (restored || overloadPays(player, best.drain)) ? best : null, boost: potionOf(player, style) });

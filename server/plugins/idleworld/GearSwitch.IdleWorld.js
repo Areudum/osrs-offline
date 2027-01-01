@@ -413,6 +413,26 @@ function best(player, run) {
   return fight;
 }
 
+/**
+ * The fastest of these outfits ([{ slots, spell(player)? }]: everything worn, and a built-in spell),
+ * in each of its weapon's attack styles. `run(style)` is the fight maths, worked out while it's on.
+ */
+function among(player, outfits, run) {
+  let fastest = null;
+  for (const { slots, spell } of outfits) {
+    const ways = spell ? [{}] : wearing(player, { slots }, () => attacks(player));
+    for (const way of ways) {
+      const fight = wearing(player, { slots, ...way }, (method) => {
+        if (spell) player.getCombat().setCastSpell(spell(player));
+        const style = spell ? "magic" : styleOfType(method?.type?.());
+        return { ...run(style), loadout: { switched: false, label: null, items: [], ...usage(player, method) } };
+      });
+      if (!fastest || fight.killsPerHour > fastest.killsPerHour) fastest = fight;
+    }
+  }
+  return fastest;
+}
+
 // ---------------------------------------------------------------- saying so
 
 const shortName = (name) => String(name ?? "").replace(/^Great Olm \((.*)\)$/, "the Olm's $1").replace(/^(.*) \((.*)\)$/, "$1 ($2)");
@@ -499,4 +519,4 @@ function equipFromInventory(player, id) {
   return idOf(player.getEquipment().getItems()[slotOf(id)]) === id;
 }
 
-module.exports = { bind, best, worn, wearing, attacks, wearable, score, slotOf, styleOfType, usage, withBuiltInSpell, switchEntries, entryText, switchTexts, switchLines, apply, restore, MIN_GAIN, _test: { switches, wearing, cache } };
+module.exports = { bind, best, among, worn, wearing, attacks, wearable, score, slotOf, styleOfType, usage, withBuiltInSpell, switchEntries, entryText, switchTexts, switchLines, apply, restore, MIN_GAIN, _test: { switches, wearing, cache } };

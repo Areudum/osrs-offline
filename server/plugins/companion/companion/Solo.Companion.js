@@ -56,7 +56,7 @@ let listed = null;
 function bosses() {
   if (!listed) {
     const { TIERS } = require("../../bossmastery/mastery/Data.BossMastery");
-    listed = TIERS.flatMap((tier) => tier.bosses.map((boss) => ({ boss, tier: tier.index + 1 }))).filter(({ boss }) => Medals.timesOf(boss) && npcOf(boss) !== null)
+    listed = TIERS.flatMap((tier) => tier.bosses.map((boss) => ({ boss, tier: tier.index + 1 }))).filter(({ boss }) => Medals.timesOf(boss) && npcOf(boss) !== null && !BossAway.isInside(boss))
       .map((entry) => ({ ...entry, npcId: npcOf(entry.boss), raid: State.RAIDS.has(entry.boss) }));
   }
   return listed;

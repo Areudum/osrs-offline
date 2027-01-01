@@ -165,6 +165,8 @@ function recordKill(player, session, ticks) {
   if (total == null) player.getPacketSender().sendConfig(Shared.TOTAL_KILLS_VARP, own);
   // The log's category isn't either titan's name, so their rolls never count it: one kill of the pair is one here.
   api.emitCustomEvent("collection-log:count", { player, category: BOSS_NAME });
+  // Killed alone, its time can earn a kill-time medal (the Idle World, Medals.IdleWorld.js).
+  if (session.players.length === 1) api.emitCustomEvent("idle-medals:run-timed", { player, boss: BOSS_NAME, ms: ticks * 600, what: "kill" });
 }
 
 function announceKill(player, kills, ticks) {
@@ -339,6 +341,18 @@ function claim({ player, npc }, option) {
 /** The Wiki gives each titan two primary rolls on its table (rolls=2 on its repeated rows). */
 const PRIMARY_ROLLS = 2;
 
+/** One kill's Loot claim made away (Away.RoyalTitans.js): the titan's whole table, the pages left in the corpse. */
+function awayLoot(player, id) {
+  const own = { player, npcId: id, rolls: 1 };
+  api.emitCustomEvent("npc-drops:table-rolls", own);
+  const missing = Math.max(0, PRIMARY_ROLLS - (Number.isInteger(own.rolls) ? Math.max(1, own.rolls) : 1));
+  const extra = { player, npcId: id, rolls: missing, drops: [] };
+  if (missing > 0) api.emitCustomEvent("npc-drops:extra-rolls", extra);
+  const drops = [...ownRoll(player, undefined, id), ...extra.drops].filter((drop) => drop.itemId !== PAGES_ITEM_ID);
+  claimPet(drops, CLAIM_PET_RATE);
+  return drops;
+}
+
 /** Loot: two primary rolls (death roll + one extra), scaled; no pages; tertiary as rolled. */
 function loot(player, session, npc, share) {
   const id = npc.getId() === Shared.BRANDA_CORPSE_ID ? Shared.BRANDA_ID : Shared.ELDRIC_ID;
@@ -479,6 +493,7 @@ function attach(pluginApi) {
 }
 
 module.exports = {
+  awayLoot,
   attach,
   slayerXp,
   TITAN_SLAYER_XP,

@@ -432,6 +432,7 @@ function drawHero(pen, player, boss, panel) {
 
 /** Why the companion doesn't come, or that it does. */
 function besideText({ name, joins, why }) {
+  if (why === "inside") return `${name} can't come inside.`;
   if (why === "first") return `${name} joins once you've killed it yourself.`;
   if (why) return `${name} needs a weapon first (::companion).`;
   return joins ? `${name} teleports there with you.` : `${name} stays home.`;

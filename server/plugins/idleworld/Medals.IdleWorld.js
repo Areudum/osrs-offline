@@ -205,12 +205,12 @@ function barrowsSetTimed({ player, ms }) {
 }
 
 /**
- * "idle-medals:run-timed" { player, boss, ms }: a whole run timed by its own content (a raid run's
- * rooms and final boss, RaidRuns.IdleWorld.js), said and counted like a kill's.
+ * "idle-medals:run-timed" { player, boss, ms, what }: a whole run timed by its own content (a raid run's
+ * rooms and final boss, RaidRuns.IdleWorld.js), or with `what` "kill" a fight that is (the Hunllefs), said and counted like a kill's.
  */
-function runTimed({ player, boss, ms }) {
+function runTimed({ player, boss, ms, what = "run" }) {
   if (!IdleWorld.active() || !isReal(player) || !boss || !(ms > 0)) return;
-  player.sendMessage(`<col=${CHAT_COLOUR}>${boss} run time: ${clock(ms)} (${targetText(player, boss)}).</col>`);
+  player.sendMessage(`<col=${CHAT_COLOUR}>${boss} ${what} time: ${clock(ms)} (${targetText(player, boss)}).</col>`);
   fightTimed({ player, monster: boss, ms, trial: false, previous: null });
 }
 
