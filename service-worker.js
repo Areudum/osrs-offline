@@ -4,7 +4,7 @@
 //  - idle/* and static/* (hashed names): kept copy first.
 //  - the rest of the site: network first, kept copy behind it.
 // The game's art is stored by the client (Js5Persistence), not here.
-const VERSION = "b807312a6439"; // a new version is a new file, so browsers pick it up
+const VERSION = "918ae375a91f"; // a new version is a new file, so browsers pick it up
 const ASSETS = "idle-assets";
 const PAGE_WAIT_MS = 5000, FILE_WAIT_MS = 6000;
 const scope = new URL(self.registration.scope);
@@ -52,7 +52,9 @@ async function network(request, ms) {
 }
 
 async function page(request) {
-  const copy = await kept(INDEX);
+  // The gear guide is a page of its own; every other address is the game.
+  const guide = new URL(request.url).pathname.startsWith(`${scope.pathname}gear/`);
+  const copy = await kept(guide ? `${scope.pathname}gear/index.html` : INDEX);
   if (!copy) return fetch(request);
   const response = await network(request, PAGE_WAIT_MS);
   offlineUntil = response ? 0 : Date.now() + 120_000;

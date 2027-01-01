@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d1812">
+<title>Gear guide</title>
+<style>
+@font-face { font-family: Rune; src: url(plain.ttf); font-display: swap; }
+@font-face { font-family: Rune; src: url(bold.ttf); font-weight: 700; font-display: swap; }
+:root { --back: #15110c; --card: #221c15; --well: #18130e; --line: #4a3f2f; --edge: #6d5c3f; --text: #e6dcc6; --muted: #a4977d; --gold: #ff981f; --white: #fffdf5; --good: #63d15f; --bad: #ff7466; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--back); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 0 max(14px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+.page { max-width: 1080px; margin: 0 auto; }
+h1, h2, h3, .rune { font-family: Rune, system-ui, sans-serif; font-weight: 700; color: var(--gold); margin: 0; text-shadow: 1px 1px 0 #000; }
+h1 { font-size: 26px; } h2 { font-size: 21px; } h3 { font-size: 17px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+header { position: sticky; top: 0; z-index: 5; background: var(--back); padding: calc(12px + env(safe-area-inset-top)) 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+.bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+nav { display: flex; gap: 6px; margin-left: auto; }
+.pick { display: flex; gap: 6px; flex-wrap: wrap; }
+.pick button, nav a { background: var(--card); border: 1px solid var(--line); border-radius: 4px; min-height: 40px; min-width: 44px; padding: 0 14px; text-decoration: none; color: var(--text); display: inline-flex; align-items: center; justify-content: center; }
+.pick button[aria-pressed=true], nav a[aria-current] { background: #4b3a19; border-color: #b58a3a; color: var(--white); }
+.picks { display: flex; gap: 10px 22px; flex-wrap: wrap; margin: 0 0 16px; }
+.picks > div > span { display: block; color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 14px; min-width: 0; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+@media (min-width: 820px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.search { width: 100%; min-height: 44px; background: var(--well); border: 1px solid var(--line); border-radius: 4px; padding: 0 12px; margin-bottom: 14px; font-size: 16px; }
+.bosses { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 8px 0 22px; }
+.boss { display: block; text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 8px; text-align: center; }
+.boss:hover, .boss:active { border-color: #b58a3a; }
+.boss .face { margin: 0 auto 4px; }
+.boss b { display: block; font-family: Rune, sans-serif; color: var(--gold); font-size: 16px; line-height: 1.2; text-shadow: 1px 1px 0 #000; }
+.boss small { color: var(--muted); }
+.face { width: 112px; height: 112px; background: url(bosses.png) no-repeat; }
+.hero { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+.hero .face { flex: none; }
+.hero p { margin: 4px 0 0; color: var(--muted); }
+.icon { width: 36px; height: 32px; background: url(items.png) no-repeat; flex: none; display: inline-block; }
+.worn { display: grid; grid-template-columns: repeat(3, 52px); grid-auto-rows: 52px; gap: 6px; justify-content: center; margin: 4px 0 14px; }
+.slot { width: 52px; height: 52px; background: var(--well); border: 1px solid var(--line); border-radius: 4px; padding: 0; display: grid; place-items: center; position: relative; }
+button.slot:hover, .slot[aria-pressed=true] { border-color: var(--gold); }
+.bag { display: grid; grid-template-columns: repeat(4, 48px); grid-auto-rows: 44px; gap: 4px; justify-content: center; background: var(--well); border: 1px solid var(--line); border-radius: 6px; padding: 10px; width: max-content; max-width: 100%; margin: 6px auto 0; }
+.bag > button, .bag > span { background: none; border: 0; padding: 0; display: grid; place-items: center; position: relative; }
+.count { position: absolute; left: 2px; top: -2px; font: 13px Rune, sans-serif; color: #ff0; text-shadow: 1px 1px 0 #000; }
+ul.gear { list-style: none; padding: 0; margin: 0; }
+.gear li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid #33291e; min-height: 46px; }
+.gear li:first-child { border-top: 0; }
+.gear .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.name small, .muted { color: var(--muted); }
+.name small { display: block; font-size: 13px; line-height: 1.3; }
+.cost { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 14px; }
+.facts.two-facts { grid-template-columns: repeat(2, 1fr); }
+.facts div { background: var(--well); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; }
+.facts b { display: block; font-size: 18px; color: var(--white); font-variant-numeric: tabular-nums; }
+.facts span { color: var(--muted); font-size: 13px; }
+.tips { margin: 6px 0 0; padding-left: 20px; } .tips li { margin: 4px 0; }
+section { margin-bottom: 14px; }
+.tag { display: inline-block; border: 1px solid var(--edge); border-radius: 3px; padding: 1px 7px; font-size: 13px; margin: 2px 4px 2px 0; }
+.back { color: var(--gold); display: inline-flex; min-height: 40px; align-items: center; text-decoration: none; }
+.note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+.empty { color: var(--muted); padding: 24px 0; text-align: center; }
+.intro { margin: 0 0 14px; color: var(--text); max-width: 62ch; }
+.intro b { color: var(--white); }
+.name small.why { color: var(--text); font-size: 14px; }
+.name small.lock { color: #e0a35c; }
+.gain { display: block; color: var(--good); font-weight: 600; }
+.gear .cost, .steps .cost { text-align: right; }
+.two { align-items: start; }
+.gear .cost small { font-size: 13px; }
+ol.steps { list-style: none; margin: 0; padding: 0; }
+.steps li { display: grid; grid-template-columns: 26px 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 11px 0; border-top: 1px solid #33291e; }
+.steps li:first-child { border-top: 0; }
+.steps .at { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--edge); display: grid; place-items: center; font-size: 13px; color: var(--white); }
+.start { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 0; }
+.start .slot { width: 40px; height: 40px; }
+.meter { height: 8px; background: var(--well); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; margin-top: 10px; }
+.meter i { display: block; height: 100%; background: #b58a3a; }
+.packed { margin: 10px 0 0; } .packed b { color: var(--white); font-weight: 600; }
+.group + .group { margin-top: 18px; }
+@media (max-width: 560px) { nav { width: 100%; gap: 4px; } nav a { flex: 1 1 auto; padding: 0 4px; font-size: 14px; } .bosses { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .boss { padding: 6px 4px; } .boss .face { zoom: 0.72; } .boss b { font-size: 14px; } .boss small { font-size: 12px; } }
+</style>
+</head>
+<body>
+<div class="page">
+<header><div class="bar"><h1>Gear guide</h1><nav aria-label="Sections"><a href="#/bosses">Bosses</a><a href="#/gear">Gear sets</a><a href="#/upgrades">Upgrades</a><a href="#/slayer">Slayer</a><a href="#/specials">Specials</a></nav></div></header>
+<main id="main"></main>
+</div>
+<script src="data.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
