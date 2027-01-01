@@ -191,7 +191,7 @@ test("a run measured with an overload running drops to its own pace once they're
 
 const vorkath = (t) => {
   const p = player(t, { WEAPON_SLOT: 21012, CAPE_SLOT: 22109, AMMUNITION_SLOT: new core.Item(21944, 100_000) });
-  p.setAttribute("boss-trial:wins", { Vorkath: { normal: Date.now() } });
+  p.setAttribute("boss-trial:unlocked", ["Vorkath"]);
   bank(p, SHARK, 20_000);
   bank(p, PRAYER_POTION, 2000);
   return p;

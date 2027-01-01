@@ -258,7 +258,7 @@ test("magic away: a Slayer trip spends its spell's runes from the bank, a powere
 
 test("boss runs take worn bolts and stop when they run out", (t) => {
   const p = player(t, { WEAPON_SLOT: [RUNE_CROSSBOW], AMMUNITION_SLOT: [RUNITE_BOLTS, 40], CAPE_SLOT: [ACCUMULATOR] });
-  p.setAttribute("boss-trial:wins", { Sarachnis: { normal: Date.now() } }); // its trial won
+  p.setAttribute("boss-trial:unlocked", ["Sarachnis"]); // killed for real before
   const task = { id: `b${p.getIndex()}`, activity: "fighting Sarachnis", logoutAt: Date.now() - 3 * HOUR, span: HOUR, xp: { Ranged: 1000 }, kills: 10, taskKills: 0,
     killed: { [SARACHNIS]: 10 }, items: {}, tokens: {}, boss: { npcId: SARACHNIS, boss: "Sarachnis" }, fighting: true };
   const plan = BossAway.plan(p, SARACHNIS);
