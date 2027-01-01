@@ -117,6 +117,21 @@ test("auto-prayer needs the prayer's level and prayer points", (t) => {
   assert.deepEqual(protections(p), []);
 });
 
+test("knocked-out protection prayers: auto-prayer puts the right one back as soon as it can", (t) => {
+  const p = vorkathSetup(t);
+  const P = core.PrayerHandler;
+  AutoPrayer.set(p, true);
+  p.getCombat().getPrayerBlockTimer().start(3);
+  const before = p.messages.length;
+  assert.equal(AutoPrayer.attackComing(p, vorkathNpc(), "magic"), false);
+  AutoPrayer._test.playerTick({ player: p });
+  assert.deepEqual(protections(p), [], "not while they're out");
+  assert.ok(!p.messages.slice(before).some((m) => /disabled/.test(m)), "no nagging about it");
+  p.getCombat().getPrayerBlockTimer().stop();
+  AutoPrayer._test.playerTick({ player: p });
+  assert.deepEqual(protections(p), [P.PROTECT_FROM_MAGIC]);
+});
+
 test("a Boss trial fought with auto-prayer on counts as hinted (no Hard win)", (t) => {
   const p = vorkathSetup(t);
   const Trial = require("../plugins/idleworld/Trial.IdleWorld");

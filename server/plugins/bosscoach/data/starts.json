@@ -30,13 +30,13 @@
   "Whisperer, The": "Disturb the Odd Figure",
   "Nightmare, The": "Disturb her to start",
   "Phosani's Nightmare": "Enter the pool to start",
-  "Theatre of Blood": ["Start a raid at the entrance", "Go on to the next boss"],
+  "Theatre of Blood": ["Start a run from the Boss log", "Go on to the next boss"],
   "HM: Theatre of Blood": ["Start a raid at the entrance", "Go on to the next boss"],
   "EM: Theatre of Blood": ["Start a raid at the entrance", "Go on to the next boss"],
-  "Tombs of Amascut": ["Start a raid at the entrance", "Go on to the next boss"],
+  "Tombs of Amascut": ["Start a run from the Boss log", "Go on to the next boss"],
   "XM: Tombs of Amascut": ["Start a raid at the entrance", "Go on to the next boss"],
   "EM: Tombs of Amascut": ["Start a raid at the entrance", "Go on to the next boss"],
-  "Chambers of Xeric": ["Start a raid at the entrance", "Go on to the next boss"],
+  "Chambers of Xeric": ["Start a run from the Boss log", "Go on to the next boss"],
   "CM: Chambers of Xeric": ["Start a raid at the entrance", "Go on to the next boss"],
   "Fractured Archive, The": "Go through the opening"
 }
