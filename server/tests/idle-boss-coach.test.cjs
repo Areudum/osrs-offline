@@ -350,6 +350,23 @@ test("on the way to the fight the line says what to do there, and a place the at
   assert.match(line(p), /^2\/3 Follow green to blue/);
 });
 
+test("a boss near you through its lair's wall isn't yours yet: the line says how to go in", (t) => {
+  const p = player(t);
+  for (const [boss, npcId, bossTile, outside, inside, start] of [
+    ["Kraken", 496, [2278, 10034, 0], [2279, 10016, 0], [2280, 10022, 0], "Enter the crevice"],
+    ["Sarachnis", 8713, [1840, 9904, 0], [1842, 9912, 0], [1842, 9911, 0], "Enter the crypt"],
+  ]) {
+    ask("boss-coach:start", { player: p, boss });
+    p.near = [npcAt(npcId, bossTile)];
+    p.setLocation(new core.Location(...outside));
+    tick(p, 9);
+    assert.equal(line(p), start);
+    p.setLocation(new core.Location(...inside));
+    tick(p, 2);
+    assert.match(line(p), /^1\/\d/);
+  }
+});
+
 test("with no trial, a lesson still saves you at 0 HP", (t) => {
   const p = player(t, [2272, 4050, 0]);
   const boss = [...Data.BOSSES.keys()].find((name) => ask("boss-trial:status", { player: p, boss: name }).hasTrial === false);

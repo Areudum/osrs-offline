@@ -15,6 +15,8 @@
  * part: {
  *   "name": "Olm",               only when there are several
  *   "npcs": [7221],              this part is on while one of these NPCs is near you
+ *   "lair": [minX, maxX, minY, maxY],   and you're in here (real-world tiles; not needed in an
+ *                                instance): for a boss that can be seen through the wall of its lair
  *   "fixed": { "stand": [[x, y, z]], "next": [...], "avoid": [...] },   real-world tiles (an
  *                                instance's are found from the map it was copied from)
  *   "steps": [step, ...]
