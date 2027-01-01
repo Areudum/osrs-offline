@@ -113,9 +113,16 @@ function fakePlayer(x = 1695, y = 4575) {
   return player;
 }
 
+/** The clip part of a private area: every tile open until the fight closes one. */
+function fakeArea() {
+  const clips = new Map(), key = (l) => `${l.getX()},${l.getY()},${l.getZ()}`;
+  return { hasClip: () => true, getClip: (l) => clips.get(key(l)) ?? 0, setClip: (l, mask) => clips.set(key(l), mask) };
+}
+
 function fakeRoof(player) {
   const [minX, maxX, minY, maxY] = Common.data.roof.floor;
   return {
+    area: fakeArea(),
     players: () => (player ? [player] : []),
     contains: (l) => l.getX() >= minX && l.getX() <= maxX && l.getY() >= minY && l.getY() <= maxY,
   };
@@ -292,6 +299,38 @@ test('stepping onto the gap escapes the prison', () => {
   assert.equal(dusk.hitpoints, 450);
 });
 
+test('the prison walls block the way, the one opening can be walked through, and both are gone when it closes', () => {
+  const { RegionManager } = Common.core;
+  for (let i = 0; i < 20; i++) {
+    const player = fakePlayer(1695, 4575);
+    const { fight } = newFight(player);
+    fight.phase = 4;
+    fight.imprison(player);
+    const { centre, gap } = fight.prison;
+    const blocked = (tile) => RegionManager.blocked(tile, fight.roof.area);
+    assert.equal(blocked(gap), false);
+    assert.ok(Math.abs(gap.getX() - centre.getX()) !== Math.abs(gap.getY() - centre.getY()), 'never a corner: its two walls shut it off');
+    const ring = [];
+    for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 2) ring.push(centre.transform(dx, dy));
+    assert.equal(ring.filter(blocked).length, 15);
+    for (let j = 0; j < Common.data.prison.escapeTicks; j++) fight.tick([player]);
+    assert.equal(ring.filter(blocked).length, 0);
+  }
+});
+
+test('no rocks fall on a player still knocked out by the last ones', () => {
+  const { fight, player } = newFight();
+  fight.phase = 2;
+  fight.tickCount = Common.data.rockfall.every - 1;
+  player.__ggBound = { until: Common.core.World.getProcessCycle() + 5 };
+  fight.tick([player]);
+  assert.equal(fight.rocks.length, 0);
+  player.__ggBound = null;
+  fight.tickCount = Common.data.rockfall.every - 1;
+  fight.tick([player]);
+  assert.ok(fight.rocks.length > 0);
+});
+
 test('phase 2 rocks fall on the floor only; a direct hit stuns', () => {
   const { fight, player } = newFight();
   fight.phase = 2;
@@ -370,7 +409,7 @@ function realCombat() {
   player.moveTo(loc(1695, 4575));
   const dusk = core.NPC.create(Common.ids.npcs.duskPhase1, loc(1689, 4573));
   const dawn = core.NPC.create(Common.ids.npcs.dawnPhase1, loc(1701, 4573));
-  const fight = new Fight({ players: () => [player] }, dusk, dawn, () => 0);
+  const fight = new Fight(fakeRoof(player), dusk, dawn, () => 0);
   return { player, dusk, dawn, fight, graphics };
 }
 
