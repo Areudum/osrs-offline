@@ -57,6 +57,34 @@ function keepTrial(player, lesson) {
   if (!attempt.trial) api.emitCustomEvent("boss-trial:start", { player, boss: lesson.boss, quiet: true });
 }
 
+/** Shadow spells on the Ancient Magicks, weakest first: any of them will do. */
+const SHADOW_SPELLS = ["SHADOW_RUSH", "SHADOW_BURST", "SHADOW_BLITZ", "SHADOW_BARRAGE"];
+/** Whether the spell could be cast now: its book, level and runes. Asked quietly, unlike Spell.canCast. */
+function castable(player, name) {
+  const spell = core.CombatSpells[name].getSpell();
+  if (player.getSpellbook() !== spell.getSpellbook()) return false;
+  if (player.getSkillManager().getCurrentLevel(core.Skill.MAGIC) < spell.levelRequired()) return false;
+  const short = spell.constructor.inventoryShortfall(player, spell.itemsToConsume(player));
+  return short.length === 0 || core.PluginManager.checkSpellRuneSource(player, short);
+}
+/** What a step can need (`needs`): a check, and what's said when it's passed over for lack of it. */
+const NEEDS = {
+  "shadow spell": {
+    met: (player) => SHADOW_SPELLS.some((name) => castable(player, name)),
+    without: "You have no Shadow spell ready (Ancient Magicks and its runes), so the steps for the stun are passed over. Without a stun that part of the fight never comes.",
+  },
+};
+
+/** Passes over the steps the player can't do with what they have on them. */
+function passOver(player, lesson) {
+  let told = null;
+  for (let step = stepOf(lesson); step?.needs && !NEEDS[step.needs].met(player); step = stepOf(lesson)) {
+    if (told !== step.needs) player.sendMessage(NEEDS[step.needs].without);
+    told = step.needs;
+    lesson.done[lesson.at] += 1;
+  }
+}
+
 /** Starts the lesson; the Boss log then teleports there. */
 function start(request) {
   const { player, boss } = request ?? {};
@@ -75,6 +103,7 @@ function start(request) {
     ? `${entry.parts.length} parts, one at a time${known.length > 0 ? ` (${known.length} learned)` : ". A part you've learned stays learned"}`
     : `${total} short step${total === 1 ? "" : "s"}`;
   player.sendMessage(`<col=a35400>${boss} lesson: ${size}.</col> You can't lose anything. Green: stand here. Blue: go here next. Red: stay off.`);
+  if (entry.bring) player.sendMessage(entry.bring);
   request.started = true;
 }
 
@@ -141,6 +170,7 @@ function progress(player, amount = 1) {
 function advance(player, lesson) {
   lesson.done[lesson.at] += 1;
   Object.assign(lesson, { count: 0, held: 0, quiet: 0, cheer: 0, tiles: [] });
+  passOver(player, lesson);
   const parts = Data.BOSSES.get(lesson.boss).parts;
   const done = parts.filter((part, index) => lesson.done[index] >= part.steps.length).map((part) => part.name);
   if (done.length === parts.length) return stop(player, { learned: true });
@@ -349,4 +379,4 @@ function attach(pluginApi) {
   });
 }
 
-module.exports = { attach, lessonOf, learnedOf, sourceTile, gap, LEARNED_ATTRIBUTE, PARTS_ATTRIBUTE, _test: { lessons, finished, start, stop, playerTick, progress, attacked, dealt, npcDied, saved, stepOf, PATIENCE } };
+module.exports = { attach, NEEDS, lessonOf, learnedOf, sourceTile, gap, LEARNED_ATTRIBUTE, PARTS_ATTRIBUTE, _test: { lessons, finished, start, stop, playerTick, progress, attacked, dealt, npcDied, saved, stepOf, PATIENCE } };

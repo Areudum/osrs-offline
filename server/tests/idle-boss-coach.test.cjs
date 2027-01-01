@@ -113,6 +113,9 @@ test("every step has one goal and fits its line; every part's NPCs, tiles and at
         if (step.stand === "fixed" && !part.fixed?.stand?.length) problems.push(`${where} step ${at + 1}: no fixed stand tiles`);
       });
     });
+    const { bring } = Data.BOSSES.get(boss);
+    if (bring !== undefined && (!bring || bring.length > 170)) problems.push(`${boss}: bring is ${bring ? "too long" : "empty"}`);
+    for (const part of parts) for (const step of part.steps) if (step.needs !== undefined && !Lesson.NEEDS[step.needs]) problems.push(`${boss}: nothing checks "${step.needs}"`);
   }
   for (const [boss, text] of Object.entries(Data.STARTS)) {
     if (boss.startsWith("$")) continue;
@@ -219,6 +222,45 @@ test("Scurrius' lesson goes step by step, and its real rocks are the ones to dod
   ask("boss-coach:stop", { player: p });
   assert.equal(ask("boss-coach:status", { player: p, boss: "Scurrius" }).on, false);
   assert.equal(ask("boss-trial:status", { player: p, boss: "Scurrius" }).readied, false);
+});
+
+test("the boss you're at stays yours a little past the edge of the view", (t) => {
+  const p = player(t);
+  const bloat = npcAt(8359, [3299, 9870, 0]);
+  p.near = [bloat];
+  assert.equal(Markers.refresh(p)?.npc, bloat);
+  p.near = [];
+  bloat.setLocation(new core.Location(3299, 9886, 0));
+  assert.equal(Markers.refresh(p)?.npc, bloat, "20 tiles off: still this fight");
+  bloat.setLocation(new core.Location(3299, 9899, 0));
+  assert.equal(Markers.refresh(p), null, "33 tiles off: gone");
+});
+
+test("steps that need a Shadow spell are passed over without one, and stay with one", (t) => {
+  const runs = (p, list) => { for (const [id, amount] of list) p.getInventory().addItem(new core.Item(id, amount)); };
+  const learn = (p) => {
+    p.near = [npcAt(12214, [3299, 9870, 0])];
+    ask("boss-coach:start", { player: p, boss: "Leviathan, The" });
+    tick(p);
+    const seen = [];
+    for (let i = 0; i < 8 && Lesson.lessonOf(p); i++) {
+      const step = Lesson._test.stepOf(Lesson.lessonOf(p));
+      if (!step) break;
+      seen.push(step.text);
+      Lesson._test.progress(p, 99);
+      tick(p, 4);
+    }
+    return seen;
+  };
+  const without = player(t);
+  const short = learn(without);
+  assert.ok(short.length > 0 && !short.some((text) => /Stun|Storm/.test(text)), short.join(" | "));
+  assert.equal(without.messages.filter((m) => /no Shadow spell ready/.test(m)).length, 1, "said once");
+  assert.ok(without.messages.some((m) => /^Bring a Shadow spell/.test(m)));
+  const ready = player(t);
+  ready.setSpellbook(core.MagicSpellbook.ANCIENT);
+  runs(ready, [[566, 100], [565, 100], [562, 100], [560, 100], [556, 100], [555, 100]]);
+  assert.deepEqual(learn(ready), Data.BOSSES.get("Leviathan, The").parts[0].steps.map((step) => step.text));
 });
 
 test("finishing every step marks the boss learned", (t) => {

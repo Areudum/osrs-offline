@@ -37,6 +37,8 @@ Green: stand here. Blue: go here next. Red: stay off. Nothing else has a colour.
 ## Starts, parts and pools
 
 - `data/starts.json`: the line on the way to a fight ("Poke Vorkath to wake him"). A pair is [outside, inside].
+- A boss's `"bring"` is said once as its lesson starts; a step's `"needs"` ("shadow spell") passes it over when
+  you can't do it with what you have on you (`NEEDS` in `coach/Lesson.BossCoach.js`).
 - A boss with several parts (a raid, the Moons, Barrows) is learned one part at a time; finished parts are
   saved per player (`boss-coach:parts`) until the whole boss is learned.
 - `Tiles.stays` marks what an attack leaves on the floor until it's gone (`Tiles.gone`, its `ticks`, or its boss).
