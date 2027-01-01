@@ -221,7 +221,8 @@ function suppliesLine(plan) {
   }).join(", ");
 }
 
-function trialLine(trial, unlocked) {
+function trialLine(trial, unlocked, lesson = false) {
+  if (lesson) return "lesson running";
   if (trial.readied) return colour(COLOR.orange, `ready (${trial.readyDifficulty ?? "Normal"}), next fight is a trial`);
   if (!trial.hasTrial) return unlocked ? "unlocked by kill count" : (trial.unlockText ? `unlock: ${trial.unlockText}` : `no trial yet: unlocks at ${plural(trial.unlockKills, "kill")}`);
   const won = ["master", "hard", "normal"].find((difficulty) => trial.wins?.[difficulty]);
@@ -260,7 +261,7 @@ function panelOf(player, boss, withPlan = true) {
   const momentum = momentumOf(player, boss.name);
   const status = [
     ...(quest ? [`${label("Quest:")} ${colour(COLOR.red, `needs ${quest}`)}`] : []),
-    `${label("Trial:")} ${trialLine(trial, unlocked)}`,
+    `${label("Trial:")} ${trialLine(trial, unlocked, lessonOf(player, boss.name).on)}`,
     `${label("Kills:")} ${fmt(kills)}${veteran ? `  ${colour(COLOR.green, `Veteran's Mark +${veteran}% drops`)}` : ""}`,
     `${label("Stars:")} ${stars} of ${line.length}${next === null ? ", all reached" : `, next at ${fmt(next)} kills`}`,
   ];
@@ -631,7 +632,7 @@ const kit = createKitWindow({
         ]);
         return;
       }
-      const readied = trialOf(player, boss.name).readied;
+      const readied = trialOf(player, boss.name).readied && !lessonOf(player, boss.name).on;
       const can = panel.unlocked && !!panel.plan;
       pen.buttons([
         { words: readied ? "Cancel trial" : "Trial", fn: () => clickTrial(player), tone: readied ? "danger" : "normal" },
@@ -710,7 +711,9 @@ function questLocked(player, boss) {
 function clickTrial(player) {
   const boss = selectedBoss(player);
   if (!boss) return;
-  if (trialOf(player, boss.name).readied) ask("boss-trial:cancel", { player, cancelled: null });
+  const lesson = lessonOf(player, boss.name).on;
+  if (lesson) ask("boss-coach:stop", { player });
+  if (!lesson && trialOf(player, boss.name).readied) ask("boss-trial:cancel", { player, cancelled: null });
   else ask("boss-trial:start", { player, boss: boss.name });
 }
 
