@@ -3,13 +3,19 @@ import type { CacheSystem } from "../../cache/CacheSystem";
 import { ConfigType } from "../../cache/ConfigType";
 import { IndexType } from "../../cache/IndexType";
 import type { DbRow } from "./DbRow";
-import { loadDbRow } from "./DbRowLoader";
+import { loadLazyDbRows } from "./DbRowLoader";
 import type { DbTableDefinition } from "./DbTableDefinition";
 import { loadDbTable } from "./DbTableLoader";
+
+/** Decoded rows kept, of the tables read last (a table read over and over is never decoded twice). */
+const KEPT_ROWS = 6000;
 
 export class DbRepository {
     private tables?: Map<number, DbTableDefinition>;
     private rowsByTable?: Map<number, DbRow[]>;
+    /** Tables whose rows may be decoded, the one read last at the end. */
+    private readonly recent = new Set<number>();
+    private lastTable = -1;
 
     constructor(private readonly cacheSystem: CacheSystem) {}
 
@@ -32,9 +38,7 @@ export class DbRepository {
 
             const dbRowArchive = configs.getArchive(ConfigType.OSRS.dbRow);
             if (dbRowArchive) {
-                for (const file of dbRowArchive.files as ArchiveFile[]) {
-                    const buffer = file.getDataAsBuffer();
-                    const row = loadDbRow(file.id, buffer);
+                for (const row of loadLazyDbRows(dbRowArchive)) {
                     if (row.tableId >= 0) {
                         const list = rowsByTable.get(row.tableId) || [];
                         list.push(row);
@@ -57,7 +61,26 @@ export class DbRepository {
 
     getRows(tableId: number): DbRow[] {
         this.ensureLoaded();
-        return this.rowsByTable?.get(tableId) ?? [];
+        const rows = this.rowsByTable?.get(tableId);
+        if (!rows) return [];
+        if (tableId !== this.lastTable) this.touch(tableId);
+        return rows;
+    }
+
+    /** Marks a table as the one read last, and lets go of the columns of those read longest ago. */
+    private touch(tableId: number): void {
+        this.lastTable = tableId;
+        this.recent.delete(tableId);
+        this.recent.add(tableId);
+        let kept = 0;
+        for (const id of this.recent) kept += this.rowsByTable!.get(id)!.length;
+        for (const id of this.recent) {
+            if (kept <= KEPT_ROWS || id === tableId) break;
+            const rows = this.rowsByTable!.get(id)!;
+            for (const row of rows) row.release();
+            kept -= rows.length;
+            this.recent.delete(id);
+        }
     }
 
     findRows(predicate: (row: DbRow, table: DbTableDefinition | undefined) => boolean): DbRow[] {

@@ -10,24 +10,22 @@ export class ReferenceTable {
         false,
         0,
         -1,
-        new Map(),
         new Int32Array(),
         new Int32Array(),
         [],
         new DataView(new ArrayBuffer(0)),
         new DataView(new ArrayBuffer(0)),
         new Int32Array(),
+        new Int32Array(1),
         new Int32Array(),
-        [],
-        [],
+        undefined,
+        undefined,
     );
 
     static fromArchiveCount(archiveCount: number): ReferenceTable {
         const archiveIds = new Int32Array(archiveCount);
-        const archiveIdIndexMap: Map<number, number> = new Map();
         for (let i = 0; i < archiveCount; i++) {
             archiveIds[i] = i;
-            archiveIdIndexMap.set(i, i);
         }
         const lastArchiveId = archiveCount - 1;
 
@@ -36,10 +34,7 @@ export class ReferenceTable {
 
         const archiveFileCounts = new Int32Array(archiveCount).fill(-1);
 
-        const archiveFileIds = new Array<Int32Array>(archiveCount);
         const archiveLastFileIds = new Int32Array(archiveCount);
-
-        const archiveFileNameHashes = new Array<Int32Array>(archiveCount);
 
         return new ReferenceTable(
             -1,
@@ -48,16 +43,16 @@ export class ReferenceTable {
             false,
             archiveCount,
             lastArchiveId,
-            archiveIdIndexMap,
             archiveIds,
             archiveNameHashes,
             archiveWhirlpools,
             new DataView(new ArrayBuffer(archiveCount * 4)),
             new DataView(new ArrayBuffer(archiveCount * 4)),
             archiveFileCounts,
+            new Int32Array(archiveCount + 1),
             archiveLastFileIds,
-            archiveFileIds,
-            archiveFileNameHashes,
+            undefined, // this cache names no file ids
+            undefined,
         );
     }
 
@@ -76,18 +71,15 @@ export class ReferenceTable {
 
         let lastArchiveId = 0;
         const archiveIds = new Int32Array(archiveCount);
-        const archiveIdIndexMap: Map<number, number> = new Map();
         if (protocol === 7) {
             for (let i = 0; i < archiveCount; i++) {
                 lastArchiveId += buffer.readBigSmart();
                 archiveIds[i] = lastArchiveId;
-                archiveIdIndexMap.set(lastArchiveId, i);
             }
         } else {
             for (let i = 0; i < archiveCount; i++) {
                 lastArchiveId += buffer.readUnsignedShort();
                 archiveIds[i] = lastArchiveId;
-                archiveIdIndexMap.set(lastArchiveId, i);
             }
         }
 
@@ -121,29 +113,27 @@ export class ReferenceTable {
                 protocol === 7 ? buffer.readBigSmart() : buffer.readUnsignedShort();
         }
 
-        const archiveFileIds = new Array<Int32Array>(archiveCount);
-        const archiveLastFileIds = new Int32Array(archiveCount);
+        // One array for every archive's file ids: most archives have one file, and the models'
+        // table alone made 62,000 typed arrays (11 MB) of them, in the page and in the map worker.
+        const archiveFileStarts = new Int32Array(archiveCount + 1);
         for (let i = 0; i < archiveCount; i++) {
-            archiveFileIds[i] = new Int32Array(archiveFileCounts[i]);
+            archiveFileStarts[i + 1] = archiveFileStarts[i] + archiveFileCounts[i];
         }
+        const archiveFileIds = new Int32Array(archiveFileStarts[archiveCount]);
+        const archiveLastFileIds = new Int32Array(archiveCount);
         for (let archiveIdx = 0; archiveIdx < archiveCount; archiveIdx++) {
             let lastFileId = 0;
             for (let fileIdx = 0; fileIdx < archiveFileCounts[archiveIdx]; fileIdx++) {
                 lastFileId += protocol === 7 ? buffer.readBigSmart() : buffer.readUnsignedShort();
-                archiveFileIds[archiveIdx][fileIdx] = lastFileId;
+                archiveFileIds[archiveFileStarts[archiveIdx] + fileIdx] = lastFileId;
             }
             archiveLastFileIds[archiveIdx] = lastFileId;
         }
 
-        const archiveFileNameHashes = new Array<Int32Array>(archiveCount);
-        if (hasNames) {
-            for (let i = 0; i < archiveCount; i++) {
-                archiveFileNameHashes[i] = new Int32Array(archiveFileCounts[i]);
-            }
-            for (let archiveIdx = 0; archiveIdx < archiveCount; archiveIdx++) {
-                for (let fileIdx = 0; fileIdx < archiveFileCounts[archiveIdx]; fileIdx++) {
-                    archiveFileNameHashes[archiveIdx][fileIdx] = buffer.readInt();
-                }
+        const archiveFileNameHashes = hasNames ? new Int32Array(archiveFileIds.length) : undefined;
+        if (archiveFileNameHashes) {
+            for (let i = 0; i < archiveFileNameHashes.length; i++) {
+                archiveFileNameHashes[i] = buffer.readInt();
             }
         }
 
@@ -154,13 +144,13 @@ export class ReferenceTable {
             hasWhirlpool,
             archiveCount,
             lastArchiveId,
-            archiveIdIndexMap,
             archiveIds,
             archiveNameHashes,
             archiveWhirlpools,
             archiveCrcs,
             archiveRevisions,
             archiveFileCounts,
+            archiveFileStarts,
             archiveLastFileIds,
             archiveFileIds,
             archiveFileNameHashes,
@@ -174,36 +164,55 @@ export class ReferenceTable {
         readonly usesWhirlpool: boolean,
         readonly archiveCount: number,
         readonly lastArchiveId: number,
-        private readonly _archiveIdIndexMap: Map<number, number>,
+        /** Ascending, as the table stores them. */
         readonly archiveIds: Int32Array,
         private readonly _archiveNameHashes: Int32Array,
         private readonly _archiveWhirlpools: Int8Array[],
         private readonly _archiveCrcs: DataView,
         private readonly _archiveRevisions: DataView,
         private readonly _archiveFileCounts: Int32Array,
+        /** Where each archive's file ids start in the two arrays below. */
+        private readonly _archiveFileStarts: Int32Array,
         private readonly _archiveLastFileIds: Int32Array,
-        private readonly _archiveFileIds: Int32Array[],
-        private readonly _archiveFileNameHashes: Int32Array[],
-        private readonly _archiveNameHashIdMap: Map<number, number> = new Map(),
-    ) {
-        if (named) {
+        private readonly _archiveFileIds: Int32Array | undefined,
+        private readonly _archiveFileNameHashes: Int32Array | undefined,
+    ) {}
+
+    private _archiveNameHashIdMap?: Map<number, number>;
+
+    getArchiveId(name: string): number | undefined {
+        if (!this.named) return undefined;
+        if (!this._archiveNameHashIdMap) {
+            this._archiveNameHashIdMap = new Map();
             for (let i = 0; i < this.archiveIds.length; i++) {
                 this._archiveNameHashIdMap.set(this._archiveNameHashes[i], this.archiveIds[i]);
             }
         }
-    }
-
-    getArchiveId(name: string): number | undefined {
         return this._archiveNameHashIdMap.get(StringUtil.hashDjb2(name));
     }
 
+    /** Where archive `id` is in the table, or -1: a search of the ids, not a Map of 62,000 entries. */
+    private indexOfArchive(id: number): number {
+        const ids = this.archiveIds;
+        if (id >= 0 && ids[id] === id) return id; // no gaps before it
+        let low = 0;
+        let high = ids.length - 1;
+        while (low <= high) {
+            const mid = (low + high) >>> 1;
+            if (ids[mid] === id) return mid;
+            if (ids[mid] < id) low = mid + 1;
+            else high = mid - 1;
+        }
+        return -1;
+    }
+
     archiveExists(id: number): boolean {
-        return this._archiveIdIndexMap.has(id);
+        return this.indexOfArchive(id) >= 0;
     }
 
     getArchiveReference(id: number): ArchiveReference | undefined {
-        const i = this._archiveIdIndexMap.get(id);
-        if (i === undefined) {
+        const i = this.indexOfArchive(id);
+        if (i < 0) {
             return undefined;
         }
 
@@ -213,8 +222,10 @@ export class ReferenceTable {
         const revision = this._archiveRevisions.getInt32(i * 4, false);
         const fileCount = this._archiveFileCounts[i];
         const lastFileId = this._archiveLastFileIds[i];
-        const fileIds = this._archiveFileIds[i];
-        const fileNameHashes = this._archiveFileNameHashes[i];
+        const start = this._archiveFileStarts[i];
+        // Copies: a view would keep the whole table alive, and callers may hold or transfer them.
+        const fileIds = this._archiveFileIds?.slice(start, start + fileCount) as Int32Array;
+        const fileNameHashes = this._archiveFileNameHashes?.slice(start, start + fileCount) as Int32Array;
 
         const fileIdIndexMap: Map<number, number> = new Map();
         for (let fileIdx = 0; fileIdx < fileCount; fileIdx++) {
