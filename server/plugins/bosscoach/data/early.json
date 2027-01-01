@@ -42,6 +42,7 @@
   ]
  },
  "Obor": {
+  "bring": "Bring a giant key (hill giants drop it): it opens his gate once.",
   "parts": [
    {
     "npcs": [
@@ -79,6 +80,7 @@
   ]
  },
  "Bryophyta": {
+  "bring": "Bring a mossy key (moss giants drop it), and an axe or secateurs to finish her growthlings.",
   "parts": [
    {
     "npcs": [
@@ -410,6 +412,7 @@
   ]
  },
  "Mimic, The": {
+  "bring": "Bring a mimic casket (from elite and master clue caskets): without one there's no Mimic to fight.",
   "parts": [
    {
     "npcs": [
