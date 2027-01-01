@@ -105,12 +105,19 @@ export class SparseMemoryStore extends MemoryStore {
 
     /** A droppable chunk read within this long stays, whatever the budget. */
     static readonly LOOSE_CHUNK_IDLE_MS = 8_000;
+    /**
+     * With a budget, a droppable chunk nothing read for this long goes even within it, but for the
+     * few read last: what a fight or a place needed is read again and again, the rest is only held.
+     */
+    static readonly UNUSED_CHUNK_MS = 120_000;
+    static readonly KEPT_UNUSED_CHUNKS = 4;
     /** limitLooseChunks: at most this many droppable chunks are kept (0 keeps every chunk). */
     private looseChunkBudget = 0;
     /** Chunks that hold only data read on demand (models, animations...), which may be dropped. */
     private looseChunks?: Set<number>;
     /** A later trim, while more loose chunks are held than the budget (see scheduleTrim). */
     private trimTimer?: ReturnType<typeof setTimeout>;
+    private trimAt = 0;
     /** A chunk kept only because its save is pending is looked at again after this long. */
     static readonly SAVE_RETRY_MS = 2_000;
     /**
@@ -190,9 +197,13 @@ export class SparseMemoryStore extends MemoryStore {
         if (!loose || this.looseChunkBudget <= 0) return;
         const held: number[] = [];
         for (const index of loose) if (this.dat2.chunks[index]) held.push(index);
-        if (held.length <= this.looseChunkBudget) return;
+        if (held.length === 0) return;
         held.sort((a, b) => this.dat2.lastUse(a) - this.dat2.lastUse(b));
         const now = Date.now();
+        if (held.length <= this.looseChunkBudget) {
+            this.trimUnusedChunks(held, now);
+            return;
+        }
         const idleBefore = now - SparseMemoryStore.LOOSE_CHUNK_IDLE_MS;
         let excess = held.length - this.looseChunkBudget;
         let retryAt = Infinity;
@@ -211,15 +222,37 @@ export class SparseMemoryStore extends MemoryStore {
             this.drop(index);
             excess--;
         }
-        if (excess > 0 && retryAt < Infinity) this.scheduleTrim(retryAt - now);
+        this.scheduleTrim(excess > 0 && retryAt < Infinity ? retryAt - now : SparseMemoryStore.UNUSED_CHUNK_MS);
+    }
+
+    /** Within the budget: lets go of chunks unread for UNUSED_CHUNK_MS, `held` being oldest first. */
+    private trimUnusedChunks(held: number[], now: number): void {
+        const droppable = held.slice(0, Math.max(0, held.length - SparseMemoryStore.KEPT_UNUSED_CHUNKS));
+        for (const index of droppable) {
+            const age = now - this.dat2.lastUse(index);
+            if (age < SparseMemoryStore.UNUSED_CHUNK_MS) {
+                this.scheduleTrim(SparseMemoryStore.UNUSED_CHUNK_MS - age);
+                return;
+            }
+            if (this.savePending?.(index * SparseDat2.CHUNK_BYTES, SparseDat2.CHUNK_BYTES)) {
+                this.scheduleTrim(SparseMemoryStore.SAVE_RETRY_MS);
+                return;
+            }
+            this.drop(index);
+        }
     }
 
     private scheduleTrim(delayMs: number): void {
-        if (this.trimTimer !== undefined) return;
+        const at = Date.now() + Math.max(100, delayMs + 50);
+        if (this.trimTimer !== undefined) {
+            if (this.trimAt <= at) return;
+            clearTimeout(this.trimTimer);
+        }
+        this.trimAt = at;
         this.trimTimer = setTimeout(() => {
             this.trimTimer = undefined;
             this.trimLooseChunks();
-        }, Math.max(100, delayMs + 50));
+        }, at - Date.now());
         // Node (tests): a pending trim must not keep the process alive.
         (this.trimTimer as { unref?: () => void }).unref?.();
     }

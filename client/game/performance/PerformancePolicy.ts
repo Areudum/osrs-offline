@@ -75,6 +75,9 @@ export interface PerformancePolicy {
 const AUTO_KEY = "osrs.performance.autoTier";
 const LOW_END_PLUGIN_KEY = "lowenddeviceplugin";
 
+/** Packed scenery of the square last rebuilt (15-24 MB) goes when nothing was rebuilt for this long. */
+const HANDHELD_SCENE_CHUNK_IDLE_MS = 30_000;
+
 /** Loose chunks kept once idle (a scene reads a few dozen, kept while in use); the rest of the models, animations and sounds go. */
 const HANDHELD_LOOSE_CACHE_CHUNKS = 16;
 
@@ -557,6 +560,7 @@ export interface WorkerPerformancePolicy {
     mapSquareCacheLimit: number;
     sceneChunkMaxSquares: number;
     sceneChunkMaxBytes: number;
+    sceneChunkIdleMs: number;
 }
 
 export function getWorkerPerformancePolicy(): WorkerPerformancePolicy {
@@ -565,6 +569,7 @@ export function getWorkerPerformancePolicy(): WorkerPerformancePolicy {
         mapSquareCacheLimit: policy.mapSquareCacheLimit,
         sceneChunkMaxSquares: policy.sceneChunkMaxSquares,
         sceneChunkMaxBytes: policy.sceneChunkMaxBytes,
+        sceneChunkIdleMs: policy.facts.handheld ? HANDHELD_SCENE_CHUNK_IDLE_MS : 0,
     };
 }
 

@@ -114,6 +114,7 @@ assert.deepEqual(getWorkerPerformancePolicy(), {
     mapSquareCacheLimit: 128,
     sceneChunkMaxSquares: 2,
     sceneChunkMaxBytes: 64 << 20,
+    sceneChunkIdleMs: 0,
 });
 
 // WebGPU has no scene-resolution scaling yet: the control is disabled and says so.

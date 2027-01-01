@@ -351,9 +351,10 @@ const worker = {
         mapSquareCacheLimit: number;
         sceneChunkMaxSquares: number;
         sceneChunkMaxBytes: number;
+        sceneChunkIdleMs: number;
     }): void {
         setMapSquareCacheLimit(policy.mapSquareCacheLimit);
-        setSceneChunkCacheLimits(policy.sceneChunkMaxSquares, policy.sceneChunkMaxBytes);
+        setSceneChunkCacheLimits(policy.sceneChunkMaxSquares, policy.sceneChunkMaxBytes, policy.sceneChunkIdleMs);
     },
     cancelLoad(id: number): void { mapBuilds.get(id)?.abort(); },
     addCacheChunk(index: number, chunk: ArrayBuffer): void {
