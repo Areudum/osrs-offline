@@ -445,6 +445,7 @@
   ]
  },
  "Brutus": {
+  "bring": "Bring a weak weapon to practise: with a strong one he's dead before his two big attacks.",
   "parts": [
    {
     "npcs": [
@@ -462,8 +463,7 @@
      {
       "text": "Growls: step sideways",
       "more": "He's about to charge straight ahead. Step to the side, off the red tiles.",
-      "dodge": "charge",
-      "times": 2
+      "dodge": "charge"
      },
      {
       "text": "Snorts: step back",
