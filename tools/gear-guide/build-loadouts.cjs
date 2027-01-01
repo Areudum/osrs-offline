@@ -63,6 +63,8 @@ function setLevel(level) {
 const PRICES = require(path.join(SERVER, "data/definitions/item-prices.json")).data;
 const Guide = () => plugin("gearguide/Guide.GearGuide");
 const NEVER = new RegExp(RULES.never, "i");
+// Before the server moves the working folder.
+const REDO = arg("redo") ? path.resolve(arg("redo")) : null;
 let items = null;
 /** Every wearable combat item: { id, name, key, bonuses, requirements, price, tier, bosses }. */
 function allItems() {
@@ -132,6 +134,8 @@ function targetsOf(boss) {
   if (boss === GENERAL) return Measure.TARGETS.map((npcId) => ({ name: core.NpcDefinition.forId(npcId).getName(), npcId, weight: 100 / core.NpcDefinition.forId(npcId).getHitpoints() }));
   const set = BossAway.setOf(boss);
   if (set) return set.members.map((member) => ({ name: member.name, npcId: member.npcId, weight: member.weight, estimateFor: member.estimateFor }));
+  // A boss that can't be idled as one fight: the monsters its sets are measured on (rules.json, fights).
+  if (RULES.fights[boss]) return RULES.fights[boss].map((id) => ({ npcId: id, name: core.NpcDefinition.forId(id).getName(), weight: 1 }));
   const npcId = plugin("bossmastery/mastery/BossLog.BossMastery").idleNpcOf(boss);
   const other = Number(plugin("idleworld/data/boss-supplies.json").bosses[boss]?.fightNpc);
   return Number.isInteger(npcId) ? [{ name: boss, npcId: Number.isInteger(other) ? other : npcId, weight: 1 }] : [];
@@ -199,7 +203,7 @@ function dress(base, fixed, choices, coins, style, targets) {
   return { ...base, ...table[steps].picks };
 }
 
-function bestSet(boss, style, level, budget, targets) {
+function bestSet(boss, style, level, budget, targets, each = false) {
   setLevel(level);
   cache = new Map();
   const pool = allItems().filter((item) => allowed(item, boss, level, budget));
@@ -239,21 +243,44 @@ function bestSet(boss, style, level, budget, targets) {
   }
   if (!best) return null;
   // A boss of several monsters (not the general mix): the weapon that is best on each, where one other than the set's is.
+  // `saved`: the ticks each of those takes off the whole.
+  let saved = 0;
+  const rooms = [];
   const switches = targets.length < 2 || boss === GENERAL ? [] : targets.map((target) => {
     const time = ({ weapon, shot }) => { cache = new Map(); const set = { ...best.set, weapon: weapon.id, ...(shot ? { ammo: shot } : {}) }; if (weapon.two) delete set.shield; return ticks(set, style, [target]); };
     const own = time(armed.find(({ weapon }) => weapon.id === best.set.weapon));
     const [other] = armed.slice(0, 40).map((entry) => ({ entry, time: time(entry) })).sort((a, b) => a.time - b.time || a.entry.weapon.id - b.entry.weapon.id);
+    rooms.push([target.name, Math.round(Math.min(own, other.time) * 10) / 10]);
+    if (other.time < own * 0.93 && Number.isFinite(own)) saved += own - other.time;
     return other.time < own * 0.93 ? { for: target.name, id: other.entry.weapon.id, ...(other.entry.shot ? { ammo: other.entry.shot } : {}), share: Math.round((100 * own) / other.time) } : null;
   }).filter(Boolean);
-  return { gear: best.set, ...(switches.length ? { switches } : {}), ticks: Math.round(best.time * 10) / 10, cost: costOf(best.set), others: armed.filter(({ weapon }) => weapon.id !== best.set.weapon).slice(0, 5).map(({ weapon, shot, time }) => ({ id: weapon.id, ...(shot ? { ammo: shot } : {}), share: Math.round((100 * armed.find((entry) => entry.weapon.id === best.set.weapon)?.time) / time) || null })) };
+  return { gear: best.set, ...(each ? { rooms } : {}), ...(switches.length ? { switches } : {}), ticks: Math.round((best.time - saved) * 10) / 10, cost: costOf(best.set), others: armed.filter(({ weapon }) => weapon.id !== best.set.weapon).slice(0, 5).map(({ weapon, shot, time }) => ({ id: weapon.id, ...(shot ? { ammo: shot } : {}), share: Math.round((100 * armed.find((entry) => entry.weapon.id === best.set.weapon)?.time) / time) || null })) };
 }
 
 async function main() {
   await start();
   for (const item of allItems()) byId.set(item.id, item);
-  const wanted = arg("boss")?.split(",");
+  const wanted = arg("boss")?.split(/,(?! )/);
   const [part, parts] = (arg("part") ?? "1/1").split("/").map(Number);
   const bosses = [GENERAL, ...Mastery.tiers.flatMap((tier) => tier.bosses)].filter((boss) => !wanted || wanted.includes(boss)).filter((_, index) => index % parts === part - 1);
+  // --redo <sets file>: only the sets in it that wear or name an item rules.json has since ruled out (never).
+  if (REDO) {
+    const sets = JSON.parse(fs.readFileSync(REDO, "utf8"));
+    let jobs = [];
+    for (const boss of Object.keys(sets)) for (const style of Object.keys(sets[boss])) for (const level of RULES.levels) RULES.budgets.forEach((_, budget) => {
+      const set = sets[boss][style][level][budget];
+      if (set && [...Object.values(set.gear), ...(set.switches ?? []).map(({ id }) => id), ...set.others.map(({ id }) => id)].some((id) => !byId.has(id))) jobs.push({ boss, style, level, budget });
+    });
+    jobs = jobs.filter((_, index) => index % parts === part - 1);
+    for (const { boss, style, level, budget } of jobs) {
+      const targets = targetsOf(boss);
+      const raid = Number(plugin("idleworld/data/boss-supplies.json").bosses[boss]?.set?.walks) > 0;
+      const reached = raid ? targets.filter((target) => bestSet(GENERAL, style, 99, 1, [target])) : targets;
+      process.stdout.write(`REDO ${JSON.stringify({ boss, style, level, budget, set: bestSet(boss, style, level, budget, reached, raid) })}\n`);
+    }
+    process.stderr.write(`OUT redone ${jobs.length}\n`);
+    process.exit(0);
+  }
   const result = {};
   for (const boss of bosses) {
     const at = Date.now();
@@ -261,9 +288,12 @@ async function main() {
     const styles = boss === GENERAL ? ["melee", "ranged", "magic"] : [...(Styles[boss]?.bring ?? []), ...(Styles[boss]?.also ?? [])];
     if (!targets.length || !styles.length) { process.stderr.write(`OUT ${boss}: nothing to measure\n`); continue; }
     result[boss] = {};
+    // A raid is fought with every style: each style's sets are for the rooms it can hurt (`rooms`: the ticks in each).
+    const raid = Number(plugin("idleworld/data/boss-supplies.json").bosses[boss]?.set?.walks) > 0;
     for (const style of styles) {
       result[boss][style] = {};
-      for (const level of RULES.levels) result[boss][style][level] = RULES.budgets.map((_, budget) => bestSet(boss, style, level, budget, targets));
+      const reached = raid ? targets.filter((target) => bestSet(GENERAL, style, 99, 1, [target])) : targets;
+      for (const level of RULES.levels) result[boss][style][level] = RULES.budgets.map((_, budget) => bestSet(boss, style, level, budget, reached, raid));
     }
     process.stderr.write(`OUT ${boss}: ${styles.join(", ")}, ${((Date.now() - at) / 1000).toFixed(1)} s, ${runs} runs\n`);
     runs = 0;

@@ -267,11 +267,6 @@
     "optional": false
    },
    {
-    "item": "Falador shield 3",
-    "why": "Finds her after she digs away",
-    "optional": true
-   },
-   {
     "item": "Bullseye lantern",
     "why": "Light for the dark lair; digging can't put it out",
     "optional": true
@@ -356,15 +351,11 @@
     ],
     [
      "Prayer potion(4)",
-     8
+     9
     ],
     [
      "Stamina potion(4)",
      4
-    ],
-    [
-     "Falador shield 3",
-     1
     ],
     [
      "Bullseye lantern",
@@ -395,15 +386,11 @@
     ],
     [
      "Prayer potion(4)",
-     13
+     14
     ],
     [
      "Stamina potion(4)",
      4
-    ],
-    [
-     "Falador shield 4",
-     1
     ],
     [
      "Bullseye lantern",
@@ -428,7 +415,7 @@
    "Poison never makes her dig, so a poisoned weapon speeds up the chase.",
    "She only digs below half health: save your special attack for then."
   ],
-  "idleNote": "She never digs away, so leave the Falador shield, stamina potions and spade behind. Fill the space with prayer potions; no food is needed. Automatic kills don't use special attacks or cast thralls, so pack food and potions in place of a special attack weapon.",
+  "idleNote": "She never digs away, so leave the stamina potions and spade behind. Fill the space with prayer potions; no food is needed. Automatic kills don't use special attacks or cast thralls, so pack food and potions in place of a special attack weapon.",
   "sources": [
    "https://oldschool.runescape.wiki/w/Giant_Mole/Strategies",
    "https://oldschool.runescape.wiki/w/Giant_Mole"

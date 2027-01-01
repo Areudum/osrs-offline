@@ -3,6 +3,8 @@
 /** The gear guide's data (data/gear-guide.json, and the sets in data/boss-guide.json), and what a player has of it. */
 const DATA = require("./data/gear-guide.json");
 const SETS = require("./data/boss-guide.json");
+// A full raid (entry, hard...) uses the sets of the short one.
+for (const boss of SETS.bosses) if (boss.setsAs) boss.sets = SETS.bosses.find(({ key }) => key === boss.setsAs)?.sets ?? {};
 const Common = require("../gearunlocks/unlocks/Common.GearUnlocks");
 const GearLocks = require("../bossmastery/mastery/GearLocks.BossMastery");
 
@@ -67,6 +69,8 @@ function price(itemId) {
  */
 function source(player, itemId) {
   const bosses = GearLocks.bossesOf(itemId);
+  // Of a raid's difficulties ("EM: ..."), the raid itself: any of them opens it.
+  const first = (names) => names.find((name) => !/^(EM|HM|XM|CM): /.test(name)) ?? names[0];
   const lock = { player, itemId, locked: false, boss: null };
   api.emitCustomEvent("gear-locks:is-locked", lock);
   const armoury = Common.combatEntries().find((entry) => entry.id === itemId || entry.item.toLowerCase() === nameOf(itemId).toLowerCase()) ?? null;
@@ -74,7 +78,7 @@ function source(player, itemId) {
   const cost = price(itemId);
   let boss = null;
   if (bosses.length) {
-    const request = { player, boss: lock.bosses?.[0] ?? bosses[0], display: null };
+    const request = { player, boss: first(lock.bosses?.length ? lock.bosses : bosses), display: null };
     api.emitCustomEvent("gear-locks:boss", request);
     boss = { key: request.boss, name: (request.display ?? request.boss).replace(/^EM: (.*)$/, "$1 (Entry mode)") };
   }

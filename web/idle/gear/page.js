@@ -7,6 +7,8 @@
  */
 (() => {
   const D = window.GEAR;
+  // A full raid (entry, hard...) uses the sets of the short one.
+  for (const boss of D.bosses) if (boss.setsAs) boss.sets = D.bosses.find(({ key }) => key === boss.setsAs)?.sets ?? {};
   const main = document.getElementById("main");
   const STYLE = { melee: "Melee", ranged: "Ranged", magic: "Magic" };
   const SLOTS = [["head", 2, 1], ["cape", 1, 2], ["neck", 2, 2], ["ammo", 3, 2], ["weapon", 1, 3], ["body", 2, 3], ["shield", 3, 3], ["legs", 2, 4], ["hands", 1, 5], ["feet", 2, 5], ["ring", 3, 5]];
@@ -39,7 +41,7 @@
     return `<small${b ? ` class="lock"` : ""}>${b ? `Drops from ${esc(f || b)}: beat it first` : `Not for sale: ${esc(f || "see the Wiki")}`}</small>`;
   };
 
-  const choices = (name, label, options) => `<div><span>${label}</span><div class="pick" role="group" aria-label="${label}">${options.map(([value, words]) => `<button data-pick="${name}" data-value="${value}" aria-pressed="${String(pick[name]) === String(value)}">${words}</button>`).join("")}</div></div>`;
+  const choices = (name, label, options, open = pick[name]) => `<div><span>${label}</span><div class="pick" role="group" aria-label="${label}">${options.map(([value, words]) => `<button data-pick="${name}" data-value="${value}" aria-pressed="${String(open) === String(value)}">${words}</button>`).join("")}</div></div>`;
   /** One item: its name, a few words on why, what stands in the way of having it, and its price. */
   const row = (id, { why = "", level = false, right = cost(id), ways = true } = {}) => `<li id="i${id}">${icon(id)}<span class="name">${esc(item(id).n)}${why ? `<small class="why">${esc(why)}</small>` : ""}${level && item(id).q ? `<small>Needs ${esc(item(id).q)}</small>` : ""}${ways ? way(id) : ""}</span><span class="cost">${right}</span></li>`;
   const rows = (list, extra = {}) => `<ul class="gear">${list.map(({ id, why }) => row(id, { why, ...extra })).join("")}</ul>`;
@@ -54,30 +56,34 @@
       ${tiers.map(([title, bosses]) => `<h2>${title}</h2><div class="bosses">${bosses.map((boss) => `<a class="boss" href="#/boss/${encodeURIComponent(boss.key)}">${face(boss.key)}<b>${esc(boss.name)}</b><small>${boss.bring.map((style) => STYLE[style]).join(" + ")}</small></a>`).join("")}</div>`).join("") || `<p class="empty">No boss called "${esc(pick.find)}".</p>`}`;
   }
 
+  /** Game ticks as minutes and seconds. */
+  const clock = (ticks) => { const seconds = Math.round(ticks * 0.6); return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`; };
+
   function bossPage(key) {
     const boss = D.bosses.find((entry) => entry.key === key);
     if (!boss) return `<p class="empty">That boss isn't in the guide.</p>`;
     const styles = Object.keys(boss.sets);
     // Opens on the fastest style; the one picked stays until another boss.
     const speed = (name) => boss.sets[name][pick.level]?.[pick.budget]?.ticks ?? Infinity;
-    const fastest = [...styles].sort((a, b) => speed(a) - speed(b))[0];
+    const fastest = boss.run || boss.byHand ? null : [...styles].sort((a, b) => speed(a) - speed(b))[0];
     if (pick.bossOf !== key) { pick.bossOf = key; pick.bossStyle = null; }
-    const style = styles.includes(pick.bossStyle) ? pick.bossStyle : fastest;
-    const set = boss.sets[style][pick.level]?.[pick.budget];
+    const style = styles.includes(pick.bossStyle) ? pick.bossStyle : fastest ?? boss.bring.find((name) => boss.sets[name]);
+    const set = boss.sets[style]?.[pick.level]?.[pick.budget];
     const notes = boss.notes || {};
     const bag = notes.bags?.[pick.budget];
     const brought = (notes.bring || []).filter(({ id }) => !bag || !bag.some(([packed]) => packed === id));
     return `<a class="back" href="#/bosses">‹ All bosses</a>
       <div class="hero">${face(key)}<div><h2>${esc(boss.name)}</h2><p>${esc(boss.needs || "")}</p><div>${(notes.prayers || []).map((name) => `<span class="tag">${esc(name)}</span>`).join("")}</div></div></div>
-      <div class="picks">${styles.length > 1 ? choices("bossStyle", "Style", styles.map((name) => [name, STYLE[name] + (name === fastest ? " · fastest" : "")])) : ""}${choices("level", "Your combat level in that style", D.levels.map((level) => [level, level]))}${budgets()}</div>
+      ${styles.length ? `<div class="picks">${styles.length > 1 ? choices("bossStyle", "Style", styles.map((name) => [name, STYLE[name] + (name === fastest ? " · fastest" : "")]), style) : ""}${choices("level", "Your combat level in that style", D.levels.map((level) => [level, level]))}${budgets()}</div>` : ""}
       <div class="two"><section class="card">${set ? `
-        <div class="facts"><div><b>${set.kph}</b><span>kills an hour when idling</span></div><div><b>${set.time}</b><span>one fight</span></div><div><b>${coins(set.cost)}</b><span>for the whole set</span></div></div>
+        <div class="facts">${boss.byHand ? `<div><b>By hand</b><span>can't be idled</span></div>` : `<div><b>${set.kph}</b><span>${boss.run ? "runs" : "kills"} an hour when idling</span></div><div><b>${clock(set.ticks)}</b><span>${boss.run ? "fighting in one run" : "one fight"}</span></div>`}<div><b>${set.cost ? coins(set.cost) : "Free"}</b><span>${set.cost ? "for the whole set" : "nothing to buy"}</span></div></div>
+        ${set.rooms && !boss.byHand ? `<p class="note"><b>${set.rooms.length ? `Use ${STYLE[style].toLowerCase()} for:` : "Another style is faster in every room."}</b> ${esc(set.rooms.join(", "))}</p>` : ""}
         ${worn(set.gear)}${list(set.gear)}
-        ${set.switches ? `<h3 style="margin-top:14px">Switch weapon for</h3>${rows(set.switches.map(({ id, for: enemy, share }) => ({ id, why: `${enemy}: ${(share / 100).toFixed(1)}× as fast` })))}` : ""}
-        ${set.others.some(({ id }) => !set.switches?.some((entry) => entry.id === id)) ? `<h3 style="margin-top:14px">Weapons you can use instead</h3>${rows(set.others.filter(({ id }) => !set.switches?.some((entry) => entry.id === id)).map(({ id, share }) => ({ id, why: `${share}% as fast` })))}` : ""}` : `<p class="empty">Nothing at level ${pick.level} on this budget can beat it with ${STYLE[style]}.</p>`}</section>
+        ${set.switches ? `<h3 style="margin-top:14px">Switch weapon for</h3>${rows(set.switches.map(({ id, for: enemy, share }) => ({ id, why: `${enemy}: ${enemy.includes(",") ? "up to " : ""}${(share / 100).toFixed(1)}× as fast` })))}` : ""}
+        ${set.others.some(({ id }) => !set.switches?.some((entry) => entry.id === id)) ? `<h3 style="margin-top:14px">Weapons you can use instead</h3>${rows(set.others.filter(({ id }) => !set.switches?.some((entry) => entry.id === id)).map(({ id, share }) => ({ id, why: `${share}% as fast` })))}` : ""}` : !styles.length ? `<p class="intro">You fight this one with gear you make inside. Your own gear stays outside.</p>` : `<p class="empty">Nothing at level ${pick.level} on this budget can beat it with ${STYLE[style]}.</p>`}</section>
       <div>${notes.tips?.length ? `<section class="card"><h3>How to</h3><ul class="tips">${notes.tips.map((tip) => `<li>${esc(tip)}</li>`).join("")}</ul>${notes.prayerNote ? `<p class="note">${esc(notes.prayerNote)}</p>` : ""}${notes.avoid ? `<p class="note"><b>Avoid:</b> ${esc(notes.avoid)}</p>` : ""}${notes.idle ? `<p class="note"><b>Idling:</b> ${esc(notes.idle)}</p>` : ""}</section>` : ""}
         ${bag ? `<section class="card"><h3>Inventory</h3><div class="bag">${bag.flatMap(([id, amount, stack]) => Array.from({ length: stack ? 1 : amount }, () => `<span title="${esc(item(id).n)}">${icon(id)}${stack && amount > 1 ? `<span class="count">${coins(amount)}</span>` : ""}</span>`)).join("")}</div><p class="packed">${bag.map(([id, amount, stack]) => `<b>${stack ? coins(amount) : amount}×</b> ${esc(item(id).n)}`).join(", ")}</p></section>` : ""}
-        ${brought.length ? `<section class="card"><h3>Also bring</h3>${rows(brought)}</section>` : ""}
+        ${brought.length ? `<section class="card"><h3>${styles.length ? "Also bring" : "Also make"}</h3>${rows(brought, styles.length ? {} : { ways: false, right: "" })}</section>` : ""}
         ${notes.specials?.length ? `<section class="card"><h3>Special attack weapons</h3>${rows(notes.specials)}</section>` : ""}</div></div>
       <p class="note">Worked out with this game's own fights and prices, without your perks or potions.</p>`;
   }
@@ -100,7 +106,7 @@
     const set = sets[pick.budget];
     return `<p class="intro">The best all-round gear for your level and money. For one boss, look under Bosses.</p>
       <div class="picks">${kinds}${choices("level", `Your ${STYLE[kind]} level`, D.levels.map((level) => [level, level]))}${budgets()}</div>
-      <div class="two"><section class="card"><div class="facts two-facts"><div><b>${coins(set.cost)}</b><span>for the whole set</span></div><div><b>${set.share}%</b><span>of the best damage at this level</span></div></div>${worn(set.gear)}${list(set.gear)}</section>
+      <div class="two"><section class="card"><div class="facts two-facts"><div><b>${set.cost ? coins(set.cost) : "Free"}</b><span>${set.cost ? "for the whole set" : "nothing to buy"}</span></div><div><b>${set.share}%</b><span>of the best damage at this level</span></div></div>${worn(set.gear)}${list(set.gear)}</section>
       <div>${set.others.length ? card("Weapons you can use instead", rows(set.others.map(({ id, share }) => ({ id, why: `${share}% of the damage` })))) : ""}${weapons.length ? card("Better against some monsters", rows(weapons)) : ""}</div></div>`;
   }
 

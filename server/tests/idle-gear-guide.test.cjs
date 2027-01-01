@@ -87,9 +87,10 @@ test("gear by level hits harder with each level and budget", (t) => {
 });
 
 test("a boss page has tips, an inventory that fits and names the guide knows", () => {
-  assert.ok(Guide.SETS.bosses.length >= 10);
+  assert.ok(Guide.SETS.bosses.length === 65);
   for (const { key, notes, sets: styles } of Guide.SETS.bosses) {
-    assert.ok(Object.keys(styles).length, key);
+    // The Gauntlet's are fought with gear made inside.
+    assert.equal(Object.keys(styles).length > 0, !key.endsWith("Hunllef"), key);
     assert.ok(notes?.tips.length, `${key}: no tips`);
     for (const bag of notes.bags) {
       const slots = bag.reduce((sum, [, amount, stack]) => sum + (stack ? 1 : amount), 0);

@@ -29,7 +29,7 @@
  ],
  "thrift": 0.001,
  "defence": 1e-05,
- "never": "\\((bh|deadman|nz|beta|last man.*|broken|damaged|inactive|uncharged|empty|c|or|cr|g|t\\d?|h\\d|p|p\\+|p\\+\\+|kp|\\d+|perfected|attuned|basic|wrapped|u|l)\\)|deadman|corrupted|broken|locked|max cape|Vesta|Statius|Morrigan|Zuriel|3rd age|Gilded|Uncharged",
+ "never": "\\((bh|deadman|nz|beta|last man.*|broken|damaged|inactive|uncharged|empty|c|or|cr|g|t\\d?|h\\d|p|p\\+|p\\+\\+|kp|\\d+|perfected|attuned|basic|wrapped|u|l)\\)|deadman|corrupted|broken|locked|max cape|Vesta|Statius|Morrigan|Zuriel|3rd age|Gilded|Uncharged|Colossal blade|Tome of fire",
  "echo": [
   33251,
   33249,
@@ -303,9 +303,6 @@
   "27624": {
    "from": 1
   },
-  "20714": {
-   "from": 0
-  },
   "25574": {
    "from": 0
   },
@@ -358,9 +355,6 @@
    "from": 0
   },
   "12658": {
-   "from": 0
-  },
-  "27021": {
    "from": 0
   },
   "25641": {
@@ -486,5 +480,9 @@
  },
  "portraits": {
   "Barrows": 1677
- }
+ },
+ "setsAs": {"EM: Theatre of Blood": "Theatre of Blood", "HM: Theatre of Blood": "Theatre of Blood", "EM: Tombs of Amascut": "Tombs of Amascut", "XM: Tombs of Amascut": "Tombs of Amascut", "CM: Chambers of Xeric": "Chambers of Xeric"},
+ "fights": {"Royal Titans": [14148, 14149], "Fortis Colosseum": [12821]},
+ "noSet": {"Nightmare, The": ["magic"], "Phosani's Nightmare": ["magic"]},
+ "shortNames": {"Thermonuclear Smoke Devil": "Thermo. Smoke Devil", "EM: Theatre of Blood": "Theatre: Entry", "HM: Theatre of Blood": "Theatre: Hard", "EM: Tombs of Amascut": "Tombs: Entry", "XM: Tombs of Amascut": "Tombs: Expert", "CM: Chambers of Xeric": "Chambers: Challenge"}
 }

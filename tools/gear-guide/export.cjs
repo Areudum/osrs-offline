@@ -34,6 +34,7 @@ async function main() {
   const GearLocks = plugin("bossmastery/mastery/GearLocks.BossMastery");
   const BossLog = plugin("bossmastery/mastery/BossLog.BossMastery");
   const mastery = plugin("bossmastery/data/boss-mastery.json");
+  const BossAway = plugin("idleworld/BossAway.IdleWorld");
   const styles = plugin("bossmastery/data/boss-styles.json").bosses;
   const quests = plugin("bossmastery/data/boss-quests.json").bosses;
   const supplies = plugin("idleworld/data/boss-supplies.json");
@@ -58,23 +59,49 @@ async function main() {
     const low = bag(note.inventory?.budget);
     const high = bag(note.inventory?.best);
     // Mid packs like High, without what costs more than its share of the budget.
-    return [low, high.filter(([id]) => priceOf(id) <= RULES.budgets[1].coins * 0.3), high];
+    return [low, high.filter(([id]) => priceOf(id) <= RULES.budgets[1].coins * 0.3 && (priceOf(id) || !fromHardest(id))), high];
   }
+  /** The weapons to switch to, each once with all it is for (and its best share); in a raid only for the rooms its style is used in. */
+  function switchesOf(switches, rooms) {
+    const byWeapon = new Map();
+    for (const entry of switches ?? []) {
+      if (rooms && !rooms.includes(entry.for)) continue;
+      const known = byWeapon.get(entry.id);
+      if (known) { known.for += `, ${entry.for}`; known.share = Math.max(known.share, entry.share); } else byWeapon.set(entry.id, { ...entry });
+    }
+    return byWeapon.size ? { switches: [...byWeapon.values()] } : {};
+  }
+  /** Whether it comes from the hardest bosses only (an Infernal cape: no price, but not for a middling budget). */
+  const fromHardest = (id) => { const from = GearLocks.bossesOf(id); return from.length > 0 && from.every((key) => mastery.tiers[2].bosses.includes(key)); };
   const used = new Set();
   const use = (ids) => { for (const id of ids) if (id) used.add(id); };
   const bosses = [];
   mastery.tiers.forEach(({ bosses: names }, tier) => names.forEach((key) => {
-    if (!sets[key]) return;
+    if (!sets[key] && !notes[key]) return;
+    // A full raid (entry, hard...) has its own page, with the sets of the short one (rules.json, setsAs).
+    const setsAs = RULES.setsAs[key];
+    const byHand = BossAway.setOf(key) === null && !Number.isInteger(BossLog.idleNpcOf(key));
     const settings = { ...supplies.defaults, ...(supplies.bosses[key] ?? {}) };
-    const overhead = settings.respawnSeconds / 0.6 + settings.bankTripSeconds / 0.6 / settings.killsPerTrip;
-    const boss = { key, name: BossLog.shortName(key).replace(/^EM: (.*)$/, "$1 (Entry mode)").replace(/^(CM|HM|XM): (.*)$/, (_, mode, name) => `${name} (${{ CM: "Challenge", HM: "Hard", XM: "Expert" }[mode]} mode)`), tier, quest: quests[key]?.quest ?? null, bring: styles[key]?.bring ?? [], sets: {} };
-    for (const [style, levels] of Object.entries(sets[key])) {
+    // The walks between a set's monsters or a raid's rooms (BossAway.IdleWorld.js setEstimate).
+    const walks = settings.set ? (settings.set.walks ?? BossAway.setOf(key)?.members.length ?? 0) * (settings.set.walkSeconds ?? 0) : 0;
+    const overhead = walks / 0.6 + settings.respawnSeconds / 0.6 + settings.bankTripSeconds / 0.6 / settings.killsPerTrip;
+    const boss = { key, name: BossLog.shortName(key).replace(/^EM: (.*)$/, "$1 (Entry mode)").replace(/^(CM|HM|XM): (.*)$/, (_, mode, name) => `${name} (${{ CM: "Challenge", HM: "Hard", XM: "Expert" }[mode]} mode)`), tier, quest: quests[key]?.quest ?? null, bring: styles[key]?.bring ?? [], ...(RULES.shortNames[key] ? { short: RULES.shortNames[key] } : {}), ...(setsAs ? { setsAs } : {}), ...(byHand ? { byHand } : {}), ...(settings.set ? { run: true } : {}), sets: {} };
+    // A raid's run takes the fastest style in every room: [[room, ticks, style]] of the sets of one level and budget.
+    const roomsOf = (level, budget) => {
+      const fastest = new Map();
+      for (const [style, levels] of Object.entries(sets[key])) for (const [room, ticks] of levels[level][budget]?.rooms ?? []) if (!(fastest.get(room)?.ticks <= ticks)) fastest.set(room, { ticks, style });
+      return [...fastest].map(([room, { ticks, style }]) => [room, ticks, style]);
+    };
+    for (const [style, levels] of Object.entries(sets[key] ?? {})) {
+      if (RULES.noSet[key]?.includes(style)) continue;
       if (!Object.values(levels).some((budgets) => budgets.some(Boolean))) continue;
-      boss.sets[style] = Object.fromEntries(Object.entries(levels).map(([level, budgets]) => [level, budgets.map((set) => {
+      boss.sets[style] = Object.fromEntries(Object.entries(levels).map(([level, budgets]) => [level, budgets.map((set, budget) => {
         if (!set) return null;
         const others = set.others.filter(({ share }) => share >= 70 && share <= 100).slice(0, 3);
+        const rooms = set.rooms ? roomsOf(level, budget) : null;
+        const ticks = rooms ? Math.round(rooms.reduce((sum, [, time]) => sum + time, 0)) : set.ticks;
         use([...Object.values(set.gear), ...others.map(({ id }) => id), ...(set.switches ?? []).map(({ id }) => id)]);
-        return { gear: set.gear, ticks: set.ticks, kph: Math.round((6000 / (set.ticks + overhead)) * 10) / 10, cost: set.cost, others, ...(set.switches ? { switches: set.switches } : {}) };
+        return { gear: set.gear, ticks, ...(rooms ? { rooms: rooms.filter(([, , fastest]) => fastest === style).map(([room]) => room) } : {}), kph: Math.round((6000 / (ticks + overhead)) * 10) / 10, cost: set.cost, others, ...switchesOf(set.switches, rooms && rooms.filter(([, , fastest]) => fastest === style).map(([room]) => room)) };
       })]));
     }
     const note = notes[key];
@@ -114,7 +141,8 @@ async function main() {
   for (const id of [...used].sort((a, b) => a - b)) {
     const definition = core.ItemDefinition.forId(id);
     const needs = skills.map((skill, index) => [skill, Number(definition.getRequirements?.()?.[index]) || 0]).filter(([, level]) => level > 1).sort((a, b) => b[1] - a[1]).slice(0, 2);
-    const locks = GearLocks.bossesOf(id);
+    // Of a raid's difficulties ("EM: ..."), the raid itself: any of them opens it.
+    const locks = [...GearLocks.bossesOf(id)].sort((one, other) => /^(EM|HM|XM|CM): /.test(one) - /^(EM|HM|XM|CM): /.test(other));
     const { text } = Guide.source(null, id);
     items[id] = { n: definition.getName(), ...(priceOf(id) ? { p: priceOf(id) } : {}), ...(needs.length ? { q: needs.map(([skill, level]) => `${level} ${skill}`).join(", ") } : {}), ...(text ? { f: text.replace(/^EM: (.*)$/, "$1 (Entry mode)") } : {}), ...(locks.length ? { b: BossLog.shortName(locks[0]).replace(/^EM: (.*)$/, "$1 (Entry mode)") } : {}) };
   }
