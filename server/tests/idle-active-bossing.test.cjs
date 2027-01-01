@@ -164,7 +164,7 @@ test("the autopilot's live boss fight uses Momentum tick by tick and hits 25% ha
 });
 
 function awayRun(p) {
-  p.setAttribute("boss-trial:wins", { Vorkath: { normal: Date.now() } });
+  p.setAttribute("boss-trial:unlocked", ["Vorkath"]);
   bank(p, SHARK, 20000);
   bank(p, PRAYER_POTION, 20000);
   bank(p, EXT_SUPER_ANTIFIRE, 2000);
