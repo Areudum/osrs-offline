@@ -29,7 +29,7 @@
  ],
  "thrift": 0.001,
  "defence": 1e-05,
- "never": "\\((bh|deadman|nz|beta|last man.*|broken|damaged|inactive|uncharged|empty|c|or|cr|g|t\\d?|h\\d|p|p\\+|p\\+\\+|kp|\\d+|perfected|attuned|basic|wrapped|u|l)\\)|deadman|corrupted|broken|locked|max cape|Vesta|Statius|Morrigan|Zuriel|3rd age|Gilded|Uncharged|Colossal blade|Tome of fire",
+ "never": "\\((bh|deadman|nz|beta|last man.*|broken|damaged|inactive|uncharged|empty|c|or|cr|g|t\\d?|h\\d|p|p\\+|p\\+\\+|kp|\\d+|perfected|attuned|basic|wrapped|u|l)\\)|deadman|corrupted|broken|locked|max cape|Vesta|Statius|Morrigan|Zuriel|3rd age|Gilded|Uncharged",
  "echo": [
   33251,
   33249,
@@ -136,6 +136,12 @@
   }
  ],
  "reach": {
+  "20714": {
+   "from": 0
+  },
+  "27021": {
+   "from": 0
+  },
   "34715": {
    "from": 2,
    "price": 3887069069

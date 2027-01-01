@@ -363,7 +363,7 @@
    "head": "Justiciar faceguard",
    "cape": "Infernal cape",
    "neck": "Amulet of blood fury",
-   "ammo": "Rada's blessing 4",
+   "ammo": "Peaceful blessing",
    "weapon": "Dinh's bulwark",
    "body": "Justiciar chestguard",
    "legs": "Justiciar legguards",
@@ -375,7 +375,7 @@
  "prayer": {
   "cheap": {
    "head": "Proselyte sallet",
-   "cape": "Ardougne cloak 3",
+   "cape": "Soul cape",
    "neck": "Dragonbone necklace",
    "ammo": "Peaceful blessing",
    "weapon": "Zamorakian hasta",
@@ -390,7 +390,7 @@
    "head": "Sunfire fanatic helm",
    "cape": "Soul cape",
    "neck": "Bonecrusher necklace",
-   "ammo": "Rada's blessing 4",
+   "ammo": "Peaceful blessing",
    "weapon": "Hallowed flail",
    "body": "Sunfire fanatic cuirass",
    "shield": "Unholy book",

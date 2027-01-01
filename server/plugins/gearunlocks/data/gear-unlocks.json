@@ -11,6 +11,9 @@
     "zamorak-mages": { "label": "Zamorak battle mages at the Mage Arena", "short": "Zamorak battle mages", "npcs": ["zamorak_mage"], "areas": [[3090, 3915, 3125, 3950, 0]] },
     "guthix-mages": { "label": "Guthix battle mages at the Mage Arena", "short": "Guthix battle mages", "npcs": ["guthix_mage"], "areas": [[3090, 3915, 3125, 3950, 0]] },
     "slayer-tower": { "label": "monsters in the Slayer Tower", "short": "Slayer Tower monsters", "names": ["*"], "areas": [[3400, 3530, 3450, 3580, 0], [3400, 3530, 3450, 3580, 1], [3400, 3530, 3450, 3580, 2], [3400, 9930, 3450, 9980, 3]] },
+    "catacomb-giants": { "label": "Fire giants in the Catacombs of Kourend", "short": "Catacomb fire giants", "names": ["Fire giant"], "areas": [[1600, 9980, 1760, 10120, 0]] },
+    "catacomb-ankous": { "label": "Ankous in the Catacombs of Kourend", "short": "Catacomb ankous", "names": ["Ankou"], "areas": [[1600, 9980, 1760, 10120, 0]] },
+    "catacomb-shades": { "label": "Shades in the Catacombs of Kourend", "short": "Catacomb shades", "names": ["Shade"], "areas": [[1600, 9980, 1760, 10120, 0]] },
     "abyss": { "label": "monsters in the Abyss", "short": "Abyss monsters", "names": ["Abyssal leech", "Abyssal guardian", "Abyssal walker"], "idleNames": ["Abyssal leech"], "areas": [[3008, 4800, 3071, 4927, 0]] },
     "wilderness": { "label": "any Wilderness monster", "short": "Wilderness monsters", "native": true }
   },
@@ -29,6 +32,9 @@
     { "item": "Imbued saradomin cape", "source": "saradomin-mages", "chance": 300, "teleport": "mage-arena" },
     { "item": "Imbued zamorak cape", "source": "zamorak-mages", "chance": 300, "teleport": "mage-arena" },
     { "item": "Imbued guthix cape", "source": "guthix-mages", "chance": 300, "teleport": "mage-arena" },
+    { "item": "Colossal blade", "source": "catacomb-giants", "chance": 300, "once": true, "teleport": "catacombs-of-kourend" },
+    { "item": "Soul cape", "source": "catacomb-ankous", "chance": 400, "once": true, "teleport": "catacombs-of-kourend" },
+    { "item": "Amulet of the damned", "source": "catacomb-shades", "chance": 300, "teleport": "catacombs-of-kourend" },
     { "item": "Looting bag", "source": "wilderness", "chance": 30, "teleport": "ferox-enclave" },
     { "item": "Bonecrusher", "source": "slayer-tower", "chance": 400, "teleport": "slayer-tower" },
     { "item": "Ash sanctifier", "source": "catacomb-demons", "chance": 400, "teleport": "catacombs-of-kourend" },
@@ -44,6 +50,7 @@
     { "name": "Zealot's", "skill": "Prayer", "pieces": ["Zealot's helm", "Zealot's robe top", "Zealot's robe bottom", "Zealot's boots"] },
     { "name": "Rogue", "skill": "Thieving", "pieces": ["Rogue mask", "Rogue top", "Rogue trousers", "Rogue gloves", "Rogue boots"] },
     { "name": "Raiments of the Eye", "skill": "Runecrafting", "pieces": ["Hat of the eye", "Robe top of the eye", "Robe bottoms of the eye", "Boots of the eye"] },
-    { "name": "Graceful", "skill": "Agility", "pieces": ["Graceful hood", "Graceful top", "Graceful legs", "Graceful gloves", "Graceful boots", "Graceful cape"] }
+    { "name": "Graceful", "skill": "Agility", "pieces": ["Graceful hood", "Graceful top", "Graceful legs", "Graceful gloves", "Graceful boots", "Graceful cape"] },
+    { "name": "Carpenter's", "skill": "Construction", "pieces": ["Carpenter's helmet", "Carpenter's shirt", "Carpenter's trousers", "Carpenter's boots"] }
   ]
 }

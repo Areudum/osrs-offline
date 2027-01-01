@@ -64,9 +64,11 @@ test("every item the removed token stores sold has a source: a drop, an outfit, 
     "Rune defender", "Dragon defender", "Fighter torso", "Void knight top", "Void knight robe", "Void knight gloves", "Void melee helm",
     "Void ranger helm", "Void mage helm", "Elite void top", "Elite void robe", "Imbued saradomin cape", "Imbued zamorak cape",
     "Imbued guthix cape", "Looting bag", "Bonecrusher", "Ash sanctifier",
+    // And what only a minigame gives otherwise.
+    "Colossal blade", "Soul cape", "Amulet of the damned",
   ];
   for (const name of sold) assert.ok(combat.has(name), `${name} drops`);
-  assert.equal(outfits.size, 43, "every outfit piece the skilling store sold");
+  assert.equal(outfits.size, 47, "every outfit piece the skilling store sold, and the Carpenter's outfit");
   for (const outfit of Common.outfitEntries()) for (const piece of outfit.pieces) assert.ok(Number.isInteger(piece.id), `${piece.name} resolves`);
   for (const entry of Common.combatEntries()) assert.ok(Number.isInteger(entry.id), `${entry.item} resolves`);
   // Loot keys and the shiny pet dye come from elsewhere: boss kills and the loot chest.
@@ -92,6 +94,7 @@ test("every source is real attackable monsters where the window sends you", () =
   const expect = {
     cyclopes: ["Cyclops"], "cyclopes-basement": ["Cyclops"], trolls: ["Mountain troll", "Thrower troll", "Thrower Troll"],
     "catacomb-demons": ["Abyssal demon", "Black demon", "Greater demon", "Lesser demon"],
+    "catacomb-giants": ["Fire giant"], "catacomb-ankous": ["Ankou"], "catacomb-shades": ["Shade"],
     "saradomin-mages": ["Battle mage"],
   };
   for (const [key, names] of Object.entries(expect)) {
@@ -274,18 +277,39 @@ test("the window lists every item with its source and buttons", (t) => {
   p.getBank(0).add(new core.Item(id("Rune defender"), 1), true);
   Common.refreshOwned(p);
   const combat = Window.combatRows(p);
-  assert.equal(combat.length, 18);
+  assert.equal(combat.length, 21);
   assert.ok(!combat.some((row) => /Fire cape|Infernal cape/.test(row.name)), "the capes come from Jad and Zuk now");
   const dragon = combat.find((row) => row.name === "Dragon defender");
   assert.equal(dragon.needs, null, "unlocked by the owned rune defender");
   assert.ok(dragon.teleport && dragon.source.spot, "Teleport and Idle");
   assert.equal(combat.find((row) => row.name === "Elite void top").needs, "Void knight top");
   const outfits = Window.outfitRows(p);
-  assert.equal(outfits.reduce((sum, row) => sum + row.pieces.length, 0), 43);
+  assert.equal(outfits.reduce((sum, row) => sum + row.pieces.length, 0), 47);
   assert.equal(outfits[0].skill, "Mining");
   // The hub menu lists it next to the Boss log.
   const panels = require("../plugins/hubmenu/data/hub-menu.json").panels.map((panel) => panel.event);
   assert.equal(panels.indexOf("gear-unlocks:open"), panels.indexOf("boss-log:open") + 1);
+});
+
+test("the Catacombs drop what only Giants' Foundry, Soul Wars and the shade chests give", (t) => {
+  forceAll(t);
+  for (const [key, monster, item, once] of [
+    ["catacomb-giants", "Fire giant", "Colossal blade", true], ["catacomb-ankous", "Ankou", "Soul cape", true], ["catacomb-shades", "Shade", "Amulet of the damned", false],
+  ]) {
+    const { spot } = Common.source(key);
+    const at = [spot.x, spot.y, spot.z];
+    const p = player(t, at);
+    const npcId = sourceId(key, monster);
+    assert.deepEqual(liveKill(p, npcId, at), [id(item)], `${monster} drops the ${item}, and no demon's gear`);
+    p.getBank(0).add(new core.Item(id(item), 1), true);
+    Common.refreshOwned(p);
+    assert.deepEqual(liveKill(p, npcId, at), once ? [] : [id(item)], `a second ${item}`);
+  }
+  // The Carpenter's outfit, a missing piece at a time while building.
+  const builder = player(t);
+  Outfits.force(() => true);
+  t.after(() => Outfits.force(null));
+  assert.deepEqual(Outfits.awayPieces(builder, "Construction", 10).map((piece) => piece.name), ["Carpenter's helmet", "Carpenter's shirt", "Carpenter's trousers", "Carpenter's boots"]);
 });
 
 test("the colossal pouch drops in the Abyss until you own one, and the smaller pouches only while missing", (t) => {
