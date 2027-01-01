@@ -984,10 +984,9 @@ function* appendFarSceneModels(modelHashBuf: ModelHashBuffer, textureLoader: Tex
         if (!mesh) { mesh = simplifyFarModel(model.model); simplified.set(model.model, mesh); }
         return { ...model, model: mesh, forceMerge: true };
     });
-    const farBuffer = new SceneBuffer(textureLoader, sceneBuf.textureIdIndexMap, 1024, false, true);
+    const farBuffer = sceneBuf.farBuffer();
     yield* addSceneModels(modelHashBuf, textureLoader, farBuffer, farModels, true, true);
-    sceneBuf.appendFarScenery(farBuffer);
-    farBuffer.release();
+    sceneBuf.setFarScenery(farBuffer);
 }
 
 function smoothedFrameRuns(

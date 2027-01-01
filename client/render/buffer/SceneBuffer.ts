@@ -350,16 +350,48 @@ export class SceneBuffer {
         });
     }
 
-    appendFarScenery(far: SceneBuffer): void {
-        const vertexOffset = this.vertexCount(), indexOffset = this.indexByteOffset();
-        this.vertexBuf.ensureSize(far.vertexCount());
-        this.vertexBuf.bytes.set(far.vertexBuf.byteArray(), this.vertexBuf.byteOffset());
-        this.vertexBuf.offset += far.vertexCount();
-        this.indices.pushMoved(far.indices.values, far.indices.length, vertexOffset);
-        for (const texture of far.usedTextureIds) this.usedTextureIds.add(texture);
-        const commands = (items: DrawCommand[]) => items.map(command => ({ ...command, offset: command.offset + indexOffset }));
-        this.drawCommandsLod = commands(far.drawCommands);
-        this.drawCommandsLodAlpha = commands(far.drawCommandsAlpha);
+    /**
+     * A buffer for the far copy of this one's scenery: its own draw commands over the same vertices
+     * and indices. Most far scenery is the near mesh unchanged (only closed props are simplified),
+     * so its vertices are found again in the dedupe table, and a whole group of unchanged meshes
+     * draws the near group's indices (addModelGroup). Apart, they were 45% of a busy square.
+     */
+    farBuffer(): SceneBuffer {
+        const far: SceneBuffer = Object.create(SceneBuffer.prototype);
+        Object.assign(far, new SceneBuffer(this.textureLoader, this.textureIdIndexMap, 0), {
+            vertexBuf: this.vertexBuf, indices: this.indices, usedTextureIds: this.usedTextureIds,
+            nearGroups: this.mergedGroups,
+        });
+        return far;
+    }
+
+    /** Takes the far copy's draw commands (farBuffer): what this buffer draws at a distance. */
+    setFarScenery(far: SceneBuffer): void {
+        this.drawCommandsLod = far.drawCommands;
+        this.drawCommandsLodAlpha = far.drawCommandsAlpha;
+        this.mergedGroups.clear();
+    }
+
+    /** Merged groups by key, for the far copy to draw again. */
+    private readonly mergedGroups = new Map<string, { models: SceneModel[]; command: DrawCommand }>();
+    private readonly nearGroups?: Map<string, { models: SceneModel[]; command: DrawCommand }>;
+
+    private static groupKey(group: ModelMergeGroup): string {
+        const first = group.models[0];
+        return `${Number(group.transparent)}:${Number(group.lowDetail)}:${group.level}:${group.priority}:${group.planeCullLevel}:` +
+            `${Math.floor(first.sceneX / 1024)}:${Math.floor(first.sceneZ / 1024)}`;
+    }
+
+    /** The near group's command when it draws exactly these meshes, in this order. */
+    private nearCommand(group: ModelMergeGroup): DrawCommand | undefined {
+        const near = this.nearGroups?.get(SceneBuffer.groupKey(group));
+        if (!near || near.models.length !== group.models.length) return undefined;
+        for (let i = 0; i < near.models.length; i++) {
+            const a = near.models[i], b = group.models[i];
+            if (a.model !== b.model || a.sceneX !== b.sceneX || a.sceneZ !== b.sceneZ || a.sceneHeight !== b.sceneHeight ||
+                a.heightOffset !== b.heightOffset || a.doubleSided !== b.doubleSided || a.interactId !== b.interactId) return undefined;
+        }
+        return near.command;
     }
 
     addTerrain(scene: Scene, borderSize: number, maxLevel: number, coreSize: number = Scene.MAP_SQUARE_SIZE, worldTileOffset: number = borderSize): number {
@@ -540,6 +572,11 @@ export class SceneBuffer {
     }
 
     addModelGroup(group: ModelMergeGroup): void {
+        const near = this.nearCommand(group);
+        if (near) {
+            (group.transparent ? this.drawCommandsAlpha : this.drawCommands).push(near);
+            return;
+        }
         const groupOffset = this.indexByteOffset();
 
         for (const sceneModel of group.models) {
@@ -612,6 +649,7 @@ export class SceneBuffer {
                 ],
             };
 
+            this.mergedGroups.set(SceneBuffer.groupKey(group), { models: group.models, command: drawCommand });
             if (group.transparent) {
                 this.drawCommandsAlpha.push(drawCommand);
                 if (!group.lowDetail) {
