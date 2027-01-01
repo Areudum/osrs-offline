@@ -13,7 +13,7 @@ const arg = (name) => { const at = process.argv.indexOf(`--${name}`); return at 
 const { General } = JSON.parse(fs.readFileSync(path.join(__dirname, "sets/sets.json"), "utf8"));
 const extras = require("./extras.json");
 /** What earning a piece that isn't sold counts as, by the budget it is within reach from. */
-const EFFORT = [1e6, 25e6, 300e6];
+const EFFORT = { 0: 1e6, 2: 25e6, 4: 300e6 };
 
 function candidatesOf(style) {
   const items = allItems().filter((item) => !RULES.notFor[item.id]?.includes(style) && !RULES.onlyTogether.includes(item.id) && !RULES.always.includes(item.id));
@@ -38,7 +38,8 @@ function candidatesOf(style) {
       for (const { id, ammo, share } of set.others) if (share >= 85) weapon(id, ammo);
     }
   }
-  for (const outfit of RULES.outfits) if (outfit.style === style) add(outfit.gear);
+  // Void is as fast as a set of pieces at best, and gives up its defence: no step leads there.
+  for (const outfit of RULES.outfits) if (outfit.style === style && !/void/i.test(outfit.name)) add(outfit.gear);
   return [...list.values()];
 }
 

@@ -128,6 +128,8 @@ function front(all, style, most) {
 // ---------------------------------------------------------------- the maths
 
 const GENERAL = "General";
+/** The budget a raid's rooms are tried on, to see which a style can hurt. */
+const REACHED = 4;
 /** The monsters a kill of the boss fights: [{ npcId, weight, override }]. */
 function targetsOf(boss) {
   // The gear by level: a mix of ordinary monsters and bosses, each counting the same.
@@ -194,13 +196,41 @@ function dress(base, fixed, choices, coins, style, targets) {
         const under = table[room - cost];
         // A hair for the cheaper of two that are as good as equal, for bonuses that only raise the
         // maximum hit together with others, and for defence.
-        const total = under.gain + gain - RULES.thrift * Math.log10((item.price || RULES.effort) / 1000 + 1) + rough[style](item) * RULES.point + Math.max(0, defence(item)) * RULES.defence;
+        const total = under.gain + gain - RULES.thrift * Math.log10((item.price || RULES.effort) / 1000 + 1) + rough[style](item) * RULES.point + Math.max(0, defence(item)) * RULES.defence + (RULES.common.includes(item.id) ? RULES.known : 0);
         if (!best || total > best.gain) best = { gain: total, picks: { ...under.picks, [slot]: item.id } };
       }
       return best ?? table[room];
     });
   }
   return { ...base, ...table[steps].picks };
+}
+
+/** Void and elite void tops. */
+const VOID = [8839, 13072];
+
+/**
+ * What else to wear in each slot: { slot: [[id, share], ...] }, `share` the set's speed with it in
+ * percent. Up to two that cost no more and come closest, and the next one up that is faster.
+ */
+function swapsOf(best, boss, style, level, budget, targets) {
+  const { set, time } = best;
+  const top = RULES.budgets.length - 1;
+  const pool = allItems().filter((item) => allowed(item, boss, level, top) && !(item.bosses.includes(boss) && budget < top) && !RULES.onlyTogether.includes(item.id));
+  const inOutfit = new Set(RULES.outfits.filter(({ gear }) => Object.entries(gear).every(([slot, id]) => set[slot] === id)).flatMap(({ gear }) => Object.keys(gear)));
+  const found = {};
+  for (const slot of WORN) {
+    const worn = byId.get(set[slot]);
+    if (!worn || inOutfit.has(slot)) continue;
+    const list = pool.filter((item) => item.key === slot && item.id !== worn.id && !RULES.notFor[item.id]?.includes(style) && (rough[style](item) > 0 || RULES.common.includes(item.id)));
+    const near = list.sort((a, b) => rough[style](b) - rough[style](a) || a.id - b.id);
+    const tried = [...new Set([...near.filter((item) => item.price <= Math.max(worn.price, 1e6)).slice(0, 10), ...near.filter((item) => item.price > worn.price).slice(0, 6), ...near.filter((item) => RULES.common.includes(item.id))])]
+      .map((item) => ({ item, share: (100 * time) / ticks({ ...set, [slot]: item.id }, style, targets) + (RULES.common.includes(item.id) ? 0.4 : 0) }));
+    const less = tried.filter(({ item, share }) => item.price <= Math.max(worn.price, 1e6) && share >= 85).sort((a, b) => b.share - a.share || a.item.price - b.item.price).slice(0, 2);
+    const more = tried.filter(({ item, share }) => item.price > worn.price && share >= 100.9).sort((a, b) => a.item.price - b.item.price)[0];
+    const rows = [...less, ...(more && !less.includes(more) ? [more] : [])].map(({ item, share }) => [item.id, Math.round(share)]);
+    if (rows.length) found[slot] = rows;
+  }
+  return found;
 }
 
 function bestSet(boss, style, level, budget, targets, each = false) {
@@ -228,9 +258,11 @@ function bestSet(boss, style, level, budget, targets, each = false) {
   }
   armed.sort((a, b) => a.time - b.time || a.weapon.price - b.weapon.price || a.weapon.id - b.weapon.id);
   const starts = armed.slice(0, 4).map(({ weapon, shot }) => ({ weapon: weapon.id, ...(shot ? { ammo: shot } : {}) }));
+  const plain = starts.length;
   for (const outfit of RULES.outfits) if (outfit.style === style && Object.values(outfit.gear).every((id) => pool.some((item) => item.id === id))) starts.push(...(outfit.gear.weapon ? [outfit.gear] : starts.slice(0, 2).map((begin) => ({ ...begin, ...outfit.gear }))));
   let best = null;
-  for (const begin of starts) {
+  let robes = null;
+  for (const [index, begin] of starts.entries()) {
     const left = coins === Infinity ? Infinity : coins - costOf(begin);
     if (left < 0) continue;
     const from = { ...base, ...begin };
@@ -239,9 +271,15 @@ function bestSet(boss, style, level, budget, targets, each = false) {
     const set = dress(from, fixed, choices, left, style, targets);
     if (!set) continue;
     const time = ticks(set, style, targets);
+    // Void gives up defence and the Slayer helmet: it is the set only where it is clearly faster (`voidEdge`), else it is named next to it.
+    if (index >= plain && VOID.includes(set.body)) { if (!robes || time < robes.time) robes = { set, time }; continue; }
     if (!best || time < best.time * 0.995) best = { set, time };
   }
+  const edge = RULES.voidEdge[style];
+  if (robes && (!best || (edge && best.time > robes.time * edge))) best = robes;
   if (!best) return null;
+  const swaps = each === "fast" ? {} : swapsOf(best, boss, style, level, budget, targets);
+  const named = robes && robes !== best && robes.time < best.time * 1.05 ? { void: { share: Math.round((100 * best.time) / robes.time), elite: robes.set.body !== VOID[0], cost: costOf(robes.set) } } : {};
   // A boss of several monsters (not the general mix): the weapon that is best on each, where one other than the set's is.
   // `saved`: the ticks each of those takes off the whole.
   let saved = 0;
@@ -254,7 +292,7 @@ function bestSet(boss, style, level, budget, targets, each = false) {
     if (other.time < own * 0.93 && Number.isFinite(own)) saved += own - other.time;
     return other.time < own * 0.93 ? { for: target.name, id: other.entry.weapon.id, ...(other.entry.shot ? { ammo: other.entry.shot } : {}), share: Math.round((100 * own) / other.time) } : null;
   }).filter(Boolean);
-  return { gear: best.set, ...(each ? { rooms } : {}), ...(switches.length ? { switches } : {}), ticks: Math.round((best.time - saved) * 10) / 10, cost: costOf(best.set), others: armed.filter(({ weapon }) => weapon.id !== best.set.weapon).slice(0, 5).map(({ weapon, shot, time }) => ({ id: weapon.id, ...(shot ? { ammo: shot } : {}), share: Math.round((100 * armed.find((entry) => entry.weapon.id === best.set.weapon)?.time) / time) || null })) };
+  return { gear: best.set, swaps, ...named, ...(each && each !== "fast" ? { rooms } : {}), ...(switches.length ? { switches } : {}), ticks: Math.round((best.time - saved) * 10) / 10, cost: costOf(best.set), others: armed.filter(({ weapon }) => weapon.id !== best.set.weapon).slice(0, 5).map(({ weapon, shot, time }) => ({ id: weapon.id, ...(shot ? { ammo: shot } : {}), share: Math.round((100 * armed.find((entry) => entry.weapon.id === best.set.weapon)?.time) / time) || null })) };
 }
 
 async function main() {
@@ -275,7 +313,7 @@ async function main() {
     for (const { boss, style, level, budget } of jobs) {
       const targets = targetsOf(boss);
       const raid = Number(plugin("idleworld/data/boss-supplies.json").bosses[boss]?.set?.walks) > 0;
-      const reached = raid ? targets.filter((target) => bestSet(GENERAL, style, 99, 1, [target])) : targets;
+      const reached = raid ? targets.filter((target) => bestSet(GENERAL, style, 99, REACHED, [target], "fast")) : targets;
       process.stdout.write(`REDO ${JSON.stringify({ boss, style, level, budget, set: bestSet(boss, style, level, budget, reached, raid) })}\n`);
     }
     process.stderr.write(`OUT redone ${jobs.length}\n`);
@@ -292,7 +330,7 @@ async function main() {
     const raid = Number(plugin("idleworld/data/boss-supplies.json").bosses[boss]?.set?.walks) > 0;
     for (const style of styles) {
       result[boss][style] = {};
-      const reached = raid ? targets.filter((target) => bestSet(GENERAL, style, 99, 1, [target])) : targets;
+      const reached = raid ? targets.filter((target) => bestSet(GENERAL, style, 99, REACHED, [target], "fast")) : targets;
       for (const level of RULES.levels) result[boss][style][level] = RULES.budgets.map((_, budget) => bestSet(boss, style, level, budget, reached, raid));
     }
     process.stderr.write(`OUT ${boss}: ${styles.join(", ")}, ${((Date.now() - at) / 1000).toFixed(1)} s, ${runs} runs\n`);
@@ -305,4 +343,4 @@ async function main() {
 }
 if (require.main === module) main().catch((error) => { console.error(error); process.exit(1); });
 
-module.exports = { start, setLevel, allItems, front, rough, RULES, WORN, ROOT, SERVER, player: () => player };
+module.exports = { bestSet, ticks, targetsOf, GENERAL, byId, start, setLevel, allItems, front, rough, RULES, WORN, ROOT, SERVER, player: () => player };

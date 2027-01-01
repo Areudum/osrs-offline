@@ -19,11 +19,35 @@ const json = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const every = (dir) => Object.assign({}, ...fs.readdirSync(path.join(__dirname, dir)).filter((name) => name.endsWith(".json")).sort().map((name) => json(path.join(__dirname, dir, name))));
 const plugin = (file) => require(path.join(SERVER, "plugins", file));
 const RULES = require("./rules.json");
+/** The dearest item in a middling inventory, and what a set costs at most to get the cheap and the middling one. */
+const MID_ITEM = 45e6;
+const BAG_COINS = [50e6, 400e6];
+/** How much faster the next set up has to be to be shown. */
+const STEP = 1.02;
 const LEFT_OUT = / ?Automatic kills don't use special attacks[^.]*\./;
 
 require(path.join(SERVER, "dist/Server")).Server.installProductionPathResolver();
 const { CachePipeline } = require(path.join(SERVER, "dist/game/cache/CachePipeline"));
 const { PluginManager: PM } = require(path.join(SERVER, "dist/plugins/PluginManager"));
+
+/**
+ * The sets worth showing of one level, a list by price: [[set, budget]]. A budget that buys next to
+ * nothing more is left out, and the best set always stays.
+ */
+function ladder(budgets) {
+  const list = [];
+  budgets.forEach((set, budget) => {
+    if (!set) return;
+    while (list.length && set.cost <= list.at(-1)[0].cost && set.ticks <= list.at(-1)[0].ticks) list.pop();
+    const last = list.at(-1)?.[0];
+    if (!last || last.ticks >= set.ticks * STEP) list.push([set, budget]);
+  });
+  return list;
+}
+const bagFor = (cost) => { const at = BAG_COINS.findIndex((coins) => cost <= coins); return at < 0 ? BAG_COINS.length : at; };
+/** What the guide shows of a set besides its numbers: other weapons, other pieces a slot, void next to it. */
+const around = (set) => ({ others: set.others.filter(({ share }) => share >= 70 && share <= 100).slice(0, 4), ...(Object.keys(set.swaps ?? {}).length ? { swaps: set.swaps } : {}), ...(set.void ? { void: set.void } : {}) });
+const idsOf = (set, { others }) => [...Object.values(set.gear), ...others.map(({ id }) => id), ...Object.values(set.swaps ?? {}).flat().map(([id]) => id)];
 
 async function main() {
   await CachePipeline.initialize(SERVER);
@@ -59,7 +83,7 @@ async function main() {
     const low = bag(note.inventory?.budget);
     const high = bag(note.inventory?.best);
     // Mid packs like High, without what costs more than its share of the budget.
-    return [low, high.filter(([id]) => priceOf(id) <= RULES.budgets[1].coins * 0.3 && (priceOf(id) || !fromHardest(id))), high];
+    return [low, high.filter(([id]) => priceOf(id) <= MID_ITEM && (priceOf(id) || !fromHardest(id))), high];
   }
   /** The weapons to switch to, each once with all it is for (and its best share); in a raid only for the rooms its style is used in. */
   function switchesOf(switches, rooms) {
@@ -95,13 +119,12 @@ async function main() {
     for (const [style, levels] of Object.entries(sets[key] ?? {})) {
       if (RULES.noSet[key]?.includes(style)) continue;
       if (!Object.values(levels).some((budgets) => budgets.some(Boolean))) continue;
-      boss.sets[style] = Object.fromEntries(Object.entries(levels).map(([level, budgets]) => [level, budgets.map((set, budget) => {
-        if (!set) return null;
-        const others = set.others.filter(({ share }) => share >= 70 && share <= 100).slice(0, 3);
+      boss.sets[style] = Object.fromEntries(Object.entries(levels).map(([level, budgets]) => [level, ladder(budgets).map(([set, budget]) => {
+        const more = around(set);
         const rooms = set.rooms ? roomsOf(level, budget) : null;
         const ticks = rooms ? Math.round(rooms.reduce((sum, [, time]) => sum + time, 0)) : set.ticks;
-        use([...Object.values(set.gear), ...others.map(({ id }) => id), ...(set.switches ?? []).map(({ id }) => id)]);
-        return { gear: set.gear, ticks, ...(rooms ? { rooms: rooms.filter(([, , fastest]) => fastest === style).map(([room]) => room) } : {}), kph: Math.round((6000 / (ticks + overhead)) * 10) / 10, cost: set.cost, others, ...switchesOf(set.switches, rooms && rooms.filter(([, , fastest]) => fastest === style).map(([room]) => room)) };
+        use([...idsOf(set, more), ...(set.switches ?? []).map(({ id }) => id)]);
+        return { gear: set.gear, ticks, ...(rooms ? { rooms: rooms.filter(([, , fastest]) => fastest === style).map(([room]) => room) } : {}), kph: Math.round((6000 / (ticks + overhead)) * 10) / 10, cost: set.cost, bag: bagFor(set.cost), ...more, ...switchesOf(set.switches, rooms && rooms.filter(([, , fastest]) => fastest === style).map(([room]) => room)) };
       })]));
     }
     const note = notes[key];
@@ -117,7 +140,7 @@ async function main() {
   const extras = require("./extras.json");
   const general = Object.fromEntries(Object.entries(sets.General ?? {}).map(([style, levels]) => [style, Object.fromEntries(Object.entries(levels).map(([level, budgets]) => {
     const best = Math.min(...budgets.filter(Boolean).map(({ ticks }) => ticks));
-    return [level, { budgets: budgets.map((set) => { if (!set) return null; const others = set.others.filter(({ share }) => share >= 70 && share <= 100).slice(0, 3); use([...Object.values(set.gear), ...others.map(({ id }) => id)]); return { gear: set.gear, cost: set.cost, share: Math.round((100 * best) / set.ticks), others }; }), weapons: (extras.weapons[style][level] ?? []).map(({ id, for: why, ammo }) => ({ id, why, ...(ammo ? { ammo } : {}) })) }];
+    return [level, { sets: ladder(budgets).map(([set]) => { const more = around(set); use(idsOf(set, more)); return { gear: set.gear, cost: set.cost, share: Math.round((100 * best) / set.ticks), ...more }; }), weapons: (extras.weapons[style][level] ?? []).map(({ id, for: why, ammo }) => ({ id, why, ...(ammo ? { ammo } : {}) })) }];
   }))]));
   for (const levels of Object.values(general)) for (const { weapons } of Object.values(levels)) use(weapons.map(({ id }) => id));
   const rows = (list) => list.map(({ item, why }) => ({ id: idOf(item), why })).filter(({ id }) => id);
@@ -133,7 +156,7 @@ async function main() {
   for (const gear of [...more.tank, ...more.prayer]) use(Object.values(gear));
   if (missing.size) console.log(`No item by these names: ${[...missing].join(", ")}`);
 
-  const game = { $comment: "The gear guide's boss sets and notes. Generated by tools/gear-guide/export.cjs from its sets/ and notes/; don't edit by hand.", levels: RULES.levels, budgets: RULES.budgets.map(({ key, label, coins }) => ({ key, label, coins })), general, upgrades, more, bosses };
+  const game = { $comment: "The gear guide's boss sets and notes. Generated by tools/gear-guide/export.cjs from its sets/ and notes/; don't edit by hand.", levels: RULES.levels, general, upgrades, more, bosses };
   fs.writeFileSync(path.join(SERVER, "plugins/gearguide/data/boss-guide.json"), `{\n${Object.entries(game).map(([key, value]) => (key === "bosses" ? `"bosses": [\n${value.map((boss) => JSON.stringify(boss)).join(",\n")}\n]` : `${JSON.stringify(key)}: ${JSON.stringify(value)}`)).join(",\n")}\n}\n`);
 
   const skills = ["Attack", "Defence", "Strength", "Hitpoints", "Ranged", "Prayer", "Magic"];
@@ -152,9 +175,8 @@ async function main() {
   const picturesFile = path.join(PAGE, "pictures.json");
   const pictures = json(picturesFile);
   fs.rmSync(picturesFile);
-  const time = (ticks) => { const seconds = Math.round(ticks * 0.6); return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`; };
-  const shown = bosses.map(({ quest, ...boss }) => ({ ...boss, needs: quest ? `Needs ${quest}` : "", sets: Object.fromEntries(Object.entries(boss.sets).map(([style, levels]) => [style, Object.fromEntries(Object.entries(levels).map(([level, budgets]) => [level, budgets.map((set) => set && { ...set, time: time(set.ticks) })]))])) }));
-  fs.writeFileSync(path.join(PAGE, "data.js"), `window.GEAR=${JSON.stringify({ levels: RULES.levels, budgets: game.budgets, tiers: ["Easier bosses", "Hard bosses", "Hardest bosses and raids"], bosses: shown, items, pictures, general, upgrades: Object.fromEntries(Object.entries(upgrades).map(([style, { paths }]) => [style, paths])), more })};\n`);
+  const shown = bosses.map(({ quest, ...boss }) => ({ ...boss, needs: quest ? `Needs ${quest}` : "" }));
+  fs.writeFileSync(path.join(PAGE, "data.js"), `window.GEAR=${JSON.stringify({ levels: RULES.levels, tiers: ["Easier bosses", "Hard bosses", "Hardest bosses and raids"], bosses: shown, items, pictures, general, upgrades: Object.fromEntries(Object.entries(upgrades).map(([style, { paths }]) => [style, paths])), more })};\n`);
   console.log(`${bosses.length} bosses, ${used.size} items, ${Math.round(fs.statSync(path.join(PAGE, "data.js")).size / 1024)} KB`);
   process.exit(0);
 }

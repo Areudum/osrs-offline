@@ -1,5 +1,5 @@
 {
- "$comment": "Rules of build-loadouts.cjs. `reach`: items that aren't sold (or are sold in another form, with that form's `price`), and the first budget they count in: 0 Low, 1 Mid, 2 High. `lockTier`: the highest boss tier (0 to 2) whose locked gear a budget may use. `outfits`: sets with an effect of their own, tried as a whole. `thrift` and `defence` settle near ties. `level`: the lowest level it makes sense at. `effort`: what an unsold item counts as in a near tie. `point`: what a point of strength or accuracy counts on top of the measured gain. `onlyTogether`: pieces that only count in their `outfits`.",
+ "$comment": "Rules of build-loadouts.cjs. `reach`: items that aren't sold (or are sold in another form, with that form's `price`), and the first budget they count in: 0 Low, 1 Mid, 2 High. `lockTier`: the highest boss tier (0 to 2) whose locked gear a budget may use. `outfits`: sets with an effect of their own, tried as a whole. `thrift` and `defence` settle near ties. `level`: the lowest level it makes sense at. `effort`: what an unsold item counts as in a near tie. `point`: what a point of strength or accuracy counts on top of the measured gain. `onlyTogether`: pieces that only count in their `outfits`. `voidEdge`: how much faster void must be to be the set (null: never, it is only named next to it). `common`: what the current player guides recommend, preferred (`known`) over something practically as fast.",
  "levels": [
   60,
   70,
@@ -8,25 +8,18 @@
   99
  ],
  "budgets": [
-  {
-   "key": "low",
-   "label": "Up to 10M",
-   "coins": 10000000,
-   "lockTier": 0
-  },
-  {
-   "key": "mid",
-   "label": "Up to 150M",
-   "coins": 150000000,
-   "lockTier": 1
-  },
-  {
-   "key": "high",
-   "label": "No limit",
-   "coins": 1000000000000,
-   "lockTier": 2
-  }
+  {"coins": 10000000, "lockTier": 0},
+  {"coins": 25000000, "lockTier": 0},
+  {"coins": 50000000, "lockTier": 1},
+  {"coins": 100000000, "lockTier": 1},
+  {"coins": 200000000, "lockTier": 2},
+  {"coins": 400000000, "lockTier": 2},
+  {"coins": 800000000, "lockTier": 2},
+  {"coins": 1000000000000, "lockTier": 2}
  ],
+ "voidEdge": {"melee": null, "ranged": 1.05},
+ "common": [24271, 10828, 10551, 11832, 11834, 29025, 29022, 21304, 30750, 30753, 30756, 26382, 26384, 26386, 12954, 22322, 7462, 22981, 6585, 19553, 29801, 11840, 13239, 31097, 11773, 28307, 28316, 6570, 21295, 11826, 11828, 11830, 30073, 30076, 30079, 27235, 27238, 27241, 27226, 27229, 27232, 19547, 33639, 11771, 28310, 13237, 26235, 21000, 11926, 22109, 28951, 4708, 4712, 4714, 29019, 29013, 29016, 26241, 26243, 26245, 21018, 21021, 21024, 12002, 19544, 31106, 13235, 6920, 11770, 28313, 6889, 25985, 27251, 21791, 22324, 23995, 28338, 22325, 26219, 4151, 12006, 28810, 12926, 25865, 20997, 34681, 31113, 22323, 27275, 12899, 22111],
+ "known": 0.006,
  "thrift": 0.001,
  "defence": 1e-05,
  "never": "\\((bh|deadman|nz|beta|last man.*|broken|damaged|inactive|uncharged|empty|c|or|cr|g|t\\d?|h\\d|p|p\\+|p\\+\\+|kp|\\d+|perfected|attuned|basic|wrapped|u|l)\\)|deadman|corrupted|broken|locked|max cape|Vesta|Statius|Morrigan|Zuriel|3rd age|Gilded|Uncharged",
@@ -143,11 +136,11 @@
    "from": 0
   },
   "34715": {
-   "from": 2,
+   "from": 4,
    "price": 3887069069
   },
   "34725": {
-   "from": 2,
+   "from": 4,
    "price": 92698000
   },
   "6570": {
@@ -155,7 +148,7 @@
    "level": 70
   },
   "21295": {
-   "from": 2,
+   "from": 4,
    "level": 90
   },
   "12954": {
@@ -165,7 +158,7 @@
    "from": 0
   },
   "22322": {
-   "from": 1
+   "from": 2
   },
   "7462": {
    "from": 0
@@ -174,25 +167,25 @@
    "from": 0
   },
   "24271": {
-   "from": 1
+   "from": 2
   },
   "22981": {
-   "from": 1
+   "from": 2
   },
   "12931": {
-   "from": 1
+   "from": 2
   },
   "11773": {
    "from": 0
   },
   "28307": {
-   "from": 1
+   "from": 2
   },
   "28313": {
-   "from": 1
+   "from": 2
   },
   "28310": {
-   "from": 1
+   "from": 2
   },
   "11771": {
    "from": 0
@@ -204,83 +197,83 @@
    "from": 0
   },
   "25865": {
-   "from": 1
+   "from": 2
   },
   "23971": {
-   "from": 1
+   "from": 2
   },
   "23975": {
-   "from": 1
+   "from": 2
   },
   "23979": {
-   "from": 1
+   "from": 2
   },
   "22109": {
    "from": 0,
    "level": 70
   },
   "28951": {
-   "from": 2,
+   "from": 4,
    "level": 90
   },
   "28955": {
-   "from": 2,
+   "from": 4,
    "level": 90
   },
   "12006": {
-   "from": 1
+   "from": 2
   },
   "23995": {
-   "from": 1
+   "from": 2
   },
   "22325": {
-   "from": 2,
+   "from": 4,
    "price": 1149750000
   },
   "12926": {
-   "from": 1,
+   "from": 2,
    "price": 10030809
   },
   "23983": {
-   "from": 1
+   "from": 2
   },
   "27610": {
-   "from": 1
+   "from": 2
   },
   "22323": {
-   "from": 1,
+   "from": 2,
    "price": 13670236
   },
   "27275": {
-   "from": 2,
+   "from": 4,
    "price": 683165204
   },
   "31113": {
-   "from": 2
+   "from": 4
   },
   "12904": {
-   "from": 1
+   "from": 2
   },
   "11905": {
-   "from": 1
+   "from": 2
   },
   "11907": {
-   "from": 1
+   "from": 2
   },
   "12899": {
-   "from": 1
+   "from": 2
   },
   "27665": {
-   "from": 1
+   "from": 2
   },
   "24423": {
-   "from": 2
+   "from": 4
   },
   "21791": {
    "from": 0
   },
   "27251": {
-   "from": 2
+   "from": 4
   },
   "11664": {
    "from": 0
@@ -292,10 +285,10 @@
    "from": 0
   },
   "13072": {
-   "from": 1
+   "from": 2
   },
   "13073": {
-   "from": 1
+   "from": 2
   },
   "8839": {
    "from": 0
@@ -307,7 +300,7 @@
    "from": 0
   },
   "27624": {
-   "from": 1
+   "from": 2
   },
   "25574": {
    "from": 0
@@ -316,25 +309,25 @@
    "from": 0
   },
   "11283": {
-   "from": 1
+   "from": 2
   },
   "22002": {
-   "from": 1
+   "from": 2
   },
   "21633": {
    "from": 0
   },
   "29591": {
-   "from": 1
+   "from": 2
   },
   "28922": {
-   "from": 1
+   "from": 2
   },
   "2412": {
    "from": 0
   },
   "31097": {
-   "from": 2
+   "from": 4
   },
   "10499": {
    "from": 0
@@ -373,58 +366,58 @@
    "from": 0
   },
   "12018": {
-   "from": 1
+   "from": 2
   },
   "29589": {
-   "from": 1
+   "from": 2
   },
   "25981": {
-   "from": 1
+   "from": 2
   },
   "30955": {
-   "from": 1
+   "from": 2
   },
   "22545": {
-   "from": 1
+   "from": 2
   },
   "22550": {
-   "from": 1
+   "from": 2
   },
   "22555": {
-   "from": 1
+   "from": 2
   },
   "28945": {
-   "from": 1
+   "from": 2
   },
   "12691": {
-   "from": 1
+   "from": 2
   },
   "12692": {
-   "from": 1
+   "from": 2
   },
   "29594": {
-   "from": 1
+   "from": 2
   },
   "23987": {
-   "from": 1
+   "from": 2
   },
   "27660": {
-   "from": 2
+   "from": 4
   },
   "27655": {
-   "from": 2
+   "from": 4
   },
   "27679": {
-   "from": 2
+   "from": 4
   },
   "24424": {
-   "from": 2
+   "from": 4
   },
   "24425": {
-   "from": 2
+   "from": 4
   },
   "27291": {
-   "from": 2
+   "from": 4
   },
   "10498": {
    "from": 0

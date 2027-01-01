@@ -40,10 +40,10 @@ function levelFor(player, style) {
   return SETS.levels.filter((level) => level <= own).pop() ?? SETS.levels[0];
 }
 
-/** The dearest of a level's sets (one a budget, null: none) with nothing in it a boss still locks for this player. */
+/** Which of a level's sets (cheapest first) to open on: the dearest with nothing in it a boss still locks for this player. */
 function budgetFor(player, sets) {
-  const open = sets.map((set) => !!set && Object.values(set.gear).every((itemId) => owns(player, itemId) || !source(player, itemId).locked));
-  return Math.max(open.lastIndexOf(true), sets.findIndex(Boolean), 0);
+  const open = sets.map((set) => Object.values(set.gear).every((itemId) => owns(player, itemId) || !source(player, itemId).locked));
+  return Math.max(open.lastIndexOf(true), 0);
 }
 
 /** [{ skill, level, met }], the hardest first. */

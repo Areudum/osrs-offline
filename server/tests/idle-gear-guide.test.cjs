@@ -47,15 +47,15 @@ const slotOf = (key) => Guide.SLOTS.find((slot) => slot.key === key).slot;
 /** Every set: [{ where, style, level, budget, set }], the general ones with boss null. */
 function sets() {
   const list = [];
-  const add = (boss, style, level, budgets) => budgets.forEach((set, budget) => { if (set) list.push({ where: `${boss?.key ?? "general"} ${style} ${level} ${budget}`, boss, style, level: Number(level), budget, set }); });
-  for (const [style, levels] of Object.entries(Guide.SETS.general)) for (const [level, { budgets }] of Object.entries(levels)) add(null, style, level, budgets);
+  const add = (boss, style, level, all) => all.forEach((set, budget) => { list.push({ where: `${boss?.key ?? "general"} ${style} ${level} ${budget}`, boss, style, level: Number(level), budget, last: budget === all.length - 1, set }); });
+  for (const [style, levels] of Object.entries(Guide.SETS.general)) for (const [level, { sets: all }] of Object.entries(levels)) add(null, style, level, all);
   for (const boss of Guide.SETS.bosses) for (const [style, levels] of Object.entries(boss.sets)) for (const [level, budgets] of Object.entries(levels)) add(boss, style, level, budgets);
   return list;
 }
 
-test("every item goes in its slot, can be worn at its level, fits its budget and says where it comes from", (t) => {
+test("every item goes in its slot, can be worn at its level and says where it comes from", (t) => {
   const p = player(t, 99);
-  for (const { where, level, budget, set, boss } of sets()) {
+  for (const { where, level, last, style, set, boss } of sets()) {
     if (twoHanded(set.gear.weapon)) assert.equal(set.gear.shield, undefined, `${where}: a shield with a two-handed weapon`);
     for (const [key, id] of Object.entries(set.gear)) {
       const definition = core.ItemDefinition.forId(id);
@@ -64,24 +64,31 @@ test("every item goes in its slot, can be worn at its level, fits its budget and
       for (const { skill, level: needed } of Guide.requirements(p, id)) assert.ok(needed <= level, `${what} needs ${needed} ${skill}`);
       const { price, text, boss: lock } = Guide.source(p, id);
       assert.ok(price > 0 || text, `${what}: no price and no source`);
-      if (boss && budget < 2 && lock) assert.notEqual(lock.key, boss.key, `${what} comes from this very boss`);
+      if (boss && !last && lock) assert.notEqual(lock.key, boss.key, `${what} comes from this very boss`);
     }
-    assert.ok(set.cost <= Guide.SETS.budgets[budget].coins, `${where}: costs ${set.cost}`);
+    // Melee void is as fast as a torso at best and protects far less: the guide names it, no set is it.
+    if (style === "melee") assert.ok(![8839, 13072, 8840, 13073].some((id) => Object.values(set.gear).includes(id)), `${where}: void`);
+    for (const [key, swaps] of Object.entries(set.swaps ?? {})) for (const [id, share] of swaps) {
+      assert.ok(id !== set.gear[key] && share >= 85 && core.ItemDefinition.forId(id).getEquipmentType().getSlot() === slotOf(key), `${where}: ${Guide.nameOf(id)} for ${key}`);
+      for (const { skill, level: needed } of Guide.requirements(p, id)) assert.ok(needed <= level, `${where}: ${Guide.nameOf(id)} needs ${needed} ${skill}`);
+    }
   }
 });
 
-test("gear by level hits harder with each level and budget", (t) => {
+test("gear by level hits harder with each level and price", (t) => {
   const p = player(t, 99);
   for (const [style, levels] of Object.entries(Guide.SETS.general)) {
-    const last = [0, 0, 0];
-    for (const [level, { budgets }] of Object.entries(levels)) {
+    let last = [0, 0];
+    for (const [level, { sets: all }] of Object.entries(levels)) {
       setLevels(p, Number(level));
-      const dealt = budgets.map(({ gear }) => Measure.measure(p, style, gear));
-      dealt.forEach((value, budget) => {
-        assert.ok(value > last[budget], `${style} ${level}, budget ${budget}: ${value} after ${last[budget]}`);
-        if (budget) assert.ok(value >= dealt[budget - 1] * 0.99, `${style} ${level}: budget ${budget} ${value} under ${dealt[budget - 1]}`);
-        last[budget] = value;
-      });
+      const dealt = all.map(({ gear }) => Measure.measure(p, style, gear));
+      for (const [at, value] of dealt.entries()) if (at) {
+        assert.ok(all[at].cost > all[at - 1].cost, `${style} ${level}: ${all[at].cost} after ${all[at - 1].cost}`);
+        assert.ok(value > dealt[at - 1], `${style} ${level}: ${value} for ${all[at].cost}, ${dealt[at - 1]} for less`);
+      }
+      const ends = [dealt[0], dealt.at(-1)];
+      ends.forEach((value, end) => assert.ok(value > last[end], `${style} ${level}: ${value} after ${last[end]}`));
+      last = ends;
     }
   }
 });
@@ -113,7 +120,7 @@ test("the window opens on your level and a set no boss locks, and compares your 
   refreshOwned(p);
   core.BonusManager.update(p);
   assert.equal(Guide.owns(p, 4151), true);
-  const share = Window.compared(p, "melee", now.sets[1].gear);
+  const share = Window.compared(p, "melee", now.sets[0].gear);
   assert.ok(share > 0.3 && share < 0.95, `a bare whip: ${share}`);
   assert.deepEqual([849600, 12.9e6, 1.47e9, 2e6, 950, 150e6, 1.5e9].map(Window.short), ["850K", "12.9M", "1.47B", "2M", "950", "150M", "1.5B"]);
 });
@@ -151,7 +158,7 @@ test("Upgrades: each step fits the gear it goes on, adds damage, and is worked o
   for (const [style, { candidates, paths }] of Object.entries(Guide.SETS.upgrades)) {
     for (const { gear } of candidates) for (const [key, id] of Object.entries(gear)) assert.equal(core.ItemDefinition.forId(id).getEquipmentType().getSlot(), slotOf(key), Guide.nameOf(id));
     for (const [level, { from, steps }] of Object.entries(paths)) {
-      let on = Guide.SETS.general[style][level].budgets.find(Boolean).gear;
+      let on = Guide.SETS.general[style][level].sets[0].gear;
       let share = from;
       for (const step of steps) {
         if (step.gear.shield && !step.gear.weapon) assert.ok(!Guide.twoHanded(on.weapon), `${style} ${level}: a shield with ${Guide.nameOf(on.weapon)}`);
