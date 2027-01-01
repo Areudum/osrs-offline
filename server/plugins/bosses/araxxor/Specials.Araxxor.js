@@ -18,12 +18,15 @@
  * venom a tick. They stay until the fight ends.
  */
 const Shared = require("./Shared.Araxxor");
+const Tiles = require("../../bosscoach/Tiles");
 const Minions = require("./Minions.Araxxor");
 const CombatAchievements = require("./CombatAchievements.Araxxor");
 
 const SPECIAL_ANIMATION = Object.freeze({ ball: 11476, splatter: 11478, drip: 11477 });
 const BALL_ANIMATION = 11491;
 const BALL_BURST_ANIMATION = 11492;
+/** The ball lands this many ticks after the cast. */
+const BALL_LAND_TICKS = 2;
 
 
 let api = null;
@@ -118,7 +121,8 @@ function startSpecial(npc, target) {
     // Captured: the ball lands on the tile the player stood on at the cast.
     const landing = { x: pos.getX(), y: pos.getY() };
     Shared.playCaptured(target.isPlayer?.() ? target.getAsPlayer() : null, Shared.SOUND.ball);
-    later(2, target, () => {
+    Tiles.danger({ npc, key: "acid", tiles: Tiles.walkable(Tiles.square(landing, (Shared.BALL_SIZE - 1) >> 1)), ticks: BALL_LAND_TICKS });
+    later(BALL_LAND_TICKS, target, () => {
       // A corpse keeps 1 HP so players can walk to it: never start a ball off one.
       if (alive(npc) && npc.getAttribute?.(Shared.ATTR_DYING) !== true) startBall(npc, target, landing);
     });
@@ -145,9 +149,12 @@ function throwBlobs(npc, from, tiles, shape) {
   const viewer = session?.player ?? session?.fighter ?? null;
   const sender = viewer?.getPacketSender?.() ?? null;
   const z = npc.getLocation().getZ();
+  const landings = new Map(); // ticks until it lands -> tiles
   for (const [x, y] of tiles) {
     const at = new core.Location(x, y, z);
     const end = Shared.projectileEnd(shape, from.getDistance(at));
+    const ticks = Shared.landingTicks(end);
+    landings.set(ticks, [...(landings.get(ticks) ?? []), at]);
     new core.Projectile(from, at, null, shape.id, shape.start, end, shape.startHeight, shape.endHeight, npc.getPrivateArea())
       .withAngle(shape.angle).withProgress(shape.progress).sendProjectile();
     if (sender) {
@@ -158,7 +165,7 @@ function throwBlobs(npc, from, tiles, shape) {
       sender.sendGlobalGraphic(impact, at);
       sender.sendAreaSound(Shared.ACID_SPLAT_SOUND, x, y, z, 1, end, 2, 0);
     }
-    later(Shared.landingTicks(end), npc, () => {
+    later(ticks, npc, () => {
       // Blobs still in the air when she dies land on nothing: the fight's pools are gone.
       if (areaDestroyed() || !fights.has(npc) || npc.getAttribute?.(Shared.ATTR_DYING) === true) return;
       // Wiki: the splatter damages before the pool forms. Anyone standing on a landing
@@ -174,6 +181,12 @@ function throwBlobs(npc, from, tiles, shape) {
       spawnPool(npc, x, y);
     });
   }
+  markBlobs(npc, landings);
+}
+
+/** Lights up blobs in the air, each group until it lands. */
+function markBlobs(npc, landings) {
+  for (const [ticks, tiles] of landings) Tiles.danger({ npc, key: "acid", tiles, ticks });
 }
 
 /** Venom once, so an active venom keeps escalating. */
@@ -394,6 +407,7 @@ function acidicAraxyteDied({ npc }) {
 function endFight(npc) {
   const fight = fights.get(npc);
   if (!fight) return;
+  Tiles.clear({ key: "acid", npc });
   for (const object of fight.pools.values()) {
     core.ObjectManager.deregister(object, true);
   }

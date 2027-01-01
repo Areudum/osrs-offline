@@ -193,6 +193,7 @@ function orb(npc, bear, target) {
   npc.performAnimation(new core.Animation(ANIMATION.magic));
   const end = ORB.start + 12 * distanceFromCentre(npc, bear, target);
   projectileTo(npc, bear, target, ORB, end);
+  api.emitCustomEvent?.("boss-trial:attack-style", { player: target, npc, style: "magic" });
   Common.later(Math.floor(end / 30), () => {
     if (!Common.alive(npc) || !Common.alive(target)) return;
     const at = target.getLocation();

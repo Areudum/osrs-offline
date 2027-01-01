@@ -1,1 +1,278 @@
-{}
+{
+ "Kraken": {
+  "parts": [
+   {
+    "npcs": [
+     494,
+     496
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Wake it: explosive on it",
+      "more": "Use a fishing explosive on the big whirlpool. Without one, tap the four small whirlpools first, then the big one.",
+      "event": "kraken:surfaced"
+     },
+     {
+      "text": "Hit the big one with magic",
+      "more": "Magic is the only thing that really hurts it. Leave the tentacles alone: they don't need to die.",
+      "hit": "magic",
+      "times": 3
+     },
+     {
+      "text": "Eat at half, keep casting",
+      "more": "No protection prayer stops its attacks. Eat when you're near half health and keep casting.",
+      "hit": "magic",
+      "times": 5
+     }
+    ]
+   }
+  ]
+ },
+ "Thermonuclear Smoke Devil": {
+  "parts": [
+   {
+    "npcs": [
+     499
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Facemask on, then hit it",
+      "more": "Wear a facemask or Slayer helmet, or its smoke chokes you. Magic works best on it, Ranged hardly at all.",
+      "hit": "any"
+     },
+     {
+      "text": "Eat early, keep hitting",
+      "more": "Its hits are small but very fast, and no protection prayer stops them. Eat at half health and go on.",
+      "hit": "any",
+      "times": 5
+     }
+    ]
+   }
+  ]
+ },
+ "Cerberus": {
+  "parts": [
+   {
+    "npcs": [
+     5862,
+     5863,
+     5866
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Magic",
+      "more": "She opens with magic, then Ranged, then a bite. After that it's random, so keep Magic on between the ghosts.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Ghosts: match each colour",
+      "more": "Below 400 health she howls and three ghosts attack, from west to east. Blue: Magic. Green: Missiles. Red: Melee.",
+      "event": "cerberus:soul-blocked",
+      "times": 3
+     },
+     {
+      "text": "Growl: step off the red",
+      "more": "Below 200 health she growls and fire lands on and near your tile. Step off, and stay out of it while it burns.",
+      "dodge": "lava"
+     }
+    ]
+   }
+  ]
+ },
+ "Abyssal Sire": {
+  "parts": [
+   {
+    "npcs": [
+     5886,
+     5887,
+     5888,
+     5889,
+     5890,
+     5891,
+     5908
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Shoot it until it's stunned",
+      "more": "Use Ranged or magic from a few tiles away. A Shadow spell stuns it fastest. Then its tentacles stop hitting you.",
+      "event": "abyssal-sire:stunned"
+     },
+     {
+      "text": "Break the four vents",
+      "more": "While it's stunned, kill the four vents at its sides with Ranged. When it wakes up, stun it again first.",
+      "event": "abyssal-sire:vent-destroyed",
+      "times": 4
+     },
+     {
+      "text": "Beside it: pray Melee",
+      "more": "Now it walks out. Stay right next to it, or it pulls you in and hits harder. Melee is fine here.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Green pool: off the red",
+      "more": "At half health it walks to the middle and keeps putting poison under you. Move each time, and keep hitting it.",
+      "dodge": "miasma",
+      "times": 2
+     },
+     {
+      "text": "Pulled in? Run away!",
+      "more": "Near the end it pulls you next to it and blows up. Run straight away from it until you're off the red.",
+      "dodge": "explosion"
+     }
+    ]
+   }
+  ]
+ },
+ "Grotesque Guardians": {
+  "parts": [
+   {
+    "npcs": [
+     7851,
+     7852,
+     7853,
+     7854,
+     7882,
+     7883,
+     7884,
+     7885,
+     7887,
+     7888,
+     7889
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Shoot Dawn, the flying one",
+      "more": "Only she can be hurt at first. Use Ranged or magic. Bring a rock hammer: you need it to finish both of them.",
+      "hit": "any",
+      "times": 2
+     },
+     {
+      "text": "Stone ball: off the red",
+      "more": "Now and then she throws a stone ball at your tile. It freezes you in place, so step two tiles away.",
+      "dodge": "stone-ball"
+     },
+     {
+      "text": "Melee Dusk, dodge the rocks",
+      "more": "At half health Dawn flies up and only Dusk can be hurt, only with melee. Rocks fall around you. Never stand under him.",
+      "dodge": "rocks",
+      "times": 2
+     },
+     {
+      "text": "Wing glows: get away",
+      "more": "Dusk's explosion hits everyone close to him. Run off the red, then go back in and hit him.",
+      "dodge": "wing-blast"
+     },
+     {
+      "text": "Run onto the blue tiles",
+      "more": "Dawn lands and calls lightning, then sends three balls that heal her. Take each one by standing on it. Then finish her.",
+      "event": "grotesque-guardians:sphere-taken",
+      "times": 3
+     },
+     {
+      "text": "Fire cage: out at the blue",
+      "more": "On his own, Dusk sometimes shuts you in a cage of fire. Leave by the blue tile before it closes.",
+      "dodge": "prison"
+     }
+    ]
+   }
+  ]
+ },
+ "Alchemical Hydra": {
+  "parts": [
+   {
+    "npcs": [
+     8615,
+     8616,
+     8617,
+     8618,
+     8619,
+     8620,
+     8621
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Stand on the blue tile",
+      "more": "The Hydra follows you over a vent, and that breaks its armour. It grows back twice: then the blue tile moves, so go there.",
+      "event": "alchemical-hydra:weakened"
+     },
+     {
+      "text": "Poison: off the red",
+      "more": "It spits poison on you and around you. Step off the red, and stay out of the green pools it leaves.",
+      "dodge": "poison"
+     },
+     {
+      "text": "Ranged hits: pray Missiles",
+      "more": "It attacks three times the same way, then changes. Watch what flies at you and pray against it.",
+      "pray": "ranged",
+      "times": 2
+     },
+     {
+      "text": "It changes: pray Magic",
+      "more": "Count to three, then swap your prayer. Nearly all its damage is blocked if you keep swapping.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Sparks: keep running",
+      "more": "In its second form four sparks follow you. One hurts and holds you still. Run around until they fade.",
+      "event": "alchemical-hydra:spark-outrun",
+      "times": 3
+     },
+     {
+      "text": "Fire follows: run from it",
+      "more": "In its third form it puts up two walls of fire, then a flame chases you. Run away from it in a straight line.",
+      "dodge": "fire-chase",
+      "times": 6
+     }
+    ]
+   }
+  ]
+ },
+ "Araxxor": {
+  "parts": [
+   {
+    "npcs": [
+     13668
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Beside her: pray Melee",
+      "more": "Right next to her she only bites, and Protect from Melee blocks nearly all of it. Further away she hits harder.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Kill the spider that hatches",
+      "more": "Every few attacks an egg hatches. Kill the spider at once. A red one runs at you and blows up: walk away from it.",
+      "kill": [
+       13671,
+       13673,
+       13675
+      ]
+     },
+     {
+      "text": "Acid: step off the red",
+      "more": "Now and then she throws acid around you. Step off the red, and never stand in a green pool.",
+      "dodge": "acid",
+      "times": 2
+     },
+     {
+      "text": "\"Skree!\": step off the red",
+      "more": "Near the end she slams the tile you stand on. Step back from the red line, then go back in and hit her.",
+      "dodge": "cleave",
+      "times": 2
+     }
+    ]
+   }
+  ]
+ }
+}

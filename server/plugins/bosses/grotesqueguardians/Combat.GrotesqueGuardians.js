@@ -10,6 +10,7 @@
  * and his ranged cap is halved. His first orb is fixed at 60% of his usual max, the second rolled twice.
  */
 const Common = require("./Common.GrotesqueGuardians");
+const Tiles = require("../../bosscoach/Tiles");
 const { bind } = require("./Fight.GrotesqueGuardians");
 
 function hitDelay(style, distance) {
@@ -17,6 +18,9 @@ function hitDelay(style, distance) {
   if (style === "ranged") return 1 + Math.floor((3 + distance) / 6);
   return 0;
 }
+
+/** Dusk's explosion reaches a tile from him, and he may step after the player first: marked a tile wider. */
+const EXPLOSION_MARK_REACH = 2;
 
 /** Cycles before a projectile shows. */
 const LAUNCH = 30;
@@ -106,6 +110,7 @@ function methods() {
         npc.performAnimation(new Animation(ids.seqs.dawnStun));
         const tile = target.getLocation();
         shoot(npc, target, ids.spotanims.stoneBall, 3 * 30);
+        Tiles.danger({ npc, players: fight.roof.players(), key: "stone-ball", tiles: Tiles.walkable(Tiles.square(tile)), ticks: 3 });
         Common.later(3, () => {
           if (fight.stopped) return;
           for (const player of fight.roof.players()) {
@@ -182,6 +187,7 @@ function methods() {
       }
       if (fight.phase === 2 && n % dusk.explosion.every === 0) {
         npc.performAnimation(new Animation(ids.seqs.duskSpecial));
+        Tiles.danger({ npc, players: fight.roof.players(), key: "wing-blast", tiles: Tiles.walkable(Tiles.around(npc, EXPLOSION_MARK_REACH, { ring: false })), ticks: dusk.explosion.warnTicks });
         Common.later(dusk.explosion.warnTicks, () => {
           if (fight.stopped) return;
           for (const player of fight.roof.players()) {

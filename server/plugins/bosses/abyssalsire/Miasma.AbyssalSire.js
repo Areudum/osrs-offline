@@ -5,11 +5,17 @@
  * damage once the Sire is dead (Wiki, April 2021).
  */
 const Common = require("./Common.AbyssalSire");
+const Tiles = require("../../bosscoach/Tiles");
 
 class Miasma {
   constructor(fight) {
     this.fight = fight;
     this.pools = [];
+  }
+
+  /** Marks the pool's 3x3 until its first damage; `wait`: ticks until it is placed. */
+  mark(tile, wait = 0) {
+    Tiles.danger({ npc: this.fight.sire, players: this.fight.watchers(), key: "miasma", tiles: Tiles.walkable(Tiles.square(tile)), ticks: wait + Common.data.miasma.damageTicks[0] });
   }
 
   place(tile) {
@@ -42,6 +48,7 @@ class Miasma {
 
   clear() {
     this.pools = [];
+    Tiles.clear({ npc: this.fight.sire });
   }
 }
 

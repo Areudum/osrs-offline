@@ -1,3 +1,5 @@
+const Tiles = require("../bosscoach/Tiles");
+
 const Attack = {
   EXPLOSION: 0,
   DISARM: 1,
@@ -162,6 +164,7 @@ function combatClass(api) {
     /** Three green projectiles: the player's tile, which he always aims at, and two around it. */
     explode(character, target) {
       const tiles = explosionTiles(target.getLocation(), (max) => Misc.getRandom(max));
+      Tiles.danger({ npc: character, key: "explosion", tiles: Tiles.walkable(tiles.map(([x, y]) => [x, y, target.getLocation().getZ()])), ticks: SPECIAL_LANDING_TICKS });
       for (const [x, y] of tiles) {
         new Projectile(
           character.getLocation(),

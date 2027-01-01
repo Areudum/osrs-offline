@@ -14,6 +14,7 @@
  * Combat.GrotesqueGuardians.js picks each attack; this runs the phases and the roof's hazards.
  */
 const Common = require("./Common.GrotesqueGuardians");
+const Tiles = require("../../bosscoach/Tiles");
 
 class Fight {
   constructor(roof, dusk, dawn, random = Math.random) {
@@ -70,6 +71,7 @@ class Fight {
     if (this.phase === 2 && this.dusk.getHitpoints() <= this.phaseThreshold(this.dusk)) {
       this.phase = 3;
       this.rocks = [];
+      Tiles.clear({ key: "rocks", npc: this.dusk });
       this.changeForm(this.dusk, "duskPhase3");
       this.changeForm(this.dawn, "dawnPhase3");
       this.dawn.performAnimation(new Common.core.Animation(ids.seqs.dawnFlyDown));
@@ -93,6 +95,7 @@ class Fight {
     this.phase = 4;
     this.vortices = [];
     this.spheres = [];
+    Tiles.clear({ npc: this.dawn });
     this.changeForm(this.dusk, "duskPhase4Spawn");
     this.dusk.performAnimation(new Common.core.Animation(ids.seqs.duskEnrage));
     Common.later(3, () => {
@@ -137,6 +140,12 @@ class Fight {
       Common.tileGraphic(this.roof.players(), tile, Common.ids.spotanims.debris);
       this.rocks.push({ tile, lands });
     }
+    Tiles.danger({ npc: this.dusk, players: this.roof.players(), key: "rocks", tiles: this.splashTiles(tiles), ticks: rockfall.warnTicks });
+  }
+
+  /** The 3x3 around each tile, for the tile markers. */
+  splashTiles(tiles) {
+    return Tiles.walkable(tiles.flatMap((tile) => Tiles.square(tile)));
   }
 
   tickRocks(players) {
@@ -190,6 +199,8 @@ class Fight {
           const tile = base.transform(Common.randomInt(-6, 6), Common.randomInt(-6, 6));
           if (this.roof.contains(tile)) this.vortices.push({ tile, lands });
         }
+        const landing = this.vortices.filter((vortex) => vortex.lands === lands).map((vortex) => vortex.tile);
+        Tiles.danger({ npc: this.dawn, players, key: "lightning", tiles: this.splashTiles(landing), ticks: lightning.warnTicks });
       }
       return;
     }
@@ -218,17 +229,28 @@ class Fight {
       this.spheres.push({ tile, arrives: this.tickCount + spheres.ticks });
     }
     for (const sphere of this.spheres) Common.tileGraphic(this.roof.players(), sphere.tile, Common.ids.spotanims.sphere);
+    this.markSpheres();
+  }
+
+  /** The spheres still out, for the tile markers: again each time one is taken. */
+  markSpheres() {
+    Tiles.clear({ key: "sphere", npc: this.dawn });
+    if (this.spheres.length === 0) return;
+    Tiles.go({ npc: this.dawn, players: this.roof.players(), key: "sphere", tiles: this.spheres.map((sphere) => sphere.tile), ticks: this.spheres[0].arrives - this.tickCount });
   }
 
   /** Walking into a sphere takes it; one left alone reaches Dawn and heals her. */
   tickSpheres(players) {
     if (this.spheres.length === 0) return;
     const left = [];
+    let taken = false;
     for (const sphere of this.spheres) {
       const taker = players.find((player) => Common.chebyshev(player.getLocation(), sphere.tile) === 0);
       if (taker) {
         Common.tileGraphic(players, sphere.tile, Common.ids.spotanims.sphereImpact);
         taker.sendMessage(Common.message("sphere"));
+        taken = true;
+        Common.api.emitCustomEvent?.("grotesque-guardians:sphere-taken", { player: taker });
         continue;
       }
       if (this.tickCount >= sphere.arrives) {
@@ -241,6 +263,7 @@ class Fight {
       left.push(sphere);
     }
     this.spheres = left;
+    if (taken) this.markSpheres();
   }
 
   // --- Phase 4: the prison
@@ -256,6 +279,11 @@ class Fight {
     this.prison = { centre, gap: centre.transform(gap[0], gap[1]), closes: this.tickCount + prison.escapeTicks, target };
     this.dusk.performAnimation(new Common.core.Animation(Common.ids.seqs.forcefield));
     for (const [dx, dy] of ring) if (dx !== gap[0] || dy !== gap[1]) Common.tileGraphic(this.roof.players(), centre.transform(dx, dy), Common.ids.spotanims.enragedLightning);
+    // Dusk starts it before this tick's count, so it closes a tick sooner than the count says.
+    const marked = { npc: this.dusk, players: this.roof.players(), ticks: prison.escapeTicks - 1 };
+    const inside = Tiles.square(centre, 2).filter(([x, y]) => x !== this.prison.gap.getX() || y !== this.prison.gap.getY());
+    Tiles.danger({ ...marked, key: "prison", tiles: Tiles.walkable(inside) });
+    Tiles.go({ ...marked, key: "prison-gap", tiles: Tiles.walkable([this.prison.gap]) });
   }
 
   /** Still inside when it closes: the hit heals Dusk. The opening itself is safe, even by a wall. */
@@ -274,6 +302,7 @@ class Fight {
 
   stop() {
     this.stopped = true;
+    for (const npc of [this.dusk, this.dawn]) Tiles.clear({ npc });
     this.rocks = [];
     this.vortices = [];
     this.spheres = [];

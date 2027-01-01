@@ -60,6 +60,11 @@ function surface(npc, surfacedId, animId, player, attackDelay = 0) {
   }
 }
 
+/** The boss is up: the boss coach's first step. */
+function bossSurfaced(player) {
+  if (player) pluginApi?.emitCustomEvent?.("kraken:surfaced", { player });
+}
+
 /** Tentacle whirlpools (5534) near `at`, in the same area. */
 function whirlpoolsNear(at, area) {
   const { TENTACLE_WHIRLPOOL } = Shared.ids();
@@ -133,6 +138,7 @@ function disturb({ player, npc }) {
     }
     surface(npc, surfacedId, SURFACE_ANIM.boss, player);
     wakeNearbyTentacles(npc, player);
+    bossSurfaced(player);
     return true;
   }
   return false;
@@ -196,6 +202,7 @@ function explosive({ player, target, item, itemId, slot }) {
       if (canWake()) {
         const disturber = sameArea(player, target) && player.getArea() === startingArea ? player : null;
         surface(target, BOSS, Shared.SURFACE_ANIM.boss, disturber, RISE_ATTACK_DELAY);
+        bossSurfaced(disturber);
       }
     });
   });

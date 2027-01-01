@@ -8,6 +8,7 @@
  * (sound 6920) and is gone a tick later.
  */
 const Common = require("./Common.WildernessBosses");
+const Tiles = require("../../bosscoach/Tiles");
 
 const TRAP_LOC = 47146; // callisto_trap_loc
 const TRAP_GRAPHIC = 2343; // fx_callisto_trap
@@ -84,7 +85,9 @@ function wave(key) {
   const base = npc.getLocation();
   const half = Math.floor(npc.getSize() / 2);
   const centre = { x: base.getX() + half, y: base.getY() + half, z: base.getZ() };
-  for (const location of waveTiles(key, npc, centre)) {
+  const tiles = waveTiles(key, npc, centre);
+  Tiles.danger({ npc, players: playersIn(key), key: "traps", tiles, ticks: 1 });
+  for (const location of tiles) {
     const trap = { location, object: null };
     state.traps.set(tileKey(location.getX(), location.getY()), trap);
     toLair(key, (player) => player.getPacketSender()

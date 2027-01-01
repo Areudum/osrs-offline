@@ -133,6 +133,16 @@ test("a Boss trial fought with auto-prayer on counts as hinted (no Hard win)", (
   assert.deepEqual(won, ["normal"]);
 });
 
+test("auto-prayer leaves a boss no prayer stops alone (the Kraken), and there's no hint for it", (t) => {
+  const p = vorkathSetup(t);
+  AutoPrayer.set(p, true);
+  const attack = (id) => PM.emitCombatHitPrepare({ attacker: new core.NPC(id, new core.Location(2272, 4065, 0)), target: p, combatType: core.CombatType.MAGIC });
+  attack(494);
+  assert.deepEqual(protections(p), []);
+  attack(VORKATH);
+  assert.deepEqual(protections(p), [core.PrayerHandler.PROTECT_FROM_MAGIC]);
+});
+
 // ---------------------------------------------------------------- Momentum
 
 const Momentum = require("../plugins/idleworld/Momentum.IdleWorld");

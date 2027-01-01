@@ -176,7 +176,12 @@ function attach(pluginApi) {
   api.onPlayerLogout(({ player }) => { shown.delete(player); statuses.delete(player); });
 }
 
+const NO_PRAYER = new Set(require("./data/boss-trial.json").noPrayer);
+/** Whether a protection prayer does anything against this NPC's attacks. */
+const helpsAgainst = (npc) => !NO_PRAYER.has(npc?.getId?.());
+
 module.exports = {
+  helpsAgainst,
   attach, show, hide, setStatus, clearStatus, statusOf, definition, lineText, GROUP_ID, HOST_UID, SPRITE_NAMES, PRAYER_NAMES, LINE, STATUS,
   _test: { shown, statuses, spriteOf, C },
 };

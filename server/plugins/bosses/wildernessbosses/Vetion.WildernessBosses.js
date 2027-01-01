@@ -18,6 +18,7 @@
  */
 const Common = require("./Common.WildernessBosses");
 const Caves = require("./Caves.WildernessBosses");
+const Tiles = require("../../bosscoach/Tiles");
 
 const SIZE = 3;
 
@@ -158,6 +159,7 @@ function boltTiles(npc, boss) {
 
 /** Bolts strike 3 ticks after they show: full on the tile, the splash around it. */
 function strike(npc, method, boss, fight, tiles, form) {
+  Tiles.danger({ npc, players: lairPlayers(boss), key: "lightning", tiles: Tiles.walkable(tiles.flatMap((tile) => Tiles.square(tile))), ticks: STRIKE_TICKS });
   Common.later(STRIKE_TICKS, () => {
     if (!npc.isRegistered()) return;
     for (const player of lairPlayers(boss)) {
@@ -229,6 +231,7 @@ function bash(npc, method, boss, fight, target) {
   say(npc, fight, pick(LINES.bash));
   const tiles = bashTiles(npc, target);
   for (const { location } of tiles) tileGraphic(boss, GRAPHIC.shadow, location);
+  Tiles.danger({ npc, players: lairPlayers(boss), key: "shield-bash", tiles: Tiles.walkable(tiles.map(({ location }) => location)), ticks: STRIKE_TICKS });
   Common.later(STRIKE_TICKS, () => {
     if (!npc.isRegistered()) return;
     for (const { location, distance } of tiles) tileGraphic(boss, GRAPHIC.dust, location, distance === 1 ? 2 : 4);

@@ -1,3 +1,5 @@
+const Tiles = require("../bosscoach/Tiles");
+
 const QUOTES = [
   "You belong in a museum!",
   "I'm Bellock - respect me!",
@@ -75,6 +77,11 @@ function burstSpecialTiles(centre, opened, random) {
 /** A book's explosion covers the 3x3 centred on where it lands (Wiki). */
 function coversTile(book, tile) {
   return Math.max(Math.abs(book.x - tile.x), Math.abs(book.y - tile.y)) <= 1;
+}
+
+/** Every tile the books' explosions cover, for the tile markers. */
+function bookTiles(books, z) {
+  return Tiles.walkable(books.flatMap((book) => Tiles.square([book.x, book.y, z])));
 }
 
 /** The combat method, built on api.core's classes. */
@@ -176,6 +183,7 @@ function combatClass(api) {
       const z = tile.getZ();
       const opened = initialSpecialTiles(centre, (max) => Misc.getRandom(max));
       this.throwBooks(character, opened, z);
+      Tiles.danger({ npc: character, key: "books", tiles: bookTiles(opened, z), ticks: SPECIAL_IMPACT_TICKS });
       TaskManager.submit(
         new CrazyTask(
           SPECIAL_IMPACT_TICKS,
@@ -183,6 +191,7 @@ function combatClass(api) {
             this.explodeBooks(character, target, opened, z);
             const burst = burstSpecialTiles(centre, opened, (max) => Misc.getRandom(max));
             this.throwBooks(character, burst, z, new Location(centre.x, centre.y, z));
+            Tiles.danger({ npc: character, key: "books", tiles: bookTiles(burst, z), ticks: BURST_IMPACT_TICKS });
             TaskManager.submit(
               new CrazyTask(
                 BURST_IMPACT_TICKS,

@@ -20,6 +20,7 @@ const Common = require("./Common.AbyssalSire");
 const Miasma = require("./Miasma.AbyssalSire");
 const Minions = require("./Minions.AbyssalSire");
 const Tentacles = require("./Tentacles.AbyssalSire");
+const Tiles = require("../../bosscoach/Tiles");
 
 const PHASE = Object.freeze({
   AWAKE: "awake",
@@ -394,12 +395,14 @@ class Fight {
     const { Animation } = this.core;
     if (anim != null) this.sire.performAnimation(new Animation(anim));
     const tile = this.player.getLocation().clone();
+    this.miasma.mark(tile, 1);
     this.at(1, () => this.miasma.place(tile));
   }
 
   panicAttack() {
     if (this.tick < this.nextPoolAt) return;
     this.nextPoolAt = this.tick + Common.randomInt(...Common.data.phase3.poolTicks);
+    this.miasma.mark(this.player.getLocation());
     this.miasma.place(this.player.getLocation().clone());
   }
 
@@ -413,6 +416,7 @@ class Fight {
     if (poolsLeft && this.tick >= this.nextPoolAt) {
       this.nextPoolAt = this.tick + Common.randomInt(...phase3.poolTicks);
       this.poolsAfterExplosion++;
+      this.miasma.mark(this.player.getLocation());
       this.miasma.place(this.player.getLocation().clone());
     }
   }
@@ -433,6 +437,7 @@ class Fight {
   /** A lung is gone; the last one ends phase 1. */
   lungDied() {
     this.lastHitAt = this.tick;
+    Common.api.emitCustomEvent?.("abyssal-sire:vent-destroyed", { player: this.player });
     if (this.phase !== PHASE.AWAKE || this.lair.lungs.some((lung) => !lung.dead)) return;
     const { npcs, anims, phase1, offsets } = Common.data;
     const { Animation } = this.core;
@@ -529,6 +534,7 @@ class Fight {
       if (this.playerHere()) this.player.moveTo(this.lair.offset(offsets.explosionTile));
     });
     this.at(phase3.explodeTicks, () => this.blast());
+    Tiles.danger({ npc: this.sire, players: this.watchers(), key: "explosion", tiles: Tiles.walkable(Tiles.around(this.sire, phase3.explosionReach, { ring: false })), ticks: phase3.explodeTicks });
   }
 
   blast() {

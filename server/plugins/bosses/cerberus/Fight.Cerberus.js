@@ -19,7 +19,11 @@
  * Combat.Cerberus.js decides each attack; this keeps the count and runs the specials.
  */
 const Common = require("./Common.Cerberus");
+const Tiles = require("../../bosscoach/Tiles");
 const { getDragonfireProtectionTier, DragonfireProtectionTier } = require("../../combat/DragonfireProtection");
+
+/** How many ticks before a soul attacks its prayer hint shows (the souls come 2 ticks apart). */
+const SOUL_HINT_TICKS = 2;
 
 /** Cerberus npc -> her current fight's record for Combat Achievements (see the header). */
 const lives = new WeakMap();
@@ -109,6 +113,7 @@ class Fight {
       const landAt = this.tickCount + 1 + lava.landDelay;
       this.pools.push({ tile, landAt, until: landAt + lava.lasts });
     }
+    Tiles.danger({ npc: this.npc, players: this.arena.players(), key: "lava", tiles: Tiles.walkable(tiles), ticks: lava.landDelay });
   }
 
   tickPools(players) {
@@ -157,6 +162,10 @@ class Fight {
         Common.api.removeNpc(soul.npc);
         soul.goneAt = now;
         continue;
+      }
+      // Again as it attacks: an attack of hers in between changes the hint.
+      if (!soul.attacked && (now === soul.attackAt - SOUL_HINT_TICKS || now >= soul.attackAt)) {
+        Common.api.emitCustomEvent?.("boss-trial:attack-style", { player: soul.target, npc: this.npc, style: soul.kind });
       }
       if (!soul.attacked && now >= soul.attackAt) {
         soul.attacked = true;
@@ -234,6 +243,7 @@ function soulHit(soul) {
   if (!player?.isRegistered?.() || player.getHitpoints?.() <= 0) return;
   const { souls } = Common.data.combat;
   if (soul.prayed) {
+    Common.api.emitCustomEvent?.("cerberus:soul-blocked", { player });
     const { Skill, applyPrayerDrainModifiers, ArceuusSpells } = Common.core;
     const base = ArceuusSpells?.hasWard?.(player) ? souls.drainWard : souls.drain;
     const drain = applyPrayerDrainModifiers ? applyPrayerDrainModifiers(player, base, { attacker: soul.npc }) : base;

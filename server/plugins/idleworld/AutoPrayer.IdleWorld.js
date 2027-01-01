@@ -60,7 +60,7 @@ function release(player) {
  * Returns whether it's up.
  */
 function attackComing(player, npc, style) {
-  if (!isOn(player) || !PROTECT_LEVELS[style]) return false;
+  if (!isOn(player) || !PROTECT_LEVELS[style] || !PrayerHint.helpsAgainst(npc)) return false;
   const P = core.PrayerHandler;
   const prayer = prayerOf(style);
   const skills = player.getSkillManager();

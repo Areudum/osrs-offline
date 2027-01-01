@@ -328,7 +328,7 @@ const STYLE_OF = () => new Map([[core.CombatType.MELEE, "melee"], [core.CombatTy
 /** Before each of the boss's attacks: the prayer that blocks it, over its head. */
 function hint(player, npc, style) {
   const attempt = trials.get(player);
-  if (!attempt || !attempt.hints || npc !== attempt.npc || HEAD_ICON[style] === undefined) return;
+  if (!attempt || !attempt.hints || npc !== attempt.npc || HEAD_ICON[style] === undefined || !PrayerHint.helpsAgainst(npc)) return;
   npc.setHeadIcon(HEAD_ICON[style]);
   // Auto-prayer shows its own line ("Auto: Magic") as it switches.
   if (!AutoPrayer.isOn(player)) PrayerHint.show(player, style);

@@ -14,6 +14,7 @@
  * distance, and no hit lands through Protect from Melee for more than 5 (Wiki).
  */
 const Shared = require("./Shared.Araxxor");
+const Tiles = require("../../bosscoach/Tiles");
 const Specials = require("./Specials.Araxxor");
 const CombatAchievements = require("./CombatAchievements.Araxxor");
 
@@ -170,6 +171,7 @@ function startCleave(npc, target) {
   const base = npc.getLocation();
   const dx = tile.x - (base.getX() + 3);
   const dy = tile.y - (base.getY() + 3);
+  Tiles.danger({ npc, key: "cleave", tiles: Tiles.walkable(Shared.cleavePoolTiles(tile.x, tile.y, dx, dy)), ticks: CLEAVE_LAND_TICKS });
   afterTicks(CLEAVE_LAND_TICKS, target, () => {
     npc.getMovementQueue?.().setBlockMovement?.(false);
     if (!alive(npc)) return;

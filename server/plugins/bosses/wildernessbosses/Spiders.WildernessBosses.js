@@ -17,6 +17,7 @@
  */
 const Common = require("./Common.WildernessBosses");
 const Caves = require("./Caves.WildernessBosses");
+const Tiles = require("../../bosscoach/Tiles");
 
 const SPIDERS = Object.freeze({
   6610: Object.freeze({ key: "venenatis", spiderling: 12000, melee: 21, ranged: 35, magic: 30 }),
@@ -123,6 +124,8 @@ function shoot(npc, method, spider, target, kind) {
   const damage = prayerBlocks(target, prayer, npc) ? 0 : Common.randomBetween(0, spider[kind]);
   // Splat on the first tick at or after the shot lands; floor - 1 hit before it (#1862).
   Common.bossHit(npc, method, target, damage, shotHitTicks(end));
+  // The method's type is Ranged for both shots, so the prayer hint is told apart here.
+  if (kind === "magic") api.emitCustomEvent?.("boss-trial:attack-style", { player: target, npc, style: "magic" });
 }
 
 function shotHitTicks(end) {
@@ -314,6 +317,8 @@ function throwWeb(npc, spider, target) {
   for (const player of Caves.playersIn(spider.key)) {
     player.getPacketSender().sendGlobalGraphic(core.Graphic.delayed(WEB_SHOT.impact, WEB_SHOT.end), land);
   }
+  const tiles = WEB_PATTERN.map(([dx, dy]) => [land.getX() + dx, land.getY() + dy, land.getZ()]);
+  Tiles.danger({ npc, players: Caves.playersIn(spider.key), key: "web", tiles: Tiles.walkable(tiles), ticks: WEB_LANDS_TICKS });
   Common.later(WEB_LANDS_TICKS, () => spreadWeb(spider, land));
 }
 

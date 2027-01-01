@@ -32,6 +32,7 @@
  */
 const Common = require("./Common.AlchemicalHydra");
 const { launchTiles } = require("./Combat.AlchemicalHydra");
+const Tiles = require("../../bosscoach/Tiles");
 
 /** Hydra npc -> its fight's record for Combat Achievements (see the header). */
 const lives = new WeakMap();
@@ -41,6 +42,9 @@ const fightsByPlayer = new WeakMap();
 /** Compass steps, and each diagonal's two sides: clockwise first, then counter-clockwise (rsprox). */
 const STEPS = { N: [0, 1], NE: [1, 1], E: [1, 0], SE: [1, -1], S: [0, -1], SW: [-1, -1], W: [-1, 0], NW: [-1, 1] };
 const SIDES = { NW: ["N", "W"], NE: ["E", "N"], SE: ["S", "E"], SW: ["W", "S"] };
+
+/** Vent colour -> where a player stands so that the Hydra, walking in to 4 tiles of them, ends up over it. */
+const VENT_SPOTS = Object.freeze({ red: [[1377, 10259]], green: [[1371, 10278]], blue: [[1356, 10268]] });
 
 function lifeOf(npc) {
   return lives.get(npc) ?? null;
@@ -216,6 +220,7 @@ class Fight {
     this.waitingCurrents = [];
     this.lightningSpreadsAt = null;
     this.phase = from + 1;
+    Tiles.clear({ key: "vent-spot", npc: this.npc });
     this.attacks = 0;
     this.shielded = this.phase < 3;
     this.empowered = false;
@@ -245,13 +250,28 @@ class Fight {
         this.empowered = false;
         this.npc.forceChat?.(Common.message("roar"));
         Common.areaSound(players, "roar", this.centre());
-        for (const player of players) Common.spam(player, Common.message("weakened"));
+        for (const player of players) {
+          Common.spam(player, Common.message("weakened"));
+          Common.api.emitCustomEvent?.("alchemical-hydra:weakened", { player });
+        }
       } else {
         this.empowered = true;
         this.life.empowered = true;
         for (const player of players) Common.spam(player, Common.message("empowered"));
       }
     }
+    this.markVentSpot(players);
+  }
+
+  /**
+   * Where the player stands to draw it over this phase's vent, for the tile markers: shown again at
+   * each eruption until it has lost its shield.
+   */
+  markVentSpot(players) {
+    Tiles.clear({ key: "vent-spot", npc: this.npc });
+    const spot = VENT_SPOTS[PHASES()[this.phase].vent];
+    if (!this.shielded || !spot || this.busy()) return;
+    Tiles.go({ npc: this.npc, players, key: "vent-spot", tiles: spot, ticks: Common.data.vents.every });
   }
 
   /** This phase's max and hits for a style (data.combat.styles; the empowered max by the Wiki). */
@@ -326,6 +346,7 @@ class Fight {
       Common.areaSound(players, "poison", tile, end);
       Common.later(poison.landDelay, () => this.landPoison(tile, index === 0 ? target : null));
     });
+    Tiles.danger({ npc: this.npc, players, key: "poison", tiles: Tiles.walkable(tiles.flatMap((tile) => Tiles.square(tile))), ticks: poison.landDelay });
   }
 
   landPoison(centre, aimedAt, angle = Common.randomInt(0, 7)) {
@@ -428,6 +449,7 @@ class Fight {
         continue;
       }
       if (current.shown < lightning.lifetime) left.push(current);
+      else if (target) Common.api.emitCustomEvent?.("alchemical-hydra:spark-outrun", { player: target });
     }
     this.currents = left;
   }
@@ -565,9 +587,15 @@ class Fight {
     flight.withProgress?.(0);
     flight.sendProjectile();
     this.flame(start, fire.firstDelay);
+    this.markFlame(start, fire.firstDelay);
     Common.areaSound(players, "trackingFire", start, fire.firstDelay);
     const tracker = { x: start.getX(), y: start.getY(), until: this.tickCount + fire.trackTicks, target };
     this.trackers.push(tracker);
+  }
+
+  /** The fire that follows the player, for the tile markers: each tile until it burns. */
+  markFlame(tile, delay) {
+    Tiles.danger({ npc: this.npc, players: this.lair.players(), key: "fire-chase", tiles: [tile], ticks: flameTicks(delay) });
   }
 
   /** Activate on the graphic's arrival, before that tick's Player hit queue drains. */
@@ -578,7 +606,7 @@ class Fight {
     const { Task, TaskManager } = Common.core;
     TaskManager.submit(new (class extends Task {
       constructor() {
-        super(Math.max(1, Math.ceil(delay / 30)), fight, false);
+        super(flameTicks(delay), fight, false);
       }
       execute() {
         this.stop();
@@ -613,6 +641,7 @@ class Fight {
         const tile = new Common.core.Location(tracker.x, tracker.y, at.getZ());
         const delay = 60 + 15 * s;
         this.flame(tile, delay);
+        this.markFlame(tile, delay);
         Common.areaSound(players, "trackingFire", tile, delay);
       }
       left.push(tracker);
@@ -690,6 +719,7 @@ class Fight {
   // --- The end
 
   clear() {
+    Tiles.clear({ npc: this.npc });
     Common.core.TaskManager.cancelTasks?.(this);
     this.flames = [];
     this.activeFlames.clear();
@@ -708,6 +738,11 @@ class Fight {
     this.stopped = true;
     if (this.npc.__hydraFight === this) this.npc.__hydraFight = null;
   }
+}
+
+/** Ticks until a flame `delay` cycles away burns. */
+function flameTicks(delay) {
+  return Math.max(1, Math.ceil(delay / 30));
 }
 
 function sameTile(a, b) {

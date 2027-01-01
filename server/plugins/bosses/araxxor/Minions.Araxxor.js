@@ -17,6 +17,7 @@
  * the eggs weakens the spiders).
  */
 const Shared = require("./Shared.Araxxor");
+const Tiles = require("../../bosscoach/Tiles");
 const CombatAchievements = require("./CombatAchievements.Araxxor");
 
 let api = null;
@@ -252,6 +253,8 @@ function primeRuptura(npc) {
   npc.getMovementQueue?.().reset?.();
   npc.setMobileInteraction?.(null);
   npc.getCombat?.().reset?.();
+  // The blast reaches players the tick after the burst.
+  Tiles.danger({ npc, key: "spider-burst", tiles: Tiles.walkable(Tiles.around(npc, Shared.RUPTURA_PLAYER_DAMAGE.length - 1, { ring: false })), ticks: RUPTURA_PRIME_TICKS + 1 });
   later(RUPTURA_PRIME_TICKS, npc, () => {
     if (!alive(npc)) return;
     explodeRuptura(npc);

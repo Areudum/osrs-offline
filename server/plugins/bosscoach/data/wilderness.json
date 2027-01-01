@@ -1,1 +1,214 @@
-{}
+{
+ "Crazy Archaeologist": {
+  "parts": [
+   {
+    "npcs": [
+     6618
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Stay back: pray Missiles",
+      "more": "He throws books from afar. Right next to him he can punch you as well, so keep a few tiles away.",
+      "pray": "ranged",
+      "times": 2
+     },
+     {
+      "text": "Rain of books: off the red",
+      "more": "He shouts \"Rain of knowledge!\" and books burst around you. Run well away: two more burst right after the first three.",
+      "dodge": "books",
+      "times": 2
+     }
+    ]
+   }
+  ]
+ },
+ "Chaos Fanatic": {
+  "parts": [
+   {
+    "npcs": [
+     6619
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Magic",
+      "more": "His red blasts are magic. Keep your bag full of food: he can take off something you wear, but only into an empty space.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Green blasts: off the red",
+      "more": "Three green blasts land on you and right beside you. Two steps away is far enough.",
+      "dodge": "explosion",
+      "times": 2
+     }
+    ]
+   }
+  ]
+ },
+ "Chaos Elemental": {
+  "parts": [
+   {
+    "npcs": [
+     2054,
+     6505
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Fill your bag, then hit it",
+      "more": "It can take off what you wear, but only into an empty space in your bag. Start with a full bag of food.",
+      "hit": "any"
+     },
+     {
+      "text": "Pray Magic",
+      "more": "It uses melee, Ranged and magic at random, so no prayer stops everything. Keep Magic on and eat early.",
+      "pray": "magic",
+      "times": 2
+     },
+     {
+      "text": "Moved away? Hit it again",
+      "more": "It can throw you a few tiles away from it. Nothing is wrong: attack it again. Ranged or magic keeps you in reach.",
+      "hit": "any",
+      "times": 5
+     }
+    ]
+   }
+  ]
+ },
+ "Callisto": {
+  "parts": [
+   {
+    "npcs": [
+     6609,
+     11992
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Keep away: pray Missiles",
+      "more": "Right next to him his claws hurt even through prayer. From a few tiles away Protect from Missiles blocks it all. Step back when he walks up.",
+      "pray": "ranged",
+      "times": 2
+     },
+     {
+      "text": "Pale ball: pray Magic",
+      "more": "Now and then he throws a pale ball instead. Protect from Magic stops it from knocking you back. Then go back to Missiles.",
+      "pray": "magic"
+     },
+     {
+      "text": "Walk around the bear traps",
+      "more": "After he roars, traps appear on the ground for a while. One holds you still and hurts, so look before you walk.",
+      "dodge": "traps",
+      "times": 3
+     }
+    ]
+   }
+  ]
+ },
+ "Venenatis": {
+  "parts": [
+   {
+    "npcs": [
+     6610,
+     11998
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Kill both small spiders",
+      "more": "She calls two at the start and again later. While they live your prayer doesn't block her. One or two hits kill them.",
+      "kill": [
+       12000,
+       12001
+      ],
+      "times": 2
+     },
+     {
+      "text": "Beside her: pray Melee",
+      "more": "Right next to her she only bites, and Protect from Melee blocks that. She runs off every few bites: follow her.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Web: run off the red",
+      "more": "She spits a big web at the tile you stand on. It drains your health and prayer for as long as you're in it.",
+      "dodge": "web"
+     }
+    ]
+   }
+  ]
+ },
+ "Vet'ion": {
+  "parts": [
+   {
+    "npcs": [
+     6611,
+     12002,
+     6612,
+     11993,
+     11995,
+     11994
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Lightning: off the red",
+      "more": "No prayer stops his lightning. When tiles turn red, step off them, then go back and hit him.",
+      "dodge": "lightning",
+      "times": 3
+     },
+     {
+      "text": "Shield slam: step back",
+      "more": "Next to him he also slams the ground with his shield. On the red it hurts, and you can't attack for a moment.",
+      "dodge": "shield-bash"
+     },
+     {
+      "text": "Kill both hellhounds",
+      "more": "At half health he calls two hellhounds. You can't hurt him while they live. Pray Melee against their bites.",
+      "kill": [
+       6613,
+       6614,
+       12107,
+       12108
+      ],
+      "times": 2
+     },
+     {
+      "text": "Hit him again until he falls",
+      "more": "The first time he falls he gets up with full health and hits harder. Do it all once more, hellhounds too.",
+      "hit": "any",
+      "times": 5
+     }
+    ]
+   }
+  ]
+ },
+ "Scorpia": {
+  "parts": [
+   {
+    "npcs": [
+     6615
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Pray Melee",
+      "more": "She only fights up close. Her sting poisons you, so drink an antipoison first. Her small scorpions shoot, so don't stay long.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Kill her two guardians",
+      "more": "At about half health two guardians come and heal her. Kill them first, or lead her away from them: then they can't heal her.",
+      "kill": [
+       6617
+      ],
+      "times": 2
+     }
+    ]
+   }
+  ]
+ }
+}
