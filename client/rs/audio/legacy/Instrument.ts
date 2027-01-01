@@ -26,10 +26,12 @@ function clearIntArray(array: Int32Array, length: number): void {
     array.fill(0, 0, length);
 }
 
-// Helper to match Java's long cast behavior for filter multiplication
-function multiplyAsLong(a: number, b: number): number {
-    // Convert to BigInt for 64-bit precision, multiply, then shift and convert back
-    return Number((BigInt(a) * BigInt(b)) >> 16n);
+/**
+ * (int) a * (int) b >> 16 on a 64-bit product, as Java's cast to long does. In two halves, each
+ * exact in a double: with BigInt one filtered sound made over 100 MB of garbage.
+ */
+export function multiplyAsLong(a: number, b: number): number {
+    return a * (b >> 16) + Math.floor((a * (b & 0xffff)) / 65536);
 }
 
 export class Instrument {

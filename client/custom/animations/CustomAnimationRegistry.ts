@@ -1,3 +1,4 @@
+import { bytesFromBase64 } from "../../common/utils/Base64";
 import { decodeArchivedType } from "../../rs/config/ArchivedTypeLoader";
 import type { CacheInfo } from "../../rs/cache/CacheInfo";
 import type { Type } from "../../rs/config/Type";
@@ -28,8 +29,7 @@ const models = new Map<number, Int8Array>();
 const registered = new Map<string, CustomAnimationRow>();
 
 function bytes(base64: string): Int8Array {
-    const decoded = atob(base64);
-    return Int8Array.from(decoded, (byte) => byte.charCodeAt(0));
+    return bytesFromBase64(base64);
 }
 
 function validId(id: unknown, max: number): id is number {
