@@ -7,7 +7,7 @@
  *   kills; green with every star, its momentum on the model. As many as fit a page, with arrows. A
  *   symbols on the model are the combat styles to bring (Styles.BossMastery.js, a box in the details). A
  *   bar on top counts the bosses you can idle; under the cards a "?" explains the log (stars,
- *   momentum, drop rates) and a button turns the attack hints on or off (a card's second option too).
+ *   momentum, drop rates) and a button sets the fight help: attack hints and live tiles, fixed tiles only, or off (a card's second option too).
  * - The details: the model with its stars, kills, kill-time medals (Medals.IdleWorld.js: the earned
  *   ones lit, your best, the next target), trial and momentum; Idling (what idling it is worth from
  *   your gear now: BossAway.IdleWorld.js kills an hour at the medal's idle speed (Barrows: full sets
@@ -91,6 +91,16 @@ const Medals = () => {
   }
 };
 const hintsOn = (player) => trialOf(player, BOSSES[0].name).hints !== false;
+/** The boss coach (plugins/bosscoach): a boss's lesson, and the fixed tiles' switch. */
+const lessonOf = (player, boss) => ask("boss-coach:status", { player, boss, has: false, steps: 0, on: false, learned: false });
+const tilesOn = (player) => ask("boss-coach:tiles", { player, on: null }).on === true;
+/** How much help fights give: everything, only the fixed tiles (Hard trials allow them), or nothing. */
+const HELP_LEVELS = [
+  { words: "all", hints: true, tiles: true, says: "Fight help: all. Attack hints, and tiles for where to stand and what to dodge." },
+  { words: "tiles", hints: false, tiles: true, says: "Fight help: tiles only. No hints or warnings, so a trial win counts as Hard." },
+  { words: "off", hints: false, tiles: false, says: "Fight help: off. A trial win counts as Hard." },
+];
+const helpLevel = (player) => (hintsOn(player) ? 0 : tilesOn(player) ? 1 : 2);
 /** The boss's NPC: the monster its name stands for (the Dagannoth Kings), else its teleport's. */
 const npcOf = (boss) => (Data.DATA.npcs?.[boss] ? ask("teleports:boss-npc", { boss: Data.DATA.npcs[boss], byName: true, npcId: null }).npcId : null)
   ?? ask("teleports:boss-npc", { boss: Data.teleportName(boss), npcId: null }).npcId
@@ -348,7 +358,7 @@ function drawCard(cell, player, boss) {
   cell.stars(card.stars, STARS, 6, height - 18, 13);
   const left = 6 + STARS * 14 + 2;
   cell.text(killsText(card.kills, width - left - 6), left, height - 19, width - left - 6, 15, { font: "small", align: "right", color: card.kills ? "text" : "muted" });
-  cell.hit(0, 0, width, height, () => pick(player, boss), { go: true, second: () => { pick(player, boss); toggleHints(player); } });
+  cell.hit(0, 0, width, height, () => pick(player, boss), { go: true, second: () => { pick(player, boss); changeHelp(player); } });
 }
 
 function drawCards(pen, ctx) {
@@ -530,9 +540,22 @@ function gearOf(player, boss) {
   return request.items?.length ? { items: request.items, beaten: request.beaten === true } : null;
 }
 
+/** "Learn this boss": how long its lesson is, and the button that takes you there and starts it. */
+function drawLesson(pen, player, boss, panel) {
+  const lesson = lessonOf(player, boss.name);
+  if (!lesson.has || panel.quest) return;
+  pen.card({ pad: 8 }, (card) => {
+    const wide = 96;
+    card.button(lesson.on ? "Stop" : "Learn", card.width - wide, 0, wide, 30, () => clickLearn(player), { go: true, font: "body", tone: lesson.on ? "danger" : "primary" });
+    card.text(lesson.on ? "Lesson running" : lesson.learned ? `${tint("lime", "Learned.")} Do it again any time` : `Learn this boss: ${plural(lesson.steps, "short step")}, nothing to lose`, 0, 0, card.width - wide - 8, 30, { lines: 2 });
+    return 30;
+  });
+}
+
 function drawBoss(pen, ctx, boss) {
   const panel = ctx.panel = panelOf(ctx.player, boss);
   drawHero(pen, ctx.player, boss, panel);
+  drawLesson(pen, ctx.player, boss, panel);
   Styles.drawBring(pen, boss.name);
   drawIdling(pen, ctx.player, boss.name, panel);
   drawLoot(pen, ctx, Loot.lootOf(api, boss.name, npcOf(boss.name)), gearOf(ctx.player, boss.name));
@@ -550,7 +573,9 @@ function helpLines() {
     ...(Medals() ? [`${label("Medals:")} ${Medals().helpLine()}`] : []),
     `${label("Symbols:")} the sword, bow and hat on a boss are the styles to bring: melee, Ranged, Magic. More than one: bring them all.`,
     `${label("Drop rates:")} these are base rates per kill, before drop-rate bonuses; a chest's or reward roll's vary.`,
-    `${label("Attack hints:")} turn them on or off under the cards, or hold (right-click) a card.`,
+    `${label("Tiles:")} green is stand here, blue is go here next, red is stay off. Red lights up just before an attack lands.`,
+    `${label("Learn:")} a practice fight in a few short steps, one attack at a time. You can't lose anything.`,
+    `${label("Fight help:")} under the cards: all, tiles only, or off. A Hard or Master trial win needs tiles only or off.`,
   ];
 }
 
@@ -567,7 +592,7 @@ const kit = createKitWindow({
   groupId: GROUP_ID,
   title: (player, { view }) => (view.help ? "How it works" : onEcho(view) ? echoView().title(view) ?? "Boss log" : byKey(view.selected)?.name ? shortName(byKey(view.selected).name) : "Boss log"),
   desktop: { maxWidth: 760, maxHeight: 700 },
-  secondAction: "Attack hints",
+  secondAction: "Fight help",
   pools: {
     view: { card: 110, well: CARD_SLOTS, box: 30, model: CARD_SLOTS, shade: CARD_SLOTS, sprite: CARD_SLOTS * (STARS + 4) + GEAR_SLOTS, item: UNIQUE_SLOTS + OTHER_SLOTS + GEAR_SLOTS, over: CARD_SLOTS * 2, text: 120, hit: 0, go: CARD_SLOTS },
     fixed: { sprite: 2, item: 0 },
@@ -618,8 +643,8 @@ const kit = createKitWindow({
       return;
     }
     pen.button("?", 0, 0, 36, 36, () => { view.help = true; }, { go: true });
-    const hints = hintsOn(player);
-    pen.button(`Attack hints: ${hints ? "on" : "off"}`, 42, 0, 140, 36, () => toggleHints(player), { font: "body", tone: hints ? "normal" : "danger" });
+    const level = helpLevel(player);
+    pen.button(`Fight help: ${HELP_LEVELS[level].words}`, 42, 0, 140, 36, () => changeHelp(player), { font: "body", tone: level === 2 ? "danger" : "normal" });
     if (!onEcho(view)) pen.pager(view.page, Math.max(1, Math.ceil(onTab(view.tab).length / view.grid.perPage)), (page) => { view.page = page; });
   },
 });
@@ -651,9 +676,15 @@ function open({ player, boss: wanted = null }) {
   return kit.open(player, { tab: boss?.tab ?? before.tab ?? 0, page: boss ? 0 : before.page ?? 0, grid: before.grid ?? gridFor(486, 270), selected: boss?.key ?? null, echo: null, help: false });
 }
 
-function toggleHints(player) {
-  const toggled = ask("boss-trial:toggle-hints", { player, on: null });
-  if (toggled.on === null) player.sendMessage("Attack hints only apply in the Idle World.");
+/** The next help level: all, tiles only, off. */
+function changeHelp(player) {
+  const next = HELP_LEVELS[(helpLevel(player) + 1) % HELP_LEVELS.length];
+  if (hintsOn(player) !== next.hints && ask("boss-trial:toggle-hints", { player, quiet: true, on: null }).on === null) {
+    player.sendMessage("Fight help only applies in the Idle World.");
+    return;
+  }
+  ask("boss-coach:tiles", { player, on: next.tiles });
+  player.sendMessage(next.says);
 }
 
 function selectedBoss(player) {
@@ -683,8 +714,19 @@ function clickTrial(player) {
   else ask("boss-trial:start", { player, boss: boss.name });
 }
 
+/** Learn: teleports to the boss and starts its lesson (a trial for a boss with one); Stop ends it. */
+function clickLearn(player) {
+  const boss = selectedBoss(player);
+  if (!boss || questLocked(player, boss)) return;
+  if (lessonOf(player, boss.name).on) { ask("boss-coach:stop", { player }); return; }
+  if (ask("boss-coach:start", { player, boss: boss.name, started: false }).started && !teleportTo(player, boss)) ask("boss-coach:stop", { player });
+}
+
 /** Teleport and Idle drop a readied trial: going there to kill or idle it is a normal fight. */
-const cancelTrial = (player) => ask("boss-trial:cancel", { player, cancelled: null });
+const cancelTrial = (player) => {
+  ask("boss-coach:stop", { player });
+  ask("boss-trial:cancel", { player, cancelled: null });
+};
 
 /** The gear guide's page for a boss (plugins/gearguide, Idle World only). */
 function inGuide(boss) {

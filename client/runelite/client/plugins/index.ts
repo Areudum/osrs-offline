@@ -65,6 +65,7 @@ import { PrayerPlugin } from "../../../game/plugins/tabreorder/PrayerPlugin";
 import { FairyRingPlugin } from "../../../game/plugins/fairyring/FairyRingPlugin";
 import { PuzzleSolverPlugin } from "../../../game/plugins/puzzlesolver/PuzzleSolverPlugin";
 import { GearLocksPlugin } from "../../../game/plugins/gearlocks/GearLocksPlugin";
+import { BossMarkersPlugin } from "../../../game/plugins/bossmarkers/BossMarkersPlugin";
 import { PestControlPlugin } from "../../../game/plugins/pestcontrol/PestControlPlugin";
 import { SpellbookPlugin } from "../../../game/plugins/tabreorder/SpellbookPlugin";
 import { TimersPlugin } from "../../../game/plugins/statustimer/TimersPlugin";
@@ -148,6 +149,7 @@ export const CORE_PLUGINS: ReadonlyArray<PluginClass> = [
     PrayerPlugin,
     PestControlPlugin,
     GearLocksPlugin,
+    BossMarkersPlugin,
     CharactersPlugin,
     FairyRingPlugin,
     PuzzleSolverPlugin,

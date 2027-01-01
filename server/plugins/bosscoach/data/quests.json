@@ -1,0 +1,38 @@
+{
+ "Vorkath": {
+  "parts": [
+   {
+    "npcs": [
+     8061
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Hit Vorkath",
+      "more": "Drink antifire first and keep Protect from Magic on. Protect from Missiles is fine too.",
+      "hit": "any"
+     },
+     {
+      "text": "High fireball: move 2 tiles",
+      "more": "When a fireball goes high into the air, get off the red square at once.",
+      "dodge": "fireball",
+      "times": 2
+     },
+     {
+      "text": "Acid: walk, don't stop",
+      "more": "Turn run off and walk a clear line between the red pools. Each shot lands where you just were.",
+      "dodge": "rapid-fire",
+      "times": 12
+     },
+     {
+      "text": "Frozen: kill the spawn",
+      "more": "Kill it before it reaches you, or it explodes. Crumble Undead always kills it in one hit.",
+      "kill": [
+       8063
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

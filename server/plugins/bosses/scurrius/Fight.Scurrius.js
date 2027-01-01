@@ -17,6 +17,7 @@
  *   hit 0-1 through Protect from Melee.
  */
 const Common = require("./Common.Scurrius");
+const Tiles = require("../../bosscoach/Tiles");
 
 const { ANIM, GFX, SOUND } = Common;
 
@@ -305,6 +306,7 @@ function stomp(npc) {
     viewer.getPacketSender().sendGlobalGraphic(core.Graphic.delayed(GFX.debris, DEBRIS_GFX_DELAY), tile);
     areaSound(npc, SOUND.debris, [tile.getX(), tile.getY(), 0], DEBRIS_SOUND_DELAY, DEBRIS_SOUND_RANGE);
   }
+  Tiles.danger({ npc, players, key: "rocks", tiles, ticks: ROCKFALL_LAND_TICKS });
   for (const soundId of SOUND.stomp) areaSound(npc, soundId, Common.CENTRE_TILE, 0, STOMP_SOUND_RANGE);
   const maxHit = maxHitsFor(npc).rockfall;
   Common.later(ROCKFALL_LAND_TICKS, () => {

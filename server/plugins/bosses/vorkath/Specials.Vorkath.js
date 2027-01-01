@@ -11,6 +11,7 @@
  * Crumble Undead (handled in Combat.Vorkath.js) ends it instantly (Wiki).
  */
 const Shared = require("./Shared.Vorkath");
+const Tiles = require("../../bosscoach/Tiles");
 const CombatAchievements = require("./CombatAchievements.Vorkath");
 
 const ACID_ANIMATION = 7957;
@@ -150,6 +151,7 @@ function startAcid(npc, target) {
   for (const [x, y] of tiles) {
     sendTileProjectile(npc, { x, y }, ACID_PROJECTILE, ACID_LOB_FLIGHT);
   }
+  Tiles.danger({ npc, key: "acid", tiles, ticks: Shared.ACID_FORCE_END_TICKS, hits: false });
   later(Shared.ACID_POOL_LAND_DELAY, target, () => {
     if (!alive(npc) || (npc.getAttribute(Shared.ATTR_PHASE) ?? null) !== Shared.PHASE_ACID) return;
     const area = npc.getPrivateArea?.() ?? null;
@@ -181,6 +183,7 @@ function tickAcid(npc, fight) {
     const location = target.getLocation();
     const tile = { x: location.getX(), y: location.getY() };
     sendTileProjectile(npc, tile, RAPID_PROJECTILE, RAPID_FLIGHT);
+    Tiles.danger({ npc, key: "rapid-fire", tiles: [tile], ticks: 1 });
     Shared.playSound(target, Shared.SOUND.RAPID_LAUNCH, 2);
     later(1, target, () => {
       // Captured on the landing tile, hit or miss: graphic 131 at height 30 and area sound 158.
@@ -219,6 +222,7 @@ function endAcid(npc, fight) {
     core.ObjectManager.deregister(object, true);
   }
   fight.pools.clear();
+  Tiles.clear({ key: "acid", npc });
   if ((npc.getAttribute?.(Shared.ATTR_PHASE) ?? null) === Shared.PHASE_ACID) {
     if (fight.fighter) CombatAchievements.acidEnded(fight.fighter);
     npc.setAttribute(Shared.ATTR_PHASE, Shared.PHASE_ACTIVE);
@@ -392,6 +396,7 @@ function endFight(npc) {
     core.ObjectManager.deregister(object, true);
   }
   fight.pools.clear();
+  Tiles.clear({ key: "acid", npc });
   if (fight.spawn && alive(fight.spawn)) {
     core.World.getRemoveNPCQueue().push(fight.spawn);
   }

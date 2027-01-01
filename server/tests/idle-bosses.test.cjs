@@ -543,13 +543,15 @@ test("the Boss log window: cards with their models, tabs with totals, pages, a p
   assert.ok(partOf(kit, p, /^Stars$/));
   press(kit, p, /^Back$/);
   assert.equal(viewOf(p).help, false);
-  // A card's second option turns the attack hints off and on.
-  const hints = () => /on$/.test(plain(partOf(kit, p, /^Attack hints: /).words));
+  // A card's second option steps the fight help on: all, tiles only, off.
+  const hints = () => /all$/.test(plain(partOf(kit, p, /^Fight help: /).words));
   const before = hints();
   press(kit, p, new RegExp(`^${BossLog.shortName(BossLog.BOSSES.filter((boss) => boss.tab === vorkath.tab)[page * 16].name)}$`), 2);
   press(kit, p, /^Back$/);
   assert.equal(hints(), !before);
-  press(kit, p, /^Attack hints: /);
+  // Tiles only, off, then all again.
+  press(kit, p, /^Fight help: tiles/);
+  press(kit, p, /^Fight help: off/);
   assert.equal(hints(), before);
   // Opened on a boss: straight to it.
   open({ player: p, boss: "Zulrah" });

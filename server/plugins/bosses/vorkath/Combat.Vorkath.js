@@ -9,6 +9,7 @@
  * reflected hits) are enforced in modifyHit below, never here.
  */
 const Shared = require("./Shared.Vorkath");
+const Tiles = require("../../bosscoach/Tiles");
 const Specials = require("./Specials.Vorkath");
 const { getDragonfireProtectionTier, DragonfireProtectionTier, emitDragonfireBreath, sendDragonfireMessages } = require("../../combat/DragonfireProtection");
 
@@ -156,6 +157,8 @@ function launchFireball(npc, target) {
     const location = target.getLocation();
     const tile = { x: location.getX(), y: location.getY() };
     sendTileProjectile(npc, tile, FIREBALL_PROJECTILE, FIREBALL_FLIGHT);
+    // It also burns the tiles beside the one it lands on.
+    Tiles.danger({ npc, key: "fireball", tiles: Tiles.walkable(Tiles.square(tile)), ticks: 4 });
     // Captured: the impact shows on the tile 4 ticks after the projectile, at height 38.
     afterTicks(4, target, () => explodeFireball(npc, tile));
   });

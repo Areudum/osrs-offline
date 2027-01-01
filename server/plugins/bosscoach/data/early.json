@@ -1,0 +1,44 @@
+{
+ "Scurrius": {
+  "parts": [
+   {
+    "npcs": [
+     7221,
+     7222
+    ],
+    "fixed": {},
+    "steps": [
+     {
+      "text": "Beside him: pray Melee",
+      "more": "Up close he mostly swipes with his tail, and Protect from Melee blocks it.",
+      "pray": "melee",
+      "times": 2
+     },
+     {
+      "text": "Step off the red tiles",
+      "more": "When he stomps, a rock falls where you stand. Move to a tile that isn't red.",
+      "dodge": "rocks",
+      "times": 2
+     },
+     {
+      "text": "Blue bolt: pray Magic",
+      "more": "From 80% of his health he eats and throws things. A blue bolt is magic.",
+      "pray": "magic"
+     },
+     {
+      "text": "Fur ball: pray Missiles",
+      "more": "The brown fur ball is Ranged.",
+      "pray": "ranged"
+     },
+     {
+      "text": "Kill a giant rat",
+      "more": "Their bites add up, and they're weak: one or two hits each.",
+      "kill": [
+       7223
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

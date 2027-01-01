@@ -12,7 +12,7 @@
  *   (PrayerHint.IdleWorld.js). Read from the attack being started (onCombatHitPrepare); a
  *   boss script that attacks by itself can tell us with "boss-trial:attack-style"
  *   { player, npc, style: "melee" | "ranged" | "magic" }.
- * Difficulties: Normal (any win), Hard (no hints and no auto-prayer on any attempt that counted),
+ * Difficulties: Normal (any win), Hard (no hints, live tiles, lesson or auto-prayer on any attempt that counted),
  * Master (Hard and no carried damage: one attempt). Each newly won one is saved and announced with
  * "bosstrial:won" { player, boss, difficulty, first }; "bosstrial:wins" { player, wins } is filled with
  * each boss's best difficulty won.
@@ -68,6 +68,15 @@ function bossOf(player, npc) {
   api.emitCustomEvent("boss-mastery:against-npc", request);
   return request.boss;
 }
+
+/** In a lesson (plugins/bosscoach), which lights up every attack before it lands. */
+function inLesson(player) {
+  const request = { player, on: false };
+  api.emitCustomEvent("boss-coach:in-lesson", request);
+  return request.on;
+}
+/** Hints (and the live tiles that go with them), auto-prayer or a lesson: a win is a Normal one. */
+const helped = (player) => hintsOn(player) || AutoPrayer.isOn(player) || inLesson(player);
 
 const wins = (player) => ({ ...(player.getAttribute(WINS_ATTRIBUTE) ?? {}) });
 const unlockedList = (player) => (Array.isArray(player.getAttribute(UNLOCKED_ATTRIBUTE)) ? player.getAttribute(UNLOCKED_ATTRIBUTE) : []);
@@ -166,7 +175,7 @@ const difficultyOf = (attempt) => (attempt.hinted ? "normal" : attempt.carried >
 /** The difficulty the readied trial would be, as it starts now (hints and auto-prayer as they are). */
 function readyDifficulty(player, boss) {
   const carried = sticky(player, boss);
-  if (carried.hinted || hintsOn(player) || AutoPrayer.isOn(player)) return "normal";
+  if (carried.hinted || helped(player)) return "normal";
   return carried.damage > 0 ? "hard" : "master";
 }
 
@@ -185,7 +194,7 @@ function begin(player, npc, boss) {
   if (damage > 0) npc.setHitpoints(Math.max(1, max - damage));
   const attempt = {
     boss, npc, npcId: npc.getId(), entrance: player.getLocation().clone(), snapshot: consumables(player),
-    carried: damage, dealt: 0, hints: hintsOn(player), hinted: carried.hinted || hintsOn(player) || AutoPrayer.isOn(player), lastHit: Date.now(),
+    carried: damage, dealt: 0, hints: hintsOn(player), hinted: carried.hinted || helped(player), lastHit: Date.now(),
   };
   trials.set(player, attempt);
   readied.delete(player);
@@ -403,7 +412,7 @@ function toggleHints(request) {
   if (!player) return;
   player.setAttribute(HINTS_ATTRIBUTE, hintsOn(player) ? true : undefined);
   request.on = hintsOn(player);
-  player.sendMessage(request.on ? "Attack hints on." : "Attack hints off: a win now counts as the Hard trial.");
+  if (!request.quiet) player.sendMessage(request.on ? "Attack hints on." : "Attack hints off: a win now counts as the Hard trial.");
 }
 
 /** "boss-trial:status" { player, boss } -> unlocked, hasTrial, wins, sticky, hints. */
