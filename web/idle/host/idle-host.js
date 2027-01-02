@@ -446,16 +446,21 @@ ${lookOf("#idle-boot .card")}
 
   // ---- Server worker --------------------------------------------------------------------
   let ready = false;
+  let worldLoading = false; // its files are in, and it starts or runs
+  let worldFailed = false; // said so itself: the "Try again" button is up
   const files = window.__IDLE_FILES__ ?? { worker: "server-worker.js", server: "server.pack", cache: "cache.pack" };
   const worker = new Worker(`${base}${files.worker}`);
   const sockets = new Map();
   const requests = new Map();
   let nextId = 1;
+  let watch = null; // below: Workers that stopped
   worker.onmessage = (event) => {
     const m = event.data;
+    watch?.heard("world");
     switch (m.type) {
       case "status":
         if (!ready) setProgress(m.progress ?? 0, m.stage);
+        if (m.progress >= 0.85) worldLoading = true;
         if (m.ready) {
           ready = true;
           BootLog.world(m.timings);
@@ -475,11 +480,13 @@ ${lookOf("#idle-boot .card")}
         break;
       case "failed":
         try { window.webkit?.messageHandlers?.idleApp?.postMessage("world-failed"); } catch {}
+        worldFailed = true;
         err.textContent = `The world failed to start: ${m.error}`;
         err.style.display = retry.style.display = "block";
         break;
       case "exit":
         if (!ready) { err.textContent = "The world stopped while loading."; err.style.display = retry.style.display = "block"; }
+        worldFailed = true;
         break;
       case "ws-open": sockets.get(m.id)?._open(); break;
       case "ws-data": sockets.get(m.id)?._data(m.data, m.text); break;
@@ -761,6 +768,36 @@ ${lookOf("#idle-boot .card")}
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") setTimeout(() => contexts.some((gl) => gl.isContextLost()) && recover("lost while away"), 2000);
     });
+  })();
+
+  // ---- Workers that stopped ---------------------------------------------------------------
+  /**
+   * A world that stopped answering, or a map builder that did (world-watch.js): load the page again,
+   * as for lost graphics. The world is asked for its save first, in case it is only stuck in part.
+   */
+  (() => {
+    const KEY = "idle-world:watch-reloads";
+    const mapBuilder = () => window.__osrsClient?.workerPool?.workers?.[0];
+    watch = IdleWorldWatch.createWatch({
+      visible: () => document.visibilityState !== "hidden",
+      // Not while the world downloads: a slow connection is silent too.
+      watched: () => [...(worldLoading && !worldStopped && !worldFailed ? ["world"] : []), ...(ready && mapBuilder() ? ["map builder"] : [])],
+      ping: (name) => {
+        if (name === "world") { worker.postMessage({ type: "ping" }); return; }
+        // Any call it knows: -1 is no build, so nothing is cancelled.
+        mapBuilder().init.then((w) => w.cancelLoad(-1)).then(() => watch.heard(name), () => {});
+      },
+      dead: (name) => {
+        console.error(`[idle-watch] no answer from the ${name}; saving and reloading`);
+        Crash.forcedReload();
+        MemLog.beforeReload(`no answer from the ${name}`).then(() => flush(false)).then(() => location.reload());
+      },
+      reloads: {
+        read: () => { try { const list = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(list) ? list : []; } catch { return []; } },
+        write: (times) => { try { localStorage.setItem(KEY, JSON.stringify(times)); } catch {} },
+      },
+    });
+    setInterval(watch.tick, IdleWorldWatch.TICK_MS);
   })();
 
   // ---- "Safe to leave" badge -------------------------------------------------------------

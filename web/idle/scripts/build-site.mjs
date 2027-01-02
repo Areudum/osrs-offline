@@ -51,7 +51,7 @@ const hashed = (file) => {
 // The page's script: save sync (host/save-sync.js, window.IdleSaveSync) and the perk web with its
 // data (perk-web-data.mjs) first, then the host that uses them.
 const { perkWebScript } = await import("./perk-web-data.mjs");
-fs.writeFileSync(path.join(work, "idle-host.js"), [perkWebScript(), ...["save-sync.js", "perk-web.js", "offline-copy.js", "idle-host.js"].map((name) => fs.readFileSync(path.join(HERE, "../host", name), "utf8"))].join("\n"));
+fs.writeFileSync(path.join(work, "idle-host.js"), [perkWebScript(), ...["save-sync.js", "perk-web.js", "offline-copy.js", "world-watch.js", "idle-host.js"].map((name) => fs.readFileSync(path.join(HERE, "../host", name), "utf8"))].join("\n"));
 const files = {
   worker: hashed(path.join(work, "server-worker.js")),
   server: hashed(path.join(work, "server.pack")),

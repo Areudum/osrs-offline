@@ -55,6 +55,7 @@ self.addEventListener("message", (event) => {
   const message = event.data;
   if (message?.type === "boot") { boot(message).catch(fail); return; }
   if (message?.type === "flush") { saveAll(message.suspend === true).then(() => post({ type: "flushed", id: message.id })); return; }
+  if (message?.type === "ping") { post({ type: "pong" }); return; } // idle-host.js, Workers that stopped
   if (message?.type === "resume") { resumeAll(); return; }
   if (message?.type === "hub") { hubAll(); return; }
   if (message?.type === "recap") { recapAll(); return; }
