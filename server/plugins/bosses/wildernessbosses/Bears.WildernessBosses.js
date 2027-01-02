@@ -114,6 +114,7 @@ function melee(npc, bear, method, target) {
   });
   if (!struck.includes(target) && target.isPlayer()) struck.push(target);
   for (const player of struck) {
+    Common.announce(npc, player, "melee");
     const rolled = Common.randomBetween(bear.meleeMin, bear.meleeMax);
     const damage = protects(player, PrayerHandler.PROTECT_FROM_MELEE) ? Math.floor(rolled / 2) : rolled;
     Common.bossHit(npc, method, player, damage, 0);
@@ -151,6 +152,7 @@ function ranged(npc, bear, method) {
     projectileTo(npc, bear, player, RANGED, end);
     player.performGraphic(impactGraphic(end));
     player.getPacketSender().sendSoundEffect(RANGED.impactSound, 1, end);
+    Common.announce(npc, player, "ranged");
     const damage = protects(player, PrayerHandler.PROTECT_FROM_MISSILES) ? 0 : Common.randomBetween(0, bear.rangedMax);
     // Splat on the first tick at or after the crescent lands; floor - 1 hit before it (#1862).
     Common.bossHit(npc, method, player, damage, rangedHitTicks(end));
@@ -193,7 +195,7 @@ function orb(npc, bear, target) {
   npc.performAnimation(new core.Animation(ANIMATION.magic));
   const end = ORB.start + 12 * distanceFromCentre(npc, bear, target);
   projectileTo(npc, bear, target, ORB, end);
-  api.emitCustomEvent?.("boss-trial:attack-style", { player: target, npc, style: "magic" });
+  Common.announce(npc, target, "magic");
   Common.later(Math.floor(end / 30), () => {
     if (!Common.alive(npc) || !Common.alive(target)) return;
     const at = target.getLocation();

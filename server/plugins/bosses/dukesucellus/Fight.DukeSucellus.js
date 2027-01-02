@@ -132,6 +132,8 @@ class Fight {
       graphics.meleeRow.forEach((id, offset) => {
         Common.graphic(this.session, id, [bossX + offset, bossY - 1]);
       });
+      // The chip and the slam read the prayer as they land: the hints hear of it here.
+      Common.api.emitCustomEvent("boss-trial:attack-style", { player: this.player, npc: this.boss, style: "melee" });
       const chip = () => {
         if (!Model.near(Common.source(this.session, this.player.getLocation()), target))
           return;

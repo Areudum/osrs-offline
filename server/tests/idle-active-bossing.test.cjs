@@ -117,6 +117,21 @@ test("auto-prayer needs the prayer's level and prayer points", (t) => {
   assert.deepEqual(protections(p), []);
 });
 
+test("knocked-out protection prayers: auto-prayer puts the right one back as soon as it can", (t) => {
+  const p = vorkathSetup(t);
+  const P = core.PrayerHandler;
+  AutoPrayer.set(p, true);
+  p.getCombat().getPrayerBlockTimer().start(3);
+  const before = p.messages.length;
+  assert.equal(AutoPrayer.attackComing(p, vorkathNpc(), "magic"), false);
+  AutoPrayer._test.playerTick({ player: p });
+  assert.deepEqual(protections(p), [], "not while they're out");
+  assert.ok(!p.messages.slice(before).some((m) => /disabled/.test(m)), "no nagging about it");
+  p.getCombat().getPrayerBlockTimer().stop();
+  AutoPrayer._test.playerTick({ player: p });
+  assert.deepEqual(protections(p), [P.PROTECT_FROM_MAGIC]);
+});
+
 test("a Boss trial fought with auto-prayer on counts as hinted (no Hard win)", (t) => {
   const p = vorkathSetup(t);
   const Trial = require("../plugins/idleworld/Trial.IdleWorld");
@@ -141,6 +156,23 @@ test("auto-prayer leaves a boss no prayer stops alone (the Kraken), and there's 
   assert.deepEqual(protections(p), []);
   attack(VORKATH);
   assert.deepEqual(protections(p), [core.PrayerHandler.PROTECT_FROM_MAGIC]);
+});
+
+test("the Nightmare's cursed attacks keep the shuffled prayer when they land", (t) => {
+  const p = vorkathSetup(t);
+  AutoPrayer.set(p, true);
+  const PrayerHint = require("../plugins/idleworld/PrayerHint.IdleWorld");
+  const Fight = require("../plugins/bosses/nightmare/Fight.Nightmare");
+  const npc = new core.NPC(9425, new core.Location(3870, 9948, 0));
+  // spawnSleeping marks her as saying each attack's prayer herself.
+  const fight = Object.create((Fight.Fight ?? Fight).prototype);
+  Object.assign(fight, { dream: { spawn: () => npc }, totems: [], players: () => [] });
+  try { fight.spawnSleeping(); } catch { /* the rest of her arena isn't needed here */ }
+  assert.equal(PrayerHint.tellsStyle(npc), true);
+  PM.emitCustomEvent("boss-trial:attack-style", { player: p, npc, style: "ranged" }); // her melee, cursed
+  assert.deepEqual(protections(p), [core.PrayerHandler.PROTECT_FROM_MISSILES]);
+  PM.emitCombatHitPrepare({ attacker: npc, target: p, combatType: core.CombatType.MELEE });
+  assert.deepEqual(protections(p), [core.PrayerHandler.PROTECT_FROM_MISSILES]);
 });
 
 // ---------------------------------------------------------------- Momentum

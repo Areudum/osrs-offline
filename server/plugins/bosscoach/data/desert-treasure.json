@@ -91,6 +91,7 @@
   ]
  },
  "Leviathan, The": {
+  "bring": "Bring a Shadow spell (Ancient Magicks) to stun it, and a Ranged weapon to shoot the wound on its back.",
   "parts": [
    {
     "npcs": [
@@ -113,13 +114,15 @@
      {
       "text": "Stun it, go behind it",
       "more": "A Shadow spell stuns it. Run to a blue tile behind its back and shoot: those hits are far stronger.",
-      "reach": "behind"
+      "reach": "behind",
+      "needs": "shadow spell"
      },
      {
       "text": "Storm: keep walking",
       "more": "After a stun, lightning or rocks land where you stand. Before the smoke blast, stand on green behind a rock.",
       "dodge": "storm",
-      "times": 8
+      "times": 8,
+      "needs": "shadow spell"
      },
      {
       "text": "Stay by the pathfinder",

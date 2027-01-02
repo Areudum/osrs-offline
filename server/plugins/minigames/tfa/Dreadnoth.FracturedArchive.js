@@ -340,6 +340,8 @@ class DreadnothRoom extends Raid.Room {
     for (const player of this.fighters()) {
       const at = Shared.tileOf(player);
       if (at.x < landing.getX() || at.x > landing.getX() + 4 || at.y < landing.getY() || at.y > landing.getY() + 4) continue;
+      // Before the prayer is read: the hints and auto-prayer hear of the slam here.
+      Shared.api().emitCustomEvent("boss-trial:attack-style", { player, npc: this.boss, style: "melee" });
       // Protect from Melee for the enraged slam (Wiki); what gets through heals it.
       if (Shared.isProtected(player, "melee")) continue;
       const amount = Math.min(player.getHitpoints(), Shared.random(DAMAGE.SLAM / 2, DAMAGE.SLAM));

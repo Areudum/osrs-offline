@@ -115,7 +115,7 @@ class Fight {
     // Dawn finished, whoever is credited with her death (Kills.GrotesqueGuardians.js also calls it);
     // at 0 hitpoints she waits for the rock hammer first.
     if (this.phase === 3 && this.dawn.getHitpoints() <= 0 && (this.dawn.isDyingFunction?.() || this.dawn.isRegistered?.() === false)) this.dawnDied();
-    if (this.phase === 2 && this.tickCount % Common.data.rockfall.every === 0 && players[0]) this.dropRocks(players[0]);
+    if (this.phase === 2 && this.tickCount % Common.data.rockfall.every === 0 && players[0] && !isBound(players[0])) this.dropRocks(players[0]);
     if (this.phase === 3) this.tickLightning(players);
     this.tickRocks(players);
     this.tickTrample(players);
@@ -125,7 +125,8 @@ class Fight {
     this.lockHitpoints();
   }
 
-  // --- Phase 2: rockfall
+  // --- Phase 2: rockfall. None on a player still knocked out by the last one: the stun outlasts
+  // the time between two falls, so they'd never get up again (the Wiki's rocks fall "occasionally").
 
   dropRocks(target) {
     const { rockfall } = Common.data;
@@ -268,15 +269,25 @@ class Fight {
 
   // --- Phase 4: the prison
 
-  /** A 5x5 wall of fire round the 3x3 cell, with one tile open. */
+  /**
+   * A 5x5 wall of fire round the 3x3 cell, with one tile open: the only way out (Wiki: a click outside
+   * walks you through it). Never a corner, which two walls shut off, nor a tile off the roof.
+   */
   imprison(target) {
     const { prison } = Common.data;
+    this.openPrison();
     const centre = target.getLocation();
     const ring = [];
     for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 2) ring.push([dx, dy]);
-    const gap = ring[Math.floor(this.random() * ring.length)];
+    const ways = ring.filter(([dx, dy]) => {
+      const tile = centre.transform(dx, dy);
+      return Math.abs(dx) !== Math.abs(dy) && this.roof.contains(tile) && !this.isBlocked(tile);
+    });
+    const from = ways.length > 0 ? ways : ring;
+    const gap = from[Math.floor(this.random() * from.length)];
     this.prisons += 1;
     this.prison = { centre, gap: centre.transform(gap[0], gap[1]), closes: this.tickCount + prison.escapeTicks, target };
+    this.shutPrison(ring.filter((tile) => tile !== gap).map(([dx, dy]) => centre.transform(dx, dy)));
     this.dusk.performAnimation(new Common.core.Animation(Common.ids.seqs.forcefield));
     for (const [dx, dy] of ring) if (dx !== gap[0] || dy !== gap[1]) Common.tileGraphic(this.roof.players(), centre.transform(dx, dy), Common.ids.spotanims.enragedLightning);
     // Dusk starts it before this tick's count, so it closes a tick sooner than the count says.
@@ -286,11 +297,29 @@ class Fight {
     Tiles.go({ ...marked, key: "prison-gap", tiles: Tiles.walkable([this.prison.gap]) });
   }
 
+  isBlocked(tile) {
+    return Common.core.RegionManager.blocked(tile, this.roof.area);
+  }
+
+  /** The flames can't be walked through while the prison stands. */
+  shutPrison(tiles) {
+    const { RegionManager } = Common.core;
+    this.walls = tiles.filter((tile) => !this.isBlocked(tile));
+    for (const at of this.walls) RegionManager.addClipping(at.getX(), at.getY(), at.getZ(), RegionManager.BLOCKED_TILE, this.roof.area);
+  }
+
+  openPrison() {
+    const { RegionManager } = Common.core;
+    for (const at of this.walls ?? []) RegionManager.removeClipping(at.getX(), at.getY(), at.getZ(), RegionManager.BLOCKED_TILE, this.roof.area);
+    this.walls = [];
+  }
+
   /** Still inside when it closes: the hit heals Dusk. The opening itself is safe, even by a wall. */
   tickPrison() {
     const prison = this.prison;
     if (!prison || this.tickCount < prison.closes) return;
     this.prison = null;
+    this.openPrison();
     const at = prison.target.getLocation();
     if (Common.chebyshev(at, prison.centre) > 2 || (at.getX() === prison.gap.getX() && at.getY() === prison.gap.getY())) return;
     const damage = Common.hurtPlayer(prison.target, Common.randomInt(0, Common.data.prison.max));
@@ -307,11 +336,14 @@ class Fight {
     this.vortices = [];
     this.spheres = [];
     this.prison = null;
+    this.openPrison();
     this.lockHitpoints();
     if (this.dusk.__ggFight === this) this.dusk.__ggFight = null;
     if (this.dawn.__ggFight === this) this.dawn.__ggFight = null;
   }
 }
+
+const isBound = (player) => (player.__ggBound?.until ?? -1) > Common.core.World.getProcessCycle();
 
 /**
  * A stun or freeze: the player can't move for `ticks`. One that ends later takes over the release;

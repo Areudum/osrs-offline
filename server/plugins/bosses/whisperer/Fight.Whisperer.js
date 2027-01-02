@@ -267,6 +267,8 @@ class Fight {
     Common.sounds(this.player, Common.data.sounds.meleeHit);
     // Provisional lower bound: the Wiki establishes max42, not this28 minimum.
     const damage = Common.random(28, 42);
+    // Before the prayer is read: the hints and auto-prayer hear of the swing here.
+    Common.api.emitCustomEvent('boss-trial:attack-style', { player: this.player, npc: this.boss, style: 'melee' });
     const protectedMelee = Common.protectedFrom(this.player, 'melee');
     // Tentacular describes roughly one-third mitigation. Exact rounding and
     // the ordinary roll distribution remain unmeasured.

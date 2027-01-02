@@ -42,6 +42,7 @@
   ]
  },
  "Obor": {
+  "bring": "Bring a giant key (hill giants drop it): it opens his gate once.",
   "parts": [
    {
     "npcs": [
@@ -79,6 +80,7 @@
   ]
  },
  "Bryophyta": {
+  "bring": "Bring a mossy key (moss giants drop it), and an axe or secateurs to finish her growthlings.",
   "parts": [
    {
     "npcs": [
@@ -346,6 +348,7 @@
     "npcs": [
      8713
     ],
+    "lair": [1833, 1850, 9893, 9911],
     "fixed": {},
     "steps": [
      {
@@ -410,6 +413,7 @@
   ]
  },
  "Mimic, The": {
+  "bring": "Bring a mimic casket (from elite and master clue caskets): without one there's no Mimic to fight.",
   "parts": [
    {
     "npcs": [
@@ -441,6 +445,7 @@
   ]
  },
  "Brutus": {
+  "bring": "Bring a weak weapon to practise: with a strong one he's dead before his two big attacks.",
   "parts": [
    {
     "npcs": [
@@ -458,8 +463,7 @@
      {
       "text": "Growls: step sideways",
       "more": "He's about to charge straight ahead. Step to the side, off the red tiles.",
-      "dodge": "charge",
-      "times": 2
+      "dodge": "charge"
      },
      {
       "text": "Snorts: step back",

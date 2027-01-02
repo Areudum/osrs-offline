@@ -20,6 +20,7 @@ const Data = require("./Data.BossCoach");
 const CHANNEL = "boss-markers";
 const TILES_ATTRIBUTE = "boss-coach:tiles-off";
 const NEAR = 26; // tiles to a boss for its markers to be on
+const VIEW = 14; // tiles away an NPC starts to drop out of view
 const ARROW_FROM = 4; // tiles away from the nearest safe or go tile before the arrow points at it
 const LOOK_EVERY = 2; // ticks between looks for a boss nearby
 
@@ -50,18 +51,38 @@ function send(player, data) {
 
 // ---------------------------------------------------------------- fixed tiles
 
+function within(player, [minX, maxX, minY, maxY]) {
+  const at = player.getLocation();
+  return at.getX() >= minX && at.getX() <= maxX && at.getY() >= minY && at.getY() <= maxY;
+}
+
+/**
+ * Where its fight is, for a boss that's near you before you're through its door. An instance of a `lair`
+ * is always inside it; a raid's `room` has its barrier in the instance too.
+ */
+function inLair(player, { lair, room }) {
+  if (room && !within(player, room)) return false;
+  return !lair || Boolean(player.getPrivateArea?.()) || within(player, lair);
+}
+
 /** The boss part the player is at: of the NPCs near, the closest one that has data. */
 function partNear(player) {
   let best = null;
   const at = player.getLocation();
   const wanted = lessonOf(player)?.boss ?? null;
-  for (const npc of player.getLocalNpcs?.() ?? []) {
+  // The one you were at counts on past the edge of the view (the Bloat on the far side of its tank).
+  const last = seen.get(player)?.npc;
+  const near = new Set(player.getLocalNpcs?.() ?? []);
+  const kept = last && !near.has(last) && last.isRegistered?.() && last.getPrivateArea?.() === player.getPrivateArea?.();
+  if (kept && last.getLocation().getDistance(at) >= VIEW) near.add(last);
+  for (const npc of near) {
     const entries = Data.PARTS_BY_NPC.get(npc.getId());
     if (!entries || npc.getHitpoints() <= 0) continue;
     const distance = npc.getLocation().getDistance(at);
     if (distance > NEAR || npc.getLocation().getZ() !== at.getZ()) continue;
     // The same NPC in two boss log entries (a raid and its harder mode): the lesson's own first.
     const entry = entries.find((each) => each.boss === wanted) ?? entries[0];
+    if (!inLair(player, entry.part)) continue;
     const score = distance - (entry.boss === wanted ? 1000 : 0);
     if (!best || score < best.score) best = { ...entry, npc, score };
   }

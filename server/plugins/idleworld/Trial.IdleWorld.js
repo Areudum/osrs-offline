@@ -343,7 +343,7 @@ function attackStarting({ attacker, target, combatType }) {
   const attempt = trials.get(target);
   if (attempt && attempt.npc === attacker && AutoPrayer.isOn(target)) attempt.hinted = true;
   if (attempt && attempt.npc === attacker && attempt.shownAs !== difficultyOf(attempt)) showAttempt(target, attempt);
-  hint(target, attacker, STYLE_OF().get(combatType));
+  if (!PrayerHint.tellsStyle(attacker)) hint(target, attacker, STYLE_OF().get(combatType));
 }
 
 function questLock(player, boss) {

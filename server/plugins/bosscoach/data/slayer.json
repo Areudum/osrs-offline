@@ -6,6 +6,7 @@
      494,
      496
     ],
+    "lair": [2268, 2292, 10021, 10047],
     "fixed": {},
     "steps": [
      {
@@ -130,6 +131,7 @@
   ]
  },
  "Grotesque Guardians": {
+  "bring": "Bring Ranged or magic for Dawn, a melee weapon for Dusk, and a rock hammer: without the hammer neither of them dies.",
   "parts": [
    {
     "npcs": [

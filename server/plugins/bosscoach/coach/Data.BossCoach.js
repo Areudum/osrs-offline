@@ -10,9 +10,15 @@
  *
  * data/starts.json has one line for a boss whose fight you start yourself (a gate, a sleeping boss).
  *
+ * A boss's "bring": one sentence said as the lesson starts, for what the fight can't be learned without.
+ *
  * part: {
  *   "name": "Olm",               only when there are several
  *   "npcs": [7221],              this part is on while one of these NPCs is near you
+ *   "lair": [minX, maxX, minY, maxY],   and you're in here (real-world tiles; not needed in an
+ *                                instance): for a boss that can be seen through the wall of its lair
+ *   "room": [minX, maxX, minY, maxY],   the same for a raid's boss behind a barrier: checked in the
+ *                                instance too (its tiles are the real-world ones)
  *   "fixed": { "stand": [[x, y, z]], "next": [...], "avoid": [...] },   real-world tiles (an
  *                                instance's are found from the map it was copied from)
  *   "steps": [step, ...]
@@ -26,6 +32,7 @@
  *   "hit": "melee" | "ranged" | "magic" | "any"   you damage it with that style
  *   "kill": [npcId, ...]                    you or someone kills one of these
  *   "event": "name"                         a custom event about you ({ player })
+ * "needs": "shadow spell"   without it the step can't come up, so it's passed over (NEEDS in Lesson.BossCoach.js)
  * "times": how often (default 1), "ticks": for stand/far/near, how long in a row (default 3) }
  */
 const FILES = [

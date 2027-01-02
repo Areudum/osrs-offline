@@ -67,6 +67,7 @@ function attackComing(player, npc, style) {
   const held = state.get(player) ?? { warned: false };
   held.lastTick = tick;
   held.style = style;
+  held.again = null;
   state.set(player, held);
   if (P.isActivated(player, prayer)) {
     held.prayer = held.prayer ?? prayer;
@@ -81,6 +82,9 @@ function attackComing(player, npc, style) {
     }
     return false;
   }
+  // Protection prayers knocked out for a few seconds (Sotetseg's ball, K'ril): on again as soon as they can be.
+  held.again = player.getCombat().getPrayerBlockTimer().finished() ? null : { npc };
+  if (held.again) return false;
   P.activatePrayerPrayerId(player, prayer);
   const up = P.isActivated(player, prayer);
   if (up) {
@@ -94,7 +98,7 @@ function attackComing(player, npc, style) {
 /** onCombatHitPrepare: a boss starting an attack on a real player. */
 function hitPrepare({ attacker, target, combatType }) {
   if (!attacker?.isNpc?.() || !isOn(target)) return;
-  if (!isBoss(attacker, target)) return;
+  if (PrayerHint.tellsStyle(attacker) || !isBoss(attacker, target)) return;
   attackComing(target, attacker, styleOf(combatType));
 }
 
@@ -124,6 +128,11 @@ function process() {
 
 function playerTick({ player }) {
   const held = state.get(player);
+  if (held?.again && tick - held.lastTick < IDLE_OFF_TICKS && player.getCombat().getPrayerBlockTimer().finished()) {
+    const last = held.lastTick;
+    attackComing(player, held.again.npc, held.style);
+    held.lastTick = last;
+  }
   if (!held || held.prayer === undefined || tick - held.lastTick < IDLE_OFF_TICKS) return;
   release(player);
 }

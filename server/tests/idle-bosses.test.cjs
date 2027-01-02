@@ -272,7 +272,7 @@ test("two mastery stars and the supplies hook cut what a kill uses", (t) => {
 
 test("a boss run away takes supplies from the inventory, then the bank, and stops when the first runs out", (t) => {
   const p = vorkathSetup(t);
-  p.setAttribute("boss-trial:wins", { Vorkath: { normal: Date.now() } }); // its trial won
+  GearLockKill(p, "Vorkath"); // killed once yourself
   bank(p, SHARK, 20);
   bank(p, PRAYER_POTION, 200);
   bank(p, EXT_SUPER_ANTIFIRE, 50);

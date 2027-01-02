@@ -113,6 +113,9 @@ test("every step has one goal and fits its line; every part's NPCs, tiles and at
         if (step.stand === "fixed" && !part.fixed?.stand?.length) problems.push(`${where} step ${at + 1}: no fixed stand tiles`);
       });
     });
+    const { bring } = Data.BOSSES.get(boss);
+    if (bring !== undefined && (!bring || bring.length > 170)) problems.push(`${boss}: bring is ${bring ? "too long" : "empty"}`);
+    for (const part of parts) for (const step of part.steps) if (step.needs !== undefined && !Lesson.NEEDS[step.needs]) problems.push(`${boss}: nothing checks "${step.needs}"`);
   }
   for (const [boss, text] of Object.entries(Data.STARTS)) {
     if (boss.startsWith("$")) continue;
@@ -221,6 +224,63 @@ test("Scurrius' lesson goes step by step, and its real rocks are the ones to dod
   assert.equal(ask("boss-trial:status", { player: p, boss: "Scurrius" }).readied, false);
 });
 
+test("the boss you're at stays yours a little past the edge of the view", (t) => {
+  const p = player(t, [3299, 4440, 0]);
+  const bloat = npcAt(8359, [3299, 4443, 0]);
+  p.near = [bloat];
+  assert.equal(Markers.refresh(p)?.npc, bloat);
+  p.near = [];
+  bloat.setLocation(new core.Location(3299, 4460, 0));
+  assert.equal(Markers.refresh(p)?.npc, bloat, "20 tiles off: still this fight");
+  bloat.setLocation(new core.Location(3299, 4473, 0));
+  assert.equal(Markers.refresh(p), null, "33 tiles off: gone");
+});
+
+test("steps that need a Shadow spell are passed over without one, and stay with one", (t) => {
+  const runs = (p, list) => { for (const [id, amount] of list) p.getInventory().addItem(new core.Item(id, amount)); };
+  const learn = (p) => {
+    p.near = [npcAt(12214, [3299, 9870, 0])];
+    ask("boss-coach:start", { player: p, boss: "Leviathan, The" });
+    tick(p);
+    const seen = [];
+    for (let i = 0; i < 8 && Lesson.lessonOf(p); i++) {
+      const step = Lesson._test.stepOf(Lesson.lessonOf(p));
+      if (!step) break;
+      seen.push(step.text);
+      Lesson._test.progress(p, 99);
+      tick(p, 4);
+    }
+    return seen;
+  };
+  const without = player(t);
+  const short = learn(without);
+  assert.ok(short.length > 0 && !short.some((text) => /Stun|Storm/.test(text)), short.join(" | "));
+  assert.equal(without.messages.filter((m) => /no Shadow spell ready/.test(m)).length, 1, "said once");
+  assert.ok(without.messages.some((m) => /^Bring a Shadow spell/.test(m)));
+  const ready = player(t);
+  ready.setSpellbook(core.MagicSpellbook.ANCIENT);
+  runs(ready, [[566, 100], [565, 100], [562, 100], [560, 100], [556, 100], [555, 100]]);
+  assert.deepEqual(learn(ready), Data.BOSSES.get("Leviathan, The").parts[0].steps.map((step) => step.text));
+});
+
+test("a step that comes later in the fight waits while the boss loses health, then moves on all the same", (t) => {
+  const p = player(t, [3299, 4440, 0]);
+  const npc = npcAt(8359, [3299, 4443, 0]);
+  const full = npc.getMaxHitpoints();
+  p.near = [npc];
+  ask("boss-coach:start", { player: p, boss: "Theatre of Blood" });
+  tick(p);
+  const { PATIENCE, PATIENCE_MAX } = Lesson._test;
+  const first = line(p);
+  for (let waited = 0; waited < PATIENCE_MAX - PATIENCE; waited += 100) {
+    npc.setHitpoints(Math.ceil(full * (1 - (waited + 100) / PATIENCE_MAX)));
+    tick(p, 100);
+    assert.equal(line(p), first, `${waited + 100} ticks in, the boss still losing health`);
+  }
+  tick(p, PATIENCE + 2);
+  assert.notEqual(line(p), first);
+});
+
 test("finishing every step marks the boss learned", (t) => {
   const p = player(t);
   p.near = [npcAt(7222, [3301, 9867, 0])];
@@ -288,6 +348,45 @@ test("on the way to the fight the line says what to do there, and a place the at
   Tiles.go({ players: [p], key: "maze-end", tiles: [[3320, 9867, 0]], ticks: 40 });
   tick(p, 20);
   assert.match(line(p), /^2\/3 Follow green to blue/);
+});
+
+test("a boss near you through its lair's wall isn't yours yet: the line says how to go in", (t) => {
+  const p = player(t);
+  for (const [boss, npcId, bossTile, outside, inside, start] of [
+    ["Kraken", 496, [2278, 10034, 0], [2279, 10016, 0], [2280, 10022, 0], "Enter the crevice"],
+    ["Sarachnis", 8713, [1840, 9904, 0], [1842, 9912, 0], [1842, 9911, 0], "Enter the crypt"],
+  ]) {
+    ask("boss-coach:start", { player: p, boss });
+    p.near = [npcAt(npcId, bossTile)];
+    p.setLocation(new core.Location(...outside));
+    tick(p, 9);
+    assert.equal(line(p), start);
+    p.setLocation(new core.Location(...inside));
+    tick(p, 2);
+    assert.match(line(p), /^1\/\d/);
+  }
+});
+
+test("a raid's boss behind its barrier isn't yours before you're past it, in the instance too", (t) => {
+  for (const [boss, npcId, bossTile, outside, inside] of [
+    ["Theatre of Blood", 8359, [3299, 4447, 0], [3310, 4458, 0], [3303, 4449, 0]],
+    ["Theatre of Blood", 8338, [3169, 4386, 1], [3169, 4378, 1], [3169, 4380, 1]],
+    ["Tombs of Amascut", 11719, [3549, 5406, 0], [3539, 5409, 0], [3544, 5408, 0]],
+  ]) {
+    const p = player(t);
+    p.getPrivateArea = () => null;
+    const area = { getPlayers: () => [p], getNpcs: () => [] };
+    const raidBoss = npcAt(npcId, bossTile);
+    ask("boss-coach:start", { player: p, boss });
+    p.getPrivateArea = () => area;
+    p.near = [raidBoss];
+    p.setLocation(new core.Location(...outside));
+    tick(p, 9);
+    assert.equal(line(p), "Go on to the next boss");
+    p.setLocation(new core.Location(...inside));
+    tick(p, 2);
+    assert.match(line(p), /^1\/\d/);
+  }
 });
 
 test("with no trial, a lesson still saves you at 0 HP", (t) => {

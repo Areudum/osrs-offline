@@ -179,9 +179,15 @@ function attach(pluginApi) {
 const NO_PRAYER = new Set(require("./data/boss-trial.json").noPrayer);
 /** Whether a protection prayer does anything against this NPC's attacks. */
 const helpsAgainst = (npc) => !NO_PRAYER.has(npc?.getId?.());
+/**
+ * Whether the boss's script says every attack's prayer itself ("boss-trial:attack-style"), so its hits
+ * say nothing: the Nightmare's curse changes which prayer stops a style, and a hit made as it lands
+ * would name the style's usual one.
+ */
+const tellsStyle = (npc) => npc?.hasFlag?.("boss-trial:tells-style") === true;
 
 module.exports = {
-  helpsAgainst,
+  helpsAgainst, tellsStyle,
   attach, show, hide, setStatus, clearStatus, statusOf, definition, lineText, GROUP_ID, HOST_UID, SPRITE_NAMES, PRAYER_NAMES, LINE, STATUS,
   _test: { shown, statuses, spriteOf, C },
 };
