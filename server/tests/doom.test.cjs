@@ -1380,16 +1380,28 @@ test('the hints and auto-prayer are told the style of the orb that lands next, n
   const list = customEvents.get('boss-trial:attack-style') ?? [];
   const listen = ({ style, npc }) => { assert.equal(npc, run.boss); told.push(style); };
   customEvents.set('boss-trial:attack-style', [...list, listen]);
-  attacks.orbLands = (style) => landed.push([style, told.at(-1)]);
+  let landing = null;
+  attacks.orbLands = (style) => { landing = style; };
+  // The hit reads the prayer in the player's turn, at the end of the tick the orb lands on.
+  const play = (count) => {
+    for (let i = 0; i < count; i++) {
+      ticks(1);
+      if (landing) landed.push([landing, told.at(-1)]);
+      landing = null;
+    }
+  };
   try {
     attacks.orb('magic');
-    ticks(5);
+    play(5);
     attacks.orb('ranged'); // the magic one is still in the air
     assert.equal(told.at(-1), 'magic');
-    ticks(2);
-    attacks.orb('melee');
-    ticks(12);
+    play(1);
+    attacks.orb('melee'); // lands the tick after the ranged one
+    play(12);
     assert.deepEqual(landed, [['magic', 'magic'], ['ranged', 'ranged'], ['melee', 'melee']]);
+    told.length = 0;
+    attacks.tongue();
+    assert.equal(told.at(-1), 'melee');
   } finally {
     customEvents.set('boss-trial:attack-style', list);
   }

@@ -372,9 +372,10 @@ class AttackCycle {
   tongue() {
     const { Animation } = Shared.core();
     this.boss.performAnimation(new Animation(ANIM.TONGUE));
-    this.tellStyle("melee");
+    // An orb landing now hits harder, and its prayer blocks all of it.
+    if (!this.orbsUp.some((orb) => orb.landed)) this.tellStyle("melee");
     this.strike("melee", Delves.MELEE_MAX_HIT, 1, { halvedByPrayer: true });
-    this.tellNextOrb();
+    this.after(1, () => this.tellNextOrb());
     return TONGUE_TICKS;
   }
 
@@ -385,7 +386,8 @@ class AttackCycle {
 
   /**
    * Orbs are rolled as they land, and the next is often launched before the last one has: what counts is
-   * the style of the one that lands first.
+   * the style of the one that lands first. A hit reads the prayer in the player's own turn, after this
+   * (HitQueue.process), so an orb that has landed still counts until the next tick.
    */
   tellNextOrb() {
     const next = this.orbsUp.reduce((first, orb) => (!first || orb.lands < first.lands ? orb : first), null);
@@ -398,9 +400,13 @@ class AttackCycle {
     this.orbsUp.push(orb);
     this.tellNextOrb();
     this.after(lands, () => {
-      this.orbsUp.splice(this.orbsUp.indexOf(orb), 1);
+      orb.landed = true;
+      this.tellStyle(style);
       this.orbLands(style);
-      this.tellNextOrb();
+      this.after(1, () => {
+        this.orbsUp.splice(this.orbsUp.indexOf(orb), 1);
+        this.tellNextOrb();
+      });
     });
   }
 
