@@ -225,14 +225,14 @@ test("Scurrius' lesson goes step by step, and its real rocks are the ones to dod
 });
 
 test("the boss you're at stays yours a little past the edge of the view", (t) => {
-  const p = player(t);
-  const bloat = npcAt(8359, [3299, 9870, 0]);
+  const p = player(t, [3299, 4440, 0]);
+  const bloat = npcAt(8359, [3299, 4443, 0]);
   p.near = [bloat];
   assert.equal(Markers.refresh(p)?.npc, bloat);
   p.near = [];
-  bloat.setLocation(new core.Location(3299, 9886, 0));
+  bloat.setLocation(new core.Location(3299, 4460, 0));
   assert.equal(Markers.refresh(p)?.npc, bloat, "20 tiles off: still this fight");
-  bloat.setLocation(new core.Location(3299, 9899, 0));
+  bloat.setLocation(new core.Location(3299, 4473, 0));
   assert.equal(Markers.refresh(p), null, "33 tiles off: gone");
 });
 
@@ -264,8 +264,8 @@ test("steps that need a Shadow spell are passed over without one, and stay with 
 });
 
 test("a step that comes later in the fight waits while the boss loses health, then moves on all the same", (t) => {
-  const p = player(t);
-  const npc = npcAt(8359, [3299, 9870, 0]);
+  const p = player(t, [3299, 4440, 0]);
+  const npc = npcAt(8359, [3299, 4443, 0]);
   const full = npc.getMaxHitpoints();
   p.near = [npc];
   ask("boss-coach:start", { player: p, boss: "Theatre of Blood" });
@@ -369,6 +369,7 @@ test("a boss near you through its lair's wall isn't yours yet: the line says how
 
 test("a raid's boss behind its barrier isn't yours before you're past it, in the instance too", (t) => {
   for (const [boss, npcId, bossTile, outside, inside] of [
+    ["Theatre of Blood", 8359, [3299, 4447, 0], [3310, 4458, 0], [3303, 4449, 0]],
     ["Theatre of Blood", 8338, [3169, 4386, 1], [3169, 4378, 1], [3169, 4380, 1]],
     ["Tombs of Amascut", 11719, [3549, 5406, 0], [3539, 5409, 0], [3544, 5408, 0]],
   ]) {
