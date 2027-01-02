@@ -58,6 +58,21 @@ test("each is a set of its own, at a sensible rate", (t) => {
   }
 });
 
+test("the time between kills is the boss's own respawn, and Vardorvis's Defence falls", (t) => {
+  const p = player(t, { gear: MELEE, bank: SUPPLIES });
+  const between = (npcId) => { const fight = BossAway.estimate(p, npcId, { team: null }); return Math.round((fight.ticksPerKill - fight.fightTicks) * 0.6); };
+  // 20 or 28 seconds to the next one, and 15 of a bank trip every five kills.
+  for (const npcId of [13668, 12223, 5862, 6615, 6609]) assert.equal(between(npcId), 35, `npc ${npcId}`);
+  assert.equal(between(13685), 43, "Amoxliatl");
+  const supplies = require("../plugins/idleworld/data/boss-supplies.json");
+  const falling = BossAway.estimate(p, 12223, { team: null }).fightTicks;
+  const kept = supplies.averageDefence["12223"];
+  delete supplies.averageDefence["12223"];
+  const full = BossAway.estimate(p, 12223, { team: null }).fightTicks;
+  supplies.averageDefence["12223"] = kept;
+  assert.ok(falling < full * 0.95, `${falling} against ${full} ticks`);
+});
+
 test("a Hunllef is fought in what's made inside: your levels count, your gear, supplies and companion don't", (t) => {
   const dressed = player(t, { gear: MELEE, bank: SUPPLIES });
   const bare = player(t);

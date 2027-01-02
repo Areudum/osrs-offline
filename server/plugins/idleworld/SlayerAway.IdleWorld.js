@@ -143,8 +143,9 @@ function spellXp(player, chance) {
 }
 
 /** A boss's hitpoints over all its forms, by NPC id, where its definition has only one form's. */
-const { fullHitpoints: FULL_HITPOINTS, slayerXp: SLAYER_XP } = require("./data/boss-supplies.json");
+const { fullHitpoints: FULL_HITPOINTS, slayerXp: SLAYER_XP, averageDefence: AVERAGE_DEFENCE } = require("./data/boss-supplies.json");
 
+const DEFENCE_STAT = 2;
 const fullHitpoints = (npcId) => FULL_HITPOINTS[npcId] ?? null;
 
 /** The skills a style trains and the XP each gets a damage, as live pays it: [{ index, per }] (fightWith, BossFight.IdleWorld.js). */
@@ -174,6 +175,7 @@ function fightWith(player, npcId, override = null) {
   const hitpoints = Math.max(1, Number(override?.hitpoints ?? FULL_HITPOINTS[npcId] ?? definition?.getHitpoints?.()) || 1);
   const name = definition?.getName?.() ?? "monster";
   const npc = dummy(npcId, player);
+  if (AVERAGE_DEFENCE[npcId]) npc.setCombatOverride({ stats: definition.getStats().map((stat, index) => (index === DEFENCE_STAT ? AVERAGE_DEFENCE[npcId] : stat)) });
   override?.prepare?.(npc);
   const type = playerType(player);
   // A style that can't hurt it (melee at Kree'arra), or only a part (Ranged at the Kraken).

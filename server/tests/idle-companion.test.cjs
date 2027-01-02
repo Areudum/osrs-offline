@@ -113,7 +113,7 @@ test("a better piece in a slot always adds power, a forged one a little more", (
 });
 
 test("kills an hour at level 1 go by the gear alone; levels add abilities on top", (t) => {
-  const table = [[GRAARDOR, BOSS, [12.8, 14.1, 15.3, 19.5, 21.1]], [VORKATH, "Vorkath", [5.6, 6.5, 7.0, 12.8, 14.8]], [5862, "Cerberus", [13.0, 14.4, 15.8, 20.9, 23.4]]];
+  const table = [[GRAARDOR, BOSS, [12.8, 14.1, 15.3, 19.5, 21.1]], [VORKATH, "Vorkath", [5.6, 6.5, 7.0, 12.8, 14.8]], [5862, "Cerberus", [14.3, 16.0, 17.7, 24.5, 27.9]]];
   for (const [npcId, boss, wanted] of table) {
     [null, SCIMITAR, at.MELEE, FANG, RAPIER].forEach((gear, index) => {
       const p = ready(t);
