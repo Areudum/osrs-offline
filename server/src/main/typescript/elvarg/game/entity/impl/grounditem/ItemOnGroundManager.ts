@@ -155,6 +155,10 @@ export class ItemOnGroundManager {
             if (item_ == null || item_.isPendingRemoval() || item_ === item) {
                 continue;
             }
+            // The id first: reading tiles makes objects, and every spawn at startup compares with all before it.
+            if (item_.getItem().getId() !== item.getItem().getId()) {
+                continue;
+            }
             if (!Location.isSameTile(item_.getPosition(), item.getPosition())) {
                 continue;
             }

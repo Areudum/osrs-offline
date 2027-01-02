@@ -9,13 +9,14 @@
 const { inflateSync } = require("fflate");
 const lazyjson = require("./lazyjson");
 const { RangeBytes, sameBytes } = require("./rangeread");
+const { FileBytes, PackFile } = require("./packfile");
 
 const ROOT = "/srv";
 const PERSISTED = ["/srv/data/saves", "/srv/data/map-edits", "/srv/data/world.local.json", "/srv/logs-persist"];
 
 const files = new Map(); // path -> { data?: Uint8Array, packed?: [offset, length, size], size, mtimeMs, virtual?: object }
 const dirs = new Map(); // path -> Set(child names)
-let packBytes = null; // the file bodies: a Uint8Array, or RangeBytes once released
+let packBytes = null; // the file bodies: a Uint8Array, FileBytes (packfile.js), or RangeBytes once released
 let packBase = 0; // where the bodies start in the pack file
 // What lazy JSON objects read through, so they follow packBytes when it is released.
 const packView = { subarray: (start, end) => packBytes.subarray(start, end) };
@@ -54,14 +55,14 @@ function linkFile(p) {
   dirs.get(parent(p)).add(p.slice(p.lastIndexOf("/") + 1));
 }
 
-/** Loads the server pack: [u32 header length][header JSON][deflated file bodies]. */
-function mountPack(buffer) {
-  const bytes = new Uint8Array(buffer);
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const headerLength = view.getUint32(0, true);
+/** Loads the server pack, in memory or a stored file: [u32 header length][header JSON][deflated file bodies]. */
+function mountPack(source) {
+  const bytes = source instanceof PackFile ? new FileBytes(source, 0) : new Uint8Array(source);
+  const start = bytes.subarray(0, 4);
+  const headerLength = new DataView(start.buffer, start.byteOffset, 4).getUint32(0, true);
   const header = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + headerLength)));
   packBase = 4 + headerLength;
-  packBytes = bytes.subarray(packBase);
+  packBytes = source instanceof PackFile ? new FileBytes(source, packBase) : bytes.subarray(packBase);
   const now = Date.now();
   for (const [path, offset, length, size] of header.files) {
     const p = normalize(path);
@@ -80,7 +81,51 @@ function mountPack(buffer) {
 // 45 MB on a phone, where the page's memory is tight). The few read again stay here.
 const unpacked = new Map(); // entry -> Uint8Array
 const UNPACKED_BUDGET = 8 * 1024 * 1024;
+const UNPACKED_IDLE_MS = 30_000;
 let unpackedBytes = 0;
+let unpackedAt = 0;
+let unpackedTimer = null;
+
+/** The kept files go once nothing unpacked one for a while: most of them were read at startup. */
+function forgetUnpackedWhenIdle() {
+  unpackedAt = Date.now();
+  if (unpackedTimer !== null) return;
+  const check = () => {
+    const left = unpackedAt + UNPACKED_IDLE_MS - Date.now();
+    unpackedTimer = left > 0 ? setTimeout(check, left) : null;
+    unpackedTimer?.unref?.();
+    if (left > 0) return;
+    unpacked.clear();
+    unpackedBytes = 0;
+  };
+  unpackedTimer = setTimeout(check, UNPACKED_IDLE_MS);
+  unpackedTimer.unref?.(); // Node (tests)
+}
+
+/** Gives a buffer nothing else uses back at once, not at some later garbage collection. */
+function free(bytes) {
+  const { buffer } = bytes;
+  if (buffer instanceof ArrayBuffer && typeof buffer.transfer === "function" && !buffer.detached && bytes.length === buffer.byteLength) buffer.transfer(0);
+}
+
+/** A packed file's bytes, in an array of their own. */
+function unpack([offset, length, size]) {
+  const body = packBytes.subarray(offset, offset + length);
+  const own = !(packBytes instanceof Uint8Array); // read for this call alone (a stored file, a range)
+  if (length === size) return own ? body : body.slice();
+  const data = inflateSync(body, { out: new Uint8Array(size) });
+  if (own) free(body);
+  return data;
+}
+
+/** A file read once as text (code, data parsed at startup): its bytes are not kept. */
+function text(entry) {
+  if (!entry.packed || unpacked.has(entry)) return new TextDecoder().decode(contents(entry));
+  const data = unpack(entry.packed);
+  const out = new TextDecoder().decode(data);
+  free(data);
+  return out;
+}
 
 function contents(entry) {
   if (entry.data) return entry.data;
@@ -91,12 +136,12 @@ function contents(entry) {
       unpacked.set(entry, kept);
       return kept;
     }
-    const [offset, length, size] = entry.packed;
-    const body = packBytes.subarray(offset, offset + length);
-    const data = length === size ? (body.byteOffset === 0 && body.length === body.buffer.byteLength ? body : body.slice()) : inflateSync(body);
+    const data = unpack(entry.packed);
+    const size = data.length;
     if (size <= UNPACKED_BUDGET / 4) {
       unpacked.set(entry, data);
       unpackedBytes += data.length;
+      forgetUnpackedWhenIdle();
       for (const [old, bytes] of unpacked) {
         if (unpackedBytes <= UNPACKED_BUDGET) break;
         unpacked.delete(old);
@@ -223,6 +268,6 @@ function releasePack(url) {
 }
 
 module.exports = {
-  ROOT, files, dirs, normalize, parent, ensureDir, linkFile, mountPack, releasePack, contents, lazyJson,
+  ROOT, files, dirs, normalize, parent, ensureDir, linkFile, mountPack, releasePack, contents, text, lazyJson,
   markDirty, markDeleted, restorePersisted, flush, isPersisted,
 };

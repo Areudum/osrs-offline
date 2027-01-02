@@ -18,6 +18,7 @@ import { DrawRange, NULL_DRAW_RANGE, newDrawRange } from "../DrawRange";
 import { ACTOR_VERTEX_STRIDE, buildActorNormals } from "../buffer/ActorNormals";
 import { LabelPose, LabelRig, POSE_FLOATS_PER_LABEL } from "./LabelPose";
 import { WebGLMapSquare } from "../WebGLMapSquare";
+import type { IndexList } from "../buffer/IndexList";
 import type { WebGLOsrsRenderer } from "../WebGLOsrsRenderer";
 
 /**
@@ -691,7 +692,7 @@ export class PlayerRenderer {
             }
             return {
                 verts: sceneBuf.vertexBuf.byteArray() as Uint8Array,
-                inds: Int32Array.from(sceneBuf.indices as number[]),
+                inds: sceneBuf.indices.toArray(),
                 labels,
             };
         };
@@ -1088,7 +1089,7 @@ export class PlayerRenderer {
         if (faces.length > 0) sceneBuf.addModel(model, faces);
         return {
             vertices: sceneBuf.vertexBuf.byteArray(),
-            indices: new Int32Array(sceneBuf.indices),
+            indices: sceneBuf.indices.toArray(),
         };
     }
 
@@ -1689,7 +1690,7 @@ export class PlayerRenderer {
             } catch {}
         };
 
-        const fillScratch = (src: number[], alpha: boolean): Int32Array => {
+        const fillScratch = (src: IndexList, alpha: boolean): Int32Array => {
             const len = src.length | 0;
             if (len <= 0) return this.emptyIndexScratch;
             let scratch = alpha ? this.localIndexScratchAlpha : this.localIndexScratch;
@@ -1699,7 +1700,7 @@ export class PlayerRenderer {
                 if (alpha) this.localIndexScratchAlpha = scratch;
                 else this.localIndexScratch = scratch;
             }
-            for (let i = 0; i < len; i++) scratch[i] = src[i] | 0;
+            scratch.set(src.values.subarray(0, len));
             return scratch.subarray(0, len);
         };
 
@@ -1724,7 +1725,7 @@ export class PlayerRenderer {
             );
             if (facesOpaque.length > 0) sceneBuf.addModel(model, facesOpaque, undefined, true, actorNormals);
             vertices = sceneBuf.vertexBuf.byteArray();
-            indices = new Int32Array(sceneBuf.indices);
+            indices = sceneBuf.indices.toArray();
         }
 
         // Ensure GPU buffers have enough capacity. Recreate and rebind VAO if needed.
@@ -1784,7 +1785,7 @@ export class PlayerRenderer {
                 );
                 sceneBufA.addModel(model, facesAlpha, undefined, true, actorNormals);
                 verticesAlpha = sceneBufA.vertexBuf.byteArray();
-                indicesAlpha = new Int32Array(sceneBufA.indices);
+                indicesAlpha = sceneBufA.indices.toArray();
             }
             if (uploadAlpha) {
                 this.ensurePlayerGpuCapacityAlpha(verticesAlpha, indicesAlpha);

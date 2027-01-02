@@ -4,9 +4,11 @@ type Chunk = { signature: string; fragment: SceneFragment };
 
 let defaultMaxSquares = 4;
 let defaultMaxBytes = 128 << 20;
+let defaultIdleMs = 0;
 
 /** The Performance preset sets these before workers build scenery. */
-export function setSceneChunkCacheLimits(maxSquares: number, maxBytes: number): void {
+export function setSceneChunkCacheLimits(maxSquares: number, maxBytes: number, idleMs = 0): void {
+    defaultIdleMs = Math.max(0, idleMs);
     defaultMaxSquares = Math.max(1, maxSquares | 0);
     defaultMaxBytes = Math.max(0, maxBytes | 0);
 }
@@ -26,7 +28,18 @@ export class SceneChunkCache {
     constructor(
         private readonly maxSquares = defaultMaxSquares,
         private readonly maxBytes = defaultMaxBytes,
+        /** Phones: everything goes when no square was rebuilt for this long (0: never). */
+        private readonly idleMs = defaultIdleMs,
     ) {}
+
+    private idleTimer?: ReturnType<typeof setTimeout>;
+
+    private clearWhenIdle(): void {
+        if (!(this.idleMs > 0)) return;
+        clearTimeout(this.idleTimer);
+        this.idleTimer = setTimeout(() => this.clear(), this.idleMs);
+        (this.idleTimer as { unref?: () => void }).unref?.(); // Node (tests)
+    }
 
     /** The square's chunks as stored by the last build of it. */
     chunksOf(squareId: number): ReadonlyMap<number, Chunk> | undefined {
@@ -41,6 +54,7 @@ export class SceneChunkCache {
         const size = SceneChunkCache.size(chunks);
         if (size > this.maxBytes) return;
         this.squares.set(squareId, chunks);
+        this.clearWhenIdle();
         this.bytes += size;
         for (const id of this.squares.keys()) {
             if (this.squares.size <= this.maxSquares && this.bytes <= this.maxBytes) break;

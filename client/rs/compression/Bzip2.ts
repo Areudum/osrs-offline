@@ -1,11 +1,14 @@
 import WasmBzip2 from "@foxglove/wasm-bz2";
 
+import { WasmRenewal } from "./WasmRenewal";
+
 const bzip2 = require("bzip2");
 
 export class Bzip2 {
     static bzip2Header = new Uint8Array("BZh1".split("").map((char) => char.charCodeAt(0)));
 
     static wasmBzip: WasmBzip2;
+    private static readonly renewal = new WasmRenewal(async () => void (await Bzip2.initWasm()));
 
     static async initWasm(): Promise<WasmBzip2> {
         const bzip = await WasmBzip2.init();
@@ -22,6 +25,9 @@ export class Bzip2 {
             const decompressed = Bzip2.wasmBzip.decompress(compressedBzip, actualSize, {
                 small: false,
             });
+            Bzip2.renewal.used(
+                (Bzip2.wasmBzip as unknown as { module: { HEAPU8: Uint8Array } }).module.HEAPU8.byteLength,
+            );
             return new Int8Array(
                 decompressed.buffer.slice(
                     decompressed.byteOffset,

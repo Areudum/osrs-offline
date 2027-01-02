@@ -1,4 +1,4 @@
-import type { ByteBuffer } from "../../io/ByteBuffer";
+import { ByteBuffer } from "../../io/ByteBuffer";
 import type { DbColumnValueSet } from "./DbRow";
 import { DbRow } from "./DbRow";
 import { ScriptVarTypeId, decodeScriptVarValue } from "./ScriptVarType";
@@ -15,8 +15,29 @@ function decodeColumnFields(buffer: ByteBuffer, types: ScriptVarTypeId[]): any[]
     return out;
 }
 
+/** Every row of the archive with its table's id, its columns left to decode when they are read. */
+export function* loadLazyDbRows(archive: { fileIds: ArrayLike<number>; getFileData(id: number): Int8Array | undefined }): Generator<DbRow> {
+    const source = {
+        decode(into: DbRow) {
+            const data = archive.getFileData(into.id);
+            if (data) decodeDbRow(into, new ByteBuffer(data));
+        },
+    };
+    for (let i = 0; i < archive.fileIds.length; i++) {
+        const row = new DbRow(archive.fileIds[i], source);
+        source.decode(row);
+        row.release();
+        yield row;
+    }
+}
+
 export function loadDbRow(id: number, buffer: ByteBuffer): DbRow {
     const row = new DbRow(id);
+    decodeDbRow(row, buffer);
+    return row;
+}
+
+function decodeDbRow(row: DbRow, buffer: ByteBuffer): void {
     while (buffer.remaining > 0) {
         const opcode = buffer.readUnsignedByte();
         if (opcode === 0) {
@@ -55,5 +76,4 @@ export function loadDbRow(id: number, buffer: ByteBuffer): DbRow {
                 break;
         }
     }
-    return row;
 }

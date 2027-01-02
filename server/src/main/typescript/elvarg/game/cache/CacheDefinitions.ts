@@ -370,22 +370,22 @@ export class CacheDefinitions {
 
     /** A varbit's id by its gameval name (`slayer_points`), or null. */
     static getVarbitId(name: string): number | null {
-        return this.idByName(GamevalKind.VARBIT).get(name) ?? null;
+        return this.idOfName(GamevalKind.VARBIT, name);
     }
 
     /** A varp's id by its gameval name (`slayer_count`), or null. */
     static getVarpId(name: string): number | null {
-        return this.idByName(GamevalKind.VARP).get(name) ?? null;
+        return this.idOfName(GamevalKind.VARP, name);
     }
 
     /** An inventory's id by its gameval name (`trail_puzzleinv`), or null. */
     static getInventoryId(name: string): number | null {
-        return this.idByName(GamevalKind.INV).get(name) ?? null;
+        return this.idOfName(GamevalKind.INV, name);
     }
 
     /** A loc's id by its gameval name (`ent_totems_site_1_base`), or null. */
     static getLocId(name: string): number | null {
-        return this.idByName(GamevalKind.LOC).get(name) ?? null;
+        return this.idOfName(GamevalKind.LOC, name);
     }
 
     /** A loc's gameval name (`ent_totems_site_1_base`), or null when the cache has none for it. */
@@ -395,17 +395,17 @@ export class CacheDefinitions {
 
     /** An NPC's id by its gameval name (`ent_totems_ent`), or null. */
     static getNpcId(name: string): number | null {
-        return this.idByName(GamevalKind.NPC).get(name) ?? null;
+        return this.idOfName(GamevalKind.NPC, name);
     }
 
     /** An obj's id by its gameval name (`oak_logs`), or null. */
     static getObjId(name: string): number | null {
-        return this.idByName(GamevalKind.OBJ).get(name) ?? null;
+        return this.idOfName(GamevalKind.OBJ, name);
     }
 
     /** An animation's id by its gameval name (`human_pickupfloor`), or null. */
     static getSeqId(name: string): number | null {
-        return this.idByName(GamevalKind.SEQ).get(name) ?? this.customIdByName(this.customSequences, name);
+        return this.idOfName(GamevalKind.SEQ, name) ?? this.customIdByName(this.customSequences, name);
     }
 
     /** An animation's gameval name (`human_pickupfloor`), or null when the cache has none for it. */
@@ -475,7 +475,7 @@ export class CacheDefinitions {
 
     /** A database row's id by its gameval name (`mixology_rewards`), or null. */
     static getDbRowId(name: string): number | null {
-        return this.idByName(GamevalKind.DBROW).get(name) ?? null;
+        return this.idOfName(GamevalKind.DBROW, name);
     }
 
     /** A database row's gameval name, or null when the cache has none for it. */
@@ -485,7 +485,7 @@ export class CacheDefinitions {
 
     /** A graphic's id by its gameval name, or null. */
     static getSpotanimId(name: string): number | null {
-        return this.idByName(GamevalKind.SPOTANIM).get(name) ?? null;
+        return this.idOfName(GamevalKind.SPOTANIM, name);
     }
 
     /** A sprite archive by its cache name, including multi-frame overhead icons. */
@@ -497,13 +497,30 @@ export class CacheDefinitions {
 
     /** An interface component's packed id by its gameval name (`bankside:runepouch_top`), or null. */
     static getComponentId(name: string): number | null {
-        return this.getGamevals().componentId(name);
+        return this.once("component", name, () => this.getGamevals().componentId(name));
     }
 
     /** An interface's group id by its gameval name (`poh_jewellery_box`), or null. */
     static getInterfaceId(name: string): number | null {
-        for (const [group, iface] of this.getGamevals().allInterfaces()) if (iface.name === name) return group;
-        return null;
+        return this.once("interface", name, () => {
+            for (const [group, iface] of this.getGamevals().allInterfaces()) if (iface.name === name) return group;
+            return null;
+        });
+    }
+
+    /** What was asked by name: few, and the same again and again, where a kind has tens of thousands. */
+    private static readonly askedByName = new Map<GamevalKind | "component" | "interface", Map<string, number | null>>();
+
+    private static once(kind: GamevalKind | "component" | "interface", name: string, find: () => number | null): number | null {
+        let asked = this.askedByName.get(kind);
+        if (!asked) this.askedByName.set(kind, (asked = new Map()));
+        let id = asked.get(name);
+        if (id === undefined) asked.set(name, (id = find()));
+        return id;
+    }
+
+    private static idOfName(kind: GamevalKind, name: string): number | null {
+        return this.once(kind, name, () => this.idByName(kind).get(name) ?? null);
     }
 
     private static idsByName = new Map<GamevalKind, Map<string, number>>();
@@ -522,7 +539,40 @@ export class CacheDefinitions {
 
     private static getGamevals(): Gamevals {
         this.gamevals ??= new Gamevals();
+        if (this.namesIdleMs > 0) this.dropNamesWhenIdle();
         return this.gamevals;
+    }
+
+    private static namesIdleMs = 0;
+    private static namesUsedAt = 0;
+    private static namesTimer?: ReturnType<typeof setTimeout>;
+
+    /**
+     * Lets go of the gameval names (about 28 MB in the browser's world) now, and again whenever
+     * nothing has read them for `idleMs`. Plugins read them while they load; afterwards it is mostly
+     * the same few names, which `once` keeps. A later read of others decodes that kind again.
+     */
+    static releaseNames(idleMs = 60_000): void {
+        this.namesIdleMs = idleMs;
+        this.dropNames();
+    }
+
+    private static dropNames(): void {
+        this.gamevals = undefined;
+        this.idsByName.clear();
+    }
+
+    private static dropNamesWhenIdle(): void {
+        this.namesUsedAt = Date.now();
+        if (this.namesTimer !== undefined) return;
+        const check = () => {
+            const left = this.namesUsedAt + this.namesIdleMs - Date.now();
+            this.namesTimer = left > 0 ? setTimeout(check, left) : undefined;
+            if (left <= 0) this.dropNames();
+            this.namesTimer?.unref?.();
+        };
+        this.namesTimer = setTimeout(check, this.namesIdleMs);
+        this.namesTimer.unref?.();
     }
 
     /**

@@ -29,8 +29,8 @@ roofBuffer.addModelGroup({ transparent: false, lowDetail: false, level: 1,
 assert.equal(roofBuffer.vertexCount(), 4, "Roof undersides must reuse the original vertices and UVs");
 assert.equal(roofBuffer.indices.length, 12);
 for (let face = 0; face < roofBuffer.indices.length; face += 6)
-    assert.deepEqual(roofBuffer.indices.slice(face + 3, face + 6),
-        roofBuffer.indices.slice(face, face + 3).reverse(), "Undersides must face the opposite direction");
+    assert.deepEqual(roofBuffer.indices.values.slice(face + 3, face + 6),
+        roofBuffer.indices.values.slice(face, face + 3).reverse(), "Undersides must face the opposite direction");
 const animatedRoofBuffer = new SceneBuffer({} as any, new Map(), 16);
 assert.equal(animatedRoofBuffer.addModelAnimFrame(roof, false, undefined, true)[1], 12);
 assert.equal(animatedRoofBuffer.addModelAnimFrame(roof, false)[1], 6);

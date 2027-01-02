@@ -12,6 +12,7 @@ const loader = require("./loader");
 require("./builtins");
 const net = require("./net");
 const cachestore = require("./cachestore");
+const { openPack, forgetPacks } = require("./packfile");
 
 // Start-up timings (epoch ms, so the page can line them up with its own): the page logs them all
 // once you're in the world (idle-host.js BootLog).
@@ -54,6 +55,7 @@ self.addEventListener("message", (event) => {
   const message = event.data;
   if (message?.type === "boot") { boot(message).catch(fail); return; }
   if (message?.type === "flush") { saveAll(message.suspend === true).then(() => post({ type: "flushed", id: message.id })); return; }
+  if (message?.type === "ping") { post({ type: "pong" }); return; } // idle-host.js, Workers that stopped
   if (message?.type === "resume") { resumeAll(); return; }
   if (message?.type === "hub") { hubAll(); return; }
   if (message?.type === "recap") { recapAll(); return; }
@@ -70,8 +72,12 @@ self.addEventListener("unhandledrejection", (e) => {
   e.preventDefault();
 });
 
+let storedPacks = []; // packfile.js files in use
+
 function fail(error) {
   console.error("[worker] boot failed", error?.stack ?? error);
+  // A damaged stored pack must not fail every start from now on.
+  if (storedPacks.length) forgetPacks(storedPacks.splice(0));
   post({ type: "failed", error: String(error?.message ?? error) });
 }
 
@@ -118,10 +124,15 @@ async function boot({ serverUrl, cacheUrl, cacheDat2Url, env, pending, crashed, 
   globalThis.__idleWorldCrashed = crashed === true;
   globalThis.__idleWorldSafeMode = safeMode === true;
   status("Downloading the world", { progress: 0 });
-  const [serverPack, cachePack] = await Promise.all([
-    download(serverUrl, "the world", 0, 0.5),
-    download(cacheUrl, "the map", 0.5, 0.3),
-  ]);
+  // The website keeps the two packs in files it reads as it goes (packfile.js), 62 MB less to hold;
+  // the app reads its own copy (releasePacks). Where that can't be, they stay in memory.
+  const load = async (url, label, base, span) =>
+    (rangeReads === true ? null : await openPack(url, (part) => status(`Downloading ${label}`, { progress: base + span * part })))
+    ?? download(url, label, base, span);
+  // One after the other: a first visit then writes one file at a time.
+  const serverPack = await load(serverUrl, "the world", 0, 0.5);
+  const cachePack = await load(cacheUrl, "the map", 0.5, 0.3);
+  storedPacks = [serverPack, cachePack].filter((pack) => !(pack instanceof ArrayBuffer));
   mark("packs read");
   status("Unpacking", { progress: 0.82 });
   vfs.mountPack(serverPack);
@@ -129,7 +140,7 @@ async function boot({ serverUrl, cacheUrl, cacheDat2Url, env, pending, crashed, 
   mark("packs mounted");
   const restored = await vfs.restorePersisted();
   mark("saves restored");
-  console.info(`[worker] mounted ${vfs.files.size} files; restored ${restored} saved files`);
+  console.info(`[worker] mounted ${vfs.files.size} files; restored ${restored} saved files; packs ${storedPacks.length === 2 ? "in storage" : "in memory"}`);
   if (safeMode === true) {
     moveSavesToHub();
     // Stored at once: a crash before the first save must not find the old spot in storage again.

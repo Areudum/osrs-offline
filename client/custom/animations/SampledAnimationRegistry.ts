@@ -1,3 +1,4 @@
+import { bytesFromBase64 } from "../../common/utils/Base64";
 import * as pako from "pako";
 import type { CacheInfo } from "../../rs/cache/CacheInfo";
 import { SeqType } from "../../rs/config/seqtype/SeqType";
@@ -68,7 +69,7 @@ export const SampledAnimationRegistry = {
             return;
         pending.delete(row.id);
         const rows = Array.from({ length: row.total }, (_, i) => bundle!.rows.get(i)!);
-        const binary = atob(rows.map(r => r.data).join("")), compressed = Uint8Array.from(binary, c => c.charCodeAt(0));
+        const compressed = new Uint8Array(bytesFromBase64(rows.map(r => r.data).join("")).buffer);
         if (animationHash(compressed) !== row.hash) {
             throw new Error("Animation checksum mismatch");
         }

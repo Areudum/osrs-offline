@@ -88,10 +88,11 @@ let offset = 0;
 let raw = 0;
 const KEEP_SOURCE = process.env.IDLE_PACK_SOURCE === "1";
 let minified = 0;
+// ascii: one character outside Latin-1 makes the engine hold the whole source at two bytes a letter.
 const compact = (rel, data) => {
   if (KEEP_SOURCE || !/\.c?js$/.test(rel) || !/^(dist|plugins|node_modules)\//.test(rel)) return data;
   try {
-    const out = Buffer.from(transformSync(data.toString("utf8"), { loader: "js", minifyWhitespace: true, legalComments: "none", charset: "utf8", logLevel: "silent" }).code);
+    const out = Buffer.from(transformSync(data.toString("utf8"), { loader: "js", minifyWhitespace: true, legalComments: "none", charset: "ascii", logLevel: "silent" }).code);
     minified += data.length - out.length;
     return out.length < data.length ? out : data;
   } catch {

@@ -87,7 +87,7 @@ function canonical(buffer: SceneBuffer): Record<string, string[]> {
             const first = command.offset / 4;
             for (let i = first; i < first + command.elements; i += 3) {
                 triangles.push([0, 1, 2].map((corner) => {
-                    const at = buffer.indices[i + corner] * buffer.vertexBuf.stride;
+                    const at = buffer.indices.values[i + corner] * buffer.vertexBuf.stride;
                     return [0, 4, 8].map((word) => buffer.vertexBuf.view.getInt32(at + word, true)).join(",");
                 }).join("|"));
             }
@@ -206,4 +206,27 @@ test("squares are cached apart and the oldest are dropped past the limit", () =>
     const tiny = new SceneChunkCache(4, 1);
     byChunk(tiny, scene, 1);
     assert.ok(countPacking(() => byChunk(tiny, scene, 1)).packed > 0, "a square over the byte limit is not kept");
+});
+
+test("far scenery drawn from the near copy's geometry is the far scenery", () => {
+    const scene = makeScene();
+    // On its own, as a far-off square builds it: nothing to share with.
+    const apart = new SceneBuffer(textureLoader, new Map(), 1024);
+    finishBuild(addSceneModels(hashBuf, textureLoader, apart, scene, false, false, true));
+    const near = direct(scene);
+    const far = canonical(apart), both = canonical(near);
+    assert.ok(far.drawCommandsLod.length > 10 && far.drawCommandsLodAlpha.length > 0);
+    assert.deepEqual(both.drawCommandsLod, far.drawCommandsLod);
+    assert.deepEqual(both.drawCommandsLodAlpha, far.drawCommandsLodAlpha);
+    const shared = near.drawCommandsLod.filter((command) => near.drawCommands.includes(command)).length;
+    assert.ok(shared > 0, "whole groups draw the near indices");
+});
+
+test("phones: the kept chunks go once nothing was rebuilt for a while", async () => {
+    const scene = makeScene();
+    const cache = new SceneChunkCache(1, 1 << 30, 60);
+    byChunk(cache, scene);
+    assert.equal(countPacking(() => byChunk(cache, scene)).packed, 0);
+    await new Promise((done) => setTimeout(done, 150));
+    assert.equal(cache.chunksOf(1), undefined);
 });

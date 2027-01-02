@@ -523,8 +523,9 @@ function itemAlchemyResource() {
   const { examinePrices } = requireGameModule(path.join("game", "content", "ExaminePrice"));
   const values = {};
   const count = CacheDefinitions.getCounts().items;
+  const ItemDefinition = getItemDefinition();
   for (let id = 0; id < count; id++) {
-    if (getItemDefinition().forId(id).isNoted()) continue;
+    if (ItemDefinition.forId(id).isNoted()) continue;
     const item = examinePrices(id);
     if (item && (item.prices.ha > 0 || item.prices.la > 0)) values[id] = [item.prices.ha, item.prices.la];
   }

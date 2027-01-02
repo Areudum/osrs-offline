@@ -1,13 +1,37 @@
 import pako from "pako";
-import init, { decompress } from "wasm-gzip";
+
+import { WasmRenewal } from "./WasmRenewal";
 
 const wasmGzipUrl = require("wasm-gzip/wasm_gzip.wasm");
 
+/** wasm-gzip's exports, used directly: its own wrapper can't let go of an instance. */
+interface GzipExports {
+    memory: WebAssembly.Memory;
+    malloc_u8(length: number): number;
+    free_u8(pointer: number, length: number): void;
+    gzip_decompress(pointer: number, length: number, options: number): number;
+    buffer(): number;
+    error_message(): number;
+    error_message_len(): number;
+}
+
+const FAILED = 0xffffffff;
+
 export class Gzip {
     static wasmLoaded = false;
+    private static module?: WebAssembly.Module;
+    private static exports: GzipExports;
+    private static readonly renewal = new WasmRenewal(() => Gzip.start());
 
     static async initWasm(): Promise<void> {
-        await init(wasmGzipUrl);
+        const bytes = await (await fetch(wasmGzipUrl)).arrayBuffer();
+        Gzip.module = await WebAssembly.compile(bytes);
+        await Gzip.start();
+    }
+
+    private static async start(): Promise<void> {
+        const instance = await WebAssembly.instantiate(Gzip.module!, {});
+        Gzip.exports = instance.exports as unknown as GzipExports;
         Gzip.wasmLoaded = true;
     }
 
@@ -16,16 +40,19 @@ export class Gzip {
             const decompressed = pako.ungzip(compressed);
             return new Int8Array(decompressed.buffer, decompressed.byteOffset, decompressed.byteLength);
         }
-        const decompressed = decompress(compressed);
-        if (!decompressed) {
-            throw new Error("Failed to decompress gzip");
+        const wasm = Gzip.exports;
+        const source = wasm.malloc_u8(compressed.length);
+        new Uint8Array(wasm.memory.buffer).set(compressed, source);
+        const length = wasm.gzip_decompress(source, compressed.length, 0) >>> 0;
+        wasm.free_u8(source, compressed.length);
+        if (length === FAILED) {
+            const message = new Uint8Array(wasm.memory.buffer, wasm.error_message() >>> 0, wasm.error_message_len());
+            throw new Error(`Failed to decompress gzip: ${new TextDecoder().decode(message)}`);
         }
-        // wasm-gzip returns a view into the WASM memory buffer (often 2MB+),
-        // so we must use byteOffset/byteLength to get the actual data, not the
-        // entire memory buffer. Copy the slice to detach it from WASM memory
-        // before the next decompress() call reuses the buffer.
-        return new Int8Array(
-            decompressed.buffer.slice(decompressed.byteOffset, decompressed.byteOffset + decompressed.byteLength),
-        );
+        // A copy: the next decompress() reuses the WASM memory.
+        const at = wasm.buffer() >>> 0;
+        const out = new Int8Array(wasm.memory.buffer.slice(at, at + length));
+        Gzip.renewal.used(wasm.memory.buffer.byteLength);
+        return out;
     }
 }

@@ -102,7 +102,7 @@ assert.equal(far[1] / 3, 80, "Distant terrain must actually reduce triangle coun
 const edges = (range: typeof full) => {
     const result = new Set<string>();
     for (let i = range[0] / 4; i < range[0] / 4 + range[1]; i++) {
-        const offset = buffer.indices[i] * 12, view = buffer.vertexBuf.view;
+        const offset = buffer.indices.values[i] * 12, view = buffer.vertexBuf.view;
         const x = (view.getUint32(offset, true) >>> 17) - 16384;
         const y = 16384 - (view.getUint32(offset + 4, true) & 32767);
         const z = (view.getUint32(offset + 8, true) >>> 17) - 16384;
@@ -128,7 +128,7 @@ const transitionEdges = (range: typeof full) => {
             (view.getUint32(offset + 8, true) >>> 17) - 16384];
     };
     for (let i = range[0] / 4; i < range[0] / 4 + range[1]; i += 3) {
-        const face = mixedBuffer.indices.slice(i, i + 3).map(vertex);
+        const face = Array.from(mixedBuffer.indices.values.slice(i, i + 3), vertex);
         if (face.some(v => v[0] > 512) || !face.some(v => v[0] < 512)) continue;
         const edge = face.filter(v => v[0] === 512 && v[2] >= 256 && v[2] <= 512);
         if (edge.length === 2) result.add(edge.map(v => v.join(":")).sort().join("|"));
@@ -189,8 +189,8 @@ roofBuffer.addModelGroup({ transparent: false, lowDetail: false, level: 1,
 assert.equal(roofBuffer.vertexCount(), 4, "Roof undersides must reuse the original vertices and UVs");
 assert.equal(roofBuffer.indices.length, 12);
 for (let face = 0; face < roofBuffer.indices.length; face += 6)
-    assert.deepEqual(roofBuffer.indices.slice(face + 3, face + 6),
-        roofBuffer.indices.slice(face, face + 3).reverse(), "Undersides must face the opposite direction");
+    assert.deepEqual(roofBuffer.indices.values.slice(face + 3, face + 6),
+        roofBuffer.indices.values.slice(face, face + 3).reverse(), "Undersides must face the opposite direction");
 const animatedRoofBuffer = new SceneBuffer({} as any, new Map(), 16);
 assert.equal(animatedRoofBuffer.addModelAnimFrame(roof, false, undefined, true)[1], 12);
 assert.equal(animatedRoofBuffer.addModelAnimFrame(roof, false)[1], 6);
@@ -269,7 +269,7 @@ for (const commands of [animatedBoundsBuffer.drawCommands, animatedBoundsBuffer.
         const placement = command.instances[0];
         for (const frame of [...bakedFrames.frames, ...bakedFrames.framesAlpha]) {
             for (let i = frame[0] / 4; i < frame[0] / 4 + frame[1]; i++) {
-                const offset = animatedBoundsBuffer.indices[i] * 12, view = animatedBoundsBuffer.vertexBuf.view;
+                const offset = animatedBoundsBuffer.indices.values[i] * 12, view = animatedBoundsBuffer.vertexBuf.view;
                 for (const height of placement.contourGround === 1 ? [-320, 192] : [0]) {
                     const point = [((view.getUint32(offset, true) >>> 17) - 16384 + placement.sceneX) / 128,
                         (16384 - (view.getUint32(offset + 4, true) & 32767) - Math.round(placement.heightOffset / 8) * 8 + height) / 128,

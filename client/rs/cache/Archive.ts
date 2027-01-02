@@ -199,23 +199,37 @@ export class Archive {
         }
     }
 
+    /** A file's bytes, without keeping an object for it: for readers that go through every file. */
+    getFileData(id: number): Int8Array | undefined {
+        const file = this._files.get(id);
+        if (file || !this._packedFiles) return file?.data;
+        const at = this.packedIndexOf(id);
+        if (at < 0) return undefined;
+        const { data, offsets } = this._packedFiles;
+        return data.subarray(offsets[at], offsets[at + 1]);
+    }
+
+    /** JS5 file IDs are sorted; search without allocating another per-file map. */
+    private packedIndexOf(id: number): number {
+        let low = 0;
+        let high = this.fileIds.length - 1;
+        while (low <= high) {
+            const mid = (low + high) >>> 1;
+            const fileId = this.fileIds[mid];
+            if (fileId === id) return mid;
+            if (fileId < id) low = mid + 1;
+            else high = mid - 1;
+        }
+        return -1;
+    }
+
     getFile(id: number): ArchiveFile | undefined {
         let file = this._files.get(id);
         if (!file && this._packedFiles) {
-            // JS5 file IDs are sorted; search without allocating another per-file map.
-            let low = 0;
-            let high = this.fileIds.length - 1;
-            while (low <= high) {
-                const mid = (low + high) >>> 1;
-                const fileId = this.fileIds[mid];
-                if (fileId === id) {
-                    const { data, offsets } = this._packedFiles;
-                    file = new ArchiveFile(id, this.id, data.subarray(offsets[mid], offsets[mid + 1]));
-                    this._files.set(id, file);
-                    break;
-                }
-                if (fileId < id) low = mid + 1;
-                else high = mid - 1;
+            const data = this.getFileData(id);
+            if (data) {
+                file = new ArchiveFile(id, this.id, data);
+                this._files.set(id, file);
             }
         }
         return file;

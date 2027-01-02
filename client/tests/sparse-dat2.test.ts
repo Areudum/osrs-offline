@@ -81,6 +81,19 @@ assert.deepEqual(Array.from(workerStore.read(0, 0)), [1, 2, 3, 4, 5, 6, 7, 8, 9,
         store.applyRange(5 * CHUNK + Sector.SIZE, new Uint8Array(Sector.SIZE));
         assert.deepEqual(held(), [1, 4, 5], "the oldest loose chunks go; chunk 1 also holds index 0");
         assert.equal(store.presence.hasSectors(2 * perChunk, 1), false, "a dropped chunk reads as missing again");
+        // Within the budget: what nothing read for minutes goes too, but for the few read last.
+        const roomy = new SparseMemoryStore(new SparseDat2(CHUNK * 9, false),
+            [idx([1]), idx([1, 2, 3, 4, 5, 6, 7, 8].map((c) => c * perChunk))], PresenceBitset.forSectorCount(perChunk * 9, false));
+        roomy.limitLooseChunks(16, [1]);
+        for (let c = 1; c <= 8; c++) roomy.applyRange(c * CHUNK, new Uint8Array(Sector.SIZE));
+        now += SparseMemoryStore.UNUSED_CHUNK_MS - 1;
+        roomy.dat2.view(2 * CHUNK, 4);
+        roomy.trimLooseChunks();
+        assert.equal(roomy.looseChunkStats().held, 8, "not yet");
+        now += 1;
+        roomy.trimLooseChunks();
+        assert.equal(roomy.looseChunkStats().held, SparseMemoryStore.KEPT_UNUSED_CHUNKS);
+        assert.ok(roomy.dat2.chunks[2], "the one read since stays");
     } finally {
         Date.now = realNow;
     }

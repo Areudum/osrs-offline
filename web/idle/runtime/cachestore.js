@@ -6,25 +6,31 @@
  * from the public copy of the same cache with synchronous Range requests, which workers allow.
  */
 const { rangeRead, sameBytes } = require("./rangeread");
+const { PackFile } = require("./packfile");
 
 const SECTOR_SIZE = 520;
 const META_INDEX_ID = 255;
 
-let pack = null; // { bytes: Uint8Array | null (released: read from url), header, base, url }
+let pack = null; // { bytes: Uint8Array | null (read from file, or once released from url), file: PackFile | null, header, base, url }
 let remoteDat2Url = null;
 
-function mountCachePack(buffer, dat2Url, url = null) {
-  const bytes = new Uint8Array(buffer);
-  const headerLength = new DataView(bytes.buffer, bytes.byteOffset).getUint32(0, true);
-  const header = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + headerLength)));
-  pack = { bytes: bytes.subarray(4 + headerLength), header, base: 4 + headerLength, url };
+/** `source`: the pack in memory (an ArrayBuffer) or as a stored file (packfile.js). */
+function mountCachePack(source, dat2Url, url = null) {
+  const file = source instanceof PackFile ? source : null;
+  const bytes = file ? null : new Uint8Array(source);
+  const part = (start, length) => file ? file.read(start, length) : bytes.subarray(start, start + length);
+  const start = part(0, 4);
+  const headerLength = new DataView(start.buffer, start.byteOffset, 4).getUint32(0, true);
+  const header = JSON.parse(new TextDecoder().decode(part(4, headerLength)));
+  pack = { bytes: bytes?.subarray(4 + headerLength) ?? null, file, header, base: 4 + headerLength, url };
   remoteDat2Url = dat2Url;
   return header;
 }
 
 /** Bytes [offset, offset + length) of the pack's bodies: a view while it is held, else a fresh read. */
 function packRange(offset, length) {
-  return pack.bytes ? pack.bytes.subarray(offset, offset + length) : rangeRead(pack.url, pack.base + offset, length);
+  if (pack.bytes) return pack.bytes.subarray(offset, offset + length);
+  return pack.file ? pack.file.read(pack.base + offset, length) : rangeRead(pack.url, pack.base + offset, length);
 }
 
 /**
@@ -121,4 +127,4 @@ class FileStore {
   close() {}
 }
 
-module.exports = { FileStore, mountCachePack, releaseCachePack, stats: () => ({ remoteReads, windows: windows.length, released: pack?.bytes === null }) };
+module.exports = { FileStore, mountCachePack, releaseCachePack, stats: () => ({ remoteReads, windows: windows.length, released: pack?.bytes === null, file: !!pack?.file }) };

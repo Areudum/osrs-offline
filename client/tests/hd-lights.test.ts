@@ -39,8 +39,8 @@ for (const id of [196, 205]) {
             vanilla.addModel(model, getModelFaces(model));
             assert.equal(vanilla.indices.length, buffer.indices.length);
             for (let i = 0; i < buffer.indices.length; i++) {
-                const litWord = buffer.vertexBuf.view.getUint32(buffer.indices[i] * 12 + 4, true);
-                const vanillaWord = vanilla.vertexBuf.view.getUint32(vanilla.indices[i] * 12 + 4, true);
+                const litWord = buffer.vertexBuf.view.getUint32(buffer.indices.values[i] * 12 + 4, true);
+                const vanillaWord = vanilla.vertexBuf.view.getUint32(vanilla.indices.values[i] * 12 + 4, true);
                 assert.equal(litWord, vanillaWord, "vanilla colours, alpha and geometry are preserved");
             }
         }
