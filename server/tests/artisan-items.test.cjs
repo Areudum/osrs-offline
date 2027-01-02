@@ -20,7 +20,9 @@ test("every item has its own id, models and stats", () => {
       assert.ok(fs.statSync(path.join(MODELS, file)).size > 18, file);
     }
     assert.ok(row.models[row.objType.model], `${row.objType.name} has a bag model`);
-    const worn = /^We?i?/.test(row.objType.inventoryActions[1] ?? "-");
+    // A charm goes in the ammo slot, which shows nothing on the body.
+    const charm = row.objType.inventoryActions[1] === "Wear" && row.baseItemId === 20220;
+    const worn = !charm && /^We?i?/.test(row.objType.inventoryActions[1] ?? "-");
     assert.equal(Boolean(row.models[row.objType.maleModel] && row.models[row.objType.femaleModel]), worn, `${row.objType.name}: worn models for both bodies`);
     assert.ok(row.itemDef.value > 0);
     if (worn) assert.equal(row.itemDef.bonuses.length, 14);

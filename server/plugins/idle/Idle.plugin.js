@@ -1015,7 +1015,7 @@ function payRun(player, task, budget, away) {
   const fightRun = fightSuppliesRun(player, task);
   const { inputs, outputs, rollsLoot } = activityItems(task, needsFood && !fightRun, !!fightRun);
   // The production relics' extra products and saved secondaries, as a rate (ProductionAway.IdleWorld.js).
-  if (task.production) taskXp = ProductionAway.apply(player, task, inputs, outputs, taskXp);
+  if (task.production || task.recipe?.skill === "Runecrafting") taskXp = ProductionAway.apply(player, task, inputs, outputs, taskXp);
   // The Idle World's ceilings (AwaySpeeds.IdleWorld.js): a skilling run past its skill's XP an hour
   // is slowed to it, with what it makes and uses. Fights go by the combat maths.
   let capped = [];

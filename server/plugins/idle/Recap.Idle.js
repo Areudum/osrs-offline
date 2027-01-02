@@ -43,7 +43,7 @@ function toData(result) {
     tokens: result.tokens ?? 0, killTokens: result.killTokens ?? {}, slayer: result.slayer ?? null,
     loot: result.made ? Loot.of(result.made) : [],
     stopped: result.stopped ?? null, extras: result.extras ?? [], hoard: result.hoard ?? null, second: result.second ?? null,
-    farm: result.farm ?? null, trade: result.trade ?? null, companion: result.companion ?? null,
+    farm: result.farm ?? null, charms: result.charms ?? null, trade: result.trade ?? null, companion: result.companion ?? null,
   };
 }
 
@@ -87,6 +87,8 @@ function summaryRows(data) {
   const rows = [];
   // Only the companion had something to do.
   if (!data.activity && data.companion) return [{ name: `Away ${deps.hours(data.away)}`, about: "Your companion kept going without you.", have: 1, need: 1, done: true, barText: "Welcome back" }, ...companionRows(data)];
+  // A skilling charm found (plugins/charms) comes before everything else.
+  if (data.charms) rows.push({ name: data.charms.name, about: data.charms.about, have: 1, need: 1, done: true, barText: "In your bank", rewards: data.charms.icons });
   // Sacrifice's Hoard: the recap opens on its coin flip for the run's most valuable drop.
   if (data.hoard) {
     rows.push(data.hoard.won

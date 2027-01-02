@@ -83,7 +83,9 @@ function measure(session, items, xp) {
  * with the extra products' XP.
  */
 function apply(player, task, inputs, outputs, taskXp) {
-  const production = task?.production;
+  // Runecrafting makes runes and nothing else, so all its outputs count; its extra runes give no XP.
+  const runes = task?.recipe?.skill === "Runecrafting" ? { Runecrafting: { items: Object.fromEntries(outputs), xp: 0 } } : null;
+  const production = task?.production || runes ? { ...task.production, produced: { ...task.production?.produced, ...runes } } : null;
   if (!IdleWorld.active() || !production || !api) return taskXp;
   const request = { player, task, extra: {}, saved: 0 };
   api.emitCustomEvent("idle-world:production-modifiers", request);
