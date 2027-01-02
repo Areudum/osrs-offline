@@ -1343,6 +1343,62 @@ window.IdleOfflineCopy = function idleOfflineCopy(root) {
 };
 
 /**
+ * Notices when one of the page's two workers stopped for good: the world's (the game stands still)
+ * or the map builder's (the world stays black). iOS can end or starve a worker and leave the page
+ * up, and nothing tells the page. Runs in the page; idle-host.js saves and loads the page again.
+ *
+ * Silence only counts while the page is in front and its own timers run, one tick's worth at a
+ * time: a phone that slept, or a page that was put away, has missed nothing. The limits are far
+ * above the longest work either does in one go (paying a day away, building a busy map square).
+ *
+ * Plain script in the page (window.IdleWorldWatch) and a CommonJS module for the tests.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.IdleWorldWatch = api;
+})(typeof self !== "undefined" ? self : this, () => {
+  const TICK_MS = 5_000;
+  const SILENT_MS = 60_000;
+  /** Reloads that didn't help must not go on for ever. */
+  const MAX_RELOADS = 3;
+  const RELOADS_WITHIN_MS = 10 * 60_000;
+
+  /**
+   * `visible()`: the page is in front. `watched()`: names of the workers to watch now. `ping(name)`:
+   * asks one for an answer, which the page passes on with heard(name). `dead(name)`: called once.
+   * `reloads`: { read() -> [times], write(times) }, kept across page loads.
+   */
+  function createWatch({ visible, watched, ping, dead, reloads, now = Date.now }) {
+    const silent = new Map(); // name -> ms in front without a word
+    let over = false;
+    const heard = (name) => { silent.set(name, 0); };
+    const tick = () => {
+      if (over) return;
+      if (!visible()) { silent.clear(); return; }
+      const names = watched();
+      for (const name of silent.keys()) if (!names.includes(name)) silent.delete(name);
+      for (const name of names) {
+        const ms = silent.has(name) ? silent.get(name) + TICK_MS : 0;
+        silent.set(name, ms);
+        if (ms >= SILENT_MS) {
+          const recent = reloads.read().filter((t) => now() - t < RELOADS_WITHIN_MS);
+          over = true;
+          if (recent.length >= MAX_RELOADS) { console.error(`[idle-watch] no answer from the ${name}; already reloaded ${recent.length} times`); return; }
+          reloads.write([...recent, now()]);
+          dead(name);
+          return;
+        }
+        ping(name);
+      }
+    };
+    return { tick, heard };
+  }
+
+  return { createWatch, TICK_MS, SILENT_MS, MAX_RELOADS, RELOADS_WITHIN_MS };
+});
+
+/**
  * Runs before the game client. Starts the game server in a Web Worker and points the client's
  * socket and HTTP requests for the virtual host (idle.world) at it. Shows an OSRS-style loading
  * bar until the world is up, and saves to IndexedDB when the app goes to the background.
@@ -1790,16 +1846,21 @@ ${lookOf("#idle-boot .card")}
 
   // ---- Server worker --------------------------------------------------------------------
   let ready = false;
+  let worldLoading = false; // its files are in, and it starts or runs
+  let worldFailed = false; // said so itself: the "Try again" button is up
   const files = window.__IDLE_FILES__ ?? { worker: "server-worker.js", server: "server.pack", cache: "cache.pack" };
   const worker = new Worker(`${base}${files.worker}`);
   const sockets = new Map();
   const requests = new Map();
   let nextId = 1;
+  let watch = null; // below: Workers that stopped
   worker.onmessage = (event) => {
     const m = event.data;
+    watch?.heard("world");
     switch (m.type) {
       case "status":
         if (!ready) setProgress(m.progress ?? 0, m.stage);
+        if (m.progress >= 0.85) worldLoading = true;
         if (m.ready) {
           ready = true;
           BootLog.world(m.timings);
@@ -1819,11 +1880,13 @@ ${lookOf("#idle-boot .card")}
         break;
       case "failed":
         try { window.webkit?.messageHandlers?.idleApp?.postMessage("world-failed"); } catch {}
+        worldFailed = true;
         err.textContent = `The world failed to start: ${m.error}`;
         err.style.display = retry.style.display = "block";
         break;
       case "exit":
         if (!ready) { err.textContent = "The world stopped while loading."; err.style.display = retry.style.display = "block"; }
+        worldFailed = true;
         break;
       case "ws-open": sockets.get(m.id)?._open(); break;
       case "ws-data": sockets.get(m.id)?._data(m.data, m.text); break;
@@ -2105,6 +2168,36 @@ ${lookOf("#idle-boot .card")}
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") setTimeout(() => contexts.some((gl) => gl.isContextLost()) && recover("lost while away"), 2000);
     });
+  })();
+
+  // ---- Workers that stopped ---------------------------------------------------------------
+  /**
+   * A world that stopped answering, or a map builder that did (world-watch.js): load the page again,
+   * as for lost graphics. The world is asked for its save first, in case it is only stuck in part.
+   */
+  (() => {
+    const KEY = "idle-world:watch-reloads";
+    const mapBuilder = () => window.__osrsClient?.workerPool?.workers?.[0];
+    watch = IdleWorldWatch.createWatch({
+      visible: () => document.visibilityState !== "hidden",
+      // Not while the world downloads: a slow connection is silent too.
+      watched: () => [...(worldLoading && !worldStopped && !worldFailed ? ["world"] : []), ...(ready && mapBuilder() ? ["map builder"] : [])],
+      ping: (name) => {
+        if (name === "world") { worker.postMessage({ type: "ping" }); return; }
+        // Any call it knows: -1 is no build, so nothing is cancelled.
+        mapBuilder().init.then((w) => w.cancelLoad(-1)).then(() => watch.heard(name), () => {});
+      },
+      dead: (name) => {
+        console.error(`[idle-watch] no answer from the ${name}; saving and reloading`);
+        Crash.forcedReload();
+        MemLog.beforeReload(`no answer from the ${name}`).then(() => flush(false)).then(() => location.reload());
+      },
+      reloads: {
+        read: () => { try { const list = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(list) ? list : []; } catch { return []; } },
+        write: (times) => { try { localStorage.setItem(KEY, JSON.stringify(times)); } catch {} },
+      },
+    });
+    setInterval(watch.tick, IdleWorldWatch.TICK_MS);
   })();
 
   // ---- "Safe to leave" badge -------------------------------------------------------------
