@@ -9,7 +9,6 @@ const vfs = require("./vfs");
 const builtins = new Map(); // name -> () => exports
 const builtinCache = new Map();
 const overrides = new Map(); // absolute path -> exports factory
-const decoder = new TextDecoder();
 
 class Module {
   constructor(id, parentModule) {
@@ -62,7 +61,7 @@ function tryDirectory(p) {
   const pkgPath = `${p}/package.json`;
   if (isFile(pkgPath)) {
     let pkg;
-    try { pkg = JSON.parse(decoder.decode(vfs.contents(vfs.files.get(pkgPath)))); } catch { pkg = {}; }
+    try { pkg = JSON.parse(vfs.text(vfs.files.get(pkgPath))); } catch { pkg = {}; }
     const main = mainOf(pkg);
     if (main) {
       const resolved = tryFile(path.join(p, main)) ?? tryIndex(path.join(p, main));
@@ -98,7 +97,7 @@ function trySubpathExport(packageDir, subpath) {
   const pkgPath = `${packageDir}/package.json`;
   if (!isFile(pkgPath)) return null;
   let pkg;
-  try { pkg = JSON.parse(decoder.decode(vfs.contents(vfs.files.get(pkgPath)))); } catch { return null; }
+  try { pkg = JSON.parse(vfs.text(vfs.files.get(pkgPath))); } catch { return null; }
   const target = pkg.exports?.[`./${subpath}`];
   const pick = (value) => typeof value === "string" ? value : value && typeof value === "object" ? pick(value.node ?? value.require ?? value.default) : undefined;
   const chosen = pick(target);
@@ -158,9 +157,9 @@ Module._load = function load(request, parentModule, isMain) {
   let ok = false;
   try {
     if (overrides.has(filename)) module.exports = overrides.get(filename)(module);
-    else if (filename.endsWith(".json")) module.exports = vfs.lazyJson(vfs.files.get(filename)) ?? JSON.parse(decoder.decode(vfs.contents(vfs.files.get(filename))));
+    else if (filename.endsWith(".json")) module.exports = vfs.lazyJson(vfs.files.get(filename)) ?? JSON.parse(vfs.text(vfs.files.get(filename)));
     else if (filename.endsWith(".node")) throw new Error(`Native addon ${filename} is not available in the browser`);
-    else compile(module, decoder.decode(vfs.contents(vfs.files.get(filename))));
+    else compile(module, vfs.text(vfs.files.get(filename)));
     ok = true;
   } finally {
     if (!ok) delete Module._cache[filename];
@@ -219,7 +218,7 @@ function runMain(filename) {
   const module = new Module(vfs.normalize(filename));
   Module._cache[module.filename] = module;
   Module.main = module;
-  compile(module, decoder.decode(vfs.contents(vfs.files.get(module.filename))));
+  compile(module, vfs.text(vfs.files.get(module.filename)));
   return module.exports;
 }
 
