@@ -1369,6 +1369,33 @@ test('from delve 5 a rock flies to cycle 180 and bursts 6 ticks after the throw,
   }
 });
 
+test('the hints and auto-prayer are told the style of the orb that lands next, not of the one launched last', () => {
+  const { run } = runAt(2);
+  const attacks = run.attacks;
+  attacks.active = true;
+  attacks.nextAt = Infinity;
+  attacks.nextShockwaveAt = Infinity;
+  const told = [];
+  const landed = [];
+  const list = customEvents.get('boss-trial:attack-style') ?? [];
+  const listen = ({ style, npc }) => { assert.equal(npc, run.boss); told.push(style); };
+  customEvents.set('boss-trial:attack-style', [...list, listen]);
+  attacks.orbLands = (style) => landed.push([style, told.at(-1)]);
+  try {
+    attacks.orb('magic');
+    ticks(5);
+    attacks.orb('ranged'); // the magic one is still in the air
+    assert.equal(told.at(-1), 'magic');
+    ticks(2);
+    attacks.orb('melee');
+    ticks(12);
+    assert.deepEqual(landed, [['magic', 'magic'], ['ranged', 'ranged'], ['melee', 'melee']]);
+  } finally {
+    customEvents.set('boss-trial:attack-style', list);
+  }
+  run.end('exit');
+});
+
 test('an orb\'s launch sound, and its impact graphic and sound only when not prayed against (capture)', () => {
   const { player, run } = surfacedRun();
   run.attacks.active = true;

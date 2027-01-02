@@ -188,11 +188,14 @@ class AttackCycle {
     /** From delve 5: attacks left before the shield comes back (after each shockwave). */
     this.untilShield = null;
     this.tasks = new Set();
+    /** Orbs in the air, each { style, lands } (run tick). */
+    this.orbsUp = [];
   }
 
   begin() {
     const ticks = this.run.ticks;
     this.active = true;
+    this.boss?.setFlag?.("boss-trial:tells-style");
     this.nextAt = ticks + FIRST_ATTACK_TICKS;
     this.nextShockwaveAt = ticks + Shared.random(...SHOCKWAVE.first);
     this.sinceRock = 1;
@@ -207,6 +210,7 @@ class AttackCycle {
     this.charge = null;
     this.rocksUp = 0;
     this.rockOrbsLandAt = 0;
+    this.orbsUp = [];
   }
 
   /** Runs `action` after `ticks`, unless the delve ends first. */
@@ -368,8 +372,36 @@ class AttackCycle {
   tongue() {
     const { Animation } = Shared.core();
     this.boss.performAnimation(new Animation(ANIM.TONGUE));
+    this.tellStyle("melee");
     this.strike("melee", Delves.MELEE_MAX_HIT, 1, { halvedByPrayer: true });
+    this.tellNextOrb();
     return TONGUE_TICKS;
+  }
+
+  /** The prayer to have on now, for the attack hints and auto-prayer (Idle World). */
+  tellStyle(style) {
+    Shared.api().emitCustomEvent("boss-trial:attack-style", { player: this.player, npc: this.boss, style });
+  }
+
+  /**
+   * Orbs are rolled as they land, and the next is often launched before the last one has: what counts is
+   * the style of the one that lands first.
+   */
+  tellNextOrb() {
+    const next = this.orbsUp.reduce((first, orb) => (!first || orb.lands < first.lands ? orb : first), null);
+    if (next) this.tellStyle(next.style);
+  }
+
+  /** An orb on its way, landing `lands` ticks from now. */
+  orbFlies(style, lands) {
+    const orb = { style, lands: this.run.ticks + lands };
+    this.orbsUp.push(orb);
+    this.tellNextOrb();
+    this.after(lands, () => {
+      this.orbsUp.splice(this.orbsUp.indexOf(orb), 1);
+      this.orbLands(style);
+      this.tellNextOrb();
+    });
   }
 
   orb(style) {
@@ -378,7 +410,7 @@ class AttackCycle {
     boss.performAnimation(new Animation(ANIM.ORB));
     const lands = Shared.projectile(this.run.area, boss, this.player, ORB[style].projectile, orbFlight(this.run.level));
     Shared.sound(this.player, Shared.SOUND.ORB_LAUNCH[style], { delay: Shared.SOUND.ORB_LAUNCH_DELAY });
-    this.after(lands, () => this.orbLands(style));
+    this.orbFlies(style, lands);
   }
 
   /** Any orb that reaches the player: rolled now, so prayer switched in flight counts (Wiki). */
@@ -401,7 +433,7 @@ class AttackCycle {
   rockOrb(from, style, flight) {
     const lands = Shared.projectile(this.run.area, Shared.loc(from), this.player, ORB[style].projectile, flight);
     this.rockOrbsLandAt = Math.max(this.rockOrbsLandAt, this.run.ticks + lands);
-    this.after(lands, () => this.orbLands(style));
+    this.orbFlies(style, lands);
   }
 
   // ---------------------------------------------------------------- rock throw
