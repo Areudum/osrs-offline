@@ -92,8 +92,16 @@ What makes the start what it is:
 
 - The app's world worker drops its two packs (server sources and the game cache) 10 s after the
   world is up; later reads (a map square, dialogue data) are range reads of the app's own copy
-  (`runtime/rangeread.js`, `vfs.releasePack`, `cachestore.releaseCachePack`). The web build keeps
-  them: its service worker doesn't answer range requests.
+  (`runtime/rangeread.js`, `vfs.releasePack`, `cachestore.releaseCachePack`).
+- The website's world never holds them: it writes each pack once to the browser's private file
+  system (OPFS, `runtime/packfile.js`) and reads it from there. Where the browser has no such files,
+  or there is no room, the packs stay in memory as before (`[worker] packs stay in memory`).
+- What only the start reads is let go of after it: the cache's names (`CacheDefinitions.releaseNames`),
+  files read as text (`vfs.text`), and the few files kept unpacked (after 30 s).
+- The cache's reference tables are flat typed arrays (`ReferenceTable.ts`, client and server), and
+  database rows are decoded when asked for (`loadLazyDbRows`).
+- The gzip and bzip2 decompressors are WebAssembly, whose memory only grows: one that grew large is
+  replaced by a new one (`WasmRenewal.ts`).
 - Server sources are packed without spacing and comments (`scripts/pack.mjs`); set
   `IDLE_PACK_SOURCE=1` to keep them as written, for stack traces with the original line numbers.
 - In pocket mode the world frees map squares no player is near, and world tasks (Brimhaven
@@ -113,8 +121,19 @@ What makes the start what it is:
   the moment it is done with them, by detaching them (`ArrayBuffer.transfer(0)`, `BuildBuffers.ts`),
   and the page frees a square's geometry once it is on the GPU (`render/map.ts` loadMap). Left to
   the collector, a teleport to Barrows piled up about 600 MB of such garbage in the map worker.
+- A square's indices are collected in a typed array (`IndexList`), and the far copy of its scenery
+  draws the near copy's vertices and indices wherever they are the same (`SceneBuffer.farBuffer`).
+- On phones a cache chunk nothing read for two minutes goes even within the budget, but for the last
+  four, and so does the scenery packed for the last rebuilt square after 30 s (`SceneChunkCache`).
 - Normal merging (`ModelData.mergeNormals`) and far-scenery simplification hash vertices into typed
   arrays and numbers, not Maps of arrays and strings: about 1 GB less garbage per teleport.
+
+## When a worker stops
+
+The page asks the world and the map builder for a sign of life every 5 s. One that gives none for
+60 s in front (`host/world-watch.js`) gets the page saved and loaded again, as lost graphics do:
+it counts as a crash, so the run carries on, and a second one within 10 minutes starts at the hub.
+After three such reloads in 10 minutes it stops trying. The last save is at most about 10 s old.
 
 ## Memory log after a crash
 
