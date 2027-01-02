@@ -1,5 +1,5 @@
 {
-  "$comment": "Skilling charms (custom, Idle World): three per gathering skill, drawn in tools/workshop/items/charms.mjs (names, prices). Tier: `level` you need, one find per `xpPerFind` XP on average, `extra` % resources. About six small, two or three middle and one top charm by 13M XP.",
+  "$comment": "Skilling charms (custom, Idle World): three per gathering skill, drawn in tools/workshop/items/charms.mjs (names, prices): wooden, silver, golden. Tier: `level` you need, one find per `xpPerFind` XP on average, `extra` % resources. About six small, two or three middle and one top charm by 13M XP.",
   "graphic": "vfx_huey_loot_beam",
   "tiers": [
     { "level": 1, "xpPerFind": 2000000, "extra": 10 },

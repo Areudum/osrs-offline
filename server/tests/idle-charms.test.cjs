@@ -132,7 +132,7 @@ test("away finds go to the bank, the loot and the top of Welcome back", (t) => {
   Charms.paidOut({ player: p, minutes: 600, result });
   assert.equal(result.made.get(RIVER_PEARL), 1);
   assert.ok(p.getBank(core.Bank.getTabForItem(p, RIVER_PEARL)).contains(RIVER_PEARL));
-  assert.match(result.charms.name, /Rare find: River pearl!/);
+  assert.match(result.charms.name, /Rare find: Wooden fish charm!/);
   assert.deepEqual(result.charms.icons, [[RIVER_PEARL, 1]]);
   const none = { levels: [["Fishing", 10, 99, 99]], made: new Map() };
   Charms.setRandom(() => 0.9999999);

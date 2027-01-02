@@ -15,14 +15,14 @@
       "notedId": -1,
       "placeholder": -1,
       "placeholderTemplate": -1,
-      "name": "River pearl",
-      "examine": "Somebody's lunch made this. 10% extra fish when worn.",
+      "name": "Wooden fish charm",
+      "examine": "10% extra fish from Fishing when worn.",
       "model": 1560900,
-      "zoom2d": 679,
-      "xan2d": 330,
-      "yan2d": 130,
+      "zoom2d": 1017,
+      "xan2d": 80,
+      "yan2d": 110,
       "zan2d": 0,
-      "offsetX2d": 0,
+      "offsetX2d": -1,
       "offsetY2d": 0,
       "recolorFrom": [],
       "recolorTo": [],
@@ -58,7 +58,7 @@
       ]
     },
     "models": {
-      "1560900": "artisan/charm_river_pearl/model.dat"
+      "1560900": "artisan/charm_wooden_fish/model.dat"
     }
   },
   {
@@ -77,15 +77,15 @@
       "notedId": -1,
       "placeholder": -1,
       "placeholderTemplate": -1,
-      "name": "Reef pearl",
-      "examine": "The coral didn't want to let go. 20% extra fish when worn.",
+      "name": "Silver fish charm",
+      "examine": "20% extra fish from Fishing when worn.",
       "model": 1560903,
-      "zoom2d": 871,
-      "xan2d": 30,
-      "yan2d": 60,
+      "zoom2d": 1017,
+      "xan2d": 80,
+      "yan2d": 110,
       "zan2d": 0,
-      "offsetX2d": -2,
-      "offsetY2d": 1,
+      "offsetX2d": -1,
+      "offsetY2d": 0,
       "recolorFrom": [],
       "recolorTo": [],
       "retextureFrom": [],
@@ -120,7 +120,7 @@
       ]
     },
     "models": {
-      "1560903": "artisan/charm_reef_pearl/model.dat"
+      "1560903": "artisan/charm_silver_fish/model.dat"
     }
   },
   {
@@ -139,15 +139,15 @@
       "notedId": -1,
       "placeholder": -1,
       "placeholderTemplate": -1,
-      "name": "Leviathan's pearl",
-      "examine": "It was guarding this. Now you are. 30% extra fish when worn.",
+      "name": "Golden fish charm",
+      "examine": "30% extra fish from Fishing when worn.",
       "model": 1560906,
-      "zoom2d": 776,
-      "xan2d": 60,
-      "yan2d": 120,
+      "zoom2d": 1017,
+      "xan2d": 80,
+      "yan2d": 110,
       "zan2d": 0,
-      "offsetX2d": 0,
-      "offsetY2d": -1,
+      "offsetX2d": -1,
+      "offsetY2d": 0,
       "recolorFrom": [],
       "recolorTo": [],
       "retextureFrom": [],
@@ -182,7 +182,7 @@
       ]
     },
     "models": {
-      "1560906": "artisan/charm_leviathans_pearl/model.dat"
+      "1560906": "artisan/charm_golden_fish/model.dat"
     }
   },
   {
@@ -201,14 +201,14 @@
       "notedId": -1,
       "placeholder": -1,
       "placeholderTemplate": -1,
-      "name": "Star chip",
-      "examine": "Still warm from the fall. 10% extra ore when worn.",
+      "name": "Wooden pickaxe charm",
+      "examine": "10% extra ore from Mining when worn.",
       "model": 1560909,
-      "zoom2d": 544,
-      "xan2d": 60,
-      "yan2d": 120,
+      "zoom2d": 1017,
+      "xan2d": 80,
+      "yan2d": 110,
       "zan2d": 0,
-      "offsetX2d": -2,
+      "offsetX2d": -1,
       "offsetY2d": 0,
       "recolorFrom": [],
       "recolorTo": [],
@@ -244,7 +244,7 @@
       ]
     },
     "models": {
-      "1560909": "artisan/charm_star_chip/model.dat"
+      "1560909": "artisan/charm_wooden_pickaxe/model.dat"
     }
   },
   {
@@ -263,15 +263,15 @@
       "notedId": -1,
       "placeholder": -1,
       "placeholderTemplate": -1,
-      "name": "Star core",
-      "examine": "Plain rock outside. Not inside. 20% extra ore when worn.",
+      "name": "Silver pickaxe charm",
+      "examine": "20% extra ore from Mining when worn.",
       "model": 1560912,
-      "zoom2d": 771,
-      "xan2d": 60,
-      "yan2d": 120,
+      "zoom2d": 1017,
+      "xan2d": 80,
+      "yan2d": 110,
       "zan2d": 0,
-      "offsetX2d": 0,
-      "offsetY2d": 1,
+      "offsetX2d": -1,
+      "offsetY2d": 0,
       "recolorFrom": [],
       "recolorTo": [],
       "retextureFrom": [],
@@ -306,7 +306,7 @@
       ]
     },
     "models": {
-      "1560912": "artisan/charm_star_core/model.dat"
+      "1560912": "artisan/charm_silver_pickaxe/model.dat"
     }
   },
   {
@@ -325,14 +325,14 @@
       "notedId": -1,
       "placeholder": -1,
       "placeholderTemplate": -1,
-      "name": "Heart of a fallen star",
-      "examine": "It beats once an hour. 30% extra ore when worn.",
+      "name": "Golden pickaxe charm",
+      "examine": "30% extra ore from Mining when worn.",
       "model": 1560915,
-      "zoom2d": 915,
-      "xan2d": 30,
-      "yan2d": 60,
+      "zoom2d": 1017,
+      "xan2d": 80,
+      "yan2d": 110,
       "zan2d": 0,
-      "offsetX2d": 0,
+      "offsetX2d": -1,
       "offsetY2d": 0,
       "recolorFrom": [],
       "recolorTo": [],
@@ -368,7 +368,7 @@
       ]
     },
     "models": {
-      "1560915": "artisan/charm_heart_of_a_fallen_star/model.dat"
+      "1560915": "artisan/charm_golden_pickaxe/model.dat"
     }
   },
   {
@@ -387,14 +387,14 @@
       "notedId": -1,
       "placeholder": -1,
       "placeholderTemplate": -1,
-      "name": "Amber drop",
-      "examine": "A tree cried. You were there. 10% extra logs when worn.",
+      "name": "Wooden acorn charm",
+      "examine": "10% extra logs from Woodcutting when worn.",
       "model": 1560918,
-      "zoom2d": 642,
-      "xan2d": 60,
-      "yan2d": 120,
+      "zoom2d": 1017,
+      "xan2d": 80,
+      "yan2d": 110,
       "zan2d": 0,
-      "offsetX2d": 0,
+      "offsetX2d": -1,
       "offsetY2d": 0,
       "recolorFrom": [],
       "recolorTo": [],
@@ -430,7 +430,7 @@
       ]
     },
     "models": {
-      "1560918": "artisan/charm_amber_drop/model.dat"
+      "1560918": "artisan/charm_wooden_acorn/model.dat"
     }
   },
   {
@@ -449,14 +449,14 @@
       "notedId": -1,
       "placeholder": -1,
       "placeholderTemplate": -1,
-      "name": "Ancient amber",
-      "examine": "He only stopped for a drink. 20% extra logs when worn.",
+      "name": "Silver acorn charm",
+      "examine": "20% extra logs from Woodcutting when worn.",
       "model": 1560921,
-      "zoom2d": 755,
-      "xan2d": 30,
-      "yan2d": 60,
+      "zoom2d": 1017,
+      "xan2d": 80,
+      "yan2d": 110,
       "zan2d": 0,
-      "offsetX2d": 0,
+      "offsetX2d": -1,
       "offsetY2d": 0,
       "recolorFrom": [],
       "recolorTo": [],
@@ -492,7 +492,7 @@
       ]
     },
     "models": {
-      "1560921": "artisan/charm_ancient_amber/model.dat"
+      "1560921": "artisan/charm_silver_acorn/model.dat"
     }
   },
   {
@@ -511,12 +511,12 @@
       "notedId": -1,
       "placeholder": -1,
       "placeholderTemplate": -1,
-      "name": "Amber of the first tree",
-      "examine": "Every forest started here. 30% extra logs when worn.",
+      "name": "Golden acorn charm",
+      "examine": "30% extra logs from Woodcutting when worn.",
       "model": 1560924,
-      "zoom2d": 1299,
-      "xan2d": 30,
-      "yan2d": 60,
+      "zoom2d": 1017,
+      "xan2d": 80,
+      "yan2d": 110,
       "zan2d": 0,
       "offsetX2d": -1,
       "offsetY2d": 0,
@@ -554,7 +554,7 @@
       ]
     },
     "models": {
-      "1560924": "artisan/charm_amber_of_the_first_tree/model.dat"
+      "1560924": "artisan/charm_golden_acorn/model.dat"
     }
   },
   {
@@ -573,12 +573,12 @@
       "notedId": -1,
       "placeholder": -1,
       "placeholderTemplate": -1,
-      "name": "Rune splinter",
-      "examine": "A piece of something that worked. 10% extra runes when worn.",
+      "name": "Wooden rune charm",
+      "examine": "10% extra runes from Runecrafting when worn.",
       "model": 1560927,
-      "zoom2d": 649,
-      "xan2d": 30,
-      "yan2d": 60,
+      "zoom2d": 1017,
+      "xan2d": 80,
+      "yan2d": 110,
       "zan2d": 0,
       "offsetX2d": -1,
       "offsetY2d": 0,
@@ -616,7 +616,7 @@
       ]
     },
     "models": {
-      "1560927": "artisan/charm_rune_splinter/model.dat"
+      "1560927": "artisan/charm_wooden_rune/model.dat"
     }
   },
   {
@@ -635,14 +635,14 @@
       "notedId": -1,
       "placeholder": -1,
       "placeholderTemplate": -1,
-      "name": "Elder rune",
-      "examine": "Nobody remembers the spell. 20% extra runes when worn.",
+      "name": "Silver rune charm",
+      "examine": "20% extra runes from Runecrafting when worn.",
       "model": 1560930,
-      "zoom2d": 755,
-      "xan2d": 30,
-      "yan2d": 60,
+      "zoom2d": 1017,
+      "xan2d": 80,
+      "yan2d": 110,
       "zan2d": 0,
-      "offsetX2d": 0,
+      "offsetX2d": -1,
       "offsetY2d": 0,
       "recolorFrom": [],
       "recolorTo": [],
@@ -678,7 +678,7 @@
       ]
     },
     "models": {
-      "1560930": "artisan/charm_elder_rune/model.dat"
+      "1560930": "artisan/charm_silver_rune/model.dat"
     }
   },
   {
@@ -697,14 +697,14 @@
       "notedId": -1,
       "placeholder": -1,
       "placeholderTemplate": -1,
-      "name": "The first rune",
-      "examine": "All the others are copies. 30% extra runes when worn.",
+      "name": "Golden rune charm",
+      "examine": "30% extra runes from Runecrafting when worn.",
       "model": 1560933,
-      "zoom2d": 1195,
-      "xan2d": 30,
-      "yan2d": 60,
+      "zoom2d": 1017,
+      "xan2d": 80,
+      "yan2d": 110,
       "zan2d": 0,
-      "offsetX2d": 0,
+      "offsetX2d": -1,
       "offsetY2d": 0,
       "recolorFrom": [],
       "recolorTo": [],
@@ -740,7 +740,7 @@
       ]
     },
     "models": {
-      "1560933": "artisan/charm_the_first_rune/model.dat"
+      "1560933": "artisan/charm_golden_rune/model.dat"
     }
   },
   {
@@ -759,14 +759,14 @@
       "notedId": -1,
       "placeholder": -1,
       "placeholderTemplate": -1,
-      "name": "Fox tail",
-      "examine": "The fox was faster. Mostly. 10% extra catches when worn.",
+      "name": "Wooden paw charm",
+      "examine": "10% extra catches from Hunter when worn.",
       "model": 1560936,
-      "zoom2d": 911,
-      "xan2d": 30,
-      "yan2d": 60,
+      "zoom2d": 1017,
+      "xan2d": 80,
+      "yan2d": 110,
       "zan2d": 0,
-      "offsetX2d": 0,
+      "offsetX2d": -1,
       "offsetY2d": 0,
       "recolorFrom": [],
       "recolorTo": [],
@@ -802,7 +802,7 @@
       ]
     },
     "models": {
-      "1560936": "artisan/charm_fox_tail/model.dat"
+      "1560936": "artisan/charm_wooden_paw/model.dat"
     }
   },
   {
@@ -821,14 +821,14 @@
       "notedId": -1,
       "placeholder": -1,
       "placeholderTemplate": -1,
-      "name": "Silver antler",
-      "examine": "It rings when you tap it. 20% extra catches when worn.",
+      "name": "Silver paw charm",
+      "examine": "20% extra catches from Hunter when worn.",
       "model": 1560939,
-      "zoom2d": 1027,
-      "xan2d": 30,
-      "yan2d": 60,
+      "zoom2d": 1017,
+      "xan2d": 80,
+      "yan2d": 110,
       "zan2d": 0,
-      "offsetX2d": 0,
+      "offsetX2d": -1,
       "offsetY2d": 0,
       "recolorFrom": [],
       "recolorTo": [],
@@ -864,7 +864,7 @@
       ]
     },
     "models": {
-      "1560939": "artisan/charm_silver_antler/model.dat"
+      "1560939": "artisan/charm_silver_paw/model.dat"
     }
   },
   {
@@ -883,12 +883,12 @@
       "notedId": -1,
       "placeholder": -1,
       "placeholderTemplate": -1,
-      "name": "White stag's antlers",
-      "examine": "He left them for you. 30% extra catches when worn.",
+      "name": "Golden paw charm",
+      "examine": "30% extra catches from Hunter when worn.",
       "model": 1560942,
-      "zoom2d": 1319,
-      "xan2d": 30,
-      "yan2d": 60,
+      "zoom2d": 1017,
+      "xan2d": 80,
+      "yan2d": 110,
       "zan2d": 0,
       "offsetX2d": -1,
       "offsetY2d": 0,
@@ -926,7 +926,7 @@
       ]
     },
     "models": {
-      "1560942": "artisan/charm_white_stags_antlers/model.dat"
+      "1560942": "artisan/charm_golden_paw/model.dat"
     }
   },
   {
@@ -945,14 +945,14 @@
       "notedId": -1,
       "placeholder": -1,
       "placeholderTemplate": -1,
-      "name": "Noble's signet",
-      "examine": "He has nine more. 10% extra loot when worn.",
+      "name": "Wooden mask charm",
+      "examine": "10% extra loot from Thieving when worn.",
       "model": 1560945,
-      "zoom2d": 671,
-      "xan2d": 130,
-      "yan2d": 90,
+      "zoom2d": 1017,
+      "xan2d": 80,
+      "yan2d": 110,
       "zan2d": 0,
-      "offsetX2d": 0,
+      "offsetX2d": -1,
       "offsetY2d": 0,
       "recolorFrom": [],
       "recolorTo": [],
@@ -988,7 +988,7 @@
       ]
     },
     "models": {
-      "1560945": "artisan/charm_nobles_signet/model.dat"
+      "1560945": "artisan/charm_wooden_mask/model.dat"
     }
   },
   {
@@ -1007,14 +1007,14 @@
       "notedId": -1,
       "placeholder": -1,
       "placeholderTemplate": -1,
-      "name": "Duke's signet",
-      "examine": "He'll say he lost it. 20% extra loot when worn.",
+      "name": "Silver mask charm",
+      "examine": "20% extra loot from Thieving when worn.",
       "model": 1560948,
-      "zoom2d": 774,
-      "xan2d": 130,
-      "yan2d": 90,
+      "zoom2d": 1017,
+      "xan2d": 80,
+      "yan2d": 110,
       "zan2d": 0,
-      "offsetX2d": 0,
+      "offsetX2d": -1,
       "offsetY2d": 0,
       "recolorFrom": [],
       "recolorTo": [],
@@ -1050,7 +1050,7 @@
       ]
     },
     "models": {
-      "1560948": "artisan/charm_dukes_signet/model.dat"
+      "1560948": "artisan/charm_silver_mask/model.dat"
     }
   },
   {
@@ -1069,15 +1069,15 @@
       "notedId": -1,
       "placeholder": -1,
       "placeholderTemplate": -1,
-      "name": "Lost king's signet",
-      "examine": "Whoever wears it is the king. Don't tell anyone. 30% extra loot when worn.",
+      "name": "Golden mask charm",
+      "examine": "30% extra loot from Thieving when worn.",
       "model": 1560951,
-      "zoom2d": 1033,
-      "xan2d": 130,
-      "yan2d": 90,
+      "zoom2d": 1017,
+      "xan2d": 80,
+      "yan2d": 110,
       "zan2d": 0,
-      "offsetX2d": 0,
-      "offsetY2d": 4,
+      "offsetX2d": -1,
+      "offsetY2d": 0,
       "recolorFrom": [],
       "recolorTo": [],
       "retextureFrom": [],
@@ -1112,7 +1112,7 @@
       ]
     },
     "models": {
-      "1560951": "artisan/charm_lost_kings_signet/model.dat"
+      "1560951": "artisan/charm_golden_mask/model.dat"
     }
   },
   {
