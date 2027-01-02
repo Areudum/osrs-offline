@@ -367,6 +367,27 @@ test("a boss near you through its lair's wall isn't yours yet: the line says how
   }
 });
 
+test("a raid's boss behind its barrier isn't yours before you're past it, in the instance too", (t) => {
+  for (const [boss, npcId, bossTile, outside, inside] of [
+    ["Theatre of Blood", 8338, [3169, 4386, 1], [3169, 4378, 1], [3169, 4380, 1]],
+    ["Tombs of Amascut", 11719, [3549, 5406, 0], [3539, 5409, 0], [3544, 5408, 0]],
+  ]) {
+    const p = player(t);
+    p.getPrivateArea = () => null;
+    const area = { getPlayers: () => [p], getNpcs: () => [] };
+    const raidBoss = npcAt(npcId, bossTile);
+    ask("boss-coach:start", { player: p, boss });
+    p.getPrivateArea = () => area;
+    p.near = [raidBoss];
+    p.setLocation(new core.Location(...outside));
+    tick(p, 9);
+    assert.equal(line(p), "Go on to the next boss");
+    p.setLocation(new core.Location(...inside));
+    tick(p, 2);
+    assert.match(line(p), /^1\/\d/);
+  }
+});
+
 test("with no trial, a lesson still saves you at 0 HP", (t) => {
   const p = player(t, [2272, 4050, 0]);
   const boss = [...Data.BOSSES.keys()].find((name) => ask("boss-trial:status", { player: p, boss: name }).hasTrial === false);

@@ -51,11 +51,18 @@ function send(player, data) {
 
 // ---------------------------------------------------------------- fixed tiles
 
-/** In the boss's lair, for one that's near you before you're through its door (an instance is always its own). */
-function inLair(player, lair) {
-  if (!lair || player.getPrivateArea?.()) return true;
+function within(player, [minX, maxX, minY, maxY]) {
   const at = player.getLocation();
-  return at.getX() >= lair[0] && at.getX() <= lair[1] && at.getY() >= lair[2] && at.getY() <= lair[3];
+  return at.getX() >= minX && at.getX() <= maxX && at.getY() >= minY && at.getY() <= maxY;
+}
+
+/**
+ * Where its fight is, for a boss that's near you before you're through its door. An instance of a `lair`
+ * is always inside it; a raid's `room` has its barrier in the instance too.
+ */
+function inLair(player, { lair, room }) {
+  if (room && !within(player, room)) return false;
+  return !lair || Boolean(player.getPrivateArea?.()) || within(player, lair);
 }
 
 /** The boss part the player is at: of the NPCs near, the closest one that has data. */
@@ -75,7 +82,7 @@ function partNear(player) {
     if (distance > NEAR || npc.getLocation().getZ() !== at.getZ()) continue;
     // The same NPC in two boss log entries (a raid and its harder mode): the lesson's own first.
     const entry = entries.find((each) => each.boss === wanted) ?? entries[0];
-    if (!inLair(player, entry.part.lair)) continue;
+    if (!inLair(player, entry.part)) continue;
     const score = distance - (entry.boss === wanted ? 1000 : 0);
     if (!best || score < best.score) best = { ...entry, npc, score };
   }
