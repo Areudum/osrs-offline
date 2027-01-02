@@ -130,3 +130,23 @@ test("the Boss log's Idle starts each at once, and a fast kill earns a medal", (
   }
   assert.deepEqual(started, BOSSES);
 });
+
+test("boss cores found away are banked and shown in that boss's loot", (t) => {
+  const Idle = require("../plugins/idle/Idle.plugin")._test;
+  const CORE = 52000;
+  const p = player(t, { gear: MELEE, bank: SUPPLIES });
+  PM.emitCustomEvent("royal-titans:away-count", { player: p, boss: "Royal Titans", amount: 3 });
+  p.getInventory().resetItems(); // those kills may have dropped one
+  let result = null;
+  const emit = PM.emitCustomEvent;
+  t.mock.method(PM, "emitCustomEvent", function (name, event) { if (name === "idle:paid-out" && event.player === p) result = event.result; return emit.call(this, name, event); });
+  p.setAttribute("idle:task", { id: "cores", logoutAt: Date.now() - 20 * HOUR, span: HOUR, xp: {}, items: {}, activity: "Royal Titans", kills: 0, taskKills: 0, boss: { boss: "Royal Titans", npcId: BossAway.setOf("Royal Titans").npcId } });
+  Idle.loggedIn({ player: p });
+  assert.ok(result, "paid");
+  const banked = p.getBank(core.Bank.getTabForItem(p, CORE)).getAmount(CORE);
+  assert.ok(banked > 0, `cores are in the bank after ${result.kills} kills`);
+  assert.equal(p.getInventory().getAmount(CORE), 0);
+  assert.equal(result.made.get(CORE), banked);
+  const section = require("../plugins/idle/Loot.Idle").of(result.made).find(({ name }) => name === "Royal Titans");
+  assert.deepEqual(section.items.find(([id]) => id === CORE), [CORE, banked]);
+});

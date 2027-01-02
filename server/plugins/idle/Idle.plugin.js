@@ -1968,6 +1968,18 @@ function alreadyPaid(player, task) {
   return logoutAt > 0 && logoutAt <= (Number(player.getAttribute(PAID_UNTIL_ATTRIBUTE)) || 0);
 }
 
+const coresFound = new WeakMap(); // player -> the boss cores the run being paid out gave
+
+/** "boss-mastery:cores-found": a run made away banks its cores, for the recap's Loot tab. */
+function coresAway(event) {
+  const cores = coresFound.get(event.player);
+  const bank = cores ? bankRoom(event.player, event.itemId) : null;
+  if (!bank) return;
+  bank.add(new core.Item(event.itemId, event.amount), true);
+  cores.push({ boss: event.boss, itemId: event.itemId, amount: event.amount });
+  event.handled = true;
+}
+
 function loggedIn({ player }) {
   if (!isTrackable(player)) return;
   const checkpointed = player.getAttribute(CHECKPOINT_ATTRIBUTE);
@@ -1985,8 +1997,16 @@ function loggedIn({ player }) {
   require("../skills/slayer/State.Slayer").restore({ player });
   const before = snapshot(player);
   if (Array.isArray(task.steps)) return; // a queue from the retired planner
-  const result = payOut(player, task);
+  const cores = [];
+  coresFound.set(player, cores);
+  let result;
+  try {
+    result = payOut(player, task);
+  } finally {
+    coresFound.delete(player);
+  }
   if (!result) return;
+  if (result.made instanceof Map) for (const { boss, itemId, amount } of cores) Loot.add(result.made, boss, itemId, amount);
   arrive(player, result);
   result.extras = [...KillCredit.lines(result.credited), ...differences(player, before, snapshot(player))];
   if (result.longer) result.extras.push(...result.longer);
@@ -2185,6 +2205,7 @@ module.exports = {
     SlayerAway.bind(pluginApi);
     GatherAway.bind(pluginApi);
     KillCredit.bind(pluginApi);
+    pluginApi.onCustomEvent("boss-mastery:cores-found", coresAway);
     BossAway.bind(pluginApi);
     FightSupplies.bind(pluginApi);
     ProductionAway.attach(pluginApi, sessions);

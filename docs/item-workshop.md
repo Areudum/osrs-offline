@@ -65,3 +65,9 @@ colours or edge in `HAND` in `tools/workshop/forge/looks.ts`.
 
 The Fire cape's lava is a moving texture, which recolours can't reach. Its tiers use copies of that texture in
 other colours: `client/custom/items/TintedTextures.ts`.
+
+## Judging icons
+
+`node client/node_modules/tsx/dist/cli.mjs --tsconfig client/tsconfig.json tools/workshop/icons.ts out.png <set> 2353,1511,1712`
+draws a set with the game's own icon code under real items. Judge icons on that picture: `preview` and
+`trade/compare.ts` shade more smoothly than the game does.

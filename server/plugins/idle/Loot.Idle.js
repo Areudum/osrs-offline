@@ -40,7 +40,17 @@ function record(made, sources, banked) {
   }
 }
 
+/** Adds something a boss gave beside its drops (a boss core) to the run and to that boss's section, or to the one killed most. */
+function add(made, source, id, amount) {
+  made.set(id, (made.get(id) ?? 0) + amount);
+  const sections = [...(groups.get(made)?.values() ?? [])];
+  if (!sections.length) return;
+  const named = sections.find(({ name }) => name.toLowerCase() === String(source ?? "").toLowerCase());
+  const { items } = named ?? sections.reduce((best, section) => (section.kills > best.kills ? section : best));
+  items.set(id, (items.get(id) ?? 0) + amount);
+}
+
 /** The sections of a run, as plain data: [{ name, kills, items: [[id, amount]] }]. */
 const of = (made) => [...(groups.get(made)?.values() ?? [])].map(({ name, kills, items }) => ({ name, kills, items: [...items] }));
 
-module.exports = { record, of, shareOut };
+module.exports = { record, add, of, shareOut };
