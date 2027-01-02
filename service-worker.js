@@ -4,7 +4,7 @@
 //  - idle/* and static/* (hashed names): kept copy first.
 //  - the rest of the site: network first, kept copy behind it.
 // The game's art is stored by the client (Js5Persistence), not here.
-const VERSION = "bff9d6c82244"; // a new version is a new file, so browsers pick it up
+const VERSION = "f37e3227e0a4"; // a new version is a new file, so browsers pick it up
 const ASSETS = "idle-assets";
 const PAGE_WAIT_MS = 5000, FILE_WAIT_MS = 6000;
 const scope = new URL(self.registration.scope);
